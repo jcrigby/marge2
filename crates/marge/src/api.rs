@@ -10,7 +10,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::{Json, Router};
 use chrono::Utc;
-use marge_core::{Context, Event, SetError};
+use marge_core::{Context, Event, EventData, SetError};
 use serde_json::{Map, Value, json};
 
 use crate::hub::Hub;
@@ -118,7 +118,7 @@ async fn fire_event(State(hub): S, Path(event_type): Path<String>, body: Bytes) 
     };
     hub.fire(Event {
         event_type: event_type.clone(),
-        data,
+        data: EventData::Custom(data),
         origin: "REMOTE",
         time_fired: Utc::now(),
         context: hub.user_context(),

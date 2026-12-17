@@ -1,7 +1,8 @@
-"""oracle record | verify
+"""oracle record | verify | perf
 
 record  plays scenarios against the pinned Home Assistant and writes golden traces.
 verify  plays scenarios against a target (default: marge) and diffs against golden.
+perf    runs one load test against Marge and Home Assistant live and compares them.
 """
 from __future__ import annotations
 
@@ -45,6 +46,41 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
+BUDGETS = ROOT / "budgets.yaml"
+METRICS = [("boot_s", "boot", "s"), ("idle_rss_mb", "idle mem", "MB"), ("peak_rss_mb", "peak mem", "MB"),
+           ("cpu_s", "cpu", "s"), ("step_median_ms", "step median", "ms"), ("step_max_ms", "step max", "ms")]
+
+
+def load_budgets() -> dict:
+    return (yaml.safe_load(BUDGETS.read_text()) or {}).get("budgets") or {} if BUDGETS.exists() else {}
+
+
+def check_budgets(budgets: dict, oracle: dict, actual: dict) -> list[tuple[str, bool]]:
+    """Compare a run's resource use with the oracle's. Returns (message, enforced) per breach."""
+    out = []
+    for metric, rule in budgets.items():
+        if metric not in oracle or metric not in actual:
+            continue
+        limit = oracle[metric] * rule["max_ratio"]
+        if actual[metric] > limit:
+            out.append((f"{metric} = {actual[metric]}, budget is {rule['max_ratio']} x oracle's {oracle[metric]} "
+                        f"= {limit:.2f}", rule.get("mode") == "enforce"))
+    return out
+
+
+def resource_table(rows: list, target: str) -> None:
+    if not rows:
+        return
+    print(f"\nresources: {target} / oracle as recorded (lower is better)")
+    print("  " + "scenario".ljust(26) + "".join(label.rjust(19) for _, label, _ in METRICS))
+    for name, oracle, actual in rows:
+        cells = []
+        for key, _, unit in METRICS:
+            a, o = actual.get(key), oracle.get(key)
+            cells.append(f"{a:g}/{o:g}{unit}".rjust(19) if a is not None and o is not None else "-".rjust(19))
+        print("  " + name.ljust(26) + "".join(cells))
+
+
 def load_approved() -> list[dict]:
     if not APPROVED.exists():
         return []
@@ -52,13 +88,14 @@ def load_approved() -> list[dict]:
 
 
 async def capture(name: str, scenario: dict, target: str, keep: bool) -> tuple[dict | None, str | None, Path]:
+    """Returns (result, error, workdir); result is {"trace": ..., "metrics": ...}."""
     work = Path(tempfile.mkdtemp(prefix=f"oracle-{target}-{name}-"))
     try:
         raw = await run_scenario(scenario, target, work)
         trace = normalize(raw, set(scenario.get("record_events", [])))
         if not keep:
             shutil.rmtree(work, ignore_errors=True)
-        return trace, None, work
+        return {"trace": trace, "metrics": raw["metrics"]}, None, work
     except Exception as e:  # reported per scenario; the workdir is kept for the logs
         return None, f"{type(e).__name__}: {e}", work
 
@@ -85,16 +122,17 @@ async def cmd_record(args) -> int:
     for rep in range(args.repeat):
         results = await gather_limited(
             args.jobs, [capture(n, s, "ha", args.keep) for n, _, s in scenarios])
-        for (name, path, _), (trace, err, work) in zip(scenarios, results):
+        for (name, path, _), (res, err, work) in zip(scenarios, results):
             gpath = GOLDEN / f"{name}.json"
             if err:
                 failed += 1
                 print(f"ERROR {name}: {err}\n      logs: {work}")
                 continue
-            doc = {"oracle": ORACLE_ID, "scenario_sha": sha(path), "trace": trace}
+            doc = {"oracle": ORACLE_ID, "scenario_sha": sha(path), "trace": res["trace"], "metrics": res["metrics"]}
             if args.check or rep > 0:
                 old = json.loads(gpath.read_text()) if gpath.exists() else None
-                d = diff(old, doc) if old else [{"path": "/", "expected": "golden file", "actual": "<missing>"}]
+                behaviour = lambda g: {k: v for k, v in g.items() if k != "metrics"}  # metrics vary run to run
+                d = diff(behaviour(old), behaviour(doc)) if old else [{"path": "/", "expected": "golden file", "actual": "<missing>"}]
                 if d:
                     failed += 1
                     print(f"DRIFT {name}: Home Assistant no longer matches the golden trace")
@@ -123,7 +161,9 @@ async def cmd_verify(args) -> int:
     results = await gather_limited(
         args.jobs, [capture(n, s, args.target, args.keep) for n, _, s in scenarios])
     passed = failed = 0
-    for (name, path, _), (trace, err, work) in zip(scenarios, results):
+    budgets = load_budgets()
+    rows = []
+    for (name, path, _), (res, err, work) in zip(scenarios, results):
         gpath = GOLDEN / f"{name}.json"
         if not gpath.exists():
             failed += 1
@@ -143,7 +183,9 @@ async def cmd_verify(args) -> int:
             print(f"FAIL  {name}: {err}\n      logs: {work}")
             continue
         real, waived = [], 0
-        for d in diff(gold["trace"], trace):
+        over = check_budgets(budgets, gold.get("metrics") or {}, res["metrics"])
+        rows.append((name, gold.get("metrics") or {}, res["metrics"]))
+        for d in diff(gold["trace"], res["trace"]):
             for i, a in enumerate(approved):
                 if fnmatch.fnmatch(name, a["scenario"]) and re.fullmatch(a["path"], d["path"]):
                     used[i] += 1
@@ -156,9 +198,15 @@ async def cmd_verify(args) -> int:
             failed += 1
             print(f"FAIL  {name}: {len(real)} difference{'s' if len(real) != 1 else ''} from {gold['oracle']}{note}")
             report(real, args.max_diffs)
+        elif any(enforced for _, enforced in over):
+            failed += 1
+            print(f"FAIL  {name}: behaviour matches but a resource budget is exceeded{note}")
         else:
             passed += 1
             print(f"ok    {name}{note}")
+        for text, enforced in over:
+            print(f"    {'OVER BUDGET' if enforced else 'over budget (observe only)'}: {text}")
+    resource_table(rows, args.target)
     stale = [a for a, n in zip(approved, used) if n == 0] if not args.names else []
     for a in stale:
         print(f"STALE approved difference no longer matches anything: {a['scenario']} {a['path']}")
@@ -166,6 +214,15 @@ async def cmd_verify(args) -> int:
     print(f"\n{passed}/{total} scenarios match {ORACLE_ID} on target '{args.target}' "
           f"in {time.monotonic() - started:.1f}s")
     return 1 if failed or stale else 0
+
+
+async def cmd_perf(args) -> int:
+    from . import perf
+    results = {}
+    for name in args.targets.split(","):  # one at a time, so they do not compete for the CPU
+        results[name] = await perf.run_load(name, args.entities, args.readings)
+    perf_budgets = (yaml.safe_load(BUDGETS.read_text()) or {}).get("perf") or {} if BUDGETS.exists() else {}
+    return perf.report(args.entities, args.readings, results, perf_budgets)
 
 
 def main() -> None:
@@ -183,5 +240,9 @@ def main() -> None:
     rec.add_argument("--repeat", type=int, default=1,
                      help="record once, then replay N-1 more times and require identical traces")
     sub.choices["verify"].add_argument("--target", default="marge", choices=["marge", "ha"])
+    pf = sub.add_parser("perf", help="load-test Marge and Home Assistant live and compare")
+    pf.add_argument("--entities", type=int, default=500)
+    pf.add_argument("--readings", type=int, default=20)
+    pf.add_argument("--targets", default="marge,ha", help="comma separated: marge, ha")
     args = p.parse_args()
-    sys.exit(asyncio.run(cmd_record(args) if args.cmd == "record" else cmd_verify(args)))
+    sys.exit(asyncio.run({"record": cmd_record, "verify": cmd_verify, "perf": cmd_perf}[args.cmd](args)))

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import statistics
 import time
 from pathlib import Path
 
@@ -44,6 +45,8 @@ class Session:
         self.mqtt_seen: list[dict] = []
         self.own: list[tuple[str, bytes]] = []
         self.last_activity = time.monotonic()
+        self.wake = asyncio.Event()  # set whenever anything arrives, so waits are not polls
+        self.latencies: list[float] = []
         self.ws_id = 0
         self.sync_n = 0
         self.http: aiohttp.ClientSession | None = None
@@ -58,6 +61,7 @@ class Session:
                 break
             m = json.loads(msg.data)
             self.last_activity = time.monotonic()
+            self.wake.set()
             if m.get("type") == "result":
                 self.ws_results[m["id"]] = m
             elif m.get("type") == "event":
@@ -73,6 +77,7 @@ class Session:
                 self.own.remove((topic, payload))
                 continue
             self.last_activity = time.monotonic()
+            self.wake.set()
             self.mqtt_seen.append({"topic": topic, "payload": payload, "qos": m.qos, "retain": bool(m.retain)})
 
     async def _until(self, pred, what: str, timeout: float = 10.0) -> None:
@@ -80,9 +85,16 @@ class Session:
         while not pred():
             if self.target.proc.poll() is not None:
                 raise RuntimeError(f"target exited (code {self.target.proc.returncode}) while waiting for {what}")
-            if time.monotonic() > deadline:
+            left = deadline - time.monotonic()
+            if left <= 0:
                 raise BarrierTimeout(f"timed out after {timeout}s waiting for {what}")
-            await asyncio.sleep(0.005)
+            self.wake.clear()
+            if pred():
+                break
+            try:
+                await asyncio.wait_for(self.wake.wait(), min(left, 0.25))
+            except asyncio.TimeoutError:
+                pass
 
     async def publish(self, topic: str, payload, retain: bool = False, qos: int = 0) -> None:
         data = payload if isinstance(payload, str) else json.dumps(payload, separators=(",", ":"))
@@ -125,11 +137,13 @@ class Session:
         if not self.ws_results[1].get("success"):
             raise RuntimeError(f"subscribe_events refused: {self.ws_results[1]}")
 
+        # Devices rely on the birth message, so it is part of readiness for
+        # every scenario. Waiting for it also keeps it from landing in the
+        # middle of a short scenario.
+        await self._until(
+            lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen),
+            f"birth message on {BIRTH_TOPIC}", 15)
         if "mqtt" in self.barriers:
-            # Devices rely on the birth message, so it is part of readiness.
-            await self._until(
-                lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen),
-                f"birth message on {BIRTH_TOPIC}", 15)
             await self.publish(SYNC_CONFIG_TOPIC, {
                 "name": "oracle sync", "unique_id": "oracle_sync", "state_topic": SYNC_TOPIC})
             deadline = time.monotonic() + 15
@@ -148,7 +162,8 @@ class Session:
             and (e["data"].get("new_state") or {}).get("state") == value
             for e in self.events)
 
-    async def barrier(self, quiet: float) -> None:
+    async def barrier(self, quiet: float) -> float:
+        """Returns the time at which the target had acknowledged everything sent so far."""
         self.sync_n += 1
         n = str(self.sync_n)
         if "mqtt" in self.barriers:
@@ -160,8 +175,10 @@ class Session:
         await self._until(
             lambda: any(e.get("event_type") == SYNC_EVENT and e["data"].get("n") == n for e in self.events),
             f"event barrier {n}")
+        acked = time.monotonic()
         while time.monotonic() - self.last_activity < quiet:
             await asyncio.sleep(0.005)
+        return acked
 
     async def close(self) -> None:
         for t in getattr(self, "_tasks", []):
@@ -176,11 +193,13 @@ class Session:
     async def play(self) -> dict:
         boot_mqtt = self._drain_mqtt()
         self._drain_events()
+        idle = procs.usage(self.target.proc.pid)
         steps = []
         for i, step in enumerate(self.scenario["steps"]):
             sid = step.get("id", f"step{i}")
             quiet = 0.06
             response = None
+            started = time.monotonic()
             if "mqtt" in step:
                 m = step["mqtt"]
                 await self.publish(m["topic"], m.get("payload", ""), m.get("retain", False), m.get("qos", 0))
@@ -196,7 +215,9 @@ class Session:
                 await asyncio.sleep(float(step["wait"]))
             else:
                 raise ValueError(f"step {sid}: unknown action {sorted(step)}")
-            await self.barrier(quiet)
+            acked = await self.barrier(quiet)
+            if "wait" not in step:
+                self.latencies.append((acked - started) * 1000)
             steps.append({
                 "id": sid,
                 "action": {k: v for k, v in step.items() if k != "id"},
@@ -205,7 +226,16 @@ class Session:
                 "mqtt": self._drain_mqtt(),
             })
         final = await self.rest("GET", "/api/states")
-        return {"boot_mqtt": boot_mqtt, "steps": steps, "final_states": final["body"]}
+        use = procs.usage(self.target.proc.pid)
+        metrics = {
+            "boot_s": self.target.boot_s,
+            "idle_rss_mb": idle["rss_mb"],
+            "peak_rss_mb": use["peak_rss_mb"],
+            "cpu_s": use["cpu_s"],
+            "step_median_ms": round(statistics.median(self.latencies), 2) if self.latencies else 0.0,
+            "step_max_ms": round(max(self.latencies), 2) if self.latencies else 0.0,
+        }
+        return {"boot_mqtt": boot_mqtt, "steps": steps, "final_states": final["body"], "metrics": metrics}
 
     def _drain_events(self) -> list[dict]:
         out, self.events = self.events, []

@@ -1,0 +1,32 @@
+# Resource budgets: how much of the oracle's footprint Marge may use.
+#
+# For each metric, Marge's measurement must be <= max_ratio x the value
+# recorded for Home Assistant in the scenario's golden file.
+#   mode: enforce  a breach fails the scenario
+#   mode: observe  a breach is reported and does not fail
+#
+# Memory is stable across machines, so it is enforced. Times recorded on one
+# machine and replayed on another are only roughly comparable, so the timing
+# ratios are deliberately loose; `oracle perf` compares both systems live on
+# the same machine and is the number to trust for speed.
+#
+# Only the project owner edits this file.
+budgets:
+  peak_rss_mb:    {max_ratio: 0.25, mode: enforce}
+  idle_rss_mb:    {max_ratio: 0.25, mode: enforce}
+  cpu_s:          {max_ratio: 0.5,  mode: enforce}
+  boot_s:         {max_ratio: 0.5,  mode: enforce}
+  step_median_ms: {max_ratio: 1.5,  mode: observe}
+
+# `oracle perf`: both systems run the same load, one after the other, on the
+# same machine, so these ratios (marge / home assistant) are directly
+# comparable. Marge must never be bigger or slower than the oracle.
+perf:
+  idle_rss_mb:   {max_ratio: 0.25, mode: enforce}
+  loaded_rss_mb: {max_ratio: 0.25, mode: enforce}
+  peak_rss_mb:   {max_ratio: 0.25, mode: enforce}
+  discovery_s:   {max_ratio: 1.0,  mode: enforce}
+  updates_s:     {max_ratio: 1.0,  mode: enforce}
+  updates_per_s: {min_ratio: 1.0,  mode: enforce}
+  updates_cpu_s: {max_ratio: 0.5,  mode: enforce}
+  states_ms:     {max_ratio: 1.0,  mode: enforce}

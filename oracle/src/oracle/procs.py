@@ -64,3 +64,32 @@ async def start_broker(workdir: Path) -> tuple[subprocess.Popen, int]:
     proc = spawn(["mosquitto", "-c", str(conf)], workdir / "mosquitto.log")
     await wait_port(port)
     return proc, port
+
+
+_TICK = os.sysconf("SC_CLK_TCK")
+
+
+def usage(pid: int) -> dict:
+    """Memory and CPU of a target: every process in the session `spawn` created.
+
+    rss_mb is resident memory now, peak_rss_mb the high-water mark, cpu_s the
+    user+system CPU time consumed so far.
+    """
+    rss = peak = ticks = 0
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            stat = (d / "stat").read_text()
+            fields = stat[stat.rindex(")") + 2:].split()
+            if int(fields[3]) != pid:  # session id
+                continue
+            ticks += int(fields[11]) + int(fields[12])
+            for line in (d / "status").read_text().splitlines():
+                if line.startswith("VmRSS:"):
+                    rss += int(line.split()[1])
+                elif line.startswith("VmHWM:"):
+                    peak += int(line.split()[1])
+        except (OSError, ValueError, IndexError):
+            continue  # the process went away while we were reading it
+    return {"rss_mb": round(rss / 1024, 1), "peak_rss_mb": round(peak / 1024, 1), "cpu_s": round(ticks / _TICK, 2)}

@@ -1,6 +1,14 @@
 {
+ "metrics": {
+  "boot_s": 2.531,
+  "cpu_s": 2.96,
+  "idle_rss_mb": 307.4,
+  "peak_rss_mb": 310.8,
+  "step_max_ms": 6.8,
+  "step_median_ms": 2.86
+ },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "34381e2e409a56fa",
+ "scenario_sha": "b6fcff7f8c7b9d41",
  "trace": {
   "boot_mqtt": [
    {
@@ -13,21 +21,50 @@
   "final_states": [
    {
     "attributes": {
+     "friendly_name": "Attic"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.attic",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "8"
+   },
+   {
+    "attributes": {
      "device_class": "temperature",
-     "friendly_name": "Porch Temperature",
-     "state_class": "measurement",
+     "friendly_name": "Porch Temp",
      "unit_of_measurement": "°C"
     },
     "context": {
-     "id": "ctx6",
+     "id": "ctx13",
      "parent_id": null,
      "user_id": null
     },
     "entity_id": "sensor.porch_temperature",
-    "last_changed": "t3",
-    "last_reported": "t3",
-    "last_updated": "t3",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
     "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Porch Temperature"
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.porch_temperature_2",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": ""
    }
   ],
   "steps": [
@@ -441,12 +478,16 @@
    {
     "action": {
      "mqtt": {
-      "payload": "offline",
-      "topic": "sensors/porch/availability"
+      "payload": {
+       "name": "Porch Temperature",
+       "state_topic": "sensors/porch_b",
+       "unique_id": "porch_temp_2"
+      },
+      "topic": "homeassistant/sensor/porch_temp_b/config"
      }
     },
     "events": [],
-    "id": "temp_offline",
+    "id": "discover_same_name",
     "mqtt": [],
     "response": null,
     "state_changes": [
@@ -456,24 +497,268 @@
        "parent_id": null,
        "user_id": null
       },
-      "entity_id": "sensor.porch_temperature",
+      "entity_id": "sensor.porch_temperature_2",
       "new_state": {
        "attributes": {
-        "device_class": "temperature",
-        "friendly_name": "Porch Temperature",
-        "state_class": "measurement",
-        "unit_of_measurement": "°C"
+        "friendly_name": "Porch Temperature"
        },
        "context": {
         "id": "ctx6",
         "parent_id": null,
         "user_id": null
        },
+       "entity_id": "sensor.porch_temperature_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": " hello world ",
+      "topic": "sensors/porch_b"
+     }
+    },
+    "events": [],
+    "id": "plain_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Porch Temperature"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature_2",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": " hello world "
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Porch Temperature"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "sensors/porch_b"
+     }
+    },
+    "events": [],
+    "id": "empty_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Porch Temperature"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature_2",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": ""
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Porch Temperature"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature_2",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": " hello world "
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "7",
+      "retain": true,
+      "topic": "sensors/attic"
+     }
+    },
+    "events": [],
+    "id": "retained_before_discovery",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Attic",
+       "state_topic": "sensors/attic",
+       "unique_id": "attic_1",
+       "value_template": "{{ value | int + 1 }}"
+      },
+      "topic": "homeassistant/sensor/node1/attic/config"
+     }
+    },
+    "events": [],
+    "id": "discover_after_retained",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.attic",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Attic"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.attic",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.attic",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Attic"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.attic",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "8"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Attic"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.attic",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "sensors/porch/availability",
+       "device_class": "temperature",
+       "name": "Porch Temp",
+       "state_topic": "sensors/porch",
+       "unique_id": "porch_temp_1",
+       "unit_of_measurement": "°C",
+       "value_template": "{{ value_json.temperature }}"
+      },
+      "topic": "homeassistant/sensor/porch_temp/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_changed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
        "entity_id": "sensor.porch_temperature",
-       "last_changed": "t3",
+       "last_changed": "t2",
        "last_reported": "t3",
        "last_updated": "t3",
-       "state": "unavailable"
+       "state": "19.1"
       },
       "old_state": {
        "attributes": {
@@ -499,6 +784,164 @@
    {
     "action": {
      "mqtt": {
+      "payload": {
+       "temperature": 66
+      },
+      "topic": "sensors/porch"
+     }
+    },
+    "events": [],
+    "id": "temp_after_rediscover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "66"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "19.1"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "X",
+       "state_topic": "x"
+      },
+      "topic": "homeassistant/not_a_thing/x/config"
+     }
+    },
+    "events": [],
+    "id": "discover_unsupported_component",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{nope",
+      "topic": "homeassistant/sensor/bad/config"
+     }
+    },
+    "events": [],
+    "id": "discover_bad_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "No State"
+      },
+      "topic": "homeassistant/binary_sensor/nostate/config"
+     }
+    },
+    "events": [],
+    "id": "discover_missing_state_topic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "offline",
+      "topic": "sensors/porch/availability"
+     }
+    },
+    "events": [],
+    "id": "temp_offline",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "66"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
       "payload": "",
       "topic": "homeassistant/binary_sensor/hall_motion/config"
      }
@@ -510,7 +953,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx7",
+       "id": "ctx14",
        "parent_id": null,
        "user_id": null
       },

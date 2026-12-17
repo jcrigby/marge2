@@ -1,0 +1,445 @@
+{
+ "metrics": {
+  "boot_s": 2.707,
+  "cpu_s": 3.61,
+  "idle_rss_mb": 305.8,
+  "peak_rss_mb": 309.3,
+  "step_max_ms": 5.07,
+  "step_median_ms": 3.78
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "9fb74b296dbcaa67",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "power",
+     "friendly_name": "Plug Power",
+     "unit_of_measurement": "W"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.plug_power",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "40"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Shed Temperature",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.shed_temperature",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "0.0"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "power",
+       "name": "Plug Power",
+       "state_topic": "plug/power",
+       "unique_id": "plug_power_1",
+       "unit_of_measurement": "W"
+      },
+      "topic": "homeassistant/sensor/plug_power/config"
+     }
+    },
+    "events": [],
+    "id": "discover_power",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Plug Power",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plug_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "41.5",
+      "topic": "plug/power"
+     }
+    },
+    "events": [],
+    "id": "power_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Plug Power",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plug_power",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "41.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Plug Power",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plug_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "plug/power"
+     }
+    },
+    "events": [],
+    "id": "power_not_a_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "40",
+      "topic": "plug/power"
+     }
+    },
+    "events": [],
+    "id": "power_integer",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Plug Power",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plug_power",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "40"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Plug Power",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plug_power",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "41.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Shed Temperature",
+       "state_topic": "shed/temp",
+       "unique_id": "shed_temp_1",
+       "unit_of_measurement": "°F"
+      },
+      "topic": "homeassistant/sensor/shed_temp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_fahrenheit",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "66",
+      "topic": "shed/temp"
+     }
+    },
+    "events": [],
+    "id": "fahrenheit_integer",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "18.8888888888889"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "19.1",
+      "topic": "shed/temp"
+     }
+    },
+    "events": [],
+    "id": "fahrenheit_decimal",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-7.16666666666667"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "18.8888888888889"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "32",
+      "topic": "shed/temp"
+     }
+    },
+    "events": [],
+    "id": "fahrenheit_freezing",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "0.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-7.16666666666667"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

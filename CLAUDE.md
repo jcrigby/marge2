@@ -7,13 +7,14 @@ Assistant release and must produce the same observable behaviour.
 ## Layout
 
 - `crates/marge-core/` state machine and events. No I/O, no clock; property tested.
-- `crates/marge/` the binary: REST and WebSocket API (axum 0.8, tokio).
+- `crates/marge/` the binary: REST and WebSocket API (axum 0.8, tokio), MQTT client and discovery (rumqttc).
 - `oracle/` the differential harness (Python, run with `uv`).
   - `scenarios/*.yaml` input scripts
   - `golden/*.json` what Home Assistant did, recorded by `oracle record`
-  - `approved-differences.yaml`, `out-of-scope.yaml` the owner's allowances
+  - `approved-differences.yaml`, `out-of-scope.yaml`, `budgets.yaml` the owner's allowances
   - `HA_VERSION` the pinned oracle release
-- `scripts/verify.sh` the single pass/fail command.
+- `scripts/verify.sh` the single pass/fail command (behaviour and resource budgets).
+- `scripts/perf.sh` live load test of Marge against Home Assistant.
 
 ## Rules
 
@@ -27,6 +28,8 @@ Assistant release and must produce the same observable behaviour.
   harness; find the cause.
 - Three failed attempts at the same failure: stop and report.
 - Core logic goes in `marge-core` with a property test for its invariants.
+- Marge must stay smaller and faster than the oracle. After touching the
+  message path, run `scripts/perf.sh` and report before/after figures.
 
 ## Running Marge by hand
 

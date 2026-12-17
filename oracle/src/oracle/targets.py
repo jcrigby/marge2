@@ -12,7 +12,8 @@ import json
 import os
 import shutil
 import subprocess
-from dataclasses import dataclass, field
+import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import aiohttp
@@ -37,7 +38,7 @@ class Target:
     token: str
     proc: subprocess.Popen
     log: Path
-    extra: list[subprocess.Popen] = field(default_factory=list)
+    boot_s: float = 0.0  # spawn until /api/config reported RUNNING
 
     async def stop(self) -> None:
         await procs.stop(self.proc)
@@ -124,7 +125,7 @@ async def _wait_running(t: "Target", timeout: float) -> None:
                 raise TimeoutError(
                     f"{t.name}: GET /api/config never reported state RUNNING within {timeout}s "
                     f"(last: {last}):\n{procs.log_tail(t.log)}")
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.005)
 
 
 async def ensure_ha_template() -> Path:
@@ -228,10 +229,12 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict) -> Target:
             http["data"][slot]["server_host"] = ["127.0.0.1"]
     http_path.write_text(json.dumps(http))
     log = workdir / "ha.log"
+    t0 = time.monotonic()
     proc = procs.spawn([str(base / "venv" / "bin" / "hass"), "-c", str(cfg)], log)
     t = Target("ha", f"http://127.0.0.1:{port}", token, proc, log)
     try:
         await _wait_running(t, 120)
+        t.boot_s = round(time.monotonic() - t0, 3)
     except BaseException:
         await t.stop()
         raise
@@ -257,6 +260,7 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
     write_scenario_config(cfg, config)
     port = procs.free_port()
     log = workdir / "marge.log"
+    t0 = time.monotonic()
     proc = procs.spawn([str(binary)], log, env={
         "MARGE_CONFIG_DIR": str(cfg),
         "MARGE_HTTP_PORT": str(port),
@@ -267,6 +271,7 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
     t = Target("marge", f"http://127.0.0.1:{port}", MARGE_TOKEN, proc, log)
     try:
         await _wait_running(t, 15)
+        t.boot_s = round(time.monotonic() - t0, 3)
     except BaseException:
         await t.stop()
         raise

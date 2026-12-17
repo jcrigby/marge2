@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 pub const MAX_STATE_LENGTH: usize = 255;
 
@@ -40,10 +40,19 @@ pub struct State {
     pub context: Context,
 }
 
+/// What an event carries. State changes hold the states themselves and are
+/// only turned into JSON if somebody is listening.
+#[derive(Clone, Debug, Serialize)]
+#[serde(untagged)]
+pub enum EventData {
+    StateChanged { entity_id: String, old_state: Option<Arc<State>>, new_state: Option<Arc<State>> },
+    Custom(Value),
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Event {
     pub event_type: String,
-    pub data: Value,
+    pub data: EventData,
     pub origin: &'static str,
     #[serde(serialize_with = "ts")]
     pub time_fired: DateTime<Utc>,
@@ -144,7 +153,11 @@ impl StateMachine {
         self.states.insert(entity_id.to_string(), new.clone());
         let event = Event {
             event_type: "state_changed".into(),
-            data: json!({"entity_id": entity_id, "old_state": old, "new_state": new}),
+            data: EventData::StateChanged {
+                entity_id: entity_id.to_string(),
+                old_state: old.clone(),
+                new_state: Some(new.clone()),
+            },
             origin: "LOCAL",
             time_fired: now,
             context,
@@ -157,7 +170,7 @@ impl StateMachine {
         let old = self.states.remove(entity_id)?;
         Some(Event {
             event_type: "state_changed".into(),
-            data: json!({"entity_id": entity_id, "old_state": old, "new_state": null}),
+            data: EventData::StateChanged { entity_id: entity_id.to_string(), old_state: Some(old), new_state: None },
             origin: "LOCAL",
             time_fired: now,
             context,
@@ -170,6 +183,7 @@ mod tests {
     use super::*;
     use chrono::TimeZone;
     use proptest::prelude::*;
+    use serde_json::json;
 
     #[test]
     fn entity_id_rules() {
@@ -235,8 +249,11 @@ mod tests {
                             }
                         }
                         if let Some(e) = out.into_event() {
-                            prop_assert_eq!(&e.data["new_state"]["state"], &json!(state));
-                            prop_assert_eq!(e.data["old_state"].is_null(), before.is_none());
+                            let EventData::StateChanged { old_state, new_state, .. } = e.data else {
+                                panic!("a set must emit a state change");
+                            };
+                            prop_assert_eq!(new_state.as_ref(), Some(&after));
+                            prop_assert_eq!(old_state, before.clone());
                         }
                         clock += chrono::Duration::microseconds(1);
                         let again = sm.set(id, &state, attrs, Context::new(None), clock).unwrap();

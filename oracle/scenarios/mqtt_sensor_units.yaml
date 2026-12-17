@@ -1,0 +1,22 @@
+description: Numeric sensors, validation of non-numeric readings, and conversion to the system unit
+steps:
+  - id: discover_power
+    mqtt:
+      topic: homeassistant/sensor/plug_power/config
+      payload: {name: Plug Power, unique_id: plug_power_1, state_topic: plug/power, unit_of_measurement: W, device_class: power}
+  - id: power_number
+    mqtt: {topic: plug/power, payload: "41.5"}
+  - id: power_not_a_number
+    mqtt: {topic: plug/power, payload: "abc"}
+  - id: power_integer
+    mqtt: {topic: plug/power, payload: "40"}
+  - id: discover_fahrenheit
+    mqtt:
+      topic: homeassistant/sensor/shed_temp/config
+      payload: {name: Shed Temperature, unique_id: shed_temp_1, state_topic: shed/temp, unit_of_measurement: "°F", device_class: temperature}
+  - id: fahrenheit_integer
+    mqtt: {topic: shed/temp, payload: "66"}
+  - id: fahrenheit_decimal
+    mqtt: {topic: shed/temp, payload: "19.1"}
+  - id: fahrenheit_freezing
+    mqtt: {topic: shed/temp, payload: "32"}

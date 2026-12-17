@@ -32,6 +32,17 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   `oracle/approved-differences.yaml` says so. Entries that stop matching fail
   the run, so the list cannot rot.
 
+## Speed and memory
+
+Matching behaviour is not enough; Marge also has to be smaller and faster.
+Every verification run measures boot time, memory, CPU and latency for the
+target and holds Marge to the budgets in `oracle/budgets.yaml`, expressed as
+fractions of what Home Assistant used on the same scenario.
+
+`scripts/perf.sh` runs an identical load (by default 500 discovered sensors
+and 10,000 readings) against both systems live on the same machine, checks
+they end in the same state, and prints the comparison.
+
 ## Requirements
 
 Rust 1.88+, [uv](https://docs.astral.sh/uv/), and `mosquitto`. Recording new

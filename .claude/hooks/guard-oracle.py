@@ -8,7 +8,8 @@ project owner's decisions.
 import json
 import sys
 
-GUARDED = ("oracle/golden/", "oracle/approved-differences.yaml", "oracle/out-of-scope.yaml", "oracle/HA_VERSION")
+GUARDED = ("oracle/golden/", "oracle/approved-differences.yaml", "oracle/out-of-scope.yaml", "oracle/budgets.yaml",
+           "oracle/HA_VERSION")
 
 path = (json.load(sys.stdin).get("tool_input") or {}).get("file_path", "")
 if any(g in path for g in GUARDED):

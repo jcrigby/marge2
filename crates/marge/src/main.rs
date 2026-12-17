@@ -1,5 +1,6 @@
 mod api;
 mod hub;
+mod mqtt;
 mod ws;
 
 use std::sync::Arc;
@@ -13,6 +14,11 @@ async fn main() {
     let port: u16 = env("MARGE_HTTP_PORT", "8124").parse().expect("MARGE_HTTP_PORT must be a port number");
     let token = std::env::var("MARGE_TOKEN").expect("MARGE_TOKEN must be set (bearer token for the API)");
     let hub = Arc::new(hub::Hub::new(token));
+
+    if let Ok(host) = std::env::var("MARGE_MQTT_HOST") {
+        let mqtt_port: u16 = env("MARGE_MQTT_PORT", "1883").parse().expect("MARGE_MQTT_PORT must be a port number");
+        mqtt::spawn(hub.clone(), host, mqtt_port);
+    }
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("cannot bind HTTP port");
     eprintln!("marge listening on 127.0.0.1:{port}");
