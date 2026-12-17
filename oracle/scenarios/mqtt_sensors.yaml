@@ -1,0 +1,46 @@
+description: MQTT discovery of a sensor and a binary sensor, with templates and availability
+steps:
+  - id: discover_temp
+    mqtt:
+      topic: homeassistant/sensor/porch_temp/config
+      payload:
+        name: Porch Temperature
+        unique_id: porch_temp_1
+        state_topic: sensors/porch
+        value_template: "{{ value_json.temperature }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        availability_topic: sensors/porch/availability
+  - id: discover_motion
+    mqtt:
+      topic: homeassistant/binary_sensor/hall_motion/config
+      payload:
+        name: Hall Motion
+        unique_id: hall_motion_1
+        state_topic: sensors/hall/motion
+        device_class: motion
+  - id: temp_before_available
+    mqtt: {topic: sensors/porch, payload: {temperature: 18.4, humidity: 51}}
+  - id: temp_online
+    mqtt: {topic: sensors/porch/availability, payload: online}
+  - id: temp_value
+    mqtt: {topic: sensors/porch, payload: {temperature: 19.1, humidity: 50}}
+  - id: temp_same_value
+    mqtt: {topic: sensors/porch, payload: {temperature: 19.1, humidity: 49}}
+  - id: temp_missing_key
+    mqtt: {topic: sensors/porch, payload: {humidity: 49}}
+  - id: temp_not_json
+    mqtt: {topic: sensors/porch, payload: "garbage"}
+  - id: motion_on
+    mqtt: {topic: sensors/hall/motion, payload: "ON"}
+  - id: motion_on_again
+    mqtt: {topic: sensors/hall/motion, payload: "ON"}
+  - id: motion_invalid
+    mqtt: {topic: sensors/hall/motion, payload: "maybe"}
+  - id: motion_off
+    mqtt: {topic: sensors/hall/motion, payload: "OFF"}
+  - id: temp_offline
+    mqtt: {topic: sensors/porch/availability, payload: offline}
+  - id: remove_motion
+    mqtt: {topic: homeassistant/binary_sensor/hall_motion/config, payload: ""}

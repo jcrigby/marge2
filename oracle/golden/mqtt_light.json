@@ -1,0 +1,553 @@
+{
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "9a1a72f9e56eed69",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "brightness": 51,
+     "color_mode": "brightness",
+     "friendly_name": "Bedroom",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.bedroom",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "zigbee2mqtt/bedroom/set",
+       "name": "Bedroom",
+       "schema": "json",
+       "state_topic": "zigbee2mqtt/bedroom",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "bedroom_light_1"
+      },
+      "topic": "homeassistant/light/bedroom/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.bedroom",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 128,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/bedroom"
+     }
+    },
+    "events": [],
+    "id": "device_reports_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.bedroom",
+      "new_state": {
+       "attributes": {
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.bedroom"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.bedroom"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "service_turn_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bedroom/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "OFF"
+      },
+      "topic": "zigbee2mqtt/bedroom"
+     }
+    },
+    "events": [],
+    "id": "device_confirms_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bedroom",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 51,
+       "entity_id": "light.bedroom"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 51,
+        "entity_id": "light.bedroom"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "service_turn_on_brightness",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 51,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bedroom/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 51,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/bedroom"
+     }
+    },
+    "events": [],
+    "id": "device_confirms_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bedroom",
+      "new_state": {
+       "attributes": {
+        "brightness": 51,
+        "color_mode": "brightness",
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.bedroom"
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "light.bedroom"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "service_toggle",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bedroom/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.nope"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.nope"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "service_unknown_entity",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.bedroom"
+      },
+      "method": "POST",
+      "path": "/api/services/light/explode"
+     }
+    },
+    "events": [],
+    "id": "service_unknown_service",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "domain": "light",
+      "service": "turn_on",
+      "service_data": {
+       "brightness_pct": 100
+      },
+      "target": {
+       "entity_id": "light.bedroom"
+      },
+      "type": "call_service"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_pct": 100,
+        "entity_id": [
+         "light.bedroom"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ws_call_service",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 255,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bedroom/set"
+     }
+    ],
+    "response": {
+     "result": {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      }
+     },
+     "success": true
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

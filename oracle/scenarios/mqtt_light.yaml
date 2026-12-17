@@ -1,0 +1,31 @@
+description: MQTT JSON-schema light, driven by device state and by service calls
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/light/bedroom/config
+      payload:
+        name: Bedroom
+        unique_id: bedroom_light_1
+        schema: json
+        state_topic: zigbee2mqtt/bedroom
+        command_topic: zigbee2mqtt/bedroom/set
+        brightness: true
+        supported_color_modes: [brightness]
+  - id: device_reports_on
+    mqtt: {topic: zigbee2mqtt/bedroom, payload: {state: "ON", brightness: 128}}
+  - id: service_turn_off
+    rest: {method: POST, path: /api/services/light/turn_off, body: {entity_id: light.bedroom}}
+  - id: device_confirms_off
+    mqtt: {topic: zigbee2mqtt/bedroom, payload: {state: "OFF"}}
+  - id: service_turn_on_brightness
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.bedroom, brightness: 51}}
+  - id: device_confirms_on
+    mqtt: {topic: zigbee2mqtt/bedroom, payload: {state: "ON", brightness: 51}}
+  - id: service_toggle
+    rest: {method: POST, path: /api/services/light/toggle, body: {entity_id: light.bedroom}}
+  - id: service_unknown_entity
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.nope}}
+  - id: service_unknown_service
+    rest: {method: POST, path: /api/services/light/explode, body: {entity_id: light.bedroom}}
+  - id: ws_call_service
+    ws: {type: call_service, domain: light, service: turn_on, target: {entity_id: light.bedroom}, service_data: {brightness_pct: 100}}

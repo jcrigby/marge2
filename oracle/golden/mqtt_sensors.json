@@ -1,0 +1,540 @@
+{
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "34381e2e409a56fa",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Porch Temperature",
+     "state_class": "measurement",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.porch_temperature",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unavailable"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "sensors/porch/availability",
+       "device_class": "temperature",
+       "name": "Porch Temperature",
+       "state_class": "measurement",
+       "state_topic": "sensors/porch",
+       "unique_id": "porch_temp_1",
+       "unit_of_measurement": "°C",
+       "value_template": "{{ value_json.temperature }}"
+      },
+      "topic": "homeassistant/sensor/porch_temp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_temp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "motion",
+       "name": "Hall Motion",
+       "state_topic": "sensors/hall/motion",
+       "unique_id": "hall_motion_1"
+      },
+      "topic": "homeassistant/binary_sensor/hall_motion/config"
+     }
+    },
+    "events": [],
+    "id": "discover_motion",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.hall_motion",
+      "new_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "humidity": 51,
+       "temperature": 18.4
+      },
+      "topic": "sensors/porch"
+     }
+    },
+    "events": [],
+    "id": "temp_before_available",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "sensors/porch/availability"
+     }
+    },
+    "events": [],
+    "id": "temp_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "18.4"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "humidity": 50,
+       "temperature": 19.1
+      },
+      "topic": "sensors/porch"
+     }
+    },
+    "events": [],
+    "id": "temp_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "19.1"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "18.4"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "humidity": 49,
+       "temperature": 19.1
+      },
+      "topic": "sensors/porch"
+     }
+    },
+    "events": [],
+    "id": "temp_same_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "humidity": 49
+      },
+      "topic": "sensors/porch"
+     }
+    },
+    "events": [],
+    "id": "temp_missing_key",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "garbage",
+      "topic": "sensors/porch"
+     }
+    },
+    "events": [],
+    "id": "temp_not_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "sensors/hall/motion"
+     }
+    },
+    "events": [],
+    "id": "motion_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.hall_motion",
+      "new_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "sensors/hall/motion"
+     }
+    },
+    "events": [],
+    "id": "motion_on_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "maybe",
+      "topic": "sensors/hall/motion"
+     }
+    },
+    "events": [],
+    "id": "motion_invalid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "OFF",
+      "topic": "sensors/hall/motion"
+     }
+    },
+    "events": [],
+    "id": "motion_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.hall_motion",
+      "new_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "offline",
+      "topic": "sensors/porch/availability"
+     }
+    },
+    "events": [],
+    "id": "temp_offline",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Porch Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "19.1"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "homeassistant/binary_sensor/hall_motion/config"
+     }
+    },
+    "events": [],
+    "id": "remove_motion",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.hall_motion",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "marge-core"
+description = "Marge's state machine and event bus. No I/O, so it can be property tested."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ulid = "1"
+
+[dev-dependencies]
+proptest = "1"

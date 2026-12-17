@@ -1,0 +1,16 @@
+[project]
+name = "oracle"
+version = "0.1.0"
+description = "Differential test harness: pinned Home Assistant is the oracle for Marge"
+requires-python = ">=3.12"
+dependencies = ["aiohttp>=3.10", "aiomqtt>=2.3", "pyyaml>=6"]
+
+[project.scripts]
+oracle = "oracle.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

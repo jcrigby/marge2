@@ -1,0 +1,16 @@
+# Home Assistant entities the comparison ignores, because they belong to HA
+# subsystems that Marge v1 deliberately does not implement.
+#
+# Like approved-differences.yaml, only the project owner edits this file.
+# Narrow it as Marge's scope grows.
+entities:
+  - pattern: "conversation.*"
+    reason: Assist / voice pipeline is out of scope for v1
+  - pattern: "event.backup_*"
+    reason: Backup manager is out of scope for v1
+  - pattern: "sensor.backup_*"
+    reason: Backup manager is out of scope for v1
+  - pattern: "person.*"
+    reason: Created from the oracle's onboarding user; people and presence are out of scope for v1
+  - pattern: "zone.*"
+    reason: Zones are out of scope for v1

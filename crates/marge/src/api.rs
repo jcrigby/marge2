@@ -1,0 +1,127 @@
+//! The Home Assistant REST API.
+
+use std::sync::Arc;
+
+use axum::body::Bytes;
+use axum::extract::{Path, Request, State};
+use axum::http::{StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{any, get, post};
+use axum::{Json, Router};
+use chrono::Utc;
+use marge_core::{Context, Event, SetError};
+use serde_json::{Map, Value, json};
+
+use crate::hub::Hub;
+use crate::ws;
+
+type S = State<Arc<Hub>>;
+
+pub fn router(hub: Arc<Hub>) -> Router {
+    let authed = Router::new()
+        .route("/api/", get(root))
+        .route("/api/config", get(config))
+        .route("/api/states", get(states))
+        .route("/api/states/{entity_id}", get(get_state).post(set_state).delete(delete_state))
+        .route("/api/events/{event_type}", post(fire_event))
+        .layer(middleware::from_fn_with_state(hub.clone(), require_token));
+    Router::new().route("/api/websocket", any(ws::upgrade)).merge(authed).with_state(hub)
+}
+
+async fn require_token(State(hub): S, req: Request, next: Next) -> Response {
+    let ok = req
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .is_some_and(|t| t == hub.token);
+    if ok { next.run(req).await } else { (StatusCode::UNAUTHORIZED, "401: Unauthorized").into_response() }
+}
+
+fn message(status: StatusCode, text: &str) -> Response {
+    (status, Json(json!({ "message": text }))).into_response()
+}
+
+async fn root() -> Response {
+    message(StatusCode::OK, "API running.")
+}
+
+async fn config() -> Json<Value> {
+    Json(json!({
+        "location_name": "Marge",
+        "time_zone": "UTC",
+        "state": "RUNNING",
+        "version": marge_core::HA_VERSION,
+    }))
+}
+
+async fn states(State(hub): S) -> Json<Value> {
+    Json(json!(hub.all()))
+}
+
+async fn get_state(State(hub): S, Path(entity_id): Path<String>) -> Response {
+    match hub.get(&entity_id) {
+        Some(s) => Json(s).into_response(),
+        None => message(StatusCode::NOT_FOUND, "Entity not found."),
+    }
+}
+
+/// States are strings. Other JSON scalars are stringified the way the oracle
+/// does it. Arrays and objects are not handled yet.
+fn state_string(v: &Value) -> Option<String> {
+    match v {
+        Value::String(s) => Some(s.clone()),
+        Value::Bool(b) => Some(if *b { "True" } else { "False" }.into()),
+        Value::Number(n) if n.is_f64() => Some(format!("{:?}", n.as_f64().unwrap())),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+async fn set_state(State(hub): S, Path(entity_id): Path<String>, body: Bytes) -> Response {
+    let Ok(Value::Object(body)) = serde_json::from_slice::<Value>(&body) else {
+        return message(StatusCode::BAD_REQUEST, "State data should be a JSON object.");
+    };
+    let Some(state) = body.get("state").and_then(state_string) else {
+        return message(StatusCode::BAD_REQUEST, "No state specified.");
+    };
+    let attributes = match body.get("attributes") {
+        Some(Value::Object(m)) => m.clone(),
+        _ => Map::new(),
+    };
+    match hub.set(&entity_id, &state, attributes, hub.user_context()) {
+        Ok((stored, created)) => {
+            (if created { StatusCode::CREATED } else { StatusCode::OK }, Json(stored)).into_response()
+        }
+        Err(SetError::InvalidEntityId) => message(StatusCode::BAD_REQUEST, "Invalid entity ID specified."),
+        Err(SetError::InvalidState) => message(StatusCode::BAD_REQUEST, "Invalid state specified."),
+    }
+}
+
+async fn delete_state(State(hub): S, Path(entity_id): Path<String>) -> Response {
+    if hub.remove(&entity_id, Context::new(None)) {
+        message(StatusCode::OK, "Entity removed.")
+    } else {
+        message(StatusCode::NOT_FOUND, "Entity not found.")
+    }
+}
+
+async fn fire_event(State(hub): S, Path(event_type): Path<String>, body: Bytes) -> Response {
+    let data = if body.is_empty() {
+        json!({})
+    } else {
+        match serde_json::from_slice::<Value>(&body) {
+            Ok(v @ Value::Object(_)) => v,
+            _ => return message(StatusCode::BAD_REQUEST, "Event data should be a JSON object"),
+        }
+    };
+    hub.fire(Event {
+        event_type: event_type.clone(),
+        data,
+        origin: "REMOTE",
+        time_fired: Utc::now(),
+        context: hub.user_context(),
+    });
+    message(StatusCode::OK, &format!("Event {event_type} fired."))
+}

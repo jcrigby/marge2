@@ -1,0 +1,14 @@
+[package]
+name = "marge"
+description = "A Home Assistant compatible automation hub"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+marge-core = { path = "../marge-core" }
+axum = { version = "0.8", features = ["ws"] }
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "sync"] }

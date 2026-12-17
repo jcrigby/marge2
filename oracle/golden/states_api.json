@@ -1,0 +1,908 @@
+{
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "043fa8dec0911d34",
+ "trace": {
+  "boot_mqtt": [],
+  "final_states": [
+   {
+    "attributes": {},
+    "context": {
+     "id": "ctx7",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "sensor.other",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "path": "/api/"
+     }
+    },
+    "events": [],
+    "id": "api_root",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "API running."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "attributes": {
+        "friendly_name": "Kitchen",
+        "unit_of_measurement": "°C"
+       },
+       "state": "21.5"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "create",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "friendly_name": "Kitchen",
+       "unit_of_measurement": "°C"
+      },
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "last_changed": "t0",
+      "last_reported": "t0",
+      "last_updated": "t0",
+      "state": "21.5"
+     },
+     "status": 201
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Kitchen",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "21.5"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "read",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "friendly_name": "Kitchen",
+       "unit_of_measurement": "°C"
+      },
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "last_changed": "t0",
+      "last_reported": "t0",
+      "last_updated": "t0",
+      "state": "21.5"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "attributes": {
+        "friendly_name": "Kitchen",
+        "unit_of_measurement": "°C"
+       },
+       "state": "21.5"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "same_state_same_attrs",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "friendly_name": "Kitchen",
+       "unit_of_measurement": "°C"
+      },
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "last_changed": "t0",
+      "last_reported": "t0",
+      "last_updated": "t0",
+      "state": "21.5"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "attributes": {
+        "friendly_name": "Kitchen temperature",
+        "unit_of_measurement": "°C"
+       },
+       "state": "21.5"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "attrs_only",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "friendly_name": "Kitchen temperature",
+       "unit_of_measurement": "°C"
+      },
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "last_changed": "t0",
+      "last_reported": "t1",
+      "last_updated": "t1",
+      "state": "21.5"
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Kitchen temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Kitchen",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "attributes": {
+        "friendly_name": "Kitchen temperature",
+        "unit_of_measurement": "°C"
+       },
+       "state": "22.0"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "new_state",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "friendly_name": "Kitchen temperature",
+       "unit_of_measurement": "°C"
+      },
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "last_changed": "t2",
+      "last_reported": "t2",
+      "last_updated": "t2",
+      "state": "22.0"
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Kitchen temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "22.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Kitchen temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": "22.5"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "state_without_attrs",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {},
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "last_changed": "t3",
+      "last_reported": "t3",
+      "last_updated": "t3",
+      "state": "22.5"
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "new_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "22.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Kitchen temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "22.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states/sensor.does_not_exist"
+     }
+    },
+    "events": [],
+    "id": "missing",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Entity not found."
+     },
+     "status": 404
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": "x"
+      },
+      "method": "POST",
+      "path": "/api/states/NotAnEntity"
+     }
+    },
+    "events": [],
+    "id": "bad_entity_id",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Invalid entity ID specified."
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "attributes": {
+        "a": 1
+       }
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "missing_state_field",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "No state specified."
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": 5
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "numeric_state",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {},
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "last_changed": "t0",
+      "last_reported": "t0",
+      "last_updated": "t0",
+      "state": "5"
+     },
+     "status": 201
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "new_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "5"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": true
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "bool_state",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {},
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "last_changed": "t1",
+      "last_reported": "t1",
+      "last_updated": "t1",
+      "state": "True"
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "new_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "True"
+      },
+      "old_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": 5.0
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "float_state",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {},
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "last_changed": "t2",
+      "last_reported": "t2",
+      "last_updated": "t2",
+      "state": "5.0"
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "new_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "5.0"
+      },
+      "old_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "True"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": null
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "null_state",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "No state specified."
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "state_255_chars",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {},
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "last_changed": "t3",
+      "last_reported": "t3",
+      "last_updated": "t3",
+      "state": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "sensor.other",
+      "new_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "old_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "5.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "state": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "state_256_chars",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Invalid state specified."
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/states/sensor.other"
+     }
+    },
+    "events": [],
+    "id": "body_not_json",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "State data should be a JSON object."
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "type": "get_states"
+     }
+    },
+    "events": [],
+    "id": "ws_get_states",
+    "mqtt": [],
+    "response": {
+     "result": [
+      {
+       "attributes": {},
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "22.5"
+      },
+      {
+       "attributes": {},
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.other",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "success": true
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "DELETE",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "delete",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Entity removed."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.kitchen_temp",
+      "new_state": null,
+      "old_state": {
+       "attributes": {},
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "sensor.kitchen_temp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "22.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "DELETE",
+      "path": "/api/states/sensor.kitchen_temp"
+     }
+    },
+    "events": [],
+    "id": "delete_again",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Entity not found."
+     },
+     "status": 404
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "answer": 42
+      },
+      "method": "POST",
+      "path": "/api/events/custom_thing"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "answer": 42
+      },
+      "event_type": "custom_thing",
+      "origin": "REMOTE"
+     }
+    ],
+    "id": "fire_event",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event custom_thing fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

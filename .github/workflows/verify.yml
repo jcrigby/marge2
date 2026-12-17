@@ -1,0 +1,43 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 9 * * *"
+
+jobs:
+  verify:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Judge with the base branch's verification layer
+        if: github.event_name == 'pull_request'
+        run: |
+          # A change must not be able to rewrite the check that judges it.
+          if ! git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- oracle scripts/verify.sh .github; then
+            echo "::warning::This pull request changes the verification layer. It is judged by the base branch's copy; the changes themselves need the owner's review."
+            git diff --stat "origin/${{ github.base_ref }}...HEAD" -- oracle scripts/verify.sh .github
+          fi
+          if git cat-file -e "origin/${{ github.base_ref }}:oracle/HA_VERSION" 2>/dev/null; then
+            git checkout "origin/${{ github.base_ref }}" -- oracle scripts/verify.sh
+          fi
+      - run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto
+      - uses: astral-sh/setup-uv@v6
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/verify.sh
+
+  oracle-drift:
+    # Replays every scenario against a live Home Assistant to catch a golden
+    # trace that no longer reproduces.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto
+      - uses: astral-sh/setup-uv@v6
+      - run: cd oracle && uv run oracle record --check

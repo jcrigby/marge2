@@ -1,0 +1,14 @@
+# Places where Marge is ALLOWED to differ from Home Assistant.
+#
+# Only the project owner edits this file. A change that makes Marge differ
+# from the oracle is a bug unless an entry here says otherwise, and a code
+# change must never add its own entry.
+#
+# Each entry:
+#   scenario: glob matched against the scenario name
+#   path:     regular expression that must fully match the diff path
+#   reason:   why Marge should differ
+#
+# `oracle verify` fails if an entry no longer matches anything, so this
+# list cannot grow stale.
+differences: []

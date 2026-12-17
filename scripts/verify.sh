@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# The one command that says whether a change is acceptable.
+# Cheap checks first; the differential run against the golden traces last.
+#   scripts/verify.sh              everything
+#   scripts/verify.sh mqtt_light   only matching scenarios (globs allowed)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset UV_NATIVE_TLS
+export UV_SYSTEM_CERTS=1
+
+command -v mosquitto >/dev/null || { echo "mosquitto is not installed (apt-get install -y mosquitto)"; exit 2; }
+
+echo "== build"
+cargo build --quiet
+echo "== rust tests (unit + property)"
+cargo test --quiet 2>&1 | grep -E "^test result|FAILED|panicked|failing input" || true
+cargo test --quiet >/dev/null 2>&1 || { echo "rust tests failed: run cargo test"; exit 1; }
+echo "== harness self-tests"
+(cd oracle && uv run --quiet pytest -q 2>&1 | tail -1)
+echo "== differential run against the oracle"
+cd oracle && uv run --quiet oracle verify "$@"

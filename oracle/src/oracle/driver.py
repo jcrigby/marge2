@@ -1,0 +1,246 @@
+"""Play one scenario against one target and capture everything observable.
+
+Observation points: REST/WS responses, events on the WebSocket bus, MQTT
+messages the target publishes, and the final /api/states snapshot.
+
+Steps are separated by barriers rather than sleeps. After each step the
+driver sends a marker through the same channels the step used (an MQTT
+message to a sentinel sensor, then a bus event) and waits to see both come
+back on the WebSocket, so everything the step caused has been observed.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from pathlib import Path
+
+import aiohttp
+import aiomqtt
+
+from . import procs
+from .targets import STARTERS, Target
+
+SYNC_ENTITY = "sensor.oracle_sync"
+SYNC_EVENT = "oracle_sync"
+SYNC_TOPIC = "oracle/sync"
+SYNC_CONFIG_TOPIC = "homeassistant/sensor/oracle_sync/config"
+BIRTH_TOPIC = "homeassistant/status"
+
+
+class BarrierTimeout(Exception):
+    pass
+
+
+class Session:
+    def __init__(self, target: Target, mqtt_port: int, scenario: dict):
+        self.target = target
+        self.mqtt_port = mqtt_port
+        self.scenario = scenario
+        self.barriers = scenario.get("barriers", ["mqtt", "event"])
+        self.events: list[dict] = []       # bus events from the main subscription
+        self.ws_other: list[dict] = []     # events for subscriptions opened by ws steps
+        self.ws_results: dict[int, dict] = {}
+        self.mqtt_seen: list[dict] = []
+        self.own: list[tuple[str, bytes]] = []
+        self.last_activity = time.monotonic()
+        self.ws_id = 0
+        self.sync_n = 0
+        self.http: aiohttp.ClientSession | None = None
+        self.ws: aiohttp.ClientWebSocketResponse | None = None
+        self.mq: aiomqtt.Client | None = None
+
+    # ---- plumbing -------------------------------------------------------
+
+    async def _pump_ws(self) -> None:
+        async for msg in self.ws:
+            if msg.type != aiohttp.WSMsgType.TEXT:
+                break
+            m = json.loads(msg.data)
+            self.last_activity = time.monotonic()
+            if m.get("type") == "result":
+                self.ws_results[m["id"]] = m
+            elif m.get("type") == "event":
+                if m["id"] == self.main_sub:
+                    self.events.append(m["event"])
+                else:
+                    self.ws_other.append(m)
+
+    async def _pump_mqtt(self) -> None:
+        async for m in self.mq.messages:
+            topic, payload = str(m.topic), bytes(m.payload or b"")
+            if (topic, payload) in self.own:
+                self.own.remove((topic, payload))
+                continue
+            self.last_activity = time.monotonic()
+            self.mqtt_seen.append({"topic": topic, "payload": payload, "qos": m.qos, "retain": bool(m.retain)})
+
+    async def _until(self, pred, what: str, timeout: float = 10.0) -> None:
+        deadline = time.monotonic() + timeout
+        while not pred():
+            if self.target.proc.poll() is not None:
+                raise RuntimeError(f"target exited (code {self.target.proc.returncode}) while waiting for {what}")
+            if time.monotonic() > deadline:
+                raise BarrierTimeout(f"timed out after {timeout}s waiting for {what}")
+            await asyncio.sleep(0.005)
+
+    async def publish(self, topic: str, payload, retain: bool = False, qos: int = 0) -> None:
+        data = payload if isinstance(payload, str) else json.dumps(payload, separators=(",", ":"))
+        self.own.append((topic, data.encode()))
+        await self.mq.publish(topic, data, retain=retain, qos=qos)
+
+    async def ws_command(self, body: dict) -> dict:
+        self.ws_id += 1
+        wid = self.ws_id
+        await self.ws.send_json({**body, "id": wid})
+        await self._until(lambda: wid in self.ws_results, f"WebSocket result for {body.get('type')}")
+        return self.ws_results[wid]
+
+    async def rest(self, method: str, path: str, body=None) -> dict:
+        async with self.http.request(method, self.target.base_url + path, json=body) as r:
+            text = await r.text()
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                parsed = text
+            return {"status": r.status, "body": parsed}
+
+    # ---- lifecycle ------------------------------------------------------
+
+    async def open(self) -> None:
+        self.http = aiohttp.ClientSession(headers={"Authorization": f"Bearer {self.target.token}"})
+        self.ws = await self.http.ws_connect(self.target.base_url + "/api/websocket", max_msg_size=0)
+        hello = await self.ws.receive_json()
+        if hello.get("type") != "auth_required":
+            raise RuntimeError(f"expected auth_required on WebSocket, got {hello}")
+        await self.ws.send_json({"type": "auth", "access_token": self.target.token})
+        ok = await self.ws.receive_json()
+        if ok.get("type") != "auth_ok":
+            raise RuntimeError(f"WebSocket auth failed: {ok}")
+        self.main_sub = 1
+        self.ws_id = 1
+        self._tasks = [asyncio.create_task(self._pump_ws())]
+        await self.ws.send_json({"id": 1, "type": "subscribe_events"})
+        await self._until(lambda: 1 in self.ws_results, "subscribe_events result")
+        if not self.ws_results[1].get("success"):
+            raise RuntimeError(f"subscribe_events refused: {self.ws_results[1]}")
+
+        if "mqtt" in self.barriers:
+            # Devices rely on the birth message, so it is part of readiness.
+            await self._until(
+                lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen),
+                f"birth message on {BIRTH_TOPIC}", 15)
+            await self.publish(SYNC_CONFIG_TOPIC, {
+                "name": "oracle sync", "unique_id": "oracle_sync", "state_topic": SYNC_TOPIC})
+            deadline = time.monotonic() + 15
+            while not self._sync_state_seen("init"):
+                if time.monotonic() > deadline:
+                    raise BarrierTimeout(
+                        f"{SYNC_ENTITY} never appeared: target must support MQTT discovery of a sensor")
+                await self.publish(SYNC_TOPIC, "init")
+                await asyncio.sleep(0.1)
+        await self.barrier(quiet=0.3)
+
+    def _sync_state_seen(self, value: str) -> bool:
+        return any(
+            e.get("event_type") == "state_changed"
+            and e["data"].get("entity_id") == SYNC_ENTITY
+            and (e["data"].get("new_state") or {}).get("state") == value
+            for e in self.events)
+
+    async def barrier(self, quiet: float) -> None:
+        self.sync_n += 1
+        n = str(self.sync_n)
+        if "mqtt" in self.barriers:
+            await self.publish(SYNC_TOPIC, n)
+            await self._until(lambda: self._sync_state_seen(n), f"MQTT barrier {n}")
+        r = await self.rest("POST", f"/api/events/{SYNC_EVENT}", {"n": n})
+        if r["status"] != 200:
+            raise RuntimeError(f"POST /api/events/{SYNC_EVENT} returned {r}")
+        await self._until(
+            lambda: any(e.get("event_type") == SYNC_EVENT and e["data"].get("n") == n for e in self.events),
+            f"event barrier {n}")
+        while time.monotonic() - self.last_activity < quiet:
+            await asyncio.sleep(0.005)
+
+    async def close(self) -> None:
+        for t in getattr(self, "_tasks", []):
+            t.cancel()
+        if self.ws is not None:
+            await self.ws.close()
+        if self.http is not None:
+            await self.http.close()
+
+    # ---- scenario -------------------------------------------------------
+
+    async def play(self) -> dict:
+        boot_mqtt = self._drain_mqtt()
+        self._drain_events()
+        steps = []
+        for i, step in enumerate(self.scenario["steps"]):
+            sid = step.get("id", f"step{i}")
+            quiet = 0.06
+            response = None
+            if "mqtt" in step:
+                m = step["mqtt"]
+                await self.publish(m["topic"], m.get("payload", ""), m.get("retain", False), m.get("qos", 0))
+                if m["topic"].startswith("homeassistant/"):
+                    quiet = 0.3  # discovery subscribes to the new topics on a debounce
+            elif "rest" in step:
+                r = step["rest"]
+                response = await self.rest(r.get("method", "GET"), r["path"], r.get("body"))
+            elif "ws" in step:
+                res = await self.ws_command(step["ws"])
+                response = {k: v for k, v in res.items() if k not in ("id", "type")}
+            elif "wait" in step:
+                await asyncio.sleep(float(step["wait"]))
+            else:
+                raise ValueError(f"step {sid}: unknown action {sorted(step)}")
+            await self.barrier(quiet)
+            steps.append({
+                "id": sid,
+                "action": {k: v for k, v in step.items() if k != "id"},
+                "response": response,
+                "events": self._drain_events(),
+                "mqtt": self._drain_mqtt(),
+            })
+        final = await self.rest("GET", "/api/states")
+        return {"boot_mqtt": boot_mqtt, "steps": steps, "final_states": final["body"]}
+
+    def _drain_events(self) -> list[dict]:
+        out, self.events = self.events, []
+        return out
+
+    def _drain_mqtt(self) -> list[dict]:
+        out, self.mqtt_seen = self.mqtt_seen, []
+        return out
+
+
+async def run_scenario(scenario: dict, target_name: str, workdir: Path) -> dict:
+    """Boot a private broker and target, play the scenario, return the raw trace."""
+    workdir.mkdir(parents=True, exist_ok=True)
+    broker, mqtt_port = await procs.start_broker(workdir)
+    target = None
+    try:
+        async with aiomqtt.Client("127.0.0.1", mqtt_port, identifier="oracle-driver") as mq:
+            await mq.subscribe("#")
+            session = None
+            try:
+                # The observer must be subscribed before the target boots or
+                # the birth message is missed.
+                target = await STARTERS[target_name](workdir, mqtt_port, scenario.get("config", {}))
+                session = Session(target, mqtt_port, scenario)
+                session.mq = mq
+                pump = asyncio.create_task(session._pump_mqtt())
+                try:
+                    await session.open()
+                    return await session.play()
+                finally:
+                    pump.cancel()
+            finally:
+                if session is not None:
+                    await session.close()
+    finally:
+        if target is not None:
+            await target.stop()
+        await procs.stop(broker)
