@@ -2,7 +2,7 @@
 
 mod entity;
 
-pub use entity::{Config, Kind, MqttEntity};
+pub use entity::{Command, Config, Kind, MqttEntity};
 
 /// MQTT topic filter matching: `+` is one level, a trailing `#` is any
 /// number of levels including none, and wildcards never match a first level

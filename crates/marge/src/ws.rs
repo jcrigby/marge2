@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::hub::Hub;
+use crate::services::{self, ServiceError};
 
 pub async fn upgrade(State(hub): State<Arc<Hub>>, ws: WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |socket| async move {
@@ -68,11 +69,40 @@ async fn session(mut socket: WebSocket, hub: Arc<Hub>) -> Result<(), axum::Error
                     Some("get_states") => {
                         json!({"id": id, "type": "result", "success": true, "result": hub.all()})
                     }
+                    Some("call_service") => call_service(&hub, id, &cmd).await,
                     _ => json!({"id": id, "type": "result", "success": false,
                                 "error": {"code": "unknown_command", "message": "Unknown command."}}),
                 };
                 send(&mut socket, reply).await?;
             }
         }
+    }
+}
+
+async fn call_service(hub: &Hub, id: u64, cmd: &Value) -> Value {
+    let domain = cmd["domain"].as_str().unwrap_or_default();
+    let service = cmd["service"].as_str().unwrap_or_default();
+    let mut data = cmd["service_data"].as_object().cloned().unwrap_or_default();
+    // `target` is folded into the service data, with a lone entity id as a list.
+    if let Some(target) = cmd["target"].as_object() {
+        for (k, v) in target {
+            let v = if v.is_string() { json!([v]) } else { v.clone() };
+            data.insert(k.clone(), v);
+        }
+    }
+    let context = hub.user_context();
+    match services::call(hub, domain, service, data, context.clone()).await {
+        Ok(_) => json!({"id": id, "type": "result", "success": true, "result": {"context": context}}),
+        Err(ServiceError::NotFound) => json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "not_found",
+            "message": format!("Service {domain}.{service} not found."),
+            "translation_domain": "homeassistant",
+            "translation_key": "service_not_found",
+            "translation_placeholders": {"domain": domain, "service": service},
+        }}),
+        // Not yet checked against the oracle: no scenario covers this reply.
+        Err(ServiceError::NoTarget) => json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "invalid_format", "message": "Service call has no target.",
+        }}),
     }
 }

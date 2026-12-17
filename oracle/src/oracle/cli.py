@@ -193,6 +193,8 @@ async def cmd_verify(args) -> int:
                     break
             else:
                 real.append(d)
+        # Show differences in the order they happened: boot, then steps, then the final snapshot.
+        real.sort(key=lambda d: 0 if d["path"].startswith("boot") else 1 if d["path"].startswith("steps") else 2)
         note = f" ({waived} approved difference{'s' if waived != 1 else ''})" if waived else ""
         if real:
             failed += 1
@@ -222,7 +224,10 @@ async def cmd_perf(args) -> int:
     for name in args.targets.split(","):  # one at a time, so they do not compete for the CPU
         results[name] = await perf.run_load(name, args.entities, args.readings)
     perf_budgets = (yaml.safe_load(BUDGETS.read_text()) or {}).get("perf") or {} if BUDGETS.exists() else {}
-    return perf.report(args.entities, args.readings, results, perf_budgets)
+    code = perf.report(args.entities, args.readings, results, perf_budgets)
+    if args.label and "marge" in results:
+        perf.append_history(ROOT.parent / "docs" / "perf-history.md", args.label, args.entities, args.readings, results)
+    return code
 
 
 def main() -> None:
@@ -244,5 +249,6 @@ def main() -> None:
     pf.add_argument("--entities", type=int, default=500)
     pf.add_argument("--readings", type=int, default=20)
     pf.add_argument("--targets", default="marge,ha", help="comma separated: marge, ha")
+    pf.add_argument("--label", help="append Marge's figures to docs/perf-history.md under this label")
     args = p.parse_args()
     sys.exit(asyncio.run({"record": cmd_record, "verify": cmd_verify, "perf": cmd_perf}[args.cmd](args)))

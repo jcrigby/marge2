@@ -1,6 +1,7 @@
 mod api;
 mod hub;
 mod mqtt;
+mod services;
 mod ws;
 
 use std::sync::Arc;

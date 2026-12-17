@@ -1,0 +1,11 @@
+# Marge load-test history
+
+Marge's own figures after each change that touched the message path, so the
+cost of every feature is visible. Appended by `scripts/perf.sh --label "..."`.
+Memory is comparable between machines; CPU and time are not, so compare those
+only between rows recorded on the same machine. The Home Assistant column is
+the same load on the same machine in the same run, for scale.
+
+| date | change | load | idle MB | loaded MB | peak MB | discovery s | CPU for readings s | GET states ms | HA peak MB | HA CPU s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-17 | lights, switches and service calls | 500x20 | 5.9 | 11.5 | 12.6 | 0.108 | 0.2 | 2.76 | 317.2 | 0.82 |

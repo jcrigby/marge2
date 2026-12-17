@@ -29,3 +29,56 @@ steps:
     rest: {method: POST, path: /api/services/light/explode, body: {entity_id: light.bedroom}}
   - id: ws_call_service
     ws: {type: call_service, domain: light, service: turn_on, target: {entity_id: light.bedroom}, service_data: {brightness_pct: 100}}
+  - id: ws_unknown_service
+    ws: {type: call_service, domain: light, service: explode, target: {entity_id: light.bedroom}}
+  - id: ws_unknown_command
+    ws: {type: no_such_command}
+  - id: discover_optimistic
+    mqtt:
+      topic: homeassistant/light/desk/config
+      payload:
+        name: Desk
+        unique_id: desk_light_1
+        schema: json
+        command_topic: desk/set
+        brightness: true
+        supported_color_modes: [brightness]
+  - id: discover_onoff
+    mqtt:
+      topic: homeassistant/light/porch/config
+      payload:
+        name: Porch
+        unique_id: porch_light_1
+        schema: json
+        state_topic: porch/state
+        command_topic: porch/set
+        availability_topic: porch/availability
+        supported_color_modes: [onoff]
+  - id: optimistic_turn_on
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.desk, brightness_pct: 50}}
+  - id: optimistic_turn_on_again
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.desk}}
+  - id: optimistic_toggle
+    rest: {method: POST, path: /api/services/light/toggle, body: {entity_id: light.desk}}
+  - id: optimistic_toggle_back
+    rest: {method: POST, path: /api/services/light/toggle, body: {entity_id: light.desk}}
+  - id: unavailable_turn_on
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.porch}}
+  - id: porch_online
+    mqtt: {topic: porch/availability, payload: online}
+  - id: porch_on
+    mqtt: {topic: porch/state, payload: {state: "ON"}}
+  - id: several_entities
+    rest: {method: POST, path: /api/services/light/turn_off, body: {entity_id: [light.desk, light.porch, light.bedroom]}}
+  - id: all_entities
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: all}}
+  - id: no_target
+    rest: {method: POST, path: /api/services/light/turn_on}
+  - id: wrong_domain_entity
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: sensor.oracle_sync}}
+  - id: brightness_only_report
+    mqtt: {topic: zigbee2mqtt/bedroom, payload: {brightness: 200}}
+  - id: state_null_report
+    mqtt: {topic: zigbee2mqtt/bedroom, payload: {state: null}}
+  - id: not_json_report
+    mqtt: {topic: zigbee2mqtt/bedroom, payload: "ON"}

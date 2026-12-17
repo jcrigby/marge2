@@ -1,0 +1,58 @@
+description: MQTT switches driven by device state and by service calls
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/switch/coffee/config
+      payload: {name: Coffee Maker, unique_id: coffee_1, state_topic: coffee/state, command_topic: coffee/set}
+  - id: device_on
+    mqtt: {topic: coffee/state, payload: "ON"}
+  - id: device_garbage
+    mqtt: {topic: coffee/state, payload: "on"}
+  - id: turn_off
+    rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.coffee_maker}}
+  - id: device_confirms_off
+    mqtt: {topic: coffee/state, payload: "OFF"}
+  - id: toggle
+    rest: {method: POST, path: /api/services/switch/toggle, body: {entity_id: switch.coffee_maker}}
+  - id: device_confirms_on
+    mqtt: {topic: coffee/state, payload: "ON"}
+  - id: turn_on_when_on
+    rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.coffee_maker}}
+  - id: discover_custom
+    mqtt:
+      topic: homeassistant/switch/pump/config
+      payload:
+        name: Pump
+        unique_id: pump_1
+        state_topic: pump/state
+        command_topic: pump/cmd
+        payload_on: "1"
+        payload_off: "0"
+        state_on: running
+        state_off: stopped
+        value_template: "{{ value_json.mode }}"
+        retain: true
+        qos: 1
+        device_class: outlet
+  - id: custom_running
+    mqtt: {topic: pump/state, payload: {mode: running}}
+  - id: custom_turn_off
+    rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.pump}}
+  - id: custom_stopped
+    mqtt: {topic: pump/state, payload: {mode: stopped}}
+  - id: discover_optimistic
+    mqtt:
+      topic: homeassistant/switch/fan/config
+      payload: {name: Fan, unique_id: fan_1, command_topic: fan/set}
+  - id: optimistic_on
+    rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.fan}}
+  - id: optimistic_on_again
+    rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.fan}}
+  - id: optimistic_toggle
+    rest: {method: POST, path: /api/services/switch/toggle, body: {entity_id: switch.fan}}
+  - id: ws_two_switches
+    ws: {type: call_service, domain: switch, service: turn_on, target: {entity_id: [switch.fan, switch.pump]}}
+  - id: discover_no_command_topic
+    mqtt:
+      topic: homeassistant/switch/broken/config
+      payload: {name: Broken, unique_id: broken_1, state_topic: broken/state}

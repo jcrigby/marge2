@@ -13,7 +13,8 @@ use chrono::Utc;
 use marge_core::{Context, Event, EventData, SetError};
 use serde_json::{Map, Value, json};
 
-use crate::hub::Hub;
+use crate::hub::{Change, Hub};
+use crate::services::{self, ServiceError};
 use crate::ws;
 
 type S = State<Arc<Hub>>;
@@ -25,6 +26,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/states", get(states))
         .route("/api/states/{entity_id}", get(get_state).post(set_state).delete(delete_state))
         .route("/api/events/{event_type}", post(fire_event))
+        .route("/api/services/{domain}/{service}", post(call_service))
         .layer(middleware::from_fn_with_state(hub.clone(), require_token));
     Router::new().route("/api/websocket", any(ws::upgrade)).merge(authed).with_state(hub)
 }
@@ -91,8 +93,9 @@ async fn set_state(State(hub): S, Path(entity_id): Path<String>, body: Bytes) ->
         _ => Map::new(),
     };
     match hub.set(&entity_id, &state, attributes, hub.user_context()) {
-        Ok((stored, created)) => {
-            (if created { StatusCode::CREATED } else { StatusCode::OK }, Json(stored)).into_response()
+        Ok((stored, change)) => {
+            let status = if change == Change::Created { StatusCode::CREATED } else { StatusCode::OK };
+            (status, Json(stored)).into_response()
         }
         Err(SetError::InvalidEntityId) => message(StatusCode::BAD_REQUEST, "Invalid entity ID specified."),
         Err(SetError::InvalidState) => message(StatusCode::BAD_REQUEST, "Invalid state specified."),
@@ -124,4 +127,21 @@ async fn fire_event(State(hub): S, Path(event_type): Path<String>, body: Bytes) 
         context: hub.user_context(),
     });
     message(StatusCode::OK, &format!("Event {event_type} fired."))
+}
+
+/// Responds with the states the call changed before it returned.
+async fn call_service(State(hub): S, Path((domain, service)): Path<(String, String)>, body: Bytes) -> Response {
+    let bad_request = || (StatusCode::BAD_REQUEST, "400: Bad Request").into_response();
+    let data = if body.is_empty() {
+        Map::new()
+    } else {
+        match serde_json::from_slice::<Value>(&body) {
+            Ok(Value::Object(m)) => m,
+            _ => return bad_request(),
+        }
+    };
+    match services::call(&hub, &domain, &service, data, hub.user_context()).await {
+        Ok(changed) => Json(changed).into_response(),
+        Err(ServiceError::NotFound | ServiceError::NoTarget) => bad_request(),
+    }
 }

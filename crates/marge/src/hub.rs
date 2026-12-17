@@ -1,11 +1,21 @@
 //! Shared runtime state: the state machine plus the bus that carries its events.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use chrono::Utc;
 use marge_core::{Context, Event, SetError, SetOutcome, State, StateMachine};
 use serde_json::{Map, Value};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, mpsc};
+
+use crate::mqtt;
+
+/// What a write did to the state machine.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Change {
+    Created,
+    Updated,
+    Unchanged,
+}
 
 pub struct Hub {
     pub token: String,
@@ -13,6 +23,8 @@ pub struct Hub {
     pub user_id: String,
     states: Mutex<StateMachine>,
     bus: broadcast::Sender<Arc<Event>>,
+    /// Mailbox of the MQTT task, once MQTT is configured.
+    pub mqtt: OnceLock<mpsc::UnboundedSender<mqtt::Msg>>,
 }
 
 impl Hub {
@@ -22,6 +34,7 @@ impl Hub {
             user_id: Context::new(None).id.to_lowercase(),
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
+            mqtt: OnceLock::new(),
         }
     }
 
@@ -53,15 +66,19 @@ impl Hub {
         state: &str,
         attributes: Map<String, Value>,
         context: Context,
-    ) -> Result<(Arc<State>, bool), SetError> {
+    ) -> Result<(Arc<State>, Change), SetError> {
         let mut sm = self.states.lock().unwrap();
         let outcome = sm.set(entity_id, state, attributes, context, Utc::now())?;
-        let created = matches!(outcome, SetOutcome::Created(..));
+        let change = match &outcome {
+            SetOutcome::Created(..) => Change::Created,
+            SetOutcome::Updated(..) => Change::Updated,
+            SetOutcome::Unchanged(..) => Change::Unchanged,
+        };
         let stored = outcome.state().clone();
         if let Some(e) = outcome.into_event() {
             self.fire(e);
         }
-        Ok((stored, created))
+        Ok((stored, change))
     }
 
     pub fn remove(&self, entity_id: &str, context: Context) -> bool {

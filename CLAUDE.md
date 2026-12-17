@@ -29,7 +29,8 @@ Assistant release and must produce the same observable behaviour.
 - Three failed attempts at the same failure: stop and report.
 - Core logic goes in `marge-core` with a property test for its invariants.
 - Marge must stay smaller and faster than the oracle. After touching the
-  message path, run `scripts/perf.sh` and report before/after figures.
+  message path, run `scripts/perf.sh --label "what changed"`; it appends to
+  `docs/perf-history.md`.
 
 ## Running Marge by hand
 

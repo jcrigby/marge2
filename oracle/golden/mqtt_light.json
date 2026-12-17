@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 2.907,
-  "cpu_s": 3.5,
-  "idle_rss_mb": 305.8,
-  "peak_rss_mb": 309.2,
-  "step_max_ms": 6.83,
-  "step_median_ms": 2.81
+  "boot_s": 3.188,
+  "cpu_s": 3.73,
+  "idle_rss_mb": 305.1,
+  "peak_rss_mb": 308.3,
+  "step_max_ms": 65.35,
+  "step_median_ms": 3.98
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "9a1a72f9e56eed69",
+ "scenario_sha": "8dd5cb506b5d60b3",
  "trace": {
   "boot_mqtt": [
    {
@@ -21,8 +21,8 @@
   "final_states": [
    {
     "attributes": {
-     "brightness": 51,
-     "color_mode": "brightness",
+     "brightness": null,
+     "color_mode": null,
      "friendly_name": "Bedroom",
      "supported_color_modes": [
       "brightness"
@@ -30,14 +30,56 @@
      "supported_features": 40
     },
     "context": {
-     "id": "ctx3",
+     "id": "ctx17",
      "parent_id": null,
      "user_id": "<user>"
     },
     "entity_id": "light.bedroom",
-    "last_changed": "t3",
-    "last_reported": "t3",
-    "last_updated": "t3",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": 128,
+     "color_mode": "brightness",
+     "friendly_name": "Desk",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.desk",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "color_mode": "onoff",
+     "friendly_name": "Porch",
+     "supported_color_modes": [
+      "onoff"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.porch",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
     "state": "on"
    }
   ],
@@ -554,6 +596,1179 @@
      },
      "success": true
     },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "domain": "light",
+      "service": "explode",
+      "target": {
+       "entity_id": "light.bedroom"
+      },
+      "type": "call_service"
+     }
+    },
+    "events": [],
+    "id": "ws_unknown_service",
+    "mqtt": [],
+    "response": {
+     "error": {
+      "code": "not_found",
+      "message": "Service light.explode not found.",
+      "translation_domain": "homeassistant",
+      "translation_key": "service_not_found",
+      "translation_placeholders": {
+       "domain": "light",
+       "service": "explode"
+      }
+     },
+     "success": false
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "type": "no_such_command"
+     }
+    },
+    "events": [],
+    "id": "ws_unknown_command",
+    "mqtt": [],
+    "response": {
+     "error": {
+      "code": "unknown_command",
+      "message": "Unknown command."
+     },
+     "success": false
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "desk/set",
+       "name": "Desk",
+       "schema": "json",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "desk_light_1"
+      },
+      "topic": "homeassistant/light/desk/config"
+     }
+    },
+    "events": [],
+    "id": "discover_optimistic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "porch/availability",
+       "command_topic": "porch/set",
+       "name": "Porch",
+       "schema": "json",
+       "state_topic": "porch/state",
+       "supported_color_modes": [
+        "onoff"
+       ],
+       "unique_id": "porch_light_1"
+      },
+      "topic": "homeassistant/light/porch/config"
+     }
+    },
+    "events": [],
+    "id": "discover_onoff",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_pct": 50,
+       "entity_id": "light.desk"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_pct": 50,
+        "entity_id": "light.desk"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "optimistic_turn_on",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 128,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.desk"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.desk"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "optimistic_turn_on_again",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.desk"
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "light.desk"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "optimistic_toggle",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.desk"
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "light.desk"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "optimistic_toggle_back",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.porch"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.porch"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "unavailable_turn_on",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "porch/availability"
+     }
+    },
+    "events": [],
+    "id": "porch_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "color_mode": null,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "ON"
+      },
+      "topic": "porch/state"
+     }
+    },
+    "events": [],
+    "id": "porch_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "color_mode": "onoff",
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "color_mode": null,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": [
+        "light.desk",
+        "light.porch",
+        "light.bedroom"
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "light.desk",
+         "light.porch",
+         "light.bedroom"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "several_entities",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "porch/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bedroom/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "all"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "all"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "all_entities",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "porch/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bedroom/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "no_target",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "sensor.oracle_sync"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "sensor.oracle_sync"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "wrong_domain_entity",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 200
+      },
+      "topic": "zigbee2mqtt/bedroom"
+     }
+    },
+    "events": [],
+    "id": "brightness_only_report",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": null
+      },
+      "topic": "zigbee2mqtt/bedroom"
+     }
+    },
+    "events": [],
+    "id": "state_null_report",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bedroom",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 51,
+        "color_mode": "brightness",
+        "friendly_name": "Bedroom",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bedroom",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "zigbee2mqtt/bedroom"
+     }
+    },
+    "events": [],
+    "id": "not_json_report",
+    "mqtt": [],
+    "response": null,
     "state_changes": []
    }
   ]

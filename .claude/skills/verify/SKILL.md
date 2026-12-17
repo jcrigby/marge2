@@ -54,7 +54,8 @@ Home Assistant one after the other on this machine, checks both end in the
 same state, and prints the ratio for each figure. "CPU spent on readings"
 is the speed number to watch: wall-clock throughput is capped by the load
 generator. Run it after any change to the message path, the state machine
-or serialisation, and quote before/after figures in the commit message.
+or serialisation, with `--label "what changed"` so the figures are appended to
+`docs/perf-history.md`. That file is the record of what each feature cost.
 
 ## Fix the code, never the check
 

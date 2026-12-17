@@ -2,23 +2,36 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use marge_core::mqtt::{Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
 use marge_core::template::Templates;
-use marge_core::{Context, valid_entity_id};
+use marge_core::{Context, State, valid_entity_id};
+use serde_json::{Map, Value};
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
-use crate::hub::Hub;
+use crate::hub::{Change, Hub};
 
 const DISCOVERY_PREFIX: &str = "homeassistant";
 const DISCOVERY_FILTERS: [&str; 2] = ["homeassistant/+/+/config", "homeassistant/+/+/+/config"];
 const BIRTH_TOPIC: &str = "homeassistant/status";
 
-enum Msg {
+/// A state write that follows a service call this soon is attributed to it.
+const CONTEXT_RECENT: Duration = Duration::from_secs(5);
+
+pub enum Msg {
     Connected,
     Publish { topic: String, payload: Vec<u8> },
+    Service {
+        domain: String,
+        service: String,
+        entity_ids: Vec<String>,
+        data: Map<String, Value>,
+        context: Context,
+        /// Receives the states the call changed.
+        reply: oneshot::Sender<Vec<Arc<State>>>,
+    },
 }
 
 pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
@@ -27,6 +40,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
     opts.set_max_packet_size(1 << 20, 1 << 20);
     let (client, mut eventloop) = AsyncClient::new(opts, 1024);
     let (tx, mut rx) = mpsc::unbounded_channel();
+    let _ = hub.mqtt.set(tx.clone());
 
     // The network task only moves packets. All handling happens in one
     // second task, in arrival order, so it can await client calls without
@@ -56,6 +70,10 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
             match msg {
                 Msg::Connected => platform.on_connected().await,
                 Msg::Publish { topic, payload } => platform.on_publish(&topic, &payload).await,
+                Msg::Service { domain, service, entity_ids, data, context, reply } => {
+                    let changed = platform.on_service(&domain, &service, &entity_ids, &data, context).await;
+                    let _ = reply.send(changed);
+                }
             }
         }
     });
@@ -64,6 +82,8 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
 struct Slot {
     entity_id: String,
     entity: MqttEntity,
+    /// The last service call aimed at this entity, and when.
+    context: Option<(Context, Instant)>,
 }
 
 struct Platform {
@@ -114,6 +134,37 @@ impl Platform {
         }
     }
 
+    async fn on_service(
+        &mut self,
+        domain: &str,
+        service: &str,
+        entity_ids: &[String],
+        data: &Map<String, Value>,
+        context: Context,
+    ) -> Vec<Arc<State>> {
+        let all = entity_ids.iter().any(|e| e == "all");
+        let mut changed = Vec::new();
+        for slot in self.slots.values_mut() {
+            if slot.entity.kind.domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
+                continue;
+            }
+            let Some(cmd) = slot.entity.command(service, data) else { continue };
+            slot.context = Some((context.clone(), Instant::now()));
+            let qos = match cmd.qos {
+                0 => QoS::AtMostOnce,
+                1 => QoS::AtLeastOnce,
+                _ => QoS::ExactlyOnce,
+            };
+            let _ = self.client.publish(cmd.topic, qos, cmd.retain, cmd.payload).await;
+            if cmd.write_state {
+                if let Some(state) = write_state(&self.hub, slot) {
+                    changed.push(state);
+                }
+            }
+        }
+        changed
+    }
+
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {
         if payload.is_empty() {
             if let Some(slot) = self.slots.remove(id) {
@@ -154,7 +205,7 @@ impl Platform {
                     eprintln!("mqtt discovery {id}: ignored: name yields no entity id");
                     return;
                 };
-                self.slots.insert(id.to_string(), Slot { entity_id, entity: MqttEntity::new(kind, config) });
+                self.slots.insert(id.to_string(), Slot { entity_id, entity: MqttEntity::new(kind, config), context: None });
                 Vec::new()
             }
         };
@@ -202,6 +253,14 @@ impl Platform {
     }
 }
 
-fn write_state(hub: &Hub, slot: &Slot) {
-    let _ = hub.set(&slot.entity_id, slot.entity.state(), slot.entity.config.attributes.clone(), Context::new(None));
+/// Write the entity's current state. Returns the stored state if this changed it.
+fn write_state(hub: &Hub, slot: &Slot) -> Option<Arc<State>> {
+    let context = match &slot.context {
+        Some((ctx, at)) if at.elapsed() < CONTEXT_RECENT => ctx.clone(),
+        _ => Context::new(None),
+    };
+    match hub.set(&slot.entity_id, slot.entity.state(), slot.entity.attributes(), context) {
+        Ok((state, Change::Created | Change::Updated)) => Some(state),
+        _ => None,
+    }
 }

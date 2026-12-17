@@ -162,4 +162,33 @@ def report(entities: int, readings: int, results: dict, budgets: dict) -> int:
         if r["updates_per_s"] > 0.9 * r["harness_limit_per_s"]:
             print(f"\n  note: {n} kept pace with the publisher ({r['harness_limit_per_s']}/s), "
                   "so its readings-per-second figure is a lower bound.")
+    if set(names) == {"marge", "ha"}:
+        print("\n  Home Assistant here is feature complete and Marge is not, so the memory and boot ratios"
+              "\n  overstate Marge's advantage. Marge's own trend is in docs/perf-history.md.")
     return 1 if failed else 0
+
+
+HISTORY_HEADER = """# Marge load-test history
+
+Marge's own figures after each change that touched the message path, so the
+cost of every feature is visible. Appended by `scripts/perf.sh --label "..."`.
+Memory is comparable between machines; CPU and time are not, so compare those
+only between rows recorded on the same machine. The Home Assistant column is
+the same load on the same machine in the same run, for scale.
+
+| date | change | load | idle MB | loaded MB | peak MB | discovery s | CPU for readings s | GET states ms | HA peak MB | HA CPU s |
+|---|---|---|---|---|---|---|---|---|---|---|
+"""
+
+
+def append_history(path: Path, label: str, entities: int, readings: int, results: dict) -> None:
+    m, h = results["marge"], results.get("ha", {})
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(HISTORY_HEADER)
+    row = [time.strftime("%Y-%m-%d"), label, f"{entities}x{readings}", m["idle_rss_mb"], m["loaded_rss_mb"],
+           m["peak_rss_mb"], m["discovery_s"], m["updates_cpu_s"], m["states_ms"],
+           h.get("peak_rss_mb", ""), h.get("updates_cpu_s", "")]
+    with path.open("a") as f:
+        f.write("| " + " | ".join(str(c) for c in row) + " |\n")
+    print(f"\n  appended to {path.relative_to(path.parents[1])}")
