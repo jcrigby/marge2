@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 2.707,
-  "cpu_s": 3.61,
-  "idle_rss_mb": 305.8,
-  "peak_rss_mb": 309.3,
-  "step_max_ms": 5.07,
-  "step_median_ms": 3.78
+  "boot_s": 3.021,
+  "cpu_s": 3.6,
+  "idle_rss_mb": 306.4,
+  "peak_rss_mb": 309.9,
+  "step_max_ms": 13.18,
+  "step_median_ms": 2.83
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "9fb74b296dbcaa67",
+ "scenario_sha": "3a3a711b1d79918b",
  "trace": {
   "boot_mqtt": [
    {
@@ -19,6 +19,153 @@
    }
   ],
   "final_states": [
+   {
+    "attributes": {
+     "device_class": "pressure",
+     "friendly_name": "Air Pressure",
+     "unit_of_measurement": "hPa"
+    },
+    "context": {
+     "id": "ctx39",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.air_pressure",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "1013.2"
+   },
+   {
+    "attributes": {
+     "device_class": "distance",
+     "friendly_name": "Gap Distance",
+     "unit_of_measurement": "m"
+    },
+    "context": {
+     "id": "ctx35",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.gap_distance",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "2.5"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Lab Temperature",
+     "unit_of_measurement": "K"
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.lab_temperature",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "273.15"
+   },
+   {
+    "attributes": {
+     "device_class": "distance",
+     "friendly_name": "Lap Distance",
+     "unit_of_measurement": "km"
+    },
+    "context": {
+     "id": "ctx33",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.lap_distance",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "10"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Meter",
+     "unit_of_measurement": "W"
+    },
+    "context": {
+     "id": "ctx54",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.meter",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "6"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Only Device Class"
+    },
+    "context": {
+     "id": "ctx47",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.only_device_class",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "70"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Only State Class",
+     "state_class": "measurement"
+    },
+    "context": {
+     "id": "ctx43",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.only_state_class",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "5"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Only Unit",
+     "unit_of_measurement": "widgets"
+    },
+    "context": {
+     "id": "ctx45",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.only_unit",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "5"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Plain Text"
+    },
+    "context": {
+     "id": "ctx49",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.plain_text",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "abc"
+   },
    {
     "attributes": {
      "device_class": "power",
@@ -39,19 +186,104 @@
    {
     "attributes": {
      "device_class": "temperature",
+     "friendly_name": "Room Temperature",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx29",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.room_temperature",
+    "last_changed": "t6",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "-0"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
      "friendly_name": "Shed Temperature",
      "unit_of_measurement": "°C"
     },
     "context": {
-     "id": "ctx6",
+     "id": "ctx19",
      "parent_id": null,
      "user_id": null
     },
     "entity_id": "sensor.shed_temperature",
-    "last_changed": "t3",
-    "last_reported": "t3",
-    "last_updated": "t3",
-    "state": "0.0"
+    "last_changed": "t16",
+    "last_reported": "t16",
+    "last_updated": "t16",
+    "state": "5.55555555555556e+19"
+   },
+   {
+    "attributes": {
+     "device_class": "pressure",
+     "friendly_name": "Tank Pressure",
+     "unit_of_measurement": "kPa"
+    },
+    "context": {
+     "id": "ctx41",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.tank_pressure",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "101"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Template Temperature",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx57",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.template_temperature",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "10.2777777777778"
+   },
+   {
+    "attributes": {
+     "device_class": "distance",
+     "friendly_name": "Trip Distance",
+     "unit_of_measurement": "km"
+    },
+    "context": {
+     "id": "ctx31",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.trip_distance",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "16.09344"
+   },
+   {
+    "attributes": {
+     "device_class": "pressure",
+     "friendly_name": "Tyre Pressure",
+     "unit_of_measurement": "kPa"
+    },
+    "context": {
+     "id": "ctx37",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.tyre_pressure",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "101.3529279"
    }
   ],
   "steps": [
@@ -61,15 +293,15 @@
       "payload": {
        "device_class": "power",
        "name": "Plug Power",
-       "state_topic": "plug/power",
-       "unique_id": "plug_power_1",
+       "state_topic": "t/power",
+       "unique_id": "power",
        "unit_of_measurement": "W"
       },
-      "topic": "homeassistant/sensor/plug_power/config"
+      "topic": "homeassistant/sensor/power/config"
      }
     },
     "events": [],
-    "id": "discover_power",
+    "id": "disc_power",
     "mqtt": [],
     "response": null,
     "state_changes": [
@@ -105,7 +337,7 @@
     "action": {
      "mqtt": {
       "payload": "41.5",
-      "topic": "plug/power"
+      "topic": "t/power"
      }
     },
     "events": [],
@@ -161,7 +393,7 @@
     "action": {
      "mqtt": {
       "payload": "abc",
-      "topic": "plug/power"
+      "topic": "t/power"
      }
     },
     "events": [],
@@ -174,7 +406,7 @@
     "action": {
      "mqtt": {
       "payload": "40",
-      "topic": "plug/power"
+      "topic": "t/power"
      }
     },
     "events": [],
@@ -232,15 +464,15 @@
       "payload": {
        "device_class": "temperature",
        "name": "Shed Temperature",
-       "state_topic": "shed/temp",
-       "unique_id": "shed_temp_1",
+       "state_topic": "t/f",
+       "unique_id": "f",
        "unit_of_measurement": "°F"
       },
-      "topic": "homeassistant/sensor/shed_temp/config"
+      "topic": "homeassistant/sensor/f/config"
      }
     },
     "events": [],
-    "id": "discover_fahrenheit",
+    "id": "disc_f",
     "mqtt": [],
     "response": null,
     "state_changes": [
@@ -276,11 +508,11 @@
     "action": {
      "mqtt": {
       "payload": "66",
-      "topic": "shed/temp"
+      "topic": "t/f"
      }
     },
     "events": [],
-    "id": "fahrenheit_integer",
+    "id": "f_integer",
     "mqtt": [],
     "response": null,
     "state_changes": [
@@ -332,11 +564,11 @@
     "action": {
      "mqtt": {
       "payload": "19.1",
-      "topic": "shed/temp"
+      "topic": "t/f"
      }
     },
     "events": [],
-    "id": "fahrenheit_decimal",
+    "id": "f_decimal",
     "mqtt": [],
     "response": null,
     "state_changes": [
@@ -388,11 +620,11 @@
     "action": {
      "mqtt": {
       "payload": "32",
-      "topic": "shed/temp"
+      "topic": "t/f"
      }
     },
     "events": [],
-    "id": "fahrenheit_freezing",
+    "id": "f_freezing",
     "mqtt": [],
     "response": null,
     "state_changes": [
@@ -439,6 +671,2908 @@
       }
      }
     ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "66.0",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_trailing_zero",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "18.8888888888889"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "0.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e2",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_exponent",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "37.7777777777778"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "18.8888888888889"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "-40",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_negative",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "-40.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "37.7777777777778"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": " 50 ",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_spaces",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "-40.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "+5",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_plus",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "-15.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "10.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1_000",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_underscore",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "537.777777777778"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "-15.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5.",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_bare_point",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "-15.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "537.777777777778"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": ".5",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_leading_point",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "-17.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "-15.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "nan",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_nan",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "inf",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_inf",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "212",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_boiling",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "100.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "-17.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "0.1",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_small",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "-17.7222222222222"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "100.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "123456789.123",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_long",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "68587087.2905556"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "-17.7222222222222"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e-7",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_tiny",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "-17.7777777222222"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "68587087.2905556"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e20",
+      "topic": "t/f"
+     }
+    },
+    "events": [],
+    "id": "f_huge",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t16",
+       "last_reported": "t16",
+       "last_updated": "t16",
+       "state": "5.55555555555556e+19"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Shed Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_temperature",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "-17.7777777222222"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Lab Temperature",
+       "state_topic": "t/k",
+       "unique_id": "k",
+       "unit_of_measurement": "K"
+      },
+      "topic": "homeassistant/sensor/k/config"
+     }
+    },
+    "events": [],
+    "id": "disc_k",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.lab_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Lab Temperature",
+        "unit_of_measurement": "K"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lab_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "300",
+      "topic": "t/k"
+     }
+    },
+    "events": [],
+    "id": "k_integer",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.lab_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Lab Temperature",
+        "unit_of_measurement": "K"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lab_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "300"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Lab Temperature",
+        "unit_of_measurement": "K"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lab_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "273.15",
+      "topic": "t/k"
+     }
+    },
+    "events": [],
+    "id": "k_decimal",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.lab_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Lab Temperature",
+        "unit_of_measurement": "K"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lab_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "273.15"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Lab Temperature",
+        "unit_of_measurement": "K"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lab_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "300"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Room Temperature",
+       "state_topic": "t/c",
+       "unique_id": "c",
+       "unit_of_measurement": "°C"
+      },
+      "topic": "homeassistant/sensor/c/config"
+     }
+    },
+    "events": [],
+    "id": "disc_c",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21.50",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_kept_as_sent",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.50"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": " 22 ",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_spaces",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": " 22 "
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.50"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e1",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_exponent",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "1e1"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": " 22 "
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1E2",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_upper_exponent",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "1E2"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "1e1"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "nan",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_nan",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1_0",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_underscore",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "1_0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "1E2"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "0x10",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_hex",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_empty",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1__0",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_double_underscore",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "Infinity",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_infinity_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e400",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_overflow",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "-0",
+      "topic": "t/c"
+     }
+    },
+    "events": [],
+    "id": "c_minus_zero",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.room_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "-0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Room Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.room_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "1_0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "distance",
+       "name": "Trip Distance",
+       "state_topic": "t/mi",
+       "unique_id": "mi",
+       "unit_of_measurement": "mi"
+      },
+      "topic": "homeassistant/sensor/mi/config"
+     }
+    },
+    "events": [],
+    "id": "disc_mi",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.trip_distance",
+      "new_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Trip Distance",
+        "unit_of_measurement": "km"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.trip_distance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "10",
+      "topic": "t/mi"
+     }
+    },
+    "events": [],
+    "id": "mi_miles",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.trip_distance",
+      "new_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Trip Distance",
+        "unit_of_measurement": "km"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.trip_distance",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "16.09344"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Trip Distance",
+        "unit_of_measurement": "km"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.trip_distance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "distance",
+       "name": "Lap Distance",
+       "state_topic": "t/km",
+       "unique_id": "km",
+       "unit_of_measurement": "km"
+      },
+      "topic": "homeassistant/sensor/km/config"
+     }
+    },
+    "events": [],
+    "id": "disc_km",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.lap_distance",
+      "new_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Lap Distance",
+        "unit_of_measurement": "km"
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lap_distance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "10",
+      "topic": "t/km"
+     }
+    },
+    "events": [],
+    "id": "km_kilometres",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.lap_distance",
+      "new_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Lap Distance",
+        "unit_of_measurement": "km"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lap_distance",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "10"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Lap Distance",
+        "unit_of_measurement": "km"
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.lap_distance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "distance",
+       "name": "Gap Distance",
+       "state_topic": "t/m",
+       "unique_id": "m",
+       "unit_of_measurement": "m"
+      },
+      "topic": "homeassistant/sensor/m/config"
+     }
+    },
+    "events": [],
+    "id": "disc_m",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.gap_distance",
+      "new_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Gap Distance",
+        "unit_of_measurement": "m"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gap_distance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2.5",
+      "topic": "t/m"
+     }
+    },
+    "events": [],
+    "id": "m_metres",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.gap_distance",
+      "new_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Gap Distance",
+        "unit_of_measurement": "m"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gap_distance",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "distance",
+        "friendly_name": "Gap Distance",
+        "unit_of_measurement": "m"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gap_distance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "pressure",
+       "name": "Tyre Pressure",
+       "state_topic": "t/psi",
+       "unique_id": "psi",
+       "unit_of_measurement": "psi"
+      },
+      "topic": "homeassistant/sensor/psi/config"
+     }
+    },
+    "events": [],
+    "id": "disc_psi",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.tyre_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Tyre Pressure",
+        "unit_of_measurement": "kPa"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.tyre_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "14.7",
+      "topic": "t/psi"
+     }
+    },
+    "events": [],
+    "id": "psi_psi",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.tyre_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Tyre Pressure",
+        "unit_of_measurement": "kPa"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.tyre_pressure",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "101.3529279"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Tyre Pressure",
+        "unit_of_measurement": "kPa"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.tyre_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "pressure",
+       "name": "Air Pressure",
+       "state_topic": "t/hpa",
+       "unique_id": "hpa",
+       "unit_of_measurement": "hPa"
+      },
+      "topic": "homeassistant/sensor/hpa/config"
+     }
+    },
+    "events": [],
+    "id": "disc_hpa",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx38",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.air_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Air Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.air_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1013.2",
+      "topic": "t/hpa"
+     }
+    },
+    "events": [],
+    "id": "hpa_hpa",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.air_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Air Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.air_pressure",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1013.2"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Air Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.air_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "pressure",
+       "name": "Tank Pressure",
+       "state_topic": "t/kpa",
+       "unique_id": "kpa",
+       "unit_of_measurement": "kPa"
+      },
+      "topic": "homeassistant/sensor/kpa/config"
+     }
+    },
+    "events": [],
+    "id": "disc_kpa",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx40",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.tank_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Tank Pressure",
+        "unit_of_measurement": "kPa"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.tank_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "101",
+      "topic": "t/kpa"
+     }
+    },
+    "events": [],
+    "id": "kpa_kpa",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.tank_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Tank Pressure",
+        "unit_of_measurement": "kPa"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.tank_pressure",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "101"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Tank Pressure",
+        "unit_of_measurement": "kPa"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.tank_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Only State Class",
+       "state_class": "measurement",
+       "state_topic": "t/sc",
+       "unique_id": "sc"
+      },
+      "topic": "homeassistant/sensor/sc/config"
+     }
+    },
+    "events": [],
+    "id": "disc_sc",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx42",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.only_state_class",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Only State Class",
+        "state_class": "measurement"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_state_class",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/sc"
+     }
+    },
+    "events": [],
+    "id": "sc_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "t/sc"
+     }
+    },
+    "events": [],
+    "id": "sc_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.only_state_class",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Only State Class",
+        "state_class": "measurement"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_state_class",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Only State Class",
+        "state_class": "measurement"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_state_class",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Only Unit",
+       "state_topic": "t/un",
+       "unique_id": "un",
+       "unit_of_measurement": "widgets"
+      },
+      "topic": "homeassistant/sensor/un/config"
+     }
+    },
+    "events": [],
+    "id": "disc_un",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx44",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.only_unit",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Only Unit",
+        "unit_of_measurement": "widgets"
+       },
+       "context": {
+        "id": "ctx44",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_unit",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/un"
+     }
+    },
+    "events": [],
+    "id": "un_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "t/un"
+     }
+    },
+    "events": [],
+    "id": "un_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.only_unit",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Only Unit",
+        "unit_of_measurement": "widgets"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_unit",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Only Unit",
+        "unit_of_measurement": "widgets"
+       },
+       "context": {
+        "id": "ctx44",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_unit",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Only Device Class",
+       "state_topic": "t/dc",
+       "unique_id": "dc"
+      },
+      "topic": "homeassistant/sensor/dc/config"
+     }
+    },
+    "events": [],
+    "id": "disc_dc",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx46",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.only_device_class",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Only Device Class"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_device_class",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/dc"
+     }
+    },
+    "events": [],
+    "id": "dc_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "70",
+      "topic": "t/dc"
+     }
+    },
+    "events": [],
+    "id": "dc_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.only_device_class",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Only Device Class"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_device_class",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "70"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Only Device Class"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.only_device_class",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Plain Text",
+       "state_topic": "t/plain",
+       "unique_id": "plain"
+      },
+      "topic": "homeassistant/sensor/plain/config"
+     }
+    },
+    "events": [],
+    "id": "disc_plain",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx48",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plain_text",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Plain Text"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain_text",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/plain"
+     }
+    },
+    "events": [],
+    "id": "plain_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plain_text",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Plain Text"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain_text",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "abc"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Plain Text"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain_text",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "t/av/avail",
+       "name": "Meter",
+       "state_topic": "t/av",
+       "unique_id": "av",
+       "unit_of_measurement": "W"
+      },
+      "topic": "homeassistant/sensor/av/config"
+     }
+    },
+    "events": [],
+    "id": "disc_av",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx50",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx50",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "t/av/avail"
+     }
+    },
+    "events": [],
+    "id": "av_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx50",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "t/av"
+     }
+    },
+    "events": [],
+    "id": "av_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx52",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx52",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/av"
+     }
+    },
+    "events": [],
+    "id": "av_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "offline",
+      "topic": "t/av/avail"
+     }
+    },
+    "events": [],
+    "id": "av_offline",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx52",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "t/av/avail"
+     }
+    },
+    "events": [],
+    "id": "av_online_with_bad_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "6",
+      "topic": "t/av"
+     }
+    },
+    "events": [],
+    "id": "av_recovers",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx54",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx54",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "6"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Meter",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Template Temperature",
+       "state_topic": "t/tp",
+       "unique_id": "tp",
+       "unit_of_measurement": "°F",
+       "value_template": "{{ value_json.t }}"
+      },
+      "topic": "homeassistant/sensor/tp/config"
+     }
+    },
+    "events": [],
+    "id": "disc_tp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.template_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Template Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.template_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "t": 50
+      },
+      "topic": "t/tp"
+     }
+    },
+    "events": [],
+    "id": "tp_int",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx56",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.template_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Template Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx56",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.template_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Template Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.template_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "t": 50.5
+      },
+      "topic": "t/tp"
+     }
+    },
+    "events": [],
+    "id": "tp_float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx57",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.template_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Template Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx57",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.template_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "10.2777777777778"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Template Temperature",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx56",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.template_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "10.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "t": "x"
+      },
+      "topic": "t/tp"
+     }
+    },
+    "events": [],
+    "id": "tp_word",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
    }
   ]
  }

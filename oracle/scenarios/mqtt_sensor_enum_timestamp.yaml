@@ -1,0 +1,93 @@
+description: Enum and timestamp sensors
+steps:
+- id: disc_en
+  mqtt:
+    topic: homeassistant/sensor/en/config
+    payload:
+      name: Washer State
+      unique_id: en
+      state_topic: t/en
+      device_class: enum
+      options:
+      - idle
+      - washing
+- id: en_known
+  mqtt:
+    topic: t/en
+    payload: washing
+- id: en_unknown_option
+  mqtt:
+    topic: t/en
+    payload: exploding
+- id: en_other_known
+  mqtt:
+    topic: t/en
+    payload: idle
+- id: en_empty
+  mqtt:
+    topic: t/en
+    payload: ''
+- id: en_case
+  mqtt:
+    topic: t/en
+    payload: Idle
+- id: disc_ts
+  mqtt:
+    topic: homeassistant/sensor/ts/config
+    payload:
+      name: Last Seen
+      unique_id: ts
+      state_topic: t/ts
+      device_class: timestamp
+- id: ts_valid
+  mqtt:
+    topic: t/ts
+    payload: '2026-01-02T03:04:05+00:00'
+- id: ts_invalid
+  mqtt:
+    topic: t/ts
+    payload: abc
+- id: ts_offset
+  mqtt:
+    topic: t/ts
+    payload: '2026-01-02T03:04:05+02:00'
+- id: ts_zulu
+  mqtt:
+    topic: t/ts
+    payload: '2026-06-07T08:09:10Z'
+- id: ts_fraction
+  mqtt:
+    topic: t/ts
+    payload: '2026-01-02T03:04:05.123456+00:00'
+- id: ts_space
+  mqtt:
+    topic: t/ts
+    payload: '2026-01-02 03:04:09+00:00'
+- id: ts_no_seconds
+  mqtt:
+    topic: t/ts
+    payload: 2026-01-02T03:04+00:00
+- id: ts_compact_offset
+  mqtt:
+    topic: t/ts
+    payload: 2026-01-02T03:04:05+0100
+- id: ts_again_valid
+  mqtt:
+    topic: t/ts
+    payload: '2026-03-04T05:06:07+00:00'
+- id: ts_no_zone
+  mqtt:
+    topic: t/ts
+    payload: '2026-01-02T03:04:05'
+- id: ts_after_no_zone
+  mqtt:
+    topic: t/ts
+    payload: '2026-03-04T05:06:08+00:00'
+- id: ts_date_only
+  mqtt:
+    topic: t/ts
+    payload: '2026-01-02'
+- id: ts_empty
+  mqtt:
+    topic: t/ts
+    payload: ''

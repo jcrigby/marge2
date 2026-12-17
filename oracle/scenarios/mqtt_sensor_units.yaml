@@ -1,22 +1,382 @@
-description: Numeric sensors, validation of non-numeric readings, and conversion to the system unit
+description: 'Numeric sensors: validation of readings, and conversion to the metric
+  system unit'
 steps:
-  - id: discover_power
-    mqtt:
-      topic: homeassistant/sensor/plug_power/config
-      payload: {name: Plug Power, unique_id: plug_power_1, state_topic: plug/power, unit_of_measurement: W, device_class: power}
-  - id: power_number
-    mqtt: {topic: plug/power, payload: "41.5"}
-  - id: power_not_a_number
-    mqtt: {topic: plug/power, payload: "abc"}
-  - id: power_integer
-    mqtt: {topic: plug/power, payload: "40"}
-  - id: discover_fahrenheit
-    mqtt:
-      topic: homeassistant/sensor/shed_temp/config
-      payload: {name: Shed Temperature, unique_id: shed_temp_1, state_topic: shed/temp, unit_of_measurement: "°F", device_class: temperature}
-  - id: fahrenheit_integer
-    mqtt: {topic: shed/temp, payload: "66"}
-  - id: fahrenheit_decimal
-    mqtt: {topic: shed/temp, payload: "19.1"}
-  - id: fahrenheit_freezing
-    mqtt: {topic: shed/temp, payload: "32"}
+- id: disc_power
+  mqtt:
+    topic: homeassistant/sensor/power/config
+    payload:
+      name: Plug Power
+      unique_id: power
+      state_topic: t/power
+      unit_of_measurement: W
+      device_class: power
+- id: power_number
+  mqtt:
+    topic: t/power
+    payload: '41.5'
+- id: power_not_a_number
+  mqtt:
+    topic: t/power
+    payload: abc
+- id: power_integer
+  mqtt:
+    topic: t/power
+    payload: '40'
+- id: disc_f
+  mqtt:
+    topic: homeassistant/sensor/f/config
+    payload:
+      name: Shed Temperature
+      unique_id: f
+      state_topic: t/f
+      unit_of_measurement: °F
+      device_class: temperature
+- id: f_integer
+  mqtt:
+    topic: t/f
+    payload: '66'
+- id: f_decimal
+  mqtt:
+    topic: t/f
+    payload: '19.1'
+- id: f_freezing
+  mqtt:
+    topic: t/f
+    payload: '32'
+- id: f_trailing_zero
+  mqtt:
+    topic: t/f
+    payload: '66.0'
+- id: f_exponent
+  mqtt:
+    topic: t/f
+    payload: 1e2
+- id: f_negative
+  mqtt:
+    topic: t/f
+    payload: '-40'
+- id: f_spaces
+  mqtt:
+    topic: t/f
+    payload: ' 50 '
+- id: f_plus
+  mqtt:
+    topic: t/f
+    payload: '+5'
+- id: f_underscore
+  mqtt:
+    topic: t/f
+    payload: '1_000'
+- id: f_bare_point
+  mqtt:
+    topic: t/f
+    payload: '5.'
+- id: f_leading_point
+  mqtt:
+    topic: t/f
+    payload: '.5'
+- id: f_nan
+  mqtt:
+    topic: t/f
+    payload: nan
+- id: f_inf
+  mqtt:
+    topic: t/f
+    payload: inf
+- id: f_word
+  mqtt:
+    topic: t/f
+    payload: abc
+- id: f_boiling
+  mqtt:
+    topic: t/f
+    payload: '212'
+- id: f_small
+  mqtt:
+    topic: t/f
+    payload: '0.1'
+- id: f_long
+  mqtt:
+    topic: t/f
+    payload: '123456789.123'
+- id: f_tiny
+  mqtt:
+    topic: t/f
+    payload: 1e-7
+- id: f_huge
+  mqtt:
+    topic: t/f
+    payload: 1e20
+- id: disc_k
+  mqtt:
+    topic: homeassistant/sensor/k/config
+    payload:
+      name: Lab Temperature
+      unique_id: k
+      state_topic: t/k
+      unit_of_measurement: K
+      device_class: temperature
+- id: k_integer
+  mqtt:
+    topic: t/k
+    payload: '300'
+- id: k_decimal
+  mqtt:
+    topic: t/k
+    payload: '273.15'
+- id: disc_c
+  mqtt:
+    topic: homeassistant/sensor/c/config
+    payload:
+      name: Room Temperature
+      unique_id: c
+      state_topic: t/c
+      unit_of_measurement: °C
+      device_class: temperature
+- id: c_kept_as_sent
+  mqtt:
+    topic: t/c
+    payload: '21.50'
+- id: c_word
+  mqtt:
+    topic: t/c
+    payload: abc
+- id: c_spaces
+  mqtt:
+    topic: t/c
+    payload: ' 22 '
+- id: c_exponent
+  mqtt:
+    topic: t/c
+    payload: 1e1
+- id: c_upper_exponent
+  mqtt:
+    topic: t/c
+    payload: 1E2
+- id: c_nan
+  mqtt:
+    topic: t/c
+    payload: nan
+- id: c_underscore
+  mqtt:
+    topic: t/c
+    payload: '1_0'
+- id: c_hex
+  mqtt:
+    topic: t/c
+    payload: '0x10'
+- id: c_empty
+  mqtt:
+    topic: t/c
+    payload: ''
+- id: c_double_underscore
+  mqtt:
+    topic: t/c
+    payload: '1__0'
+- id: c_infinity_word
+  mqtt:
+    topic: t/c
+    payload: Infinity
+- id: c_overflow
+  mqtt:
+    topic: t/c
+    payload: 1e400
+- id: c_minus_zero
+  mqtt:
+    topic: t/c
+    payload: '-0'
+- id: disc_mi
+  mqtt:
+    topic: homeassistant/sensor/mi/config
+    payload:
+      name: Trip Distance
+      unique_id: mi
+      state_topic: t/mi
+      unit_of_measurement: mi
+      device_class: distance
+- id: mi_miles
+  mqtt:
+    topic: t/mi
+    payload: '10'
+- id: disc_km
+  mqtt:
+    topic: homeassistant/sensor/km/config
+    payload:
+      name: Lap Distance
+      unique_id: km
+      state_topic: t/km
+      unit_of_measurement: km
+      device_class: distance
+- id: km_kilometres
+  mqtt:
+    topic: t/km
+    payload: '10'
+- id: disc_m
+  mqtt:
+    topic: homeassistant/sensor/m/config
+    payload:
+      name: Gap Distance
+      unique_id: m
+      state_topic: t/m
+      unit_of_measurement: m
+      device_class: distance
+- id: m_metres
+  mqtt:
+    topic: t/m
+    payload: '2.5'
+- id: disc_psi
+  mqtt:
+    topic: homeassistant/sensor/psi/config
+    payload:
+      name: Tyre Pressure
+      unique_id: psi
+      state_topic: t/psi
+      unit_of_measurement: psi
+      device_class: pressure
+- id: psi_psi
+  mqtt:
+    topic: t/psi
+    payload: '14.7'
+- id: disc_hpa
+  mqtt:
+    topic: homeassistant/sensor/hpa/config
+    payload:
+      name: Air Pressure
+      unique_id: hpa
+      state_topic: t/hpa
+      unit_of_measurement: hPa
+      device_class: pressure
+- id: hpa_hpa
+  mqtt:
+    topic: t/hpa
+    payload: '1013.2'
+- id: disc_kpa
+  mqtt:
+    topic: homeassistant/sensor/kpa/config
+    payload:
+      name: Tank Pressure
+      unique_id: kpa
+      state_topic: t/kpa
+      unit_of_measurement: kPa
+      device_class: pressure
+- id: kpa_kpa
+  mqtt:
+    topic: t/kpa
+    payload: '101'
+- id: disc_sc
+  mqtt:
+    topic: homeassistant/sensor/sc/config
+    payload:
+      name: Only State Class
+      unique_id: sc
+      state_topic: t/sc
+      state_class: measurement
+- id: sc_word
+  mqtt:
+    topic: t/sc
+    payload: abc
+- id: sc_number
+  mqtt:
+    topic: t/sc
+    payload: '5'
+- id: disc_un
+  mqtt:
+    topic: homeassistant/sensor/un/config
+    payload:
+      name: Only Unit
+      unique_id: un
+      state_topic: t/un
+      unit_of_measurement: widgets
+- id: un_word
+  mqtt:
+    topic: t/un
+    payload: abc
+- id: un_number
+  mqtt:
+    topic: t/un
+    payload: '5'
+- id: disc_dc
+  mqtt:
+    topic: homeassistant/sensor/dc/config
+    payload:
+      name: Only Device Class
+      unique_id: dc
+      state_topic: t/dc
+      device_class: temperature
+- id: dc_word
+  mqtt:
+    topic: t/dc
+    payload: abc
+- id: dc_number
+  mqtt:
+    topic: t/dc
+    payload: '70'
+- id: disc_plain
+  mqtt:
+    topic: homeassistant/sensor/plain/config
+    payload:
+      name: Plain Text
+      unique_id: plain
+      state_topic: t/plain
+- id: plain_word
+  mqtt:
+    topic: t/plain
+    payload: abc
+- id: disc_av
+  mqtt:
+    topic: homeassistant/sensor/av/config
+    payload:
+      name: Meter
+      unique_id: av
+      state_topic: t/av
+      unit_of_measurement: W
+      availability_topic: t/av/avail
+- id: av_online
+  mqtt:
+    topic: t/av/avail
+    payload: online
+- id: av_number
+  mqtt:
+    topic: t/av
+    payload: '5'
+- id: av_word
+  mqtt:
+    topic: t/av
+    payload: abc
+- id: av_offline
+  mqtt:
+    topic: t/av/avail
+    payload: offline
+- id: av_online_with_bad_value
+  mqtt:
+    topic: t/av/avail
+    payload: online
+- id: av_recovers
+  mqtt:
+    topic: t/av
+    payload: '6'
+- id: disc_tp
+  mqtt:
+    topic: homeassistant/sensor/tp/config
+    payload:
+      name: Template Temperature
+      unique_id: tp
+      state_topic: t/tp
+      unit_of_measurement: °F
+      device_class: temperature
+      value_template: '{{ value_json.t }}'
+- id: tp_int
+  mqtt:
+    topic: t/tp
+    payload:
+      t: 50
+- id: tp_float
+  mqtt:
+    topic: t/tp
+    payload:
+      t: 50.5
+- id: tp_word
+  mqtt:
+    topic: t/tp
+    payload:
+      t: x

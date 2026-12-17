@@ -1,0 +1,941 @@
+{
+ "metrics": {
+  "boot_s": 2.282,
+  "cpu_s": 3.01,
+  "idle_rss_mb": 307.7,
+  "peak_rss_mb": 311.2,
+  "step_max_ms": 4.29,
+  "step_median_ms": 2.57
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "3eec757a3d69d6a8",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "timestamp",
+     "friendly_name": "Last Seen"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.last_seen",
+    "last_changed": "t11",
+    "last_reported": "t11",
+    "last_updated": "t11",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "enum",
+     "friendly_name": "Washer State",
+     "options": [
+      "idle",
+      "washing"
+     ]
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.washer_state",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "idle"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "enum",
+       "name": "Washer State",
+       "options": [
+        "idle",
+        "washing"
+       ],
+       "state_topic": "t/en",
+       "unique_id": "en"
+      },
+      "topic": "homeassistant/sensor/en/config"
+     }
+    },
+    "events": [],
+    "id": "disc_en",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.washer_state",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Washer State",
+        "options": [
+         "idle",
+         "washing"
+        ]
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.washer_state",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "washing",
+      "topic": "t/en"
+     }
+    },
+    "events": [],
+    "id": "en_known",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.washer_state",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Washer State",
+        "options": [
+         "idle",
+         "washing"
+        ]
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.washer_state",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "washing"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Washer State",
+        "options": [
+         "idle",
+         "washing"
+        ]
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.washer_state",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "exploding",
+      "topic": "t/en"
+     }
+    },
+    "events": [],
+    "id": "en_unknown_option",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "idle",
+      "topic": "t/en"
+     }
+    },
+    "events": [],
+    "id": "en_other_known",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.washer_state",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Washer State",
+        "options": [
+         "idle",
+         "washing"
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.washer_state",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "idle"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Washer State",
+        "options": [
+         "idle",
+         "washing"
+        ]
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.washer_state",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "washing"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "t/en"
+     }
+    },
+    "events": [],
+    "id": "en_empty",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "Idle",
+      "topic": "t/en"
+     }
+    },
+    "events": [],
+    "id": "en_case",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "timestamp",
+       "name": "Last Seen",
+       "state_topic": "t/ts",
+       "unique_id": "ts"
+      },
+      "topic": "homeassistant/sensor/ts/config"
+     }
+    },
+    "events": [],
+    "id": "disc_ts",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02T03:04:05+00:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_valid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-01-02T03:04:05+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_invalid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-01-02T03:04:05+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02T03:04:05+02:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_offset",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "2026-01-02T01:04:05+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-06-07T08:09:10Z",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_zulu",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "2026-06-07T08:09:10+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "2026-01-02T01:04:05+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02T03:04:05.123456+00:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_fraction",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "2026-01-02T03:04:05+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "2026-06-07T08:09:10+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02 03:04:09+00:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_space",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "2026-01-02T03:04:09+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "2026-01-02T03:04:05+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02T03:04+00:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_no_seconds",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "2026-01-02T03:04:00+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "2026-01-02T03:04:09+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02T03:04:05+0100",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_compact_offset",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "2026-01-02T02:04:05+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "2026-01-02T03:04:00+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-03-04T05:06:07+00:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_again_valid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "2026-03-04T05:06:07+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "2026-01-02T02:04:05+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02T03:04:05",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_no_zone",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-03-04T05:06:08+00:00",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_after_no_zone",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "2026-03-04T05:06:08+00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "2026-03-04T05:06:07+00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-01-02",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_date_only",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "t/ts"
+     }
+    },
+    "events": [],
+    "id": "ts_empty",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.last_seen",
+      "new_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Last Seen"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.last_seen",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "2026-03-04T05:06:08+00:00"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

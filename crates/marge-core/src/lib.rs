@@ -6,6 +6,7 @@
 
 pub mod automation;
 pub mod mqtt;
+pub mod number;
 mod state;
 pub mod template;
 

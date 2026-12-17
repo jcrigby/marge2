@@ -79,3 +79,10 @@ def test_mqtt_json_payloads_compare_structurally():
 def test_diff_reports_missing_and_extra_items():
     d = diff({"steps": [{"id": "a", "v": 1}, {"id": "b"}]}, {"steps": [{"id": "a", "v": 2}]})
     assert [(x["path"], x["actual"]) for x in d] == [("steps[0:a].v", "2"), ("steps[1:b]", "<missing>")]
+
+
+def test_timestamp_values_are_data_but_clock_fields_are_not():
+    a = state("sensor.seen", "2026-01-02T03:04:05+00:00", T(1), T(1), "A", {"last_triggered": T(3)})
+    b = state("sensor.seen", "2026-01-02T03:04:06+00:00", T(1), T(1), "A", {"last_triggered": T(4)})
+    d = diff(normalize(raw([change(None, a)])), normalize(raw([change(None, b)])))
+    assert [x["path"].rsplit(".", 1)[-1] for x in d] == ["state"]

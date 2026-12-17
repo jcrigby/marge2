@@ -1,5 +1,8 @@
 use serde_json::{Map, Value, json};
 
+use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, Utc};
+
+use crate::number::{py_float, py_format_15};
 use crate::template::Templates;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,6 +50,89 @@ impl Kind {
 /// Light features every JSON-schema light reports: flash (8) and transition (32).
 const JSON_LIGHT_FEATURES: u64 = 40;
 
+/// How a reading in the device's unit becomes the metric unit shown.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Conversion {
+    FahrenheitToCelsius,
+    Scale(f64),
+}
+
+impl Conversion {
+    fn apply(self, x: f64) -> f64 {
+        match self {
+            Conversion::FahrenheitToCelsius => (x - 32.0) / 1.8,
+            Conversion::Scale(k) => x * k,
+        }
+    }
+}
+
+/// Unit handling for the device classes whose unit depends on the unit
+/// system. Every row was observed on the oracle; a combination that is not
+/// listed is refused, because guessing would silently show wrong numbers.
+/// Returns the unit to display and the conversion, if any.
+fn unit_rule(device_class: &str, unit: Option<&str>) -> Result<Option<(&'static str, Conversion)>, String> {
+    const UNIT_SYSTEM_CLASSES: [&str; 14] = [
+        "temperature", "distance", "pressure", "speed", "wind_speed", "weight", "volume", "volume_storage",
+        "volume_flow_rate", "gas", "water", "precipitation", "precipitation_intensity", "area",
+    ];
+    match (device_class, unit) {
+        ("temperature", Some("°F")) => Ok(Some(("°C", Conversion::FahrenheitToCelsius))),
+        ("distance", Some("mi")) => Ok(Some(("km", Conversion::Scale(1.609344)))),
+        ("pressure", Some("psi")) => Ok(Some(("kPa", Conversion::Scale(6.894757)))),
+        ("temperature", None | Some("°C" | "K")) | ("distance", Some("km" | "m")) | ("pressure", Some("hPa" | "kPa")) => {
+            Ok(None)
+        }
+        (class, unit) if UNIT_SYSTEM_CLASSES.contains(&class) => Err(format!(
+            "device_class {class} with unit {} has not been verified against the oracle",
+            unit.unwrap_or("(none)")
+        )),
+        _ => Ok(None),
+    }
+}
+
+/// What a sensor's readings must look like.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Reading {
+    /// Anything; shown as sent.
+    Text,
+    /// A finite number, optionally converted to the metric unit.
+    Number(Option<Conversion>),
+    /// One of a fixed set of words.
+    Enum(Vec<String>),
+    /// A date and time with a UTC offset; shown in UTC to the second.
+    Timestamp,
+}
+
+/// A timestamp reading: `YYYY-MM-DD`, then optionally `T` or a space and
+/// `HH:MM[:SS[.fraction]]`, then optionally `Z` or `+HH[:MM]`. Returns the
+/// local date-time and the offset, if one was given.
+fn parse_timestamp(text: &str) -> Option<(NaiveDateTime, Option<FixedOffset>)> {
+    let date = NaiveDate::parse_from_str(text.get(..10)?, "%Y-%m-%d").ok()?;
+    let rest = &text[10..];
+    if rest.is_empty() {
+        return Some((date.and_time(NaiveTime::MIN), None));
+    }
+    let rest = rest.strip_prefix(['T', ' '])?;
+    let zone_at = rest.find(['Z', '+', '-']).unwrap_or(rest.len());
+    let (clock, zone) = rest.split_at(zone_at);
+    let time = ["%H:%M:%S%.f", "%H:%M"].iter().find_map(|f| NaiveTime::parse_from_str(clock, f).ok())?;
+    let offset = match zone {
+        "" => None,
+        "Z" => Some(FixedOffset::east_opt(0)?),
+        z => {
+            let sign = if z.starts_with('-') { -1 } else { 1 };
+            let digits = z[1..].replace(':', "");
+            if !(digits.len() == 2 || digits.len() == 4) || !digits.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            let hours: i32 = digits[..2].parse().ok()?;
+            let minutes: i32 = digits.get(2..4).filter(|m| !m.is_empty()).map_or(Some(0), |m| m.parse().ok())?;
+            Some(FixedOffset::east_opt(sign * (hours * 3600 + minutes * 60))?)
+        }
+    };
+    Some((date.and_time(time), offset))
+}
+
 /// A validated discovery payload.
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -67,6 +153,8 @@ pub struct Config {
     pub qos: u8,
     /// Light only: the light can be dimmed.
     pub dimmable: bool,
+    /// Sensor only: what counts as a valid reading.
+    pub reading: Reading,
     /// Attributes that do not depend on the entity's state.
     pub attributes: Map<String, Value>,
 }
@@ -112,6 +200,29 @@ impl Config {
                 attributes.insert((*field).to_string(), v.clone());
             }
         }
+        let mut reading = Reading::Text;
+        if kind == Kind::Sensor {
+            let device_class = text("device_class");
+            let unit = text("unit_of_measurement");
+            reading = match device_class.as_deref() {
+                Some("date") => return Err("date sensors are not implemented".into()),
+                Some("timestamp") => Reading::Timestamp,
+                Some("enum") => {
+                    let options = obj.get("options").and_then(Value::as_array).ok_or("enum sensor has no options")?;
+                    attributes.insert("options".into(), json!(options));
+                    Reading::Enum(options.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                }
+                Some(class) => match unit_rule(class, unit.as_deref())? {
+                    Some((shown, how)) => {
+                        attributes.insert("unit_of_measurement".into(), json!(shown));
+                        Reading::Number(Some(how))
+                    }
+                    None => Reading::Number(None),
+                },
+                None if unit.is_some() || text("state_class").is_some() => Reading::Number(None),
+                None => Reading::Text,
+            };
+        }
         if kind == Kind::Light {
             attributes.insert("supported_features".into(), json!(JSON_LIGHT_FEATURES));
         }
@@ -138,6 +249,7 @@ impl Config {
             retain: flag("retain"),
             qos: obj.get("qos").and_then(Value::as_u64).filter(|q| *q <= 2).unwrap_or(0) as u8,
             dimmable,
+            reading,
             attributes,
         })
     }
@@ -176,6 +288,10 @@ pub struct MqttEntity {
     value: Option<String>,
     /// Light only. Remembered while the light is off.
     brightness: Option<u8>,
+    /// The device's last reading was unusable, for example text from a
+    /// numeric sensor. Until a usable one arrives the entity has no state it
+    /// could report, so nothing is written while it is available.
+    invalid: bool,
 }
 
 /// Python's `round()`: halves go to the even neighbour.
@@ -187,7 +303,7 @@ fn round_half_even(x: f64) -> f64 {
 impl MqttEntity {
     pub fn new(kind: Kind, config: Config) -> Self {
         let available = config.availability_topic.is_none();
-        MqttEntity { kind, config, available, value: None, brightness: None }
+        MqttEntity { kind, config, available, value: None, brightness: None, invalid: false }
     }
 
     /// Apply a re-sent discovery payload. The entity keeps its value.
@@ -196,6 +312,11 @@ impl MqttEntity {
             self.available = config.availability_topic.is_none();
         }
         self.config = config;
+    }
+
+    /// False while the entity is available but its last reading was unusable.
+    pub fn writable(&self) -> bool {
+        !(self.available && self.invalid)
     }
 
     pub fn state(&self) -> &str {
@@ -241,7 +362,7 @@ impl MqttEntity {
                 _ => self.on_value(payload, templates, template_key),
             };
         }
-        accepted
+        accepted && self.writable()
     }
 
     fn on_value(&mut self, payload: &str, templates: &Templates, template_key: &str) -> bool {
@@ -257,7 +378,35 @@ impl MqttEntity {
         };
         let (on, off) = match self.kind {
             Kind::Sensor => {
-                self.value = Some(value);
+                // `Err` means the reading is unusable and nothing can be reported.
+                let shown: Result<Option<String>, ()> = match &self.config.reading {
+                    Reading::Text => Ok(Some(value)),
+                    Reading::Number(conversion) => match py_float(&value).filter(|n| n.is_finite()) {
+                        // An unconverted reading is shown exactly as the device wrote it.
+                        Some(n) => Ok(Some(conversion.map_or(value, |c| py_format_15(c.apply(n))))),
+                        None => Err(()),
+                    },
+                    Reading::Enum(options) => if options.contains(&value) { Ok(Some(value)) } else { Err(()) },
+                    Reading::Timestamp => match parse_timestamp(&value) {
+                        // Not a date at all: the sensor's value becomes unknown.
+                        None => Ok(None),
+                        // A date with no offset cannot be placed in time.
+                        Some((_, None)) => Err(()),
+                        Some((local, Some(offset))) => match local.and_local_timezone(offset).single() {
+                            Some(t) => {
+                                let utc: DateTime<Utc> = t.with_timezone(&Utc);
+                                Ok(Some(utc.format("%Y-%m-%dT%H:%M:%S+00:00").to_string()))
+                            }
+                            None => Err(()),
+                        },
+                    },
+                };
+                let Ok(shown) = shown else {
+                    self.invalid = true;
+                    return false;
+                };
+                self.value = shown;
+                self.invalid = false;
                 return true;
             }
             Kind::BinarySensor => (&self.config.payload_on, &self.config.payload_off),
@@ -374,6 +523,50 @@ mod tests {
         assert_eq!(e.state(), "on");
     }
 
+    fn sensor(cfg: Value) -> MqttEntity {
+        MqttEntity::new(Kind::Sensor, Config::parse(Kind::Sensor, &cfg).unwrap())
+    }
+
+    #[test]
+    fn unverified_units_are_refused() {
+        for (class, unit) in [("speed", "mph"), ("weight", "lb"), ("distance", "ft"), ("pressure", "inHg"),
+                              ("temperature", "°R")] {
+            let cfg = json!({"name": "S", "state_topic": "s", "device_class": class, "unit_of_measurement": unit});
+            assert!(Config::parse(Kind::Sensor, &cfg).is_err(), "{class} {unit}");
+        }
+        for class in ["enum", "date"] {
+            assert!(Config::parse(Kind::Sensor, &json!({"name": "S", "state_topic": "s", "device_class": class})).is_err());
+        }
+    }
+
+    #[test]
+    fn bad_reading_blocks_writes_until_a_good_one() {
+        let t = Templates::default();
+        let mut e = sensor(json!({"name": "S", "state_topic": "s", "unit_of_measurement": "W",
+                                  "availability_topic": "a"}));
+        assert!(e.on_message("a", "online", &t, "k"));
+        assert!(e.on_message("s", "5", &t, "k"));
+        assert!(!e.on_message("s", "abc", &t, "k"));
+        assert!(e.on_message("a", "offline", &t, "k"), "going unavailable is still reported");
+        assert!(!e.on_message("a", "online", &t, "k"), "nothing valid to report on return");
+        assert!(e.on_message("s", "6", &t, "k"));
+        assert_eq!(e.state(), "6");
+    }
+
+    #[test]
+    fn timestamps() {
+        let ok = |s: &str| parse_timestamp(s).map(|(t, z)| (t.to_string(), z.map(|z| z.local_minus_utc())));
+        assert_eq!(ok("2026-01-02T03:04:05+02:00"), Some(("2026-01-02 03:04:05".into(), Some(7200))));
+        assert_eq!(ok("2026-01-02 03:04:05.123456Z"), Some(("2026-01-02 03:04:05.123456".into(), Some(0))));
+        assert_eq!(ok("2026-01-02T03:04-0130"), Some(("2026-01-02 03:04:00".into(), Some(-5400))));
+        assert_eq!(ok("2026-01-02T03:04:05"), Some(("2026-01-02 03:04:05".into(), None)));
+        assert_eq!(ok("2026-01-02"), Some(("2026-01-02 00:00:00".into(), None)));
+        for bad in ["", "abc", "2026-13-01T00:00:00Z", "2026-01-02T25:00:00Z", "2026-01-02X03:04:05Z",
+                    "2026-01-02T03:04:05+1", "2026-01-02T03:04:05+ab:cd", "2026-01-0"] {
+            assert_eq!(parse_timestamp(bad), None, "{bad}");
+        }
+    }
+
     #[test]
     fn python_rounding() {
         for (x, want) in [(127.5, 128.0), (2.5, 2.0), (3.5, 4.0), (0.5, 0.0), (1.4, 1.0), (1.6, 2.0)] {
@@ -409,6 +602,38 @@ mod tests {
                 prop_assert!(["on", "off", "unknown", "unavailable"].contains(&e.state()));
                 prop_assert_eq!(e.state() == "unavailable", !online);
                 if !accepted { prop_assert_eq!(e.state(), before); }
+            }
+        }
+
+        /// The timestamp parser never panics, and anything it accepts with
+        /// an offset is a real instant.
+        #[test]
+        fn timestamp_parser_is_total(text in "[0-9T:Z+. -]{0,30}|\\PC{0,20}") {
+            if let Some((local, Some(offset))) = parse_timestamp(&text) {
+                prop_assert!(local.and_local_timezone(offset).single().is_some());
+            }
+        }
+
+        /// A numeric sensor's state is always a number the parser accepts,
+        /// whatever text the device sends; without conversion it is the
+        /// device's own text, unchanged.
+        #[test]
+        fn numeric_sensor_only_shows_numbers(convert in any::<bool>(),
+                                             readings in proptest::collection::vec(
+                                                 prop_oneof!["-?[0-9]{1,4}(\\.[0-9]{0,3})?", "\\PC{0,5}", "[0-9e._+-]{0,6}"], 0..30)) {
+            let t = Templates::default();
+            let unit = if convert { "°F" } else { "°C" };
+            let mut e = sensor(json!({"name": "S", "state_topic": "s", "device_class": "temperature",
+                                      "unit_of_measurement": unit}));
+            for r in readings {
+                let before = e.state().to_string();
+                let accepted = e.on_message("s", &r, &t, "k");
+                if accepted {
+                    prop_assert!(py_float(e.state()).is_some_and(f64::is_finite), "{:?} -> {:?}", r, e.state());
+                    if !convert { prop_assert_eq!(e.state(), r.as_str()); }
+                } else {
+                    prop_assert_eq!(e.state(), before);
+                }
             }
         }
 

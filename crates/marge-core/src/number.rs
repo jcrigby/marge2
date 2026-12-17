@@ -1,0 +1,142 @@
+//! Number parsing and formatting that match the oracle's, digit for digit.
+//!
+//! Sensor readings arrive as text. Whether a reading counts as a number, and
+//! how a converted value is written back out, follow Python's rules because
+//! that is what the oracle runs on.
+
+/// Parse like Python's `float()`: surrounding whitespace, a sign, digits with
+/// single underscores between them, an optional fraction and exponent, or
+/// one of `inf`, `infinity`, `nan` in any case.
+pub fn py_float(text: &str) -> Option<f64> {
+    let s = text.trim();
+    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
+    let lower = body.to_ascii_lowercase();
+    if matches!(lower.as_str(), "inf" | "infinity" | "nan") {
+        return s.replace('_', "").parse().ok();
+    }
+    // digits := digit ("_"? digit)*
+    fn digits(b: &[u8], mut i: usize) -> Option<usize> {
+        if !b.get(i)?.is_ascii_digit() {
+            return None;
+        }
+        i += 1;
+        loop {
+            match (b.get(i), b.get(i + 1)) {
+                (Some(d), _) if d.is_ascii_digit() => i += 1,
+                (Some(b'_'), Some(d)) if d.is_ascii_digit() => i += 2,
+                _ => return Some(i),
+            }
+        }
+    }
+    let b = body.as_bytes();
+    let mut i = 0;
+    let int_part = digits(b, i);
+    if let Some(end) = int_part {
+        i = end;
+    }
+    if b.get(i) == Some(&b'.') {
+        i += 1;
+        match digits(b, i) {
+            Some(end) => i = end,
+            None if int_part.is_none() => return None,
+            None => {}
+        }
+    } else if int_part.is_none() {
+        return None;
+    }
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        i += 1;
+        if matches!(b.get(i), Some(b'+' | b'-')) {
+            i += 1;
+        }
+        i = digits(b, i)?;
+    }
+    if i != b.len() {
+        return None;
+    }
+    s.replace('_', "").parse().ok()
+}
+
+/// Format like Python's `format(x, ".15")`: fifteen significant digits,
+/// trailing zeros dropped, at least one digit after the point in plain
+/// notation, and scientific notation for exponents below -4 or above 13.
+pub fn py_format_15(x: f64) -> String {
+    if !x.is_finite() {
+        return if x.is_nan() { "nan".into() } else if x > 0.0 { "inf".into() } else { "-inf".into() };
+    }
+    let sci = format!("{:.14e}", x.abs());
+    let (mantissa, exp) = sci.split_once('e').expect("exponent form always has an e");
+    let exp: i32 = exp.parse().expect("exponent is an integer");
+    let all: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let digits = all.trim_end_matches('0');
+    let digits = if digits.is_empty() { "0" } else { digits };
+    let sign = if x.is_sign_negative() { "-" } else { "" };
+    if !(-4..14).contains(&exp) {
+        let (head, tail) = digits.split_at(1);
+        let point = if tail.is_empty() { "" } else { "." };
+        let esign = if exp < 0 { '-' } else { '+' };
+        return format!("{sign}{head}{point}{tail}e{esign}{:02}", exp.abs());
+    }
+    if exp < 0 {
+        return format!("{sign}0.{}{digits}", "0".repeat((-exp - 1) as usize));
+    }
+    let int_len = exp as usize + 1;
+    if digits.len() <= int_len {
+        format!("{sign}{digits}{}.0", "0".repeat(int_len - digits.len()))
+    } else {
+        format!("{sign}{}.{}", &digits[..int_len], &digits[int_len..])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[test]
+    fn parses_what_python_parses() {
+        for (text, want) in [("40", 40.0), (" 50 ", 50.0), ("+5", 5.0), ("1_000", 1000.0), ("5.", 5.0), (".5", 0.5),
+                             ("1e2", 100.0), ("1E2", 100.0), ("-0", 0.0), ("1_0.5_0e1_0", 10.5e10), ("21.50", 21.5)] {
+            assert_eq!(py_float(text), Some(want), "{text:?}");
+        }
+        for text in ["", " ", "abc", "0x10", "1__0", "_1", "1_", ".", "e5", "1e", "1e+", "5 5", "--5", "1.2.3", "1_.5"] {
+            assert_eq!(py_float(text), None, "{text:?}");
+        }
+        assert!(py_float("nan").unwrap().is_nan());
+        assert!(py_float("Infinity").unwrap().is_infinite());
+        assert!(py_float("-inf").unwrap().is_infinite());
+        assert!(py_float("1e400").unwrap().is_infinite());
+    }
+
+    /// Expected strings produced by CPython 3.14 `format(x, ".15")`.
+    #[test]
+    fn formats_like_python() {
+        for (x, want) in [
+            (1e14, "1e+14"), (1e15, "1e+15"), (1e16, "1e+16"), (123456789012345.0, "1.23456789012345e+14"),
+            (1234567890123456.0, "1.23456789012346e+15"), (0.0001, "0.0001"), (0.00001, "1e-05"), (-0.0, "-0.0"),
+            (5.55555555555556e19, "5.55555555555556e+19"), (100.0, "100.0"), (0.1 + 0.2, "0.3"),
+            (1.0 / 3.0, "0.333333333333333"), (2.5e-5, "2.5e-05"), (999999999999999.9, "1e+15"),
+            (99999999999999.98, "1e+14"), (34.0 / 1.8, "18.8888888888889"), ((19.1 - 32.0) / 1.8, "-7.16666666666667"),
+            (0.0, "0.0"), (-40.0, "-40.0"), (16.09344, "16.09344"), (68587087.29055555, "68587087.2905556"),
+        ] {
+            assert_eq!(py_format_15(x), want, "{x:?}");
+        }
+    }
+
+    proptest! {
+        /// Formatting loses at most the sixteenth significant digit, and the
+        /// result is itself something the parser accepts.
+        #[test]
+        fn format_round_trips(x in proptest::num::f64::NORMAL | proptest::num::f64::ZERO) {
+            let back = py_float(&py_format_15(x)).unwrap();
+            prop_assert!((back - x).abs() <= x.abs() * 1e-14, "{} -> {} -> {}", x, py_format_15(x), back);
+        }
+
+        /// Anything Rust prints for a float, the Python-style parser reads back exactly.
+        #[test]
+        fn parses_rust_output(x in proptest::num::f64::NORMAL) {
+            prop_assert_eq!(py_float(&format!("{x:e}")), Some(x));
+            prop_assert_eq!(py_float(&format!("  {x}  ")), Some(x));
+        }
+    }
+}

@@ -211,7 +211,9 @@ impl Platform {
         };
         // The entity exists before its topics are subscribed, so a retained
         // message delivered on subscribe finds it.
-        write_state(&self.hub, &self.slots[id]);
+        if self.slots[id].entity.writable() {
+            write_state(&self.hub, &self.slots[id]);
+        }
         for t in old_topics.iter().filter(|t| !new_topics.contains(t)) {
             self.unlisten(t, id).await;
         }

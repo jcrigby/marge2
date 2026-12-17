@@ -61,13 +61,19 @@ def _walk(o, fn):
             _walk(v, fn)
 
 
-def _scrub_strings(o):
+# Fields whose value is the wall clock at the moment something happened.
+# Everything else that looks like a timestamp is data and is compared as is;
+# a clock field missing from this list shows up as a recording that does not
+# reproduce.
+CLOCK_FIELDS = {"last_triggered"}
+
+
+def _scrub_clocks(o):
     if isinstance(o, dict):
-        return {k: _scrub_strings(v) for k, v in o.items()}
+        return {k: "<ts>" if k in CLOCK_FIELDS and isinstance(v, str) and ISO.match(v) else _scrub_clocks(v)
+                for k, v in o.items()}
     if isinstance(o, list):
-        return [_scrub_strings(v) for v in o]
-    if isinstance(o, str) and ISO.match(o):
-        return "<ts>"
+        return [_scrub_clocks(v) for v in o]
     return o
 
 
@@ -150,4 +156,4 @@ def normalize(raw: dict, extra_events: set[str] | None = None) -> dict:
 
     for part in ("boot_mqtt", "steps", "final_states"):  # number contexts in the order they happened
         _walk(trace[part], rewrite)
-    return _scrub_strings(trace)
+    return _scrub_clocks(trace)
