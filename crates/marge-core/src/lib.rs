@@ -5,7 +5,9 @@
 //! `state.rs` generate thousands of operation sequences against it.
 
 pub mod automation;
+pub mod light;
 pub mod mqtt;
+pub mod color;
 pub mod number;
 mod state;
 pub mod template;

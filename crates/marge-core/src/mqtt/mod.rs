@@ -1,6 +1,7 @@
 //! MQTT discovery: the protocol devices use to announce themselves.
 
 mod entity;
+pub mod json_light;
 mod names;
 
 pub use entity::{AvailabilityMode, AvailabilityTopic, Command, Config, Device, Kind, MqttEntity};

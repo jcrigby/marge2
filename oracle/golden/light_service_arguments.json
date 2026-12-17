@@ -1,0 +1,2070 @@
+{
+ "metrics": {
+  "boot_s": 2.945,
+  "cpu_s": 3.52,
+  "idle_rss_mb": 309.4,
+  "peak_rss_mb": 312.7,
+  "step_max_ms": 13.57,
+  "step_median_ms": 3.84
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "c3abd1fe0fb13999",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "brightness": null,
+     "color_mode": null,
+     "friendly_name": "Lamp",
+     "hs_color": null,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "hs"
+     ],
+     "supported_features": 40,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.lamp",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "brightness": null,
+     "color_mode": null,
+     "color_temp_kelvin": null,
+     "friendly_name": "Tunable",
+     "hs_color": null,
+     "max_color_temp_kelvin": 6535,
+     "min_color_temp_kelvin": 2000,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "color_temp"
+     ],
+     "supported_features": 40,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.tunable",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "lights/lamp/set",
+       "name": "Lamp",
+       "schema": "json",
+       "state_topic": "lights/lamp",
+       "supported_color_modes": [
+        "hs"
+       ],
+       "unique_id": "lamp"
+      },
+      "topic": "homeassistant/light/lamp/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "hs"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "lights/tunable/set",
+       "name": "Tunable",
+       "schema": "json",
+       "state_topic": "lights/tunable",
+       "supported_color_modes": [
+        "color_temp"
+       ],
+       "unique_id": "tunable"
+      },
+      "topic": "homeassistant/light/tunable/config"
+     }
+    },
+    "events": [],
+    "id": "discover_temperature_light",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.tunable",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Tunable",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tunable",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 100,
+       "color": {
+        "h": 10,
+        "s": 20
+       },
+       "color_mode": "hs",
+       "state": "ON"
+      },
+      "topic": "lights/lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_reports",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": 100,
+        "color_mode": "hs",
+        "friendly_name": "Lamp",
+        "hs_color": [
+         10.0,
+         20.0
+        ],
+        "rgb_color": [
+         255,
+         212,
+         204
+        ],
+        "supported_color_modes": [
+         "hs"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.382,
+         0.333
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "hs"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 300,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 300,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "brightness_clamped_high",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 255,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": -5,
+       "entity_id": "light.lamp",
+       "transition": 3
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": -5,
+        "entity_id": "light.lamp",
+        "transition": 3
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "brightness_negative_turns_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF",
+        "transition": 3.0
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 127.6,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 127.6,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "brightness_fraction_truncated",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 127,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": "12",
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": "12",
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "brightness_text",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 12,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_pct": 33.3,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_pct": 33.3,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "percent_fraction",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 85,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "rgb_color": [
+        "10",
+        2.9,
+        0
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "rgb_color": [
+         "10",
+         2.9,
+         0
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "rgb_coerced",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "color": {
+         "h": 12.0,
+         "s": 100.0
+        },
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp_kelvin": 0,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "color_temp_kelvin": 0,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "kelvin_zero",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "color": {
+         "h": 15.981,
+         "s": 100.0
+        },
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp_kelvin": "3000",
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "color_temp_kelvin": "3000",
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "kelvin_text",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "color": {
+         "h": 27.825,
+         "s": 56.895
+        },
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "transition": 10000
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "transition": 10000
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "transition_clamped_high",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON",
+        "transition": 6553
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "transition": -1
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "transition": -1
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "transition_clamped_low",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON",
+        "transition": 0
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "effect": 12,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "effect": 12,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "effect_unsupported_dropped",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "white": true
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "white": true
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "white_unsupported_dropped",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "white": 0
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "white": 0
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "white_zero_turns_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step": 10,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_step": 10,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "step_up",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 110,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step": -30,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_step": -30,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "step_down",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 70,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step": -255,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_step": -255,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "step_to_zero_turns_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step_pct": 10,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_step_pct": 10,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "step_percent",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 125,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step_pct": -200,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_step_pct": -200,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "step_percent_clamped",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "area_id": "nowhere",
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "area_id": "nowhere",
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "target_fields",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": "x",
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "brightness_not_a_number",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_pct": 150,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "percent_over",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "hs_color": [
+        400,
+        50
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "hue_over",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "hs_color": [
+        30
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "hs_one_value",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "rgb_color": [
+        256,
+        0,
+        0
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "rgb_over",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "xy_color": [
+        1.5,
+        0.2
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "xy_over",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp_kelvin": -5,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "kelvin_negative",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "flash": "medium"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "flash_unknown",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "bogus": 1,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "unknown_key",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "hs_color": [
+        1,
+        2
+       ],
+       "rgb_color": [
+        1,
+        2,
+        3
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "two_colours",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 10,
+       "brightness_pct": 10,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "two_brightnesses",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "kelvin": 3000
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "legacy_kelvin",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp": 300,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [],
+    "id": "legacy_mireds",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 1,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [],
+    "id": "off_with_brightness",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "flash": "long",
+       "transition": 1
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "flash": "long",
+        "transition": 1
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "off_with_transition_and_flash",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "flash": 10,
+        "state": "OFF",
+        "transition": 1.0
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp",
+       "hs_color": [
+        10,
+        10
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "light.lamp",
+        "hs_color": [
+         10,
+         10
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_with_colour_while_on",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "OFF"
+      },
+      "topic": "lights/lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_reports_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "hs"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 100,
+        "color_mode": "hs",
+        "friendly_name": "Lamp",
+        "hs_color": [
+         10.0,
+         20.0
+        ],
+        "rgb_color": [
+         255,
+         212,
+         204
+        ],
+        "supported_color_modes": [
+         "hs"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.382,
+         0.333
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step": 10,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_step": 10,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "step_while_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 10,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_pct": 0,
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "brightness_pct": 0,
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_on_with_zero_percent",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_step": 10,
+       "effect": "x",
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "brightness_step": 10,
+        "effect": "x",
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_on_with_step",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 10,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp_kelvin": 0,
+       "entity_id": "light.tunable"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "color_temp_kelvin": 0,
+        "entity_id": "light.tunable"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "tunable_kelvin_zero",
+    "mqtt": [],
+    "response": {
+     "body": "500 Internal Server Error\n\nServer got itself in trouble",
+     "status": 500
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "domain": "light",
+      "service": "turn_on",
+      "service_data": {
+       "brightness": 300
+      },
+      "target": {
+       "entity_id": "light.lamp"
+      },
+      "type": "call_service"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 300,
+        "entity_id": [
+         "light.lamp"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ws_brightness_clamped",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 255,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lights/lamp/set"
+     }
+    ],
+    "response": {
+     "result": {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": "<user>"
+      }
+     },
+     "success": true
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "domain": "light",
+      "service": "turn_on",
+      "service_data": {
+       "bogus": 1
+      },
+      "target": {
+       "entity_id": "light.lamp"
+      },
+      "type": "call_service"
+     }
+    },
+    "events": [],
+    "id": "ws_unknown_key",
+    "mqtt": [],
+    "response": {
+     "error": {
+      "code": "invalid_format",
+      "message": "not a valid option at 'bogus'"
+     },
+     "success": false
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 1,
+       "entity_id": "switch.none"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [],
+    "id": "switch_unknown_key",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "area_id": "x",
+       "entity_id": "switch.none"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "area_id": "x",
+        "entity_id": "switch.none"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "switch_target_fields",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

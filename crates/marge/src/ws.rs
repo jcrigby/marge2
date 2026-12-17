@@ -104,5 +104,18 @@ async fn call_service(hub: &Hub, id: u64, cmd: &Value) -> Value {
         Err(ServiceError::NoTarget) => json!({"id": id, "type": "result", "success": false, "error": {
             "code": "invalid_format", "message": "Service call has no target.",
         }}),
+        // Checked against the oracle for an unknown key only. Its other
+        // validation messages differ in wording.
+        Err(ServiceError::Invalid(message)) => json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "invalid_format", "message": message,
+        }}),
+        // Not checked against the oracle, which carries these calls out.
+        Err(ServiceError::Unimplemented(what)) => json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "not_implemented", "message": format!("Marge does not implement {what} yet."),
+        }}),
+        // Not checked against the oracle.
+        Err(ServiceError::Internal) => json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "unknown_error", "message": "Unknown error",
+        }}),
     }
 }

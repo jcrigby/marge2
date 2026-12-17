@@ -67,3 +67,20 @@ Two things are approximated and not yet measured:
   and filters that exist only in Home Assistant are not checked.
 - Entity ids are remembered by unique id only while Marge runs. Home
   Assistant keeps them across restarts.
+
+## Light service calls and colour lights not yet covered
+
+Marge refuses these or has not yet checked them against the oracle:
+
+- `color_name` and `profile` in `light.turn_on`. Home Assistant accepts
+  both. Marge answers 400 and logs that they are unimplemented. They need
+  the CSS colour table and the light profiles file.
+- WebSocket error wording. Only the message for an unknown key (`not a
+  valid option at 'bogus'`) is recorded. Other validation messages, the
+  `not_implemented` answer and the `unknown_error` answer for a call that
+  crashes the light are Marge's own wording and have not been checked.
+- A colour-temperature state that is not a number on a kelvin-mode light.
+  Marge ignores it. Home Assistant stores it, and later reads fail on it.
+- Abbreviations for the newer JSON-light discovery fields. Only the long
+  names are accepted; an abbreviation is refused as an unknown field.
+- The `basic` and `template` light schemas.

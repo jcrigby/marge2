@@ -1,0 +1,908 @@
+# Colour lights in every colour mode: what devices report, what the light shows, and what
+# service calls send. Out-of-range device values pass through unclamped, as on the oracle.
+description: 'MQTT JSON lights with colour: device reports, colour attributes and
+  commands'
+steps:
+- id: discover_bulb
+  mqtt:
+    topic: homeassistant/light/bulb/config
+    payload:
+      name: Bulb
+      unique_id: bulb
+      schema: json
+      command_topic: lights/bulb/set
+      state_topic: lights/bulb
+      brightness: true
+      supported_color_modes:
+      - xy
+      - color_temp
+      min_mireds: 153
+      max_mireds: 500
+      effect: true
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - finish_effect
+      - stop_effect
+- id: bulb_on_without_mode
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      brightness: 100
+- id: bulb_xy
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      brightness: 200
+      color_mode: xy
+      color:
+        x: 0.3
+        y: 0.4
+- id: bulb_xy_red
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: xy
+      color:
+        x: 0.6915
+        y: 0.3083
+- id: bulb_xy_long_decimals
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: xy
+      color:
+        x: 0.12345678
+        y: 0.1234565
+- id: bulb_color_temp
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: color_temp
+      color_temp: 300
+- id: bulb_color_temp_fraction
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: color_temp
+      color_temp: 333.3
+- id: bulb_color_temp_without_mode
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_temp: 250
+- id: bulb_xy_without_mode
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color:
+        x: 0.2
+        y: 0.2
+- id: bulb_incomplete_color
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: xy
+      color:
+        x: 0.5
+- id: bulb_unsupported_mode
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: hs
+      color:
+        h: 1
+        s: 2
+- id: bulb_text_xy
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      color_mode: xy
+      color:
+        x: '0.25'
+        y: 0.25
+- id: bulb_effect
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      effect: blink
+- id: bulb_effect_number
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      effect: 5
+- id: bulb_effect_off
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      effect: 'off'
+- id: bulb_brightness_null
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      brightness: null
+- id: bulb_brightness_text
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      brightness: '80'
+- id: bulb_brightness_true
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+      brightness: true
+- id: bulb_unknown_state_word
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: maybe
+      brightness: 60
+- id: bulb_off
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'OFF'
+- id: bulb_on_again
+  mqtt:
+    topic: lights/bulb
+    payload:
+      state: 'ON'
+- id: bulb_set_xy
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      xy_color:
+      - 0.5
+      - 0.4
+- id: bulb_set_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      hs_color:
+      - 30
+      - 80
+- id: bulb_set_rgb
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      rgb_color:
+      - 10
+      - 200
+      - 30
+- id: bulb_set_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      color_temp_kelvin: 4000
+- id: bulb_set_kelvin_below_range
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      color_temp_kelvin: 1000
+- id: bulb_set_kelvin_above_range
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      color_temp_kelvin: 10000
+- id: bulb_set_white_unsupported
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      white: 100
+- id: bulb_set_xy_and_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      xy_color:
+      - 0.3
+      - 0.3
+      brightness: 10
+- id: bulb_set_transition
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      transition: 2
+- id: bulb_set_flash_short
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      flash: short
+- id: bulb_set_flash_long
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      flash: long
+- id: bulb_set_effect
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      effect: breathe
+- id: bulb_set_unlisted_effect
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.bulb
+      effect: nope
+- id: bulb_off_with_transition
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.bulb
+      transition: 1
+- id: bulb_off_with_flash
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.bulb
+      flash: short
+- id: discover_hs
+  mqtt:
+    topic: homeassistant/light/hs_lamp/config
+    payload:
+      name: Hs Lamp
+      unique_id: hs_lamp
+      schema: json
+      command_topic: lights/hs_lamp/set
+      state_topic: lights/hs_lamp
+      brightness: true
+      supported_color_modes:
+      - hs
+      - color_temp
+      color_temp_kelvin: true
+      min_kelvin: 2000
+      max_kelvin: 6500
+      flash: false
+      transition: false
+- id: hs_state
+  mqtt:
+    topic: lights/hs_lamp
+    payload:
+      state: 'ON'
+      brightness: 100
+      color_mode: hs
+      color:
+        h: 120
+        s: 50
+- id: hs_state_out_of_range
+  mqtt:
+    topic: lights/hs_lamp
+    payload:
+      state: 'ON'
+      color_mode: hs
+      color:
+        h: 400
+        s: 150
+- id: hs_state_negative
+  mqtt:
+    topic: lights/hs_lamp
+    payload:
+      state: 'ON'
+      color_mode: hs
+      color:
+        h: -30
+        s: 50.12345
+- id: hs_kelvin_state
+  mqtt:
+    topic: lights/hs_lamp
+    payload:
+      state: 'ON'
+      color_mode: color_temp
+      color_temp: 3000
+- id: hs_kelvin_fraction
+  mqtt:
+    topic: lights/hs_lamp
+    payload:
+      state: 'ON'
+      color_mode: color_temp
+      color_temp: 2950.5
+- id: hs_set_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.hs_lamp
+      hs_color:
+      - 240
+      - 100
+- id: hs_set_xy
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.hs_lamp
+      xy_color:
+      - 0.3
+      - 0.35
+- id: hs_set_rgb
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.hs_lamp
+      rgb_color:
+      - 0
+      - 0
+      - 255
+- id: hs_set_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.hs_lamp
+      color_temp_kelvin: 2700
+- id: hs_set_transition_unsupported
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.hs_lamp
+      transition: 2
+      flash: long
+- id: hs_toggle_off_drops_unsupported
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.hs_lamp
+      transition: 2
+      flash: short
+      hs_color:
+      - 1
+      - 2
+- id: discover_rgb
+  mqtt:
+    topic: homeassistant/light/strip/config
+    payload:
+      name: Strip
+      unique_id: strip
+      schema: json
+      command_topic: lights/strip/set
+      state_topic: lights/strip
+      supported_color_modes:
+      - rgb
+- id: rgb_state
+  mqtt:
+    topic: lights/strip
+    payload:
+      state: 'ON'
+      color_mode: rgb
+      color:
+        r: 255
+        g: 128
+        b: 0
+- id: rgb_state_coerced
+  mqtt:
+    topic: lights/strip
+    payload:
+      state: 'ON'
+      color_mode: rgb
+      color:
+        r: '12'
+        g: 3.9
+        b: true
+- id: rgb_state_missing_channel
+  mqtt:
+    topic: lights/strip
+    payload:
+      state: 'ON'
+      color_mode: rgb
+      color:
+        r: 1
+        g: 2
+- id: rgb_state_out_of_range
+  mqtt:
+    topic: lights/strip
+    payload:
+      state: 'ON'
+      color_mode: rgb
+      color:
+        r: 300
+        g: -5
+        b: 0
+- id: rgb_set_rgb
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.strip
+      rgb_color:
+      - 1
+      - 2
+      - 3
+- id: rgb_set_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.strip
+      hs_color:
+      - 300
+      - 50
+- id: rgb_set_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.strip
+      color_temp_kelvin: 3000
+- id: rgb_set_rgb_and_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.strip
+      rgb_color:
+      - 200
+      - 100
+      - 50
+      brightness: 128
+- id: rgb_set_rgb_and_percent
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.strip
+      rgb_color:
+      - 200
+      - 100
+      - 50
+      brightness_pct: 50
+- id: rgb_set_brightness_alone
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.strip
+      brightness: 128
+- id: discover_rgbw
+  mqtt:
+    topic: homeassistant/light/rgbw_strip/config
+    payload:
+      name: Rgbw Strip
+      unique_id: rgbw_strip
+      schema: json
+      command_topic: lights/rgbw_strip/set
+      state_topic: lights/rgbw_strip
+      brightness: true
+      supported_color_modes:
+      - rgbw
+- id: rgbw_state
+  mqtt:
+    topic: lights/rgbw_strip
+    payload:
+      state: 'ON'
+      brightness: 255
+      color_mode: rgbw
+      color:
+        r: 255
+        g: 0
+        b: 0
+        w: 100
+- id: rgbw_set_rgbw
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgbw_strip
+      rgbw_color:
+      - 1
+      - 2
+      - 3
+      - 4
+- id: rgbw_set_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgbw_strip
+      hs_color:
+      - 0
+      - 100
+- id: rgbw_set_rgbww
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgbw_strip
+      rgbww_color:
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+- id: discover_rgbww
+  mqtt:
+    topic: homeassistant/light/panel/config
+    payload:
+      name: Panel
+      unique_id: panel
+      schema: json
+      command_topic: lights/panel/set
+      state_topic: lights/panel
+      brightness: true
+      supported_color_modes:
+      - rgbww
+      min_kelvin: 2700
+      max_kelvin: 6500
+- id: rgbww_state
+  mqtt:
+    topic: lights/panel
+    payload:
+      state: 'ON'
+      brightness: 255
+      color_mode: rgbww
+      color:
+        r: 255
+        g: 0
+        b: 0
+        c: 10
+        w: 100
+- id: rgbww_state_all_zero
+  mqtt:
+    topic: lights/panel
+    payload:
+      state: 'ON'
+      brightness: 200
+      color_mode: rgbww
+      color:
+        r: 0
+        g: 0
+        b: 0
+        c: 0
+        w: 0
+- id: rgbww_set_rgbww
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.panel
+      rgbww_color:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+- id: rgbww_set_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.panel
+      color_temp_kelvin: 4000
+- id: rgbww_set_kelvin_and_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.panel
+      color_temp_kelvin: 3000
+      brightness: 100
+- id: rgbww_set_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.panel
+      hs_color:
+      - 200
+      - 40
+- id: rgbww_set_rgbw
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.panel
+      rgbw_color:
+      - 100
+      - 50
+      - 0
+      - 30
+- id: discover_white_ambiance
+  mqtt:
+    topic: homeassistant/light/ambiance/config
+    payload:
+      name: Ambiance
+      unique_id: ambiance
+      schema: json
+      command_topic: lights/ambiance/set
+      state_topic: lights/ambiance
+      brightness: true
+      supported_color_modes:
+      - color_temp
+- id: ambiance_state
+  mqtt:
+    topic: lights/ambiance
+    payload:
+      state: 'ON'
+      brightness: 255
+      color_mode: color_temp
+      color_temp: 370
+- id: ambiance_set_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.ambiance
+      color_temp_kelvin: 2500
+- id: ambiance_set_rgb
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.ambiance
+      rgb_color:
+      - 255
+      - 0
+      - 0
+- id: ambiance_set_hs_white
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.ambiance
+      hs_color:
+      - 0
+      - 0
+- id: ambiance_set_xy_singular
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.ambiance
+      xy_color:
+      - 0.1
+      - 0.1858
+- id: discover_white_channel
+  mqtt:
+    topic: homeassistant/light/white_strip/config
+    payload:
+      name: White Strip
+      unique_id: white_strip
+      schema: json
+      command_topic: lights/white_strip/set
+      state_topic: lights/white_strip
+      brightness: true
+      supported_color_modes:
+      - rgb
+      - white
+      white_scale: 100
+- id: white_state
+  mqtt:
+    topic: lights/white_strip
+    payload:
+      state: 'ON'
+      brightness: 255
+      color_mode: white
+- id: white_set_white
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.white_strip
+      white: 128
+- id: white_set_white_and_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.white_strip
+      white: 50
+      brightness: 200
+- id: white_set_white_true
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.white_strip
+      white: true
+- id: white_set_white_zero
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.white_strip
+      white: 0
+- id: white_set_white_dimmest
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.white_strip
+      white: 1
+- id: discover_optimistic
+  mqtt:
+    topic: homeassistant/light/spot/config
+    payload:
+      name: Spot
+      unique_id: spot
+      schema: json
+      command_topic: lights/spot/set
+      brightness: true
+      supported_color_modes:
+      - hs
+      - color_temp
+      min_kelvin: 2500
+      max_kelvin: 6000
+      effect: true
+- id: optimistic_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      hs_color:
+      - 12.3456
+      - 78.9
+      brightness: 50
+- id: optimistic_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      color_temp_kelvin: 2000
+- id: optimistic_xy
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      xy_color:
+      - 0.4
+      - 0.4
+- id: optimistic_effect
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      effect: rainbow
+- id: optimistic_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.spot
+- id: optimistic_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+- id: optimistic_toggle
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.spot
+- id: discover_no_modes
+  mqtt:
+    topic: homeassistant/light/plain/config
+    payload:
+      name: Plain
+      unique_id: plain
+      schema: json
+      command_topic: lights/plain/set
+      state_topic: lights/plain
+      brightness: true
+- id: discover_no_modes_no_brightness
+  mqtt:
+    topic: homeassistant/light/bare/config
+    payload:
+      name: Bare
+      unique_id: bare
+      schema: json
+      command_topic: lights/bare/set
+      state_topic: lights/bare
+- id: discover_modes_as_text
+  mqtt:
+    topic: homeassistant/light/single/config
+    payload:
+      name: Single
+      unique_id: single
+      schema: json
+      command_topic: lights/single/set
+      state_topic: lights/single
+      supported_color_modes: xy
+- id: rejected_modes_mixed
+  mqtt:
+    topic: homeassistant/light/x_modes_mixed/config
+    payload:
+      name: X Modes Mixed
+      unique_id: x_modes_mixed
+      schema: json
+      command_topic: lights/x_modes_mixed/set
+      state_topic: lights/x_modes_mixed
+      supported_color_modes:
+      - onoff
+      - xy
+- id: rejected_white_alone
+  mqtt:
+    topic: homeassistant/light/x_white_alone/config
+    payload:
+      name: X White Alone
+      unique_id: x_white_alone
+      schema: json
+      command_topic: lights/x_white_alone/set
+      state_topic: lights/x_white_alone
+      supported_color_modes:
+      - white
+- id: rejected_modes_repeated
+  mqtt:
+    topic: homeassistant/light/x_modes_repeated/config
+    payload:
+      name: X Modes Repeated
+      unique_id: x_modes_repeated
+      schema: json
+      command_topic: lights/x_modes_repeated/set
+      state_topic: lights/x_modes_repeated
+      supported_color_modes:
+      - xy
+      - xy
+- id: rejected_mode_unknown
+  mqtt:
+    topic: homeassistant/light/x_mode_unknown/config
+    payload:
+      name: X Mode Unknown
+      unique_id: x_mode_unknown
+      schema: json
+      command_topic: lights/x_mode_unknown/set
+      state_topic: lights/x_mode_unknown
+      supported_color_modes:
+      - purple
+- id: rejected_brightness_scale_zero
+  mqtt:
+    topic: homeassistant/light/x_brightness_scale_zero/config
+    payload:
+      name: X Brightness Scale Zero
+      unique_id: x_brightness_scale_zero
+      schema: json
+      command_topic: lights/x_brightness_scale_zero/set
+      state_topic: lights/x_brightness_scale_zero
+      brightness_scale: 0

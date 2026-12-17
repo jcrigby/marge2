@@ -1,0 +1,371 @@
+# What light service calls accept, how arguments are coerced, and what is refused.
+description: 'Light service arguments: coercion, clamping, refusals, brightness steps,
+  toggle'
+steps:
+- id: discover
+  mqtt:
+    topic: homeassistant/light/lamp/config
+    payload:
+      name: Lamp
+      unique_id: lamp
+      schema: json
+      command_topic: lights/lamp/set
+      state_topic: lights/lamp
+      brightness: true
+      supported_color_modes:
+      - hs
+- id: discover_temperature_light
+  mqtt:
+    topic: homeassistant/light/tunable/config
+    payload:
+      name: Tunable
+      unique_id: tunable
+      schema: json
+      command_topic: lights/tunable/set
+      state_topic: lights/tunable
+      brightness: true
+      supported_color_modes:
+      - color_temp
+- id: lamp_reports
+  mqtt:
+    topic: lights/lamp
+    payload:
+      state: 'ON'
+      brightness: 100
+      color_mode: hs
+      color:
+        h: 10
+        s: 20
+- id: brightness_clamped_high
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness: 300
+- id: brightness_negative_turns_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness: -5
+      transition: 3
+- id: brightness_fraction_truncated
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness: 127.6
+- id: brightness_text
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness: '12'
+- id: percent_fraction
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_pct: 33.3
+- id: rgb_coerced
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      rgb_color:
+      - '10'
+      - 2.9
+      - 0
+- id: kelvin_zero
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      color_temp_kelvin: 0
+- id: kelvin_text
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      color_temp_kelvin: '3000'
+- id: transition_clamped_high
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      transition: 10000
+- id: transition_clamped_low
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      transition: -1
+- id: effect_unsupported_dropped
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      effect: 12
+- id: white_unsupported_dropped
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      white: true
+- id: white_zero_turns_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      white: 0
+- id: step_up
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_step: 10
+- id: step_down
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_step: -30
+- id: step_to_zero_turns_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_step: -255
+- id: step_percent
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_step_pct: 10
+- id: step_percent_clamped
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_step_pct: -200
+- id: target_fields
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      area_id: nowhere
+- id: brightness_not_a_number
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness: x
+- id: percent_over
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_pct: 150
+- id: hue_over
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      hs_color:
+      - 400
+      - 50
+- id: hs_one_value
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      hs_color:
+      - 30
+- id: rgb_over
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      rgb_color:
+      - 256
+      - 0
+      - 0
+- id: xy_over
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      xy_color:
+      - 1.5
+      - 0.2
+- id: kelvin_negative
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      color_temp_kelvin: -5
+- id: flash_unknown
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      flash: medium
+- id: unknown_key
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      bogus: 1
+- id: two_colours
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      rgb_color:
+      - 1
+      - 2
+      - 3
+      hs_color:
+      - 1
+      - 2
+- id: two_brightnesses
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness: 10
+      brightness_pct: 10
+- id: legacy_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      kelvin: 3000
+- id: legacy_mireds
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      color_temp: 300
+- id: off_with_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.lamp
+      brightness: 1
+- id: off_with_transition_and_flash
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.lamp
+      transition: 1
+      flash: long
+- id: toggle_with_colour_while_on
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.lamp
+      hs_color:
+      - 10
+      - 10
+- id: lamp_reports_off
+  mqtt:
+    topic: lights/lamp
+    payload:
+      state: 'OFF'
+- id: step_while_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.lamp
+      brightness_step: 10
+- id: toggle_on_with_zero_percent
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.lamp
+      brightness_pct: 0
+- id: toggle_on_with_step
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.lamp
+      brightness_step: 10
+      effect: x
+- id: tunable_kelvin_zero
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.tunable
+      color_temp_kelvin: 0
+- id: ws_brightness_clamped
+  ws:
+    type: call_service
+    domain: light
+    service: turn_on
+    target:
+      entity_id: light.lamp
+    service_data:
+      brightness: 300
+- id: ws_unknown_key
+  ws:
+    type: call_service
+    domain: light
+    service: turn_on
+    target:
+      entity_id: light.lamp
+    service_data:
+      bogus: 1
+- id: switch_unknown_key
+  rest:
+    method: POST
+    path: /api/services/switch/turn_on
+    body:
+      entity_id: switch.none
+      brightness: 1
+- id: switch_target_fields
+  rest:
+    method: POST
+    path: /api/services/switch/turn_on
+    body:
+      entity_id: switch.none
+      area_id: x

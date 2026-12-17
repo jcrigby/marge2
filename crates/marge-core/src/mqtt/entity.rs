@@ -4,7 +4,9 @@ use serde_json::{Map, Value, json};
 
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 
+use super::json_light::{self, Crash, LightConfig, LightState};
 use super::names::{BINARY_SENSOR_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
+use crate::light::Params;
 use super::{slugify, topic_matches};
 use crate::number::{py_float, py_format_15, py_repr_float};
 use crate::template::Templates;
@@ -62,10 +64,7 @@ impl Kind {
                 "value_template", "command_topic", "payload_on", "payload_off", "state_on", "state_off", "optimistic",
                 "retain",
             ],
-            Kind::Light => &[
-                "command_topic", "schema", "supported_color_modes", "brightness", "brightness_scale", "optimistic",
-                "retain",
-            ],
+            Kind::Light => json_light::FIELDS,
         }
     }
 
@@ -107,8 +106,6 @@ impl Kind {
     }
 }
 
-/// Light features every JSON-schema light reports: flash (8) and transition (32).
-const JSON_LIGHT_FEATURES: u64 = 40;
 
 /// How a reading in the device's unit becomes the metric unit shown.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -384,10 +381,8 @@ pub struct Config {
     pub optimistic: bool,
     pub retain: bool,
     pub qos: u8,
-    /// Light only: the light can be dimmed.
-    pub dimmable: bool,
-    /// Light only: the device's brightness that means full.
-    pub brightness_scale: f64,
+    /// Light only.
+    pub light: Option<LightConfig>,
     /// Sensor only: what counts as a valid reading.
     pub reading: Reading,
     /// Attributes describing what the entity can do. The device's JSON
@@ -507,39 +502,12 @@ impl Config {
 
         let mut capabilities = Map::new();
         let mut fixed = Map::new();
-        let mut dimmable = false;
-        let mut brightness_scale = 255.0;
+        let mut light = None;
         if kind == Kind::Light {
-            if f.text("schema")?.as_deref() != Some("json") {
-                return Err("only schema: json lights are implemented".into());
-            }
-            let wants_brightness = f.flag("brightness", false)?;
-            // The colour modes decide; the brightness flag only matters without them.
-            dimmable = match obj.get("supported_color_modes") {
-                None if wants_brightness => true,
-                None => return Err("a light with neither supported_color_modes nor brightness is not implemented".into()),
-                Some(modes) => {
-                    let modes: Vec<&str> = modes
-                        .as_array()
-                        .ok_or("supported_color_modes is not a list")?
-                        .iter()
-                        .filter_map(Value::as_str)
-                        .collect();
-                    match modes[..] {
-                        ["onoff"] => false,
-                        ["brightness"] => true,
-                        _ => return Err(format!("color modes {modes:?} are not implemented")),
-                    }
-                }
-            };
-            if let Some(scale) = obj.get("brightness_scale") {
-                brightness_scale = match scale.as_u64() {
-                    Some(n) if n >= 1 => n as f64,
-                    _ => return Err("brightness_scale is not a positive whole number".into()),
-                };
-            }
-            capabilities.insert("supported_color_modes".into(), json!([if dimmable { "brightness" } else { "onoff" }]));
-            fixed.insert("supported_features".into(), json!(JSON_LIGHT_FEATURES));
+            let (config, caps, fix) = LightConfig::parse(&obj)?;
+            capabilities.extend(caps);
+            fixed.extend(fix);
+            light = Some(config);
         }
 
         if let Some(class) = &device_class {
@@ -609,8 +577,7 @@ impl Config {
             optimistic,
             retain: f.flag("retain", false)?,
             qos: obj.get("qos").and_then(Value::as_u64).filter(|q| *q <= 2).unwrap_or(0) as u8,
-            dimmable,
-            brightness_scale,
+            light,
             reading,
             capabilities,
             fixed,
@@ -708,20 +675,14 @@ pub struct MqttEntity {
     /// The last accepted value. Kept while the device is unavailable, so the
     /// value reappears when the device comes back.
     value: Option<String>,
-    /// Light only. Remembered while the light is off.
-    brightness: Option<u8>,
+    /// Light only: brightness, colour and effect. Remembered while the light is off.
+    light: Option<LightState>,
     /// The device's last reading was unusable, for example text from a
     /// numeric sensor. Until a usable one arrives the entity has no state it
     /// could report, so nothing is written while it is available.
     invalid: bool,
     /// The device's JSON attributes, minus the reserved ones.
     extra: Map<String, Value>,
-}
-
-/// Python's `round()`: halves go to the even neighbour.
-fn round_half_even(x: f64) -> f64 {
-    let r = x.round();
-    if (x - x.trunc()).abs() == 0.5 && r % 2.0 != 0.0 { r - x.signum() } else { r }
 }
 
 impl MqttEntity {
@@ -732,7 +693,7 @@ impl MqttEntity {
             online: vec![false; config.availability.len()],
             latest: false,
             value: None,
-            brightness: None,
+            light: config.light.as_ref().map(LightState::new),
             invalid: false,
             extra: Map::new(),
             config,
@@ -786,12 +747,8 @@ impl MqttEntity {
     pub fn attributes(&self) -> Map<String, Value> {
         let mut a = self.config.capabilities.clone();
         if self.available() {
-            if self.kind == Kind::Light {
-                let mode = if self.config.dimmable { "brightness" } else { "onoff" };
-                a.insert("color_mode".into(), if self.is_on() { json!(mode) } else { Value::Null });
-                if self.config.dimmable {
-                    a.insert("brightness".into(), if self.is_on() { json!(self.brightness) } else { Value::Null });
-                }
+            if let (Some(config), Some(light)) = (&self.config.light, &self.light) {
+                light.attributes(config, self.is_on(), &mut a);
             }
             for (k, v) in &self.extra {
                 a.insert(k.clone(), v.clone());
@@ -929,92 +886,54 @@ impl MqttEntity {
         true
     }
 
-    /// JSON-schema light state: `{"state": "ON" | "OFF" | null, "brightness": n}`.
-    /// A message without a `state` key is ignored entirely. Brightness is on
-    /// the device's scale; zero is ignored, and anything else lands in 1-255.
-    /// The arithmetic was checked against the oracle for every device value
-    /// on two scales, which is why it divides before it multiplies.
     fn on_light_state(&mut self, payload: &str) -> bool {
-        let Ok(Value::Object(msg)) = serde_json::from_str::<Value>(payload) else { return false };
-        match msg.get("state") {
-            Some(Value::String(s)) if s == "ON" => self.value = Some("on".into()),
-            Some(Value::String(s)) if s == "OFF" => self.value = Some("off".into()),
-            Some(Value::Null) => self.value = None,
-            _ => return false,
+        match (&self.config.light, &mut self.light) {
+            (Some(config), Some(light)) => light.on_message(config, &mut self.value, payload),
+            _ => false,
         }
-        if self.config.dimmable {
-            match msg.get("brightness") {
-                Some(Value::Null) => self.brightness = None,
-                Some(v) => {
-                    if let Some(b) = v.as_f64().filter(|b| *b != 0.0) {
-                        let shown = round_half_even(b / self.config.brightness_scale * 255.0);
-                        self.brightness = Some(shown.clamp(1.0, 255.0) as u8);
-                    }
-                }
-                None => {}
-            }
-        }
-        true
     }
 
-    /// Handle `turn_on`, `turn_off` or `toggle`. Returns the message for the
-    /// device, or None when the entity takes no commands or is unavailable.
-    pub fn command(&mut self, service: &str, data: &Map<String, Value>) -> Option<Command> {
+    /// Handle `turn_on`, `turn_off` or `toggle`, with the call's validated
+    /// light arguments. Returns the message for the device, or None when the
+    /// entity takes no commands or is unavailable.
+    pub fn command(&mut self, service: &str, params: &Params) -> Result<Option<Command>, Crash> {
         if !self.kind.takes_commands() || !self.available() {
-            return None;
+            return Ok(None);
         }
-        let mut on = match service {
-            "turn_on" => true,
-            "turn_off" => false,
-            "toggle" => !self.is_on(),
-            _ => return None,
-        };
-        let mut wanted = None;
-        if self.kind == Kind::Light && service == "turn_on" {
-            wanted = data
-                .get("brightness")
-                .and_then(Value::as_f64)
-                .or_else(|| {
-                    data.get("brightness_pct").and_then(Value::as_f64).map(|p| round_half_even(255.0 * p / 100.0))
-                })
-                .map(|b| b.clamp(0.0, 255.0));
-            // Asking for no light at all is asking for the light to be off.
-            if wanted == Some(0.0) {
-                on = false;
+        let optimistic = self.config.optimistic;
+        let payload = match (&self.config.light, &mut self.light) {
+            (Some(config), Some(light)) => match service {
+                "turn_on" => light.turn_on(config, &mut self.value, optimistic, params)?,
+                "turn_off" => light.turn_off(config, &mut self.value, optimistic, params),
+                "toggle" => light.toggle(config, &mut self.value, optimistic, params)?,
+                _ => return Ok(None),
             }
-        }
-        let payload = match self.kind {
-            Kind::Light => {
-                let mut msg = Map::new();
-                msg.insert("state".into(), json!(if on { "ON" } else { "OFF" }));
-                if let (true, true, Some(b)) = (on, self.config.dimmable, wanted) {
-                    let scale = self.config.brightness_scale;
-                    let sent = round_half_even(b / 255.0 * scale).clamp(1.0, scale);
-                    msg.insert("brightness".into(), json!(sent as u64));
-                    if self.config.optimistic {
-                        self.brightness = Some(b as u8);
-                    }
+            .to_string(),
+            _ => {
+                let on = match service {
+                    "turn_on" => true,
+                    "turn_off" => false,
+                    "toggle" => !self.is_on(),
+                    _ => return Ok(None),
+                };
+                if optimistic {
+                    self.value = Some(if on { "on" } else { "off" }.into());
                 }
-                Value::Object(msg).to_string()
+                if on { self.config.payload_on.clone() } else { self.config.payload_off.clone() }
             }
-            _ => if on { self.config.payload_on.clone() } else { self.config.payload_off.clone() },
         };
-        if self.config.optimistic {
-            self.value = Some(if on { "on" } else { "off" }.into());
-        }
-        Some(Command {
-            topic: self.config.command_topic.clone()?,
-            payload,
-            qos: self.config.qos,
-            retain: self.config.retain,
-            write_state: self.config.optimistic,
-        })
+        let Some(topic) = self.config.command_topic.clone() else { return Ok(None) };
+        Ok(Some(Command { topic, payload, qos: self.config.qos, retain: self.config.retain, write_state: optimistic }))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn py_round_f(x: f64) -> f64 {
+        crate::color::py_round(x) as f64
+    }
     use proptest::prelude::*;
 
     fn binary() -> MqttEntity {
@@ -1173,8 +1092,11 @@ mod tests {
             assert!(err.contains(why), "{cfg}: {err}");
         }
         let light = json!({"name": "L", "schema": "json", "command_topic": "c", "supported_color_modes": ["brightness"]});
-        for (key, value) in [("brightness_scale", json!(0)), ("brightness_scale", json!(2.5)), ("effect", json!(true)),
-                             ("device_class", json!("outlet"))] {
+        for (key, value) in [("brightness_scale", json!(0)), ("brightness_scale", json!(2.5)), ("effect", json!("yes")),
+                             ("device_class", json!("outlet")), ("supported_color_modes", json!(["purple"])),
+                             ("supported_color_modes", json!(["xy", "xy"])), ("supported_color_modes", json!(["white"])),
+                             ("supported_color_modes", json!(["onoff", "xy"])), ("min_kelvin", json!(0)),
+                             ("effect_list", json!([1])), ("hs", json!(true))] {
             let mut cfg = light.clone();
             cfg[key] = value;
             assert!(parse(Kind::Light, cfg.clone()).is_err(), "{cfg}");
@@ -1232,7 +1154,8 @@ mod tests {
             let mut e = light(scale);
             let mut data = Map::new();
             data.insert("brightness".into(), json!(asked));
-            let msg: Value = serde_json::from_str(&e.command("turn_on", &data).unwrap().payload).unwrap();
+            let params = crate::light::parse_turn_on(&data).unwrap();
+            let msg: Value = serde_json::from_str(&e.command("turn_on", &params).unwrap().unwrap().payload).unwrap();
             match sent {
                 Some(b) => assert_eq!(msg, json!({"state": "ON", "brightness": b}), "scale {scale}, asked {asked}"),
                 None => assert_eq!(msg, json!({"state": "OFF"}), "scale {scale}, asked {asked}"),
@@ -1265,7 +1188,7 @@ mod tests {
     #[test]
     fn python_rounding() {
         for (x, want) in [(127.5, 128.0), (2.5, 2.0), (3.5, 4.0), (0.5, 0.0), (1.4, 1.0), (1.6, 2.0)] {
-            assert_eq!(round_half_even(x), want, "{x}");
+            assert_eq!(py_round_f(x), want, "{x}");
         }
     }
 
@@ -1273,9 +1196,8 @@ mod tests {
     fn unimplemented_lights_are_rejected_not_guessed() {
         let basic = json!({"name": "L", "command_topic": "l/set"});
         assert!(Config::parse(Kind::Light, &basic).is_err());
-        let colour = json!({"name": "L", "schema": "json", "command_topic": "l/set",
-                            "supported_color_modes": ["xy", "color_temp"]});
-        assert!(Config::parse(Kind::Light, &colour).is_err());
+        let template = json!({"name": "L", "schema": "template", "command_topic": "l/set"});
+        assert!(Config::parse(Kind::Light, &template).is_err());
     }
 
     proptest! {
@@ -1353,15 +1275,17 @@ mod tests {
                 let was_on = before == "on";
                 let mut data = Map::new();
                 if let Some(p) = pct { data.insert("brightness_pct".into(), json!(p)); }
-                let cmd = e.command(&service, &data).unwrap();
+                let params = crate::light::parse_turn_on(&data).unwrap();
+                let cmd = e.command(&service, &params).unwrap().unwrap();
                 let msg: Value = serde_json::from_str(&cmd.payload).unwrap();
-                let zero = pct.is_some_and(|p| round_half_even(255.0 * p / 100.0) == 0.0);
-                let want_on = match service.as_str() { "turn_on" => !zero, "turn_off" => false, _ => !was_on };
+                let zero = pct.is_some_and(|p| py_round_f(255.0 * p / 100.0) == 0.0);
+                // Toggle is turn_off when on and turn_on when off, zero rule included.
+                let want_on = match service.as_str() { "turn_on" => !zero, "turn_off" => false, _ => !was_on && !zero };
                 prop_assert_eq!(&msg["state"], &json!(if want_on { "ON" } else { "OFF" }));
+                let sends_brightness = want_on && pct.is_some();
                 match msg.get("brightness") {
-                    Some(b) => prop_assert!(service == "turn_on" && want_on && pct.is_some()
-                                            && b.as_u64().is_some_and(|b| (1..=scale as u64).contains(&b)), "{}", b),
-                    None => prop_assert!(!(service == "turn_on" && want_on && pct.is_some())),
+                    Some(b) => prop_assert!(sends_brightness && b.as_u64().is_some_and(|b| (1..=scale as u64).contains(&b)), "{}", b),
+                    None => prop_assert!(!sends_brightness),
                 }
                 prop_assert_eq!(cmd.write_state, optimistic);
                 if optimistic {

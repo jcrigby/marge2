@@ -7,11 +7,12 @@ use std::time::{Duration, Instant};
 use marge_core::mqtt::{Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
 use marge_core::template::Templates;
 use marge_core::{Context, State};
-use serde_json::{Map, Value};
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::hub::{Change, Hub};
+use crate::services::ServiceError;
+use marge_core::light::Params;
 
 const DISCOVERY_PREFIX: &str = "homeassistant";
 const DISCOVERY_FILTERS: [&str; 2] = ["homeassistant/+/+/config", "homeassistant/+/+/+/config"];
@@ -29,10 +30,11 @@ pub enum Msg {
         domain: String,
         service: String,
         entity_ids: Vec<String>,
-        data: Map<String, Value>,
+        /// The call's light arguments, already validated.
+        params: Params,
         context: Context,
         /// Receives the states the call changed.
-        reply: oneshot::Sender<Vec<Arc<State>>>,
+        reply: oneshot::Sender<Result<Vec<Arc<State>>, ServiceError>>,
     },
 }
 
@@ -87,8 +89,8 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
                 Msg::Connected => platform.on_connected().await,
                 Msg::SubAck => platform.answering = platform.asked.pop_front(),
                 Msg::Publish { topic, payload, retain } => platform.on_publish(&topic, &payload, retain).await,
-                Msg::Service { domain, service, entity_ids, data, context, reply } => {
-                    let changed = platform.on_service(&domain, &service, &entity_ids, &data, context).await;
+                Msg::Service { domain, service, entity_ids, params, context, reply } => {
+                    let changed = platform.on_service(&domain, &service, &entity_ids, &params, context).await;
                     let _ = reply.send(changed);
                 }
             }
@@ -205,16 +207,26 @@ impl Platform {
         domain: &str,
         service: &str,
         entity_ids: &[String],
-        data: &Map<String, Value>,
+        params: &Params,
         context: Context,
-    ) -> Vec<Arc<State>> {
+    ) -> Result<Vec<Arc<State>>, ServiceError> {
         let all = entity_ids.iter().any(|e| e == "all");
         let mut changed = Vec::new();
+        let mut failed = false;
         for slot in self.slots.values_mut() {
             if slot.entity.kind.domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
                 continue;
             }
-            let Some(cmd) = slot.entity.command(service, data) else { continue };
+            // The oracle runs the other entities of a call even when one fails.
+            let cmd = match slot.entity.command(service, params) {
+                Ok(Some(cmd)) => cmd,
+                Ok(None) => continue,
+                Err(_) => {
+                    eprintln!("light {}: {domain}.{service} fails as it does on the oracle", slot.entity_id);
+                    failed = true;
+                    continue;
+                }
+            };
             slot.context = Some((context.clone(), Instant::now()));
             let qos = match cmd.qos {
                 0 => QoS::AtMostOnce,
@@ -228,7 +240,7 @@ impl Platform {
                 }
             }
         }
-        changed
+        if failed { Err(ServiceError::Internal) } else { Ok(changed) }
     }
 
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {

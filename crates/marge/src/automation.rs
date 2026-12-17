@@ -20,7 +20,7 @@ pub struct Cmd {
     pub data: Map<String, Value>,
     pub context: Context,
     /// Receives the states the call changed.
-    pub reply: oneshot::Sender<Vec<Arc<State>>>,
+    pub reply: oneshot::Sender<Result<Vec<Arc<State>>, crate::services::ServiceError>>,
 }
 
 struct Runtime {
@@ -90,7 +90,7 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) {
                 },
                 Some(cmd) = rx.recv() => {
                     let changed = engine.on_service(&cmd).await;
-                    let _ = cmd.reply.send(changed);
+                    let _ = cmd.reply.send(Ok(changed));
                 }
             }
         }

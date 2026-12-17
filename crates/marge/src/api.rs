@@ -142,6 +142,13 @@ async fn call_service(State(hub): S, Path((domain, service)): Path<(String, Stri
     };
     match services::call(&hub, &domain, &service, data, hub.user_context()).await {
         Ok(changed) => Json(changed).into_response(),
-        Err(ServiceError::NotFound | ServiceError::NoTarget) => bad_request(),
+        Err(ServiceError::NotFound | ServiceError::NoTarget | ServiceError::Invalid(_)) => bad_request(),
+        Err(ServiceError::Unimplemented(what)) => {
+            eprintln!("service call refused: {what} is not implemented");
+            bad_request()
+        }
+        Err(ServiceError::Internal) => {
+            (StatusCode::INTERNAL_SERVER_ERROR, "500 Internal Server Error\n\nServer got itself in trouble").into_response()
+        }
     }
 }
