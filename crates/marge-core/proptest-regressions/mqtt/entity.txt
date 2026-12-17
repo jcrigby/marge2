@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 3d75d2575c7212a552f69403393b4029d6fcb9c2645be87da8103b5fe34a4409 # shrinks to optimistic = false, calls = [("turn_on", Some(0.0))]
+cc b3cea4b1c3ea41594704cab13458e3d2f388d24e201a37d540f56dc285cfc080 # shrinks to mode = "latest", msgs = [(1, "online"), (0, "offline")]
+cc ae7c365daf1cd9e4898e8776103ee76a0b8bfdcb4f0d8d85991cbd52c57c6bd4 # shrinks to kind = Sensor, fields = {"avty_t": String("~/t"), "stat_t": Bool(true)}

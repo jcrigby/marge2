@@ -1,0 +1,4607 @@
+{
+ "metrics": {
+  "boot_s": 3.029,
+  "cpu_s": 3.38,
+  "idle_rss_mb": 307.2,
+  "peak_rss_mb": 310.5,
+  "step_max_ms": 54.91,
+  "step_median_ms": 2.4
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "1aec759e2c3158c1",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "attribution": "X",
+     "brightness": "X",
+     "color_mode": "X",
+     "color_temp": "X",
+     "color_temp_kelvin": "X",
+     "context_recent_time": "X",
+     "device_class": "door",
+     "editable": "X",
+     "effect": "X",
+     "effect_list": "X",
+     "flash": "X",
+     "friendly_name": "Binary",
+     "hs_color": "X",
+     "last_reset": "X",
+     "linkquality": "X",
+     "max_color_temp_kelvin": "X",
+     "max_mireds": "X",
+     "min_color_temp_kelvin": "X",
+     "min_mireds": "X",
+     "name": "X",
+     "native_unit_of_measurement": "X",
+     "native_value": "X",
+     "ok": 1,
+     "options": "X",
+     "restored": "X",
+     "rgb_color": "X",
+     "rgbw_color": "X",
+     "rgbww_color": "X",
+     "state_class": "X",
+     "suggested_display_precision": "X",
+     "supported_color_modes": "X",
+     "transition": "X",
+     "translation_key": "X",
+     "white_value": "X",
+     "xy_color": "X"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.binary",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "door",
+     "friendly_name": "Contact"
+    },
+    "context": {
+     "id": "ctx49",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.contact",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Numbers"
+    },
+    "context": {
+     "id": "ctx53",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.numbers",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "attribution": "X",
+     "brightness": null,
+     "color_mode": null,
+     "color_temp": "X",
+     "context_recent_time": "X",
+     "editable": "X",
+     "flash": "X",
+     "friendly_name": "Light",
+     "last_reset": "X",
+     "linkquality": "X",
+     "max_mireds": "X",
+     "min_mireds": "X",
+     "name": "X",
+     "native_unit_of_measurement": "X",
+     "native_value": "X",
+     "ok": 1,
+     "options": "X",
+     "restored": "X",
+     "state_class": "X",
+     "suggested_display_precision": "X",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40,
+     "transition": "X",
+     "translation_key": "X",
+     "white_value": "X"
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.light",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "brightness": 200,
+     "color_mode": "brightness",
+     "friendly_name": "Shared Light",
+     "linkquality": 56,
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx25",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.shared_light",
+    "last_changed": "t1",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "attribution": "X",
+     "brightness": "X",
+     "color_mode": "X",
+     "color_temp": "X",
+     "color_temp_kelvin": "X",
+     "context_recent_time": "X",
+     "device_class": "temperature",
+     "editable": "X",
+     "effect": "X",
+     "effect_list": "X",
+     "flash": "X",
+     "friendly_name": "Decorated",
+     "hs_color": "X",
+     "icon": "mdi:test-tube",
+     "linkquality": "X",
+     "max_color_temp_kelvin": "X",
+     "max_mireds": "X",
+     "min_color_temp_kelvin": "X",
+     "min_mireds": "X",
+     "name": "X",
+     "native_unit_of_measurement": "X",
+     "native_value": "X",
+     "ok": 1,
+     "options": "X",
+     "restored": "X",
+     "rgb_color": "X",
+     "rgbw_color": "X",
+     "rgbww_color": "X",
+     "state_class": "measurement",
+     "suggested_display_precision": "X",
+     "supported_color_modes": "X",
+     "transition": "X",
+     "translation_key": "X",
+     "unit_of_measurement": "°C",
+     "white_value": "X",
+     "xy_color": "X"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.decorated",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Nullable"
+    },
+    "context": {
+     "id": "ctx57",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.nullable",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "none"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Nullable Number",
+     "unit_of_measurement": "W"
+    },
+    "context": {
+     "id": "ctx61",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.nullable_number",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "5"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Picked",
+     "lq": 12,
+     "seen": "yesterday"
+    },
+    "context": {
+     "id": "ctx27",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.picked",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "attribution": "X",
+     "brightness": "X",
+     "color_mode": "X",
+     "color_temp": "X",
+     "color_temp_kelvin": "X",
+     "context_recent_time": "X",
+     "editable": "X",
+     "effect": "X",
+     "effect_list": "X",
+     "flash": "X",
+     "friendly_name": "Plain",
+     "hs_color": "X",
+     "linkquality": "X",
+     "max_color_temp_kelvin": "X",
+     "max_mireds": "X",
+     "min_color_temp_kelvin": "X",
+     "min_mireds": "X",
+     "name": "X",
+     "native_unit_of_measurement": "X",
+     "native_value": "X",
+     "ok": 1,
+     "options": "X",
+     "restored": "X",
+     "rgb_color": "X",
+     "rgbw_color": "X",
+     "rgbww_color": "X",
+     "suggested_display_precision": "X",
+     "supported_color_modes": "X",
+     "transition": "X",
+     "translation_key": "X",
+     "white_value": "X",
+     "xy_color": "X"
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.plain",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Probe"
+    },
+    "context": {
+     "id": "ctx4",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.probe",
+    "last_changed": "t2",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "1"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Shared",
+     "linkquality": 70
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.shared",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
+    "state": ""
+   },
+   {
+    "attributes": {
+     "friendly_name": "Typed"
+    },
+    "context": {
+     "id": "ctx44",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.typed",
+    "last_changed": "t15",
+    "last_reported": "t15",
+    "last_updated": "t15",
+    "state": "plain"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Unpicked"
+    },
+    "context": {
+     "id": "ctx28",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.unpicked",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Nullable Switch"
+    },
+    "context": {
+     "id": "ctx64",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.nullable_switch",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "attribution": "X",
+     "brightness": "X",
+     "color_mode": "X",
+     "color_temp": "X",
+     "color_temp_kelvin": "X",
+     "context_recent_time": "X",
+     "editable": "X",
+     "effect": "X",
+     "effect_list": "X",
+     "flash": "X",
+     "friendly_name": "Switch",
+     "hs_color": "X",
+     "last_reset": "X",
+     "linkquality": "X",
+     "max_color_temp_kelvin": "X",
+     "max_mireds": "X",
+     "min_color_temp_kelvin": "X",
+     "min_mireds": "X",
+     "name": "X",
+     "native_unit_of_measurement": "X",
+     "native_value": "X",
+     "ok": 1,
+     "options": "X",
+     "restored": "X",
+     "rgb_color": "X",
+     "rgbw_color": "X",
+     "rgbww_color": "X",
+     "state_class": "X",
+     "suggested_display_precision": "X",
+     "supported_color_modes": "X",
+     "transition": "X",
+     "translation_key": "X",
+     "white_value": "X",
+     "xy_color": "X"
+    },
+    "context": {
+     "id": "ctx12",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.switch",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_topic": "j/1/attrs",
+       "name": "Probe",
+       "state_topic": "j/1",
+       "unique_id": "j1"
+      },
+      "topic": "homeassistant/sensor/j1/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.probe",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Probe"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 97,
+       "nested": {
+        "a": [
+         1,
+         2.5,
+         null,
+         true
+        ]
+       },
+       "text": "hello"
+      },
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.probe",
+      "new_state": {
+       "attributes": {
+        "battery": 97,
+        "friendly_name": "Probe",
+        "nested": {
+         "a": [
+          1,
+          2.5,
+          null,
+          true
+         ]
+        },
+        "text": "hello"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Probe"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 97,
+       "nested": {
+        "a": [
+         1,
+         2.5,
+         null,
+         true
+        ]
+       },
+       "text": "hello"
+      },
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes_same_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1",
+      "topic": "j/1"
+     }
+    },
+    "events": [],
+    "id": "value_after_same_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.probe",
+      "new_state": {
+       "attributes": {
+        "battery": 97,
+        "friendly_name": "Probe",
+        "nested": {
+         "a": [
+          1,
+          2.5,
+          null,
+          true
+         ]
+        },
+        "text": "hello"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1"
+      },
+      "old_state": {
+       "attributes": {
+        "battery": 97,
+        "friendly_name": "Probe",
+        "nested": {
+         "a": [
+          1,
+          2.5,
+          null,
+          true
+         ]
+        },
+        "text": "hello"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "not json",
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes_not_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": [
+       1,
+       2
+      ],
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes_list",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "voltage": 3.1
+      },
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes_replaced",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.probe",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Probe",
+        "voltage": 3.1
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "1"
+      },
+      "old_state": {
+       "attributes": {
+        "battery": 97,
+        "friendly_name": "Probe",
+        "nested": {
+         "a": [
+          1,
+          2.5,
+          null,
+          true
+         ]
+        },
+        "text": "hello"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {},
+      "topic": "j/1/attrs"
+     }
+    },
+    "events": [],
+    "id": "attributes_emptied",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.probe",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Probe"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t2",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "1"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Probe",
+        "voltage": 3.1
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.probe",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "1"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "icon": "mdi:test-tube",
+       "json_attributes_topic": "j/2/attrs",
+       "name": "Decorated",
+       "state_class": "measurement",
+       "state_topic": "j/2",
+       "unique_id": "j2",
+       "unit_of_measurement": "°C"
+      },
+      "topic": "homeassistant/sensor/j2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_decorated_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.decorated",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Decorated",
+        "icon": "mdi:test-tube",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.decorated",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "assumed_state": "X",
+       "attribution": "X",
+       "available": "X",
+       "brightness": "X",
+       "color_mode": "X",
+       "color_temp": "X",
+       "color_temp_kelvin": "X",
+       "context_recent_time": "X",
+       "device_class": "X",
+       "device_info": "X",
+       "editable": "X",
+       "effect": "X",
+       "effect_list": "X",
+       "entity_category": "X",
+       "entity_id": "X",
+       "entity_picture": "X",
+       "entity_registry_enabled_default": "X",
+       "extra_state_attributes": "X",
+       "flash": "X",
+       "force_update": "X",
+       "friendly_name": "X",
+       "hs_color": "X",
+       "icon": "X",
+       "last_reset": "X",
+       "linkquality": "X",
+       "max_color_temp_kelvin": "X",
+       "max_mireds": "X",
+       "min_color_temp_kelvin": "X",
+       "min_mireds": "X",
+       "name": "X",
+       "native_unit_of_measurement": "X",
+       "native_value": "X",
+       "ok": 1,
+       "options": "X",
+       "restored": "X",
+       "rgb_color": "X",
+       "rgbw_color": "X",
+       "rgbww_color": "X",
+       "should_poll": "X",
+       "state": "X",
+       "state_class": "X",
+       "suggested_display_precision": "X",
+       "supported_color_modes": "X",
+       "supported_features": "X",
+       "transition": "X",
+       "translation_key": "X",
+       "unique_id": "X",
+       "unit_of_measurement": "X",
+       "white_value": "X",
+       "xy_color": "X"
+      },
+      "topic": "j/2/attrs"
+     }
+    },
+    "events": [],
+    "id": "sensor_reserved_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.decorated",
+      "new_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": "X",
+        "color_mode": "X",
+        "color_temp": "X",
+        "color_temp_kelvin": "X",
+        "context_recent_time": "X",
+        "device_class": "temperature",
+        "editable": "X",
+        "effect": "X",
+        "effect_list": "X",
+        "flash": "X",
+        "friendly_name": "Decorated",
+        "hs_color": "X",
+        "icon": "mdi:test-tube",
+        "linkquality": "X",
+        "max_color_temp_kelvin": "X",
+        "max_mireds": "X",
+        "min_color_temp_kelvin": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "rgb_color": "X",
+        "rgbw_color": "X",
+        "rgbww_color": "X",
+        "state_class": "measurement",
+        "suggested_display_precision": "X",
+        "supported_color_modes": "X",
+        "transition": "X",
+        "translation_key": "X",
+        "unit_of_measurement": "°C",
+        "white_value": "X",
+        "xy_color": "X"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.decorated",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Decorated",
+        "icon": "mdi:test-tube",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.decorated",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_topic": "j/3/attrs",
+       "name": "Plain",
+       "state_topic": "j/3",
+       "unique_id": "j3"
+      },
+      "topic": "homeassistant/sensor/j3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_plain_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plain",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Plain"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "assumed_state": "X",
+       "attribution": "X",
+       "available": "X",
+       "brightness": "X",
+       "color_mode": "X",
+       "color_temp": "X",
+       "color_temp_kelvin": "X",
+       "context_recent_time": "X",
+       "device_class": "X",
+       "device_info": "X",
+       "editable": "X",
+       "effect": "X",
+       "effect_list": "X",
+       "entity_category": "X",
+       "entity_id": "X",
+       "entity_picture": "X",
+       "entity_registry_enabled_default": "X",
+       "extra_state_attributes": "X",
+       "flash": "X",
+       "force_update": "X",
+       "friendly_name": "X",
+       "hs_color": "X",
+       "icon": "X",
+       "last_reset": "X",
+       "linkquality": "X",
+       "max_color_temp_kelvin": "X",
+       "max_mireds": "X",
+       "min_color_temp_kelvin": "X",
+       "min_mireds": "X",
+       "name": "X",
+       "native_unit_of_measurement": "X",
+       "native_value": "X",
+       "ok": 1,
+       "options": "X",
+       "restored": "X",
+       "rgb_color": "X",
+       "rgbw_color": "X",
+       "rgbww_color": "X",
+       "should_poll": "X",
+       "state": "X",
+       "state_class": "X",
+       "suggested_display_precision": "X",
+       "supported_color_modes": "X",
+       "supported_features": "X",
+       "transition": "X",
+       "translation_key": "X",
+       "unique_id": "X",
+       "unit_of_measurement": "X",
+       "white_value": "X",
+       "xy_color": "X"
+      },
+      "topic": "j/3/attrs"
+     }
+    },
+    "events": [],
+    "id": "plain_sensor_reserved_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plain",
+      "new_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": "X",
+        "color_mode": "X",
+        "color_temp": "X",
+        "color_temp_kelvin": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "effect": "X",
+        "effect_list": "X",
+        "flash": "X",
+        "friendly_name": "Plain",
+        "hs_color": "X",
+        "linkquality": "X",
+        "max_color_temp_kelvin": "X",
+        "max_mireds": "X",
+        "min_color_temp_kelvin": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "rgb_color": "X",
+        "rgbw_color": "X",
+        "rgbww_color": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": "X",
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X",
+        "xy_color": "X"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Plain"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "door",
+       "json_attributes_topic": "j/4/attrs",
+       "name": "Binary",
+       "state_topic": "j/4",
+       "unique_id": "j4"
+      },
+      "topic": "homeassistant/binary_sensor/j4/config"
+     }
+    },
+    "events": [],
+    "id": "discover_binary_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.binary",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Binary"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.binary",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "assumed_state": "X",
+       "attribution": "X",
+       "available": "X",
+       "brightness": "X",
+       "color_mode": "X",
+       "color_temp": "X",
+       "color_temp_kelvin": "X",
+       "context_recent_time": "X",
+       "device_class": "X",
+       "device_info": "X",
+       "editable": "X",
+       "effect": "X",
+       "effect_list": "X",
+       "entity_category": "X",
+       "entity_id": "X",
+       "entity_picture": "X",
+       "entity_registry_enabled_default": "X",
+       "extra_state_attributes": "X",
+       "flash": "X",
+       "force_update": "X",
+       "friendly_name": "X",
+       "hs_color": "X",
+       "icon": "X",
+       "last_reset": "X",
+       "linkquality": "X",
+       "max_color_temp_kelvin": "X",
+       "max_mireds": "X",
+       "min_color_temp_kelvin": "X",
+       "min_mireds": "X",
+       "name": "X",
+       "native_unit_of_measurement": "X",
+       "native_value": "X",
+       "ok": 1,
+       "options": "X",
+       "restored": "X",
+       "rgb_color": "X",
+       "rgbw_color": "X",
+       "rgbww_color": "X",
+       "should_poll": "X",
+       "state": "X",
+       "state_class": "X",
+       "suggested_display_precision": "X",
+       "supported_color_modes": "X",
+       "supported_features": "X",
+       "transition": "X",
+       "translation_key": "X",
+       "unique_id": "X",
+       "unit_of_measurement": "X",
+       "white_value": "X",
+       "xy_color": "X"
+      },
+      "topic": "j/4/attrs"
+     }
+    },
+    "events": [],
+    "id": "binary_sensor_reserved_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.binary",
+      "new_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": "X",
+        "color_mode": "X",
+        "color_temp": "X",
+        "color_temp_kelvin": "X",
+        "context_recent_time": "X",
+        "device_class": "door",
+        "editable": "X",
+        "effect": "X",
+        "effect_list": "X",
+        "flash": "X",
+        "friendly_name": "Binary",
+        "hs_color": "X",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_color_temp_kelvin": "X",
+        "max_mireds": "X",
+        "min_color_temp_kelvin": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "rgb_color": "X",
+        "rgbw_color": "X",
+        "rgbww_color": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": "X",
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X",
+        "xy_color": "X"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.binary",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Binary"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.binary",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "j/5/set",
+       "json_attributes_topic": "j/5/attrs",
+       "name": "Switch",
+       "unique_id": "j5"
+      },
+      "topic": "homeassistant/switch/j5/config"
+     }
+    },
+    "events": [],
+    "id": "discover_switch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.switch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Switch"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "assumed_state": "X",
+       "attribution": "X",
+       "available": "X",
+       "brightness": "X",
+       "color_mode": "X",
+       "color_temp": "X",
+       "color_temp_kelvin": "X",
+       "context_recent_time": "X",
+       "device_class": "X",
+       "device_info": "X",
+       "editable": "X",
+       "effect": "X",
+       "effect_list": "X",
+       "entity_category": "X",
+       "entity_id": "X",
+       "entity_picture": "X",
+       "entity_registry_enabled_default": "X",
+       "extra_state_attributes": "X",
+       "flash": "X",
+       "force_update": "X",
+       "friendly_name": "X",
+       "hs_color": "X",
+       "icon": "X",
+       "last_reset": "X",
+       "linkquality": "X",
+       "max_color_temp_kelvin": "X",
+       "max_mireds": "X",
+       "min_color_temp_kelvin": "X",
+       "min_mireds": "X",
+       "name": "X",
+       "native_unit_of_measurement": "X",
+       "native_value": "X",
+       "ok": 1,
+       "options": "X",
+       "restored": "X",
+       "rgb_color": "X",
+       "rgbw_color": "X",
+       "rgbww_color": "X",
+       "should_poll": "X",
+       "state": "X",
+       "state_class": "X",
+       "suggested_display_precision": "X",
+       "supported_color_modes": "X",
+       "supported_features": "X",
+       "transition": "X",
+       "translation_key": "X",
+       "unique_id": "X",
+       "unit_of_measurement": "X",
+       "white_value": "X",
+       "xy_color": "X"
+      },
+      "topic": "j/5/attrs"
+     }
+    },
+    "events": [],
+    "id": "switch_reserved_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.switch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "attribution": "X",
+        "brightness": "X",
+        "color_mode": "X",
+        "color_temp": "X",
+        "color_temp_kelvin": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "effect": "X",
+        "effect_list": "X",
+        "flash": "X",
+        "friendly_name": "Switch",
+        "hs_color": "X",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_color_temp_kelvin": "X",
+        "max_mireds": "X",
+        "min_color_temp_kelvin": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "rgb_color": "X",
+        "rgbw_color": "X",
+        "rgbww_color": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": "X",
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X",
+        "xy_color": "X"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.switch",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Switch"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "j/6/set",
+       "json_attributes_topic": "j/6/attrs",
+       "name": "Light",
+       "schema": "json",
+       "state_topic": "j/6",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "j6"
+      },
+      "topic": "homeassistant/light/j6/config"
+     }
+    },
+    "events": [],
+    "id": "discover_light",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.light",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "assumed_state": "X",
+       "attribution": "X",
+       "available": "X",
+       "brightness": "X",
+       "color_mode": "X",
+       "color_temp": "X",
+       "color_temp_kelvin": "X",
+       "context_recent_time": "X",
+       "device_class": "X",
+       "device_info": "X",
+       "editable": "X",
+       "effect": "X",
+       "effect_list": "X",
+       "entity_category": "X",
+       "entity_id": "X",
+       "entity_picture": "X",
+       "entity_registry_enabled_default": "X",
+       "extra_state_attributes": "X",
+       "flash": "X",
+       "force_update": "X",
+       "friendly_name": "X",
+       "hs_color": "X",
+       "icon": "X",
+       "last_reset": "X",
+       "linkquality": "X",
+       "max_color_temp_kelvin": "X",
+       "max_mireds": "X",
+       "min_color_temp_kelvin": "X",
+       "min_mireds": "X",
+       "name": "X",
+       "native_unit_of_measurement": "X",
+       "native_value": "X",
+       "ok": 1,
+       "options": "X",
+       "restored": "X",
+       "rgb_color": "X",
+       "rgbw_color": "X",
+       "rgbww_color": "X",
+       "should_poll": "X",
+       "state": "X",
+       "state_class": "X",
+       "suggested_display_precision": "X",
+       "supported_color_modes": "X",
+       "supported_features": "X",
+       "transition": "X",
+       "translation_key": "X",
+       "unique_id": "X",
+       "unit_of_measurement": "X",
+       "white_value": "X",
+       "xy_color": "X"
+      },
+      "topic": "j/6/attrs"
+     }
+    },
+    "events": [],
+    "id": "light_reserved_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.light",
+      "new_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": null,
+        "color_mode": null,
+        "color_temp": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "flash": "X",
+        "friendly_name": "Light",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_mireds": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 100,
+       "state": "ON"
+      },
+      "topic": "j/6"
+     }
+    },
+    "events": [],
+    "id": "light_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.light",
+      "new_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": 100,
+        "color_mode": "brightness",
+        "color_temp": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "flash": "X",
+        "friendly_name": "Light",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_mireds": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": null,
+        "color_mode": null,
+        "color_temp": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "flash": "X",
+        "friendly_name": "Light",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_mireds": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "OFF"
+      },
+      "topic": "j/6"
+     }
+    },
+    "events": [],
+    "id": "light_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.light",
+      "new_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": null,
+        "color_mode": null,
+        "color_temp": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "flash": "X",
+        "friendly_name": "Light",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_mireds": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "attribution": "X",
+        "brightness": 100,
+        "color_mode": "brightness",
+        "color_temp": "X",
+        "context_recent_time": "X",
+        "editable": "X",
+        "flash": "X",
+        "friendly_name": "Light",
+        "last_reset": "X",
+        "linkquality": "X",
+        "max_mireds": "X",
+        "min_mireds": "X",
+        "name": "X",
+        "native_unit_of_measurement": "X",
+        "native_value": "X",
+        "ok": 1,
+        "options": "X",
+        "restored": "X",
+        "state_class": "X",
+        "suggested_display_precision": "X",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "transition": "X",
+        "translation_key": "X",
+        "white_value": "X"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.light",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_topic": "j/7",
+       "name": "Shared",
+       "state_topic": "j/7",
+       "unique_id": "j7",
+       "value_template": "{{ value_json.temperature }}"
+      },
+      "topic": "homeassistant/sensor/j7/config"
+     }
+    },
+    "events": [],
+    "id": "discover_shared_topic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shared",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shared"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 100,
+       "temperature": 20
+      },
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_both_change",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shared",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 100,
+        "temperature": 20
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "20"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shared"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 90,
+       "temperature": 20
+      },
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_attribute_changes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shared",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 90,
+        "temperature": 20
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "20"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 100,
+        "temperature": 20
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "20"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 90,
+       "temperature": 21
+      },
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_state_changes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shared",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 90,
+        "temperature": 21
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 90,
+        "temperature": 20
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "20"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 90,
+       "temperature": 21
+      },
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_nothing_changes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 80,
+       "temperature": 22
+      },
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_after_nothing",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shared",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 80,
+        "temperature": 22
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 90,
+        "temperature": 21
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 70
+      },
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_no_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shared",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 70
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": ""
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shared",
+        "linkquality": 80,
+        "temperature": 22
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shared",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "garbage",
+      "topic": "j/7"
+     }
+    },
+    "events": [],
+    "id": "shared_not_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "j/8/set",
+       "json_attributes_topic": "j/8",
+       "name": "Shared Light",
+       "schema": "json",
+       "state_topic": "j/8",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "j8"
+      },
+      "topic": "homeassistant/light/j8/config"
+     }
+    },
+    "events": [],
+    "id": "discover_shared_light",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.shared_light",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Shared Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.shared_light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 200,
+       "linkquality": 55,
+       "state": "ON",
+       "update": {
+        "state": "idle"
+       }
+      },
+      "topic": "j/8"
+     }
+    },
+    "events": [],
+    "id": "shared_light_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.shared_light",
+      "new_state": {
+       "attributes": {
+        "brightness": 200,
+        "color_mode": "brightness",
+        "friendly_name": "Shared Light",
+        "linkquality": 55,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "update": {
+         "state": "idle"
+        }
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.shared_light",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Shared Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.shared_light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 56
+      },
+      "topic": "j/8"
+     }
+    },
+    "events": [],
+    "id": "shared_light_attributes_only",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.shared_light",
+      "new_state": {
+       "attributes": {
+        "brightness": 200,
+        "color_mode": "brightness",
+        "friendly_name": "Shared Light",
+        "linkquality": 56,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.shared_light",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 200,
+        "color_mode": "brightness",
+        "friendly_name": "Shared Light",
+        "linkquality": 55,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "update": {
+         "state": "idle"
+        }
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.shared_light",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_template": "{{ value_json.meta | tojson }}",
+       "json_attributes_topic": "j/9/attrs",
+       "name": "Picked",
+       "state_topic": "j/9",
+       "unique_id": "j9"
+      },
+      "topic": "homeassistant/sensor/j9/config"
+     }
+    },
+    "events": [],
+    "id": "discover_attribute_template",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.picked",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Picked"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.picked",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "meta": {
+        "lq": 12,
+        "seen": "yesterday"
+       },
+       "other": 1
+      },
+      "topic": "j/9/attrs"
+     }
+    },
+    "events": [],
+    "id": "attribute_template",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.picked",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Picked",
+        "lq": 12,
+        "seen": "yesterday"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.picked",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Picked"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.picked",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "meta": 5
+      },
+      "topic": "j/9/attrs"
+     }
+    },
+    "events": [],
+    "id": "attribute_template_not_a_dict",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "other": 1
+      },
+      "topic": "j/9/attrs"
+     }
+    },
+    "events": [],
+    "id": "attribute_template_missing",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_template": "{{ value_json.meta }}",
+       "json_attributes_topic": "j/10/attrs",
+       "name": "Unpicked",
+       "state_topic": "j/10",
+       "unique_id": "j10"
+      },
+      "topic": "homeassistant/sensor/j10/config"
+     }
+    },
+    "events": [],
+    "id": "discover_attribute_template_without_tojson",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.unpicked",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Unpicked"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.unpicked",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "meta": {
+        "lq": 12,
+        "ok": true
+       }
+      },
+      "topic": "j/10/attrs"
+     }
+    },
+    "events": [],
+    "id": "attribute_template_python_text",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Typed",
+       "state_topic": "t/1",
+       "unique_id": "t1",
+       "value_template": "{{ value_json.v }}"
+      },
+      "topic": "homeassistant/sensor/t1/config"
+     }
+    },
+    "events": [],
+    "id": "discover_typed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": true
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_true",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "True"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": false
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_false",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "False"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "True"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": null
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_null",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "False"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": [
+        1,
+        "a",
+        true,
+        null,
+        2.5,
+        "it's"
+       ]
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_list",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "[1, 'a', True, None, 2.5, \"it's\"]"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": {
+        "k": "v",
+        "list": [
+         1.0
+        ],
+        "n": null
+       }
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_object",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "{'k': 'v', 'n': None, 'list': [1.0]}"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "[1, 'a', True, None, 2.5, \"it's\"]"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 1.0}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_float_whole",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "1.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "{'k': 'v', 'n': None, 'list': [1.0]}"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": 1
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_int",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "1"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "1.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 1e21}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_big_float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "1e+21"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "1"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 1e16}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_edge_float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx38",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "1e+16"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "1e+21"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 123456789012345.6}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_plain_float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "123456789012345.6"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "1e+16"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 0.00001}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_small_float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx40",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "1e-05"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "123456789012345.6"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 0.0001}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_small_plain_float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "0.0001"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "1e-05"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": -0.5}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_negative",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx42",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "-0.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "0.0001"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 12345678901234567890}",
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_big_int",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "12345678901234567890"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "-0.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": "plain"
+      },
+      "topic": "t/1"
+     }
+    },
+    "events": [],
+    "id": "typed_string",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx44",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.typed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx44",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "plain"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Typed"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.typed",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "12345678901234567890"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "door",
+       "name": "Contact",
+       "payload_off": true,
+       "payload_on": false,
+       "state_topic": "t/2",
+       "unique_id": "t2",
+       "value_template": "{{ value_json.contact }}"
+      },
+      "topic": "homeassistant/binary_sensor/t2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_boolean_payloads",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.contact",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "contact": false
+      },
+      "topic": "t/2"
+     }
+    },
+    "events": [],
+    "id": "contact_open",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx46",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.contact",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "contact": true
+      },
+      "topic": "t/2"
+     }
+    },
+    "events": [],
+    "id": "contact_closed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.contact",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "contact": null
+      },
+      "topic": "t/2"
+     }
+    },
+    "events": [],
+    "id": "contact_null",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx48",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.contact",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "contact": false
+      },
+      "topic": "t/2"
+     }
+    },
+    "events": [],
+    "id": "contact_open_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.contact",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Contact"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.contact",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 5
+      },
+      "topic": "t/2"
+     }
+    },
+    "events": [],
+    "id": "contact_missing",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Numbers",
+       "payload_off": 0.5,
+       "payload_on": 1,
+       "state_topic": "t/3",
+       "unique_id": "t3"
+      },
+      "topic": "homeassistant/binary_sensor/t3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_numeric_payloads",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx50",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.numbers",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx50",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1",
+      "topic": "t/3"
+     }
+    },
+    "events": [],
+    "id": "numbers_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.numbers",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx50",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "0.5",
+      "topic": "t/3"
+     }
+    },
+    "events": [],
+    "id": "numbers_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx52",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.numbers",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx52",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "t/3"
+     }
+    },
+    "events": [],
+    "id": "numbers_none",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.numbers",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Numbers"
+       },
+       "context": {
+        "id": "ctx52",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.numbers",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Nullable",
+       "state_topic": "t/4",
+       "unique_id": "t4"
+      },
+      "topic": "homeassistant/sensor/t4/config"
+     }
+    },
+    "events": [],
+    "id": "discover_none_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx54",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx54",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "t/4"
+     }
+    },
+    "events": [],
+    "id": "none_first",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "x",
+      "topic": "t/4"
+     }
+    },
+    "events": [],
+    "id": "none_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "x"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx54",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "t/4"
+     }
+    },
+    "events": [],
+    "id": "none_after_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx56",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx56",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "x"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "none",
+      "topic": "t/4"
+     }
+    },
+    "events": [],
+    "id": "none_lowercase",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx57",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx57",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "none"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable"
+       },
+       "context": {
+        "id": "ctx56",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Nullable Number",
+       "state_topic": "t/5",
+       "unique_id": "t5",
+       "unit_of_measurement": "W"
+      },
+      "topic": "homeassistant/sensor/t5/config"
+     }
+    },
+    "events": [],
+    "id": "discover_none_numeric",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx58",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable_number",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx58",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "t/5"
+     }
+    },
+    "events": [],
+    "id": "none_numeric_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx59",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable_number",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx59",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx58",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "t/5"
+     }
+    },
+    "events": [],
+    "id": "none_numeric",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable_number",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx59",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "t/5"
+     }
+    },
+    "events": [],
+    "id": "none_numeric_value_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx61",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.nullable_number",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx61",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable Number",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.nullable_number",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "t/6/set",
+       "name": "Nullable Switch",
+       "state_topic": "t/6",
+       "unique_id": "t6"
+      },
+      "topic": "homeassistant/switch/t6/config"
+     }
+    },
+    "events": [],
+    "id": "discover_none_switch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx62",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.nullable_switch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Switch"
+       },
+       "context": {
+        "id": "ctx62",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.nullable_switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "t/6"
+     }
+    },
+    "events": [],
+    "id": "none_switch_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx63",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.nullable_switch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Switch"
+       },
+       "context": {
+        "id": "ctx63",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.nullable_switch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable Switch"
+       },
+       "context": {
+        "id": "ctx62",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.nullable_switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "t/6"
+     }
+    },
+    "events": [],
+    "id": "none_switch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx64",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.nullable_switch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nullable Switch"
+       },
+       "context": {
+        "id": "ctx64",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.nullable_switch",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Nullable Switch"
+       },
+       "context": {
+        "id": "ctx63",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.nullable_switch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

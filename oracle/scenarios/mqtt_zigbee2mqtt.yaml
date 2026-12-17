@@ -1,0 +1,252 @@
+description: A small Zigbee2MQTT-style install - bridge availability, three devices, readings, commands, a bridge outage
+# The discovery payloads follow the shape Zigbee2MQTT publishes. They were
+# written by hand, not captured from a real install.
+steps:
+  - id: bridge_online
+    mqtt: {topic: zigbee2mqtt/bridge/state, payload: {state: online}, retain: true}
+  - id: discover_temperature
+    mqtt:
+      topic: homeassistant/sensor/0x00158d0001a2b3c4/temperature/config
+      retain: true
+      payload:
+        availability: &bridge [{topic: zigbee2mqtt/bridge/state, value_template: "{{ value_json.state }}"}]
+        device: &climate
+          identifiers: [zigbee2mqtt_0x00158d0001a2b3c4]
+          manufacturer: Aqara
+          model: Temperature and humidity sensor
+          model_id: WSDCGQ11LM
+          name: Living Room Climate
+          via_device: zigbee2mqtt_bridge_0x00124b0012345678
+        device_class: temperature
+        enabled_by_default: true
+        object_id: living_room_climate_temperature
+        origin: &origin {name: Zigbee2MQTT, sw: 2.1.0, url: "https://www.zigbee2mqtt.io"}
+        state_class: measurement
+        state_topic: zigbee2mqtt/Living Room Climate
+        unique_id: 0x00158d0001a2b3c4_temperature_zigbee2mqtt
+        unit_of_measurement: "°C"
+        value_template: "{{ value_json.temperature }}"
+  - id: discover_humidity
+    mqtt:
+      topic: homeassistant/sensor/0x00158d0001a2b3c4/humidity/config
+      retain: true
+      payload:
+        availability: *bridge
+        device: *climate
+        device_class: humidity
+        enabled_by_default: true
+        object_id: living_room_climate_humidity
+        origin: *origin
+        state_class: measurement
+        state_topic: zigbee2mqtt/Living Room Climate
+        unique_id: 0x00158d0001a2b3c4_humidity_zigbee2mqtt
+        unit_of_measurement: "%"
+        value_template: "{{ value_json.humidity }}"
+  - id: discover_battery
+    mqtt:
+      topic: homeassistant/sensor/0x00158d0001a2b3c4/battery/config
+      retain: true
+      payload:
+        availability: *bridge
+        device: *climate
+        device_class: battery
+        enabled_by_default: true
+        entity_category: diagnostic
+        object_id: living_room_climate_battery
+        origin: *origin
+        state_class: measurement
+        state_topic: zigbee2mqtt/Living Room Climate
+        unique_id: 0x00158d0001a2b3c4_battery_zigbee2mqtt
+        unit_of_measurement: "%"
+        value_template: "{{ value_json.battery }}"
+  - id: discover_linkquality
+    mqtt:
+      topic: homeassistant/sensor/0x00158d0001a2b3c4/linkquality/config
+      retain: true
+      payload:
+        availability: *bridge
+        device: *climate
+        enabled_by_default: false
+        entity_category: diagnostic
+        icon: mdi:signal
+        name: Linkquality
+        object_id: living_room_climate_linkquality
+        origin: *origin
+        state_class: measurement
+        state_topic: zigbee2mqtt/Living Room Climate
+        unique_id: 0x00158d0001a2b3c4_linkquality_zigbee2mqtt
+        unit_of_measurement: lqi
+        value_template: "{{ value_json.linkquality }}"
+  - id: discover_contact
+    mqtt:
+      topic: homeassistant/binary_sensor/0x00158d0002b3c4d5/contact/config
+      retain: true
+      payload:
+        availability: *bridge
+        device: &door
+          identifiers: [zigbee2mqtt_0x00158d0002b3c4d5]
+          manufacturer: Aqara
+          model: Door and window sensor
+          model_id: MCCGQ11LM
+          name: Front Door
+          via_device: zigbee2mqtt_bridge_0x00124b0012345678
+        device_class: door
+        object_id: front_door_contact
+        origin: *origin
+        payload_off: true
+        payload_on: false
+        state_topic: zigbee2mqtt/Front Door
+        unique_id: 0x00158d0002b3c4d5_contact_zigbee2mqtt
+        value_template: "{{ value_json.contact }}"
+  - id: discover_plug
+    mqtt:
+      topic: homeassistant/switch/0x00158d0003c4d5e6/switch/config
+      retain: true
+      payload:
+        availability_mode: all
+        availability: &plug_availability
+          - {topic: zigbee2mqtt/bridge/state, value_template: "{{ value_json.state }}"}
+          - {topic: zigbee2mqtt/Coffee Plug/availability, value_template: "{{ value_json.state }}"}
+        command_topic: zigbee2mqtt/Coffee Plug/set
+        device: &plug
+          identifiers: [zigbee2mqtt_0x00158d0003c4d5e6]
+          manufacturer: IKEA
+          model: TRADFRI control outlet
+          model_id: E1603/E1702/E1708
+          name: Coffee Plug
+          sw_version: "2.3.089"
+          via_device: zigbee2mqtt_bridge_0x00124b0012345678
+        name: null
+        object_id: coffee_plug
+        origin: *origin
+        payload_off: "OFF"
+        payload_on: "ON"
+        state_topic: zigbee2mqtt/Coffee Plug
+        unique_id: 0x00158d0003c4d5e6_switch_zigbee2mqtt
+        value_template: "{{ value_json.state }}"
+  - id: discover_plug_power
+    mqtt:
+      topic: homeassistant/sensor/0x00158d0003c4d5e6/power/config
+      retain: true
+      payload:
+        availability_mode: all
+        availability: *plug_availability
+        device: *plug
+        device_class: power
+        enabled_by_default: true
+        entity_category: diagnostic
+        object_id: coffee_plug_power
+        origin: *origin
+        state_class: measurement
+        state_topic: zigbee2mqtt/Coffee Plug
+        unique_id: 0x00158d0003c4d5e6_power_zigbee2mqtt
+        unit_of_measurement: W
+        value_template: "{{ value_json.power }}"
+  - id: discover_lamp
+    mqtt:
+      topic: homeassistant/light/0x00158d0004d5e6f7/light/config
+      retain: true
+      payload:
+        availability: *bridge
+        brightness: true
+        brightness_scale: 254
+        command_topic: zigbee2mqtt/Hall Lamp/set
+        device:
+          identifiers: [zigbee2mqtt_0x00158d0004d5e6f7]
+          manufacturer: IKEA
+          model: TRADFRI bulb E27, white, globe, opal, 1055 lm
+          model_id: LED1623G12
+          name: Hall Lamp
+          via_device: zigbee2mqtt_bridge_0x00124b0012345678
+        json_attributes_topic: zigbee2mqtt/Hall Lamp
+        name: null
+        object_id: hall_lamp
+        origin: *origin
+        schema: json
+        state_topic: zigbee2mqtt/Hall Lamp
+        supported_color_modes: [brightness]
+        unique_id: 0x00158d0004d5e6f7_light_zigbee2mqtt
+
+  - id: climate_reading
+    mqtt: {topic: zigbee2mqtt/Living Room Climate, payload: {battery: 87, humidity: 48.62, linkquality: 120, temperature: 21.37, voltage: 2985}}
+  - id: climate_reading_partly_changed
+    mqtt: {topic: zigbee2mqtt/Living Room Climate, payload: {battery: 87, humidity: 49.1, linkquality: 118, temperature: 21.37, voltage: 2985}}
+  - id: door_opens
+    mqtt: {topic: zigbee2mqtt/Front Door, payload: {battery: 100, contact: false, linkquality: 90, voltage: 3035}}
+  - id: door_closes
+    mqtt: {topic: zigbee2mqtt/Front Door, payload: {battery: 100, contact: true, linkquality: 90, voltage: 3035}}
+  - id: plug_reports_before_available
+    mqtt: {topic: zigbee2mqtt/Coffee Plug, payload: {linkquality: 150, power: 0, state: "OFF"}}
+  - id: plug_available
+    mqtt: {topic: zigbee2mqtt/Coffee Plug/availability, payload: {state: online}, retain: true}
+  - id: plug_turn_on
+    rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.coffee_plug}}
+  - id: plug_confirms
+    mqtt: {topic: zigbee2mqtt/Coffee Plug, payload: {linkquality: 150, power: 1180.5, state: "ON"}}
+  - id: plug_drops_off_network
+    mqtt: {topic: zigbee2mqtt/Coffee Plug/availability, payload: {state: offline}, retain: true}
+  - id: plug_turn_off_while_gone
+    rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.coffee_plug}}
+  - id: plug_returns
+    mqtt: {topic: zigbee2mqtt/Coffee Plug/availability, payload: {state: online}, retain: true}
+
+  - id: lamp_reports
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 254, linkquality: 76, state: "ON", update: {installed_version: 1, latest_version: 1, state: idle}}}
+  - id: lamp_half
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 127, linkquality: 76, state: "ON"}}
+  - id: lamp_dimmest
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 1, linkquality: 76, state: "ON"}}
+  - id: lamp_zero_brightness
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 0, linkquality: 76, state: "ON"}}
+  - id: lamp_over_scale
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 300, linkquality: 76, state: "ON"}}
+  - id: lamp_fractional
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 2.5, linkquality: 76, state: "ON"}}
+  - id: lamp_set_full
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.hall_lamp, brightness: 255}}
+  - id: lamp_set_half
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.hall_lamp, brightness: 128}}
+  - id: lamp_set_percent
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.hall_lamp, brightness_pct: 50}}
+  - id: lamp_set_dimmest
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.hall_lamp, brightness: 1}}
+  - id: lamp_set_zero
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.hall_lamp, brightness: 0}}
+  - id: lamp_set_zero_percent
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.hall_lamp, brightness_pct: 0}}
+  - id: lamp_confirms_off
+    mqtt: {topic: zigbee2mqtt/Hall Lamp, payload: {brightness: 127, linkquality: 70, state: "OFF"}}
+  - id: lamp_toggle
+    rest: {method: POST, path: /api/services/light/toggle, body: {entity_id: light.hall_lamp}}
+
+  - id: bridge_goes_offline
+    mqtt: {topic: zigbee2mqtt/bridge/state, payload: {state: offline}, retain: true}
+  - id: reading_during_outage
+    mqtt: {topic: zigbee2mqtt/Living Room Climate, payload: {battery: 86, humidity: 50, linkquality: 110, temperature: 22, voltage: 2980}}
+  - id: bridge_returns
+    mqtt: {topic: zigbee2mqtt/bridge/state, payload: {state: online}, retain: true}
+  - id: device_removed
+    mqtt: {topic: homeassistant/binary_sensor/0x00158d0002b3c4d5/contact/config, payload: "", retain: true}
+  - id: device_added_back_renamed
+    mqtt:
+      topic: homeassistant/binary_sensor/0x00158d0002b3c4d5/contact/config
+      retain: true
+      payload:
+        availability: *bridge
+        device:
+          identifiers: [zigbee2mqtt_0x00158d0002b3c4d5]
+          manufacturer: Aqara
+          model: Door and window sensor
+          model_id: MCCGQ11LM
+          name: Back Door
+          via_device: zigbee2mqtt_bridge_0x00124b0012345678
+        device_class: door
+        object_id: back_door_contact
+        origin: *origin
+        payload_off: true
+        payload_on: false
+        state_topic: zigbee2mqtt/Back Door
+        unique_id: 0x00158d0002b3c4d5_contact_zigbee2mqtt
+        value_template: "{{ value_json.contact }}"
+  - id: back_door_opens
+    mqtt: {topic: zigbee2mqtt/Back Door, payload: {battery: 100, contact: false, linkquality: 90, voltage: 3035}}

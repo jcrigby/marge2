@@ -1,8 +1,9 @@
 //! MQTT discovery: the protocol devices use to announce themselves.
 
 mod entity;
+mod names;
 
-pub use entity::{Command, Config, Kind, MqttEntity};
+pub use entity::{AvailabilityMode, AvailabilityTopic, Command, Config, Device, Kind, MqttEntity};
 
 /// MQTT topic filter matching: `+` is one level, a trailing `#` is any
 /// number of levels including none, and wildcards never match a first level

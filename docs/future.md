@@ -43,3 +43,27 @@ Caution: this means patching or instrumenting the oracle, and a patched
 Home Assistant is no longer the thing users run. Any such build would have
 to be shown to produce the same traces as the stock release on every
 existing scenario before its recordings could be trusted.
+
+## Discovery that Marge refuses for now
+
+Home Assistant accepts each of these. Marge logs the reason and ignores the
+payload rather than approximate, so each is a candidate for a later rung:
+
+- Names that are not ASCII. Home Assistant transliterates them into entity
+  ids (`Küche` becomes `kuche`).
+- A device with `suggested_area` (the area becomes part of the entity id),
+  with `connections`, with several identifiers, or with no name (Home
+  Assistant then uses the broker's host name).
+- `name: null` on an entity that has no device.
+- Any discovery field Marge does not act on, such as `expire_after`,
+  `force_update` or `encoding`. Home Assistant ignores fields it does not
+  know; Marge cannot tell an unknown field from one it has not implemented.
+- Enabling an entity that was announced with `enabled_by_default: false`.
+
+Two things are approximated and not yet measured:
+
+- Templates run on MiniJinja. Values print the way Python prints them, which
+  the scenarios check, but text built inside an expression (`value ~ 'x'`)
+  and filters that exist only in Home Assistant are not checked.
+- Entity ids are remembered by unique id only while Marge runs. Home
+  Assistant keeps them across restarts.

@@ -1,0 +1,289 @@
+description: JSON attributes, template value types, and readings that mean "no value"
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/j1/config
+      payload: {name: Probe, unique_id: j1, state_topic: j/1, json_attributes_topic: j/1/attrs}
+  - id: attributes
+    mqtt: {topic: j/1/attrs, payload: {battery: 97, nested: {a: [1, 2.5, null, true]}, text: hello}}
+  - id: attributes_same_again
+    mqtt: {topic: j/1/attrs, payload: {battery: 97, nested: {a: [1, 2.5, null, true]}, text: hello}}
+  - id: value_after_same_attributes
+    mqtt: {topic: j/1, payload: "1"}
+  - id: attributes_not_json
+    mqtt: {topic: j/1/attrs, payload: not json}
+  - id: attributes_list
+    mqtt: {topic: j/1/attrs, payload: [1, 2]}
+  - id: attributes_number
+    mqtt: {topic: j/1/attrs, payload: "5"}
+  - id: attributes_replaced
+    mqtt: {topic: j/1/attrs, payload: {voltage: 3.1}}
+  - id: attributes_emptied
+    mqtt: {topic: j/1/attrs, payload: {}}
+
+  - id: discover_decorated_sensor
+    mqtt:
+      topic: homeassistant/sensor/j2/config
+      payload:
+        name: Decorated
+        unique_id: j2
+        state_topic: j/2
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        icon: mdi:test-tube
+        json_attributes_topic: j/2/attrs
+  - id: sensor_reserved_attributes
+    mqtt:
+      topic: j/2/attrs
+      payload: &reserved
+        assumed_state: X
+        attribution: X
+        available: X
+        brightness: X
+        color_mode: X
+        color_temp: X
+        color_temp_kelvin: X
+        context_recent_time: X
+        device_class: X
+        device_info: X
+        editable: X
+        effect: X
+        effect_list: X
+        entity_category: X
+        entity_id: X
+        entity_picture: X
+        entity_registry_enabled_default: X
+        extra_state_attributes: X
+        flash: X
+        force_update: X
+        friendly_name: X
+        hs_color: X
+        icon: X
+        last_reset: X
+        linkquality: X
+        max_color_temp_kelvin: X
+        max_mireds: X
+        min_color_temp_kelvin: X
+        min_mireds: X
+        name: X
+        native_unit_of_measurement: X
+        native_value: X
+        ok: 1
+        options: X
+        restored: X
+        rgb_color: X
+        rgbw_color: X
+        rgbww_color: X
+        should_poll: X
+        state: X
+        state_class: X
+        suggested_display_precision: X
+        supported_color_modes: X
+        supported_features: X
+        transition: X
+        translation_key: X
+        unique_id: X
+        unit_of_measurement: X
+        white_value: X
+        xy_color: X
+  - id: discover_plain_sensor
+    mqtt:
+      topic: homeassistant/sensor/j3/config
+      payload: {name: Plain, unique_id: j3, state_topic: j/3, json_attributes_topic: j/3/attrs}
+  - id: plain_sensor_reserved_attributes
+    mqtt: {topic: j/3/attrs, payload: *reserved}
+  - id: discover_binary_sensor
+    mqtt:
+      topic: homeassistant/binary_sensor/j4/config
+      payload: {name: Binary, unique_id: j4, state_topic: j/4, device_class: door, json_attributes_topic: j/4/attrs}
+  - id: binary_sensor_reserved_attributes
+    mqtt: {topic: j/4/attrs, payload: *reserved}
+  - id: discover_switch
+    mqtt:
+      topic: homeassistant/switch/j5/config
+      payload: {name: Switch, unique_id: j5, command_topic: j/5/set, json_attributes_topic: j/5/attrs}
+  - id: switch_reserved_attributes
+    mqtt: {topic: j/5/attrs, payload: *reserved}
+  - id: discover_light
+    mqtt:
+      topic: homeassistant/light/j6/config
+      payload:
+        name: Light
+        unique_id: j6
+        schema: json
+        command_topic: j/6/set
+        state_topic: j/6
+        supported_color_modes: [brightness]
+        json_attributes_topic: j/6/attrs
+  - id: light_reserved_attributes
+    mqtt: {topic: j/6/attrs, payload: *reserved}
+  - id: light_on
+    mqtt: {topic: j/6, payload: {state: "ON", brightness: 100}}
+  - id: light_off
+    mqtt: {topic: j/6, payload: {state: "OFF"}}
+
+  - id: discover_shared_topic
+    mqtt:
+      topic: homeassistant/sensor/j7/config
+      payload:
+        name: Shared
+        unique_id: j7
+        state_topic: j/7
+        value_template: "{{ value_json.temperature }}"
+        json_attributes_topic: j/7
+  - id: shared_both_change
+    mqtt: {topic: j/7, payload: {temperature: 20, linkquality: 100}}
+  - id: shared_attribute_changes
+    mqtt: {topic: j/7, payload: {temperature: 20, linkquality: 90}}
+  - id: shared_state_changes
+    mqtt: {topic: j/7, payload: {temperature: 21, linkquality: 90}}
+  - id: shared_nothing_changes
+    mqtt: {topic: j/7, payload: {temperature: 21, linkquality: 90}}
+  - id: shared_after_nothing
+    mqtt: {topic: j/7, payload: {temperature: 22, linkquality: 80}}
+  - id: shared_no_reading
+    mqtt: {topic: j/7, payload: {linkquality: 70}}
+  - id: shared_not_json
+    mqtt: {topic: j/7, payload: garbage}
+
+  - id: discover_shared_light
+    mqtt:
+      topic: homeassistant/light/j8/config
+      payload:
+        name: Shared Light
+        unique_id: j8
+        schema: json
+        command_topic: j/8/set
+        state_topic: j/8
+        supported_color_modes: [brightness]
+        json_attributes_topic: j/8
+  - id: shared_light_on
+    mqtt: {topic: j/8, payload: {state: "ON", brightness: 200, linkquality: 55, update: {state: idle}}}
+  - id: shared_light_attributes_only
+    mqtt: {topic: j/8, payload: {linkquality: 56}}
+
+  - id: discover_attribute_template
+    mqtt:
+      topic: homeassistant/sensor/j9/config
+      payload:
+        name: Picked
+        unique_id: j9
+        state_topic: j/9
+        json_attributes_topic: j/9/attrs
+        json_attributes_template: "{{ value_json.meta | tojson }}"
+  - id: attribute_template
+    mqtt: {topic: j/9/attrs, payload: {meta: {lq: 12, seen: yesterday}, other: 1}}
+  - id: attribute_template_not_a_dict
+    mqtt: {topic: j/9/attrs, payload: {meta: 5}}
+  - id: attribute_template_missing
+    mqtt: {topic: j/9/attrs, payload: {other: 1}}
+  - id: discover_attribute_template_without_tojson
+    mqtt:
+      topic: homeassistant/sensor/j10/config
+      payload:
+        name: Unpicked
+        unique_id: j10
+        state_topic: j/10
+        json_attributes_topic: j/10/attrs
+        json_attributes_template: "{{ value_json.meta }}"
+  - id: attribute_template_python_text
+    mqtt: {topic: j/10/attrs, payload: {meta: {lq: 12, ok: true}}}
+
+  - id: discover_typed
+    mqtt:
+      topic: homeassistant/sensor/t1/config
+      payload: {name: Typed, unique_id: t1, state_topic: t/1, value_template: "{{ value_json.v }}"}
+  - id: typed_true
+    mqtt: {topic: t/1, payload: {v: true}}
+  - id: typed_false
+    mqtt: {topic: t/1, payload: {v: false}}
+  - id: typed_null
+    mqtt: {topic: t/1, payload: {v: null}}
+  - id: typed_list
+    mqtt: {topic: t/1, payload: {v: [1, "a", true, null, 2.5, "it's"]}}
+  - id: typed_object
+    mqtt: {topic: t/1, payload: {v: {k: v, n: null, list: [1.0]}}}
+  - id: typed_float_whole
+    mqtt: {topic: t/1, payload: '{"v": 1.0}'}
+  - id: typed_int
+    mqtt: {topic: t/1, payload: {v: 1}}
+  - id: typed_big_float
+    mqtt: {topic: t/1, payload: '{"v": 1e21}'}
+  - id: typed_edge_float
+    mqtt: {topic: t/1, payload: '{"v": 1e16}'}
+  - id: typed_plain_float
+    mqtt: {topic: t/1, payload: '{"v": 123456789012345.6}'}
+  - id: typed_small_float
+    mqtt: {topic: t/1, payload: '{"v": 0.00001}'}
+  - id: typed_small_plain_float
+    mqtt: {topic: t/1, payload: '{"v": 0.0001}'}
+  - id: typed_negative
+    mqtt: {topic: t/1, payload: '{"v": -0.5}'}
+  - id: typed_big_int
+    mqtt: {topic: t/1, payload: '{"v": 12345678901234567890}'}
+  - id: typed_string
+    mqtt: {topic: t/1, payload: {v: plain}}
+
+  - id: discover_boolean_payloads
+    mqtt:
+      topic: homeassistant/binary_sensor/t2/config
+      payload:
+        name: Contact
+        unique_id: t2
+        state_topic: t/2
+        device_class: door
+        payload_on: false
+        payload_off: true
+        value_template: "{{ value_json.contact }}"
+  - id: contact_open
+    mqtt: {topic: t/2, payload: {contact: false}}
+  - id: contact_closed
+    mqtt: {topic: t/2, payload: {contact: true}}
+  - id: contact_null
+    mqtt: {topic: t/2, payload: {contact: null}}
+  - id: contact_open_again
+    mqtt: {topic: t/2, payload: {contact: false}}
+  - id: contact_missing
+    mqtt: {topic: t/2, payload: {battery: 5}}
+  - id: discover_numeric_payloads
+    mqtt:
+      topic: homeassistant/binary_sensor/t3/config
+      payload: {name: Numbers, unique_id: t3, state_topic: t/3, payload_on: 1, payload_off: 0.5}
+  - id: numbers_on
+    mqtt: {topic: t/3, payload: "1"}
+  - id: numbers_off
+    mqtt: {topic: t/3, payload: "0.5"}
+  - id: numbers_none
+    mqtt: {topic: t/3, payload: "None"}
+
+  - id: discover_none_sensor
+    mqtt:
+      topic: homeassistant/sensor/t4/config
+      payload: {name: Nullable, unique_id: t4, state_topic: t/4}
+  - id: none_first
+    mqtt: {topic: t/4, payload: "None"}
+  - id: none_value
+    mqtt: {topic: t/4, payload: "x"}
+  - id: none_after_value
+    mqtt: {topic: t/4, payload: "None"}
+  - id: none_lowercase
+    mqtt: {topic: t/4, payload: "none"}
+  - id: discover_none_numeric
+    mqtt:
+      topic: homeassistant/sensor/t5/config
+      payload: {name: Nullable Number, unique_id: t5, state_topic: t/5, unit_of_measurement: W}
+  - id: none_numeric_value
+    mqtt: {topic: t/5, payload: "5"}
+  - id: none_numeric
+    mqtt: {topic: t/5, payload: "None"}
+  - id: none_numeric_value_again
+    mqtt: {topic: t/5, payload: "5"}
+  - id: discover_none_switch
+    mqtt:
+      topic: homeassistant/switch/t6/config
+      payload: {name: Nullable Switch, unique_id: t6, state_topic: t/6, command_topic: t/6/set}
+  - id: none_switch_on
+    mqtt: {topic: t/6, payload: "ON"}
+  - id: none_switch
+    mqtt: {topic: t/6, payload: "None"}

@@ -1,0 +1,3440 @@
+{
+ "metrics": {
+  "boot_s": 2.962,
+  "cpu_s": 3.33,
+  "idle_rss_mb": 306.1,
+  "peak_rss_mb": 309.6,
+  "step_max_ms": 6.36,
+  "step_median_ms": 2.64
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "f44b157b8cad24be",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "door",
+     "friendly_name": "Back Door Door"
+    },
+    "context": {
+     "id": "ctx50",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.front_door_door",
+    "last_changed": "t8",
+    "last_reported": "t8",
+    "last_updated": "t8",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "brightness": null,
+     "color_mode": null,
+     "friendly_name": "Hall Lamp",
+     "linkquality": 70,
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx36",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.hall_lamp",
+    "last_changed": "t9",
+    "last_reported": "t9",
+    "last_updated": "t9",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "device_class": "power",
+     "friendly_name": "Coffee Plug Power",
+     "state_class": "measurement",
+     "unit_of_measurement": "W"
+    },
+    "context": {
+     "id": "ctx43",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.coffee_plug_power",
+    "last_changed": "t6",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "1180.5"
+   },
+   {
+    "attributes": {
+     "device_class": "battery",
+     "friendly_name": "Living Room Climate Battery",
+     "state_class": "measurement",
+     "unit_of_measurement": "%"
+    },
+    "context": {
+     "id": "ctx44",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.living_room_climate_battery",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "86"
+   },
+   {
+    "attributes": {
+     "device_class": "humidity",
+     "friendly_name": "Living Room Climate Humidity",
+     "state_class": "measurement",
+     "unit_of_measurement": "%"
+    },
+    "context": {
+     "id": "ctx45",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.living_room_climate_humidity",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
+    "state": "50"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Living Room Climate Temperature",
+     "state_class": "measurement",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx46",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.living_room_climate_temperature",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "22"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Coffee Plug"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "switch.coffee_plug",
+    "last_changed": "t6",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "online"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/bridge/state"
+     }
+    },
+    "events": [],
+    "id": "bridge_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0001a2b3c4"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Temperature and humidity sensor",
+        "model_id": "WSDCGQ11LM",
+        "name": "Living Room Climate",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "device_class": "temperature",
+       "enabled_by_default": true,
+       "object_id": "living_room_climate_temperature",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_class": "measurement",
+       "state_topic": "zigbee2mqtt/Living Room Climate",
+       "unique_id": "0x00158d0001a2b3c4_temperature_zigbee2mqtt",
+       "unit_of_measurement": "°C",
+       "value_template": "{{ value_json.temperature }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/0x00158d0001a2b3c4/temperature/config"
+     }
+    },
+    "events": [],
+    "id": "discover_temperature",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0001a2b3c4"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Temperature and humidity sensor",
+        "model_id": "WSDCGQ11LM",
+        "name": "Living Room Climate",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "device_class": "humidity",
+       "enabled_by_default": true,
+       "object_id": "living_room_climate_humidity",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_class": "measurement",
+       "state_topic": "zigbee2mqtt/Living Room Climate",
+       "unique_id": "0x00158d0001a2b3c4_humidity_zigbee2mqtt",
+       "unit_of_measurement": "%",
+       "value_template": "{{ value_json.humidity }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/0x00158d0001a2b3c4/humidity/config"
+     }
+    },
+    "events": [],
+    "id": "discover_humidity",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0001a2b3c4"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Temperature and humidity sensor",
+        "model_id": "WSDCGQ11LM",
+        "name": "Living Room Climate",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "device_class": "battery",
+       "enabled_by_default": true,
+       "entity_category": "diagnostic",
+       "object_id": "living_room_climate_battery",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_class": "measurement",
+       "state_topic": "zigbee2mqtt/Living Room Climate",
+       "unique_id": "0x00158d0001a2b3c4_battery_zigbee2mqtt",
+       "unit_of_measurement": "%",
+       "value_template": "{{ value_json.battery }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/0x00158d0001a2b3c4/battery/config"
+     }
+    },
+    "events": [],
+    "id": "discover_battery",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_battery",
+      "new_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_battery",
+      "new_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0001a2b3c4"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Temperature and humidity sensor",
+        "model_id": "WSDCGQ11LM",
+        "name": "Living Room Climate",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "enabled_by_default": false,
+       "entity_category": "diagnostic",
+       "icon": "mdi:signal",
+       "name": "Linkquality",
+       "object_id": "living_room_climate_linkquality",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_class": "measurement",
+       "state_topic": "zigbee2mqtt/Living Room Climate",
+       "unique_id": "0x00158d0001a2b3c4_linkquality_zigbee2mqtt",
+       "unit_of_measurement": "lqi",
+       "value_template": "{{ value_json.linkquality }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/0x00158d0001a2b3c4/linkquality/config"
+     }
+    },
+    "events": [],
+    "id": "discover_linkquality",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0002b3c4d5"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Door and window sensor",
+        "model_id": "MCCGQ11LM",
+        "name": "Front Door",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "device_class": "door",
+       "object_id": "front_door_contact",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "payload_off": true,
+       "payload_on": false,
+       "state_topic": "zigbee2mqtt/Front Door",
+       "unique_id": "0x00158d0002b3c4d5_contact_zigbee2mqtt",
+       "value_template": "{{ value_json.contact }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/binary_sensor/0x00158d0002b3c4d5/contact/config"
+     }
+    },
+    "events": [],
+    "id": "discover_contact",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        },
+        {
+         "topic": "zigbee2mqtt/Coffee Plug/availability",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "availability_mode": "all",
+       "command_topic": "zigbee2mqtt/Coffee Plug/set",
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0003c4d5e6"
+        ],
+        "manufacturer": "IKEA",
+        "model": "TRADFRI control outlet",
+        "model_id": "E1603/E1702/E1708",
+        "name": "Coffee Plug",
+        "sw_version": "2.3.089",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "name": null,
+       "object_id": "coffee_plug",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "payload_off": "OFF",
+       "payload_on": "ON",
+       "state_topic": "zigbee2mqtt/Coffee Plug",
+       "unique_id": "0x00158d0003c4d5e6_switch_zigbee2mqtt",
+       "value_template": "{{ value_json.state }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/switch/0x00158d0003c4d5e6/switch/config"
+     }
+    },
+    "events": [],
+    "id": "discover_plug",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        },
+        {
+         "topic": "zigbee2mqtt/Coffee Plug/availability",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "availability_mode": "all",
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0003c4d5e6"
+        ],
+        "manufacturer": "IKEA",
+        "model": "TRADFRI control outlet",
+        "model_id": "E1603/E1702/E1708",
+        "name": "Coffee Plug",
+        "sw_version": "2.3.089",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "device_class": "power",
+       "enabled_by_default": true,
+       "entity_category": "diagnostic",
+       "object_id": "coffee_plug_power",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_class": "measurement",
+       "state_topic": "zigbee2mqtt/Coffee Plug",
+       "unique_id": "0x00158d0003c4d5e6_power_zigbee2mqtt",
+       "unit_of_measurement": "W",
+       "value_template": "{{ value_json.power }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/0x00158d0003c4d5e6/power/config"
+     }
+    },
+    "events": [],
+    "id": "discover_plug_power",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "brightness": true,
+       "brightness_scale": 254,
+       "command_topic": "zigbee2mqtt/Hall Lamp/set",
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0004d5e6f7"
+        ],
+        "manufacturer": "IKEA",
+        "model": "TRADFRI bulb E27, white, globe, opal, 1055 lm",
+        "model_id": "LED1623G12",
+        "name": "Hall Lamp",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "json_attributes_topic": "zigbee2mqtt/Hall Lamp",
+       "name": null,
+       "object_id": "hall_lamp",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "schema": "json",
+       "state_topic": "zigbee2mqtt/Hall Lamp",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "0x00158d0004d5e6f7_light_zigbee2mqtt"
+      },
+      "retain": true,
+      "topic": "homeassistant/light/0x00158d0004d5e6f7/light/config"
+     }
+    },
+    "events": [],
+    "id": "discover_lamp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Hall Lamp",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 87,
+       "humidity": 48.62,
+       "linkquality": 120,
+       "temperature": 21.37,
+       "voltage": 2985
+      },
+      "topic": "zigbee2mqtt/Living Room Climate"
+     }
+    },
+    "events": [],
+    "id": "climate_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_battery",
+      "new_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "87"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "48.62"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.37"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 87,
+       "humidity": 49.1,
+       "linkquality": 118,
+       "temperature": 21.37,
+       "voltage": 2985
+      },
+      "topic": "zigbee2mqtt/Living Room Climate"
+     }
+    },
+    "events": [],
+    "id": "climate_reading_partly_changed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "49.1"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "48.62"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 100,
+       "contact": false,
+       "linkquality": 90,
+       "voltage": 3035
+      },
+      "topic": "zigbee2mqtt/Front Door"
+     }
+    },
+    "events": [],
+    "id": "door_opens",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 100,
+       "contact": true,
+       "linkquality": 90,
+       "voltage": 3035
+      },
+      "topic": "zigbee2mqtt/Front Door"
+     }
+    },
+    "events": [],
+    "id": "door_closes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 150,
+       "power": 0,
+       "state": "OFF"
+      },
+      "topic": "zigbee2mqtt/Coffee Plug"
+     }
+    },
+    "events": [],
+    "id": "plug_reports_before_available",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "online"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/Coffee Plug/availability"
+     }
+    },
+    "events": [],
+    "id": "plug_available",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.coffee_plug"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.coffee_plug"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plug_turn_on",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Coffee Plug/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 150,
+       "power": 1180.5,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/Coffee Plug"
+     }
+    },
+    "events": [],
+    "id": "plug_confirms",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1180.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "0"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "offline"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/Coffee Plug/availability"
+     }
+    },
+    "events": [],
+    "id": "plug_drops_off_network",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1180.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.coffee_plug"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "switch.coffee_plug"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plug_turn_off_while_gone",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "online"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/Coffee Plug/availability"
+     }
+    },
+    "events": [],
+    "id": "plug_returns",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "1180.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 254,
+       "linkquality": 76,
+       "state": "ON",
+       "update": {
+        "installed_version": 1,
+        "latest_version": 1,
+        "state": "idle"
+       }
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_reports",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": 255,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "update": {
+         "installed_version": 1,
+         "latest_version": 1,
+         "state": "idle"
+        }
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Hall Lamp",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 127,
+       "linkquality": 76,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_half",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 255,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40,
+        "update": {
+         "installed_version": 1,
+         "latest_version": 1,
+         "state": "idle"
+        }
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 1,
+       "linkquality": 76,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_dimmest",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": 1,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 0,
+       "linkquality": 76,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_zero_brightness",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 300,
+       "linkquality": 76,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_over_scale",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": 255,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 1,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 2.5,
+       "linkquality": 76,
+       "state": "ON"
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_fractional",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": 3,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 255,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 255,
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 255,
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_set_full",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 254,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 128,
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 128,
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_set_half",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 127,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_pct": 50,
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_pct": 50,
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_set_percent",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 127,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 1,
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 1,
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_set_dimmest",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 1,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 0,
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 0,
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_set_zero",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness_pct": 0,
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness_pct": 0,
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_set_zero_percent",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 127,
+       "linkquality": 70,
+       "state": "OFF"
+      },
+      "topic": "zigbee2mqtt/Hall Lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_confirms_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Hall Lamp",
+        "linkquality": 70,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 3,
+        "color_mode": "brightness",
+        "friendly_name": "Hall Lamp",
+        "linkquality": 76,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.hall_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "light.hall_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_toggle",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/Hall Lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "offline"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/bridge/state"
+     }
+    },
+    "events": [],
+    "id": "bridge_goes_offline",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Hall Lamp",
+        "linkquality": 70,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx38",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "1180.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_battery",
+      "new_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "87"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx40",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "49.1"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.37"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 86,
+       "humidity": 50,
+       "linkquality": 110,
+       "temperature": 22,
+       "voltage": 2980
+      },
+      "topic": "zigbee2mqtt/Living Room Climate"
+     }
+    },
+    "events": [],
+    "id": "reading_during_outage",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "online"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/bridge/state"
+     }
+    },
+    "events": [],
+    "id": "bridge_returns",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx42",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Hall Lamp",
+        "linkquality": 70,
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.hall_lamp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.coffee_plug_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "1180.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Coffee Plug Power",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.coffee_plug_power",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx44",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_battery",
+      "new_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx44",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "86"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "battery",
+        "friendly_name": "Living Room Climate Battery",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_battery",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "50"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Living Room Climate Humidity",
+        "state_class": "measurement",
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_humidity",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx46",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_climate_temperature",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Living Room Climate Temperature",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_climate_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.coffee_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Coffee Plug"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.coffee_plug",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "retain": true,
+      "topic": "homeassistant/binary_sensor/0x00158d0002b3c4d5/contact/config"
+     }
+    },
+    "events": [],
+    "id": "device_removed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Front Door Door"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0002b3c4d5"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Door and window sensor",
+        "model_id": "MCCGQ11LM",
+        "name": "Back Door",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "device_class": "door",
+       "object_id": "back_door_contact",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "payload_off": true,
+       "payload_on": false,
+       "state_topic": "zigbee2mqtt/Back Door",
+       "unique_id": "0x00158d0002b3c4d5_contact_zigbee2mqtt",
+       "value_template": "{{ value_json.contact }}"
+      },
+      "retain": true,
+      "topic": "homeassistant/binary_sensor/0x00158d0002b3c4d5/contact/config"
+     }
+    },
+    "events": [],
+    "id": "device_added_back_renamed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx48",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Back Door Door"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Back Door Door"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Back Door Door"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 100,
+       "contact": false,
+       "linkquality": 90,
+       "voltage": 3035
+      },
+      "topic": "zigbee2mqtt/Back Door"
+     }
+    },
+    "events": [],
+    "id": "back_door_opens",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx50",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.front_door_door",
+      "new_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Back Door Door"
+       },
+       "context": {
+        "id": "ctx50",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "door",
+        "friendly_name": "Back Door Door"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.front_door_door",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "unknown"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

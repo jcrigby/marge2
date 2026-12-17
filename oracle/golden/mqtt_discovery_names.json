@@ -1,0 +1,4000 @@
+{
+ "metrics": {
+  "boot_s": 3.157,
+  "cpu_s": 3.47,
+  "idle_rss_mb": 306.3,
+  "peak_rss_mb": 309.8,
+  "step_max_ms": 8.66,
+  "step_median_ms": 3.48
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "461324d9afb3a768",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "battery_charging",
+     "friendly_name": "Charging"
+    },
+    "context": {
+     "id": "ctx7",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.charging",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "MQTT Binary sensor"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.mqtt_binary_sensor",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Other Domain"
+    },
+    "context": {
+     "id": "ctx25",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.other_domain",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Lake Pump"
+    },
+    "context": {
+     "id": "ctx50",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.pond_pump",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Short Binary"
+    },
+    "context": {
+     "id": "ctx65",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.short_binary",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "color_mode": null,
+     "friendly_name": "MQTT JSON Light",
+     "supported_color_modes": [
+      "onoff"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.mqtt_json_light",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": 128,
+     "color_mode": "brightness",
+     "friendly_name": "Short Light",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx61",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.short_light",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Short Device Temperature",
+     "icon": "mdi:thermometer",
+     "state_class": "measurement",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx55",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.abbreviated_one",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "device_class": "humidity",
+     "friendly_name": "Cellar"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.cellar",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Hail"
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.custom_hail",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Rain"
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.custom_rain",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Garden Station Wind"
+    },
+    "context": {
+     "id": "ctx43",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.custom_wind",
+    "last_changed": "t0",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Sleet"
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.custom_wind_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Fog"
+    },
+    "context": {
+     "id": "ctx24",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.fog",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Garden Station MQTT Sensor"
+    },
+    "context": {
+     "id": "ctx44",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.garden_station_mqtt_sensor",
+    "last_changed": "t0",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "pressure",
+     "friendly_name": "Garden Station Pressure",
+     "unit_of_measurement": "hPa"
+    },
+    "context": {
+     "id": "ctx45",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.garden_station_pressure",
+    "last_changed": "t0",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Garden Station Air Temperature"
+    },
+    "context": {
+     "id": "ctx47",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.garden_station_temperature",
+    "last_changed": "t5",
+    "last_reported": "t7",
+    "last_updated": "t7",
+    "state": "23"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Hidden"
+    },
+    "context": {
+     "id": "ctx26",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.hidden_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "humidity",
+     "friendly_name": "Humidity"
+    },
+    "context": {
+     "id": "ctx5",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.humidity",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Loose"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.loose",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "MQTT Sensor"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.mqtt_sensor",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "MQTT Sensor"
+    },
+    "context": {
+     "id": "ctx4",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.mqtt_sensor_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "enum",
+     "friendly_name": "MQTT Sensor",
+     "options": [
+      "a",
+      "b"
+     ]
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.mqtt_sensor_3",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Not Hidden"
+    },
+    "context": {
+     "id": "ctx27",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.not_hidden",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "pm25",
+     "friendly_name": "PM2.5"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.pm2_5",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Garden Station Pond Pump Power"
+    },
+    "context": {
+     "id": "ctx49",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.pond_pump_pond_pump_power",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Garden Station Gust"
+    },
+    "context": {
+     "id": "ctx48",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.roof_station_gust",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Shed Sensor Battery level",
+     "icon": "mdi:battery"
+    },
+    "context": {
+     "id": "ctx18",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.shed_sensor_battery_level",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "enum",
+     "friendly_name": "Short Enum",
+     "options": [
+      "low",
+      "high"
+     ]
+    },
+    "context": {
+     "id": "ctx63",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.short_enum",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "high"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Shown"
+    },
+    "context": {
+     "id": "ctx29",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.shown",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "5"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Child lock"
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.child_lock",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "MQTT Switch"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.mqtt_switch",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "device_class": "outlet",
+     "friendly_name": "MQTT Switch"
+    },
+    "context": {
+     "id": "ctx9",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.mqtt_switch_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Lake Pump"
+    },
+    "context": {
+     "id": "ctx51",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.pond_pump",
+    "last_changed": "t0",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Short Plug"
+    },
+    "context": {
+     "id": "ctx58",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.short_plug",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state_topic": "n/1",
+       "unique_id": "n1"
+      },
+      "topic": "homeassistant/sensor/n1/config"
+     }
+    },
+    "events": [],
+    "id": "default_name_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.mqtt_sensor",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state_topic": "n/2",
+       "unique_id": "n2"
+      },
+      "topic": "homeassistant/binary_sensor/n2/config"
+     }
+    },
+    "events": [],
+    "id": "default_name_binary_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.mqtt_binary_sensor",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "MQTT Binary sensor"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.mqtt_binary_sensor",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "n/3",
+       "unique_id": "n3"
+      },
+      "topic": "homeassistant/switch/n3/config"
+     }
+    },
+    "events": [],
+    "id": "default_name_switch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.mqtt_switch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "MQTT Switch"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.mqtt_switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "n/4",
+       "schema": "json",
+       "supported_color_modes": [
+        "onoff"
+       ],
+       "unique_id": "n4"
+      },
+      "topic": "homeassistant/light/n4/config"
+     }
+    },
+    "events": [],
+    "id": "default_name_light",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.mqtt_json_light",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": null,
+        "friendly_name": "MQTT JSON Light",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.mqtt_json_light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state_topic": "n/5",
+       "unique_id": "n5"
+      },
+      "topic": "homeassistant/sensor/n5/config"
+     }
+    },
+    "events": [],
+    "id": "default_name_taken",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.mqtt_sensor_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.mqtt_sensor_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "humidity",
+       "state_topic": "c/1",
+       "unique_id": "c1"
+      },
+      "topic": "homeassistant/sensor/c1/config"
+     }
+    },
+    "events": [],
+    "id": "name_from_device_class",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.humidity",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Humidity"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.humidity",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "pm25",
+       "state_topic": "c/2",
+       "unique_id": "c2"
+      },
+      "topic": "homeassistant/sensor/c2/config"
+     }
+    },
+    "events": [],
+    "id": "name_from_irregular_device_class",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pm2_5",
+      "new_state": {
+       "attributes": {
+        "device_class": "pm25",
+        "friendly_name": "PM2.5"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pm2_5",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "battery_charging",
+       "state_topic": "c/3",
+       "unique_id": "c3"
+      },
+      "topic": "homeassistant/binary_sensor/c3/config"
+     }
+    },
+    "events": [],
+    "id": "name_from_binary_device_class",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.charging",
+      "new_state": {
+       "attributes": {
+        "device_class": "battery_charging",
+        "friendly_name": "Charging"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.charging",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "enum",
+       "options": [
+        "a",
+        "b"
+       ],
+       "state_topic": "c/4",
+       "unique_id": "c4"
+      },
+      "topic": "homeassistant/sensor/c4/config"
+     }
+    },
+    "events": [],
+    "id": "enum_class_gives_no_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.mqtt_sensor_3",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "MQTT Sensor",
+        "options": [
+         "a",
+         "b"
+        ]
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.mqtt_sensor_3",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "c/5",
+       "device_class": "outlet",
+       "unique_id": "c5"
+      },
+      "topic": "homeassistant/switch/c5/config"
+     }
+    },
+    "events": [],
+    "id": "switch_class_gives_no_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.mqtt_switch_2",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "MQTT Switch"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.mqtt_switch_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "not_a_class",
+       "name": "Nope",
+       "state_topic": "c/6",
+       "unique_id": "c6"
+      },
+      "topic": "homeassistant/sensor/c6/config"
+     }
+    },
+    "events": [],
+    "id": "unknown_device_class_rejected",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Nope",
+       "state_topic": "c/7",
+       "unique_id": "c7"
+      },
+      "topic": "homeassistant/binary_sensor/c7/config"
+     }
+    },
+    "events": [],
+    "id": "sensor_class_on_binary_sensor_rejected",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "humidity",
+       "name": "Cellar",
+       "state_topic": "c/8",
+       "unique_id": "c8"
+      },
+      "topic": "homeassistant/sensor/c8/config"
+     }
+    },
+    "events": [],
+    "id": "explicit_name_beats_device_class",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.cellar",
+      "new_state": {
+       "attributes": {
+        "device_class": "humidity",
+        "friendly_name": "Cellar"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.cellar",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Garden Station"
+       },
+       "name": "Temperature",
+       "state_topic": "d/1",
+       "unique_id": "d1"
+      },
+      "topic": "homeassistant/sensor/d1/config"
+     }
+    },
+    "events": [],
+    "id": "device_and_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Temperature"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Garden Station"
+       },
+       "device_class": "pressure",
+       "state_topic": "d/2",
+       "unique_id": "d2",
+       "unit_of_measurement": "hPa"
+      },
+      "topic": "homeassistant/sensor/d2/config"
+     }
+    },
+    "events": [],
+    "id": "device_and_class_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Garden Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Garden Station"
+       },
+       "state_topic": "d/3",
+       "unique_id": "d3"
+      },
+      "topic": "homeassistant/sensor/d3/config"
+     }
+    },
+    "events": [],
+    "id": "device_and_no_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_mqtt_sensor",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "d/4/set",
+       "device": {
+        "identifiers": [
+         "dev_b"
+        ],
+        "name": "Pond Pump"
+       },
+       "name": null,
+       "unique_id": "d4"
+      },
+      "topic": "homeassistant/switch/d4/config"
+     }
+    },
+    "events": [],
+    "id": "device_and_null_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.pond_pump",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Pond Pump"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.pond_pump",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": "dev_b",
+        "name": "Pond Pump"
+       },
+       "name": "",
+       "state_topic": "d/5",
+       "unique_id": "d5"
+      },
+      "topic": "homeassistant/binary_sensor/d5/config"
+     }
+    },
+    "events": [],
+    "id": "device_and_empty_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.pond_pump",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Pond Pump"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.pond_pump",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_b"
+        ],
+        "name": "Pond Pump"
+       },
+       "name": "Pond Pump Power",
+       "state_topic": "d/6",
+       "unique_id": "d6"
+      },
+      "topic": "homeassistant/sensor/d6/config"
+     }
+    },
+    "events": [],
+    "id": "name_repeats_device_name",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pond_pump_pond_pump_power",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Pond Pump Pond Pump Power"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pond_pump_pond_pump_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_b"
+        ],
+        "name": "Pond Pump"
+       },
+       "name": "Loose",
+       "state_topic": "d/7"
+      },
+      "topic": "homeassistant/sensor/d7/config"
+     }
+    },
+    "events": [],
+    "id": "device_ignored_without_unique_id",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.loose",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Loose"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.loose",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "configuration_url": "http://localhost:8080/#/device/0x00158d0001a2b3c4/info",
+        "hw_version": "1",
+        "identifiers": [
+         "zigbee2mqtt_0x00158d0001a2b3c4"
+        ],
+        "manufacturer": "Aqara",
+        "model": "Temperature and humidity sensor",
+        "model_id": "WSDCGQ11LM",
+        "name": "Shed Sensor",
+        "serial_number": "abc123",
+        "sw_version": "3000-0001",
+        "via_device": "zigbee2mqtt_bridge_0x00124b0012345678"
+       },
+       "enabled_by_default": true,
+       "entity_category": "diagnostic",
+       "icon": "mdi:battery",
+       "name": "Battery level",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.1.0",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_topic": "d/8",
+       "unique_id": "d8"
+      },
+      "topic": "homeassistant/sensor/d8/config"
+     }
+    },
+    "events": [],
+    "id": "device_details_ignored",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_sensor_battery_level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shed Sensor Battery level",
+        "icon": "mdi:battery"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_sensor_battery_level",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "d/9/set",
+       "entity_category": "config",
+       "name": "Child lock",
+       "unique_id": "d9"
+      },
+      "topic": "homeassistant/switch/d9/config"
+     }
+    },
+    "events": [],
+    "id": "switch_category_config",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.child_lock",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Child lock"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.child_lock",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "entity_category": "config",
+       "name": "Nope",
+       "state_topic": "d/10",
+       "unique_id": "d10"
+      },
+      "topic": "homeassistant/sensor/d10/config"
+     }
+    },
+    "events": [],
+    "id": "sensor_category_config_rejected",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.custom_wind",
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Garden Station"
+       },
+       "name": "Wind",
+       "state_topic": "e/1",
+       "unique_id": "e1"
+      },
+      "topic": "homeassistant/sensor/e1/config"
+     }
+    },
+    "events": [],
+    "id": "default_entity_id",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_wind",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Wind"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "light.custom_rain",
+       "name": "Rain",
+       "state_topic": "e/2",
+       "unique_id": "e2"
+      },
+      "topic": "homeassistant/sensor/e2/config"
+     }
+    },
+    "events": [],
+    "id": "default_entity_id_other_domain",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_rain",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Rain"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_rain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.custom_hail",
+       "name": "Hail",
+       "state_topic": "e/3"
+      },
+      "topic": "homeassistant/sensor/e3/config"
+     }
+    },
+    "events": [],
+    "id": "default_entity_id_without_unique_id",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_hail",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hail"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_hail",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.custom_wind",
+       "name": "Sleet",
+       "state_topic": "e/4",
+       "unique_id": "e4"
+      },
+      "topic": "homeassistant/sensor/e4/config"
+     }
+    },
+    "events": [],
+    "id": "default_entity_id_taken",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_wind_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Sleet"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Fog",
+       "object_id": "custom_fog",
+       "state_topic": "e/5",
+       "unique_id": "e5"
+      },
+      "topic": "homeassistant/sensor/e5/config"
+     }
+    },
+    "events": [],
+    "id": "legacy_object_id_ignored",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.fog",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Fog"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.fog",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Copycat",
+       "state_topic": "u/1",
+       "unique_id": "e5"
+      },
+      "topic": "homeassistant/sensor/u1/config"
+     }
+    },
+    "events": [],
+    "id": "duplicate_unique_id_rejected",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Other Domain",
+       "state_topic": "u/2",
+       "unique_id": "e5"
+      },
+      "topic": "homeassistant/binary_sensor/u2/config"
+     }
+    },
+    "events": [],
+    "id": "same_unique_id_other_domain",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.other_domain",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Other Domain"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.other_domain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "enabled_by_default": false,
+       "name": "Hidden",
+       "state_topic": "x/1",
+       "unique_id": "x1"
+      },
+      "topic": "homeassistant/sensor/x1/config"
+     }
+    },
+    "events": [],
+    "id": "disabled_by_default",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "x/1"
+     }
+    },
+    "events": [],
+    "id": "disabled_gets_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "enabled_by_default": true,
+       "name": "Hidden",
+       "state_topic": "x/1",
+       "unique_id": "x1"
+      },
+      "topic": "homeassistant/sensor/x1/config"
+     }
+    },
+    "events": [],
+    "id": "disabled_resent_as_enabled",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Hidden",
+       "state_topic": "x/2",
+       "unique_id": "x2"
+      },
+      "topic": "homeassistant/sensor/x2/config"
+     }
+    },
+    "events": [],
+    "id": "disabled_keeps_its_entity_id",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.hidden_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hidden"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.hidden_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "enabled_by_default": false,
+       "name": "Not Hidden",
+       "state_topic": "x/3"
+      },
+      "topic": "homeassistant/sensor/x3/config"
+     }
+    },
+    "events": [],
+    "id": "disabled_flag_ignored_without_unique_id",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.not_hidden",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Not Hidden"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.not_hidden",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Shown",
+       "state_topic": "x/4",
+       "unique_id": "x4"
+      },
+      "topic": "homeassistant/sensor/x4/config"
+     }
+    },
+    "events": [],
+    "id": "enabled_first",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shown",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shown"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shown",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "enabled_by_default": false,
+       "name": "Shown",
+       "state_topic": "x/4",
+       "unique_id": "x4"
+      },
+      "topic": "homeassistant/sensor/x4/config"
+     }
+    },
+    "events": [],
+    "id": "enabled_resent_as_disabled",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "x/4"
+     }
+    },
+    "events": [],
+    "id": "enabled_still_updates",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shown",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shown"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shown",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shown"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shown",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21.5",
+      "topic": "d/1"
+     }
+    },
+    "events": [],
+    "id": "station_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Temperature"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Temperature"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Roof Station"
+       },
+       "name": "Gust",
+       "state_topic": "r/1",
+       "unique_id": "r1"
+      },
+      "topic": "homeassistant/sensor/r1/config"
+     }
+    },
+    "events": [],
+    "id": "device_renamed_by_new_entity",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_wind",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Wind"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Wind"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_mqtt_sensor",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Roof Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garden Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Roof Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Garden Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Temperature"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Temperature"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.roof_station_gust",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Gust"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.roof_station_gust",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "22",
+      "topic": "d/1"
+     }
+    },
+    "events": [],
+    "id": "value_after_device_rename",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Temperature"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "22"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Temperature"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Weather Station"
+       },
+       "name": "Temperature",
+       "state_topic": "d/1",
+       "unique_id": "d1"
+      },
+      "topic": "homeassistant/sensor/d1/config"
+     }
+    },
+    "events": [],
+    "id": "device_renamed_by_rediscovery",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_wind",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Wind"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Wind"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx38",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_mqtt_sensor",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Weather Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Roof Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Weather Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Roof Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx40",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Temperature"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Temperature"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "22"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.roof_station_gust",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Gust"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.roof_station_gust",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Roof Station Gust"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.roof_station_gust",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Weather Station"
+       },
+       "name": "Temperature",
+       "state_topic": "d/1",
+       "unique_id": "d1"
+      },
+      "topic": "homeassistant/sensor/d1/config"
+     }
+    },
+    "events": [],
+    "id": "rediscovery_same_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "23",
+      "topic": "d/1"
+     }
+    },
+    "events": [],
+    "id": "value_after_rediscovery",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx42",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Temperature"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "23"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Temperature"
+       },
+       "context": {
+        "id": "ctx40",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Garden Station"
+       },
+       "name": "Air Temperature",
+       "state_topic": "d/1",
+       "unique_id": "d1"
+      },
+      "topic": "homeassistant/sensor/d1/config"
+     }
+    },
+    "events": [],
+    "id": "entity_and_device_renamed_together",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.custom_wind",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Wind"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Wind"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.custom_wind",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx44",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_mqtt_sensor",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx44",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Weather Station MQTT Sensor"
+       },
+       "context": {
+        "id": "ctx38",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_mqtt_sensor",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Garden Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "pressure",
+        "friendly_name": "Weather Station Pressure",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_pressure",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx46",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Temperature"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t5",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "23"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Temperature"
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "23"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.garden_station_temperature",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Air Temperature"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t5",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "23"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Temperature"
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.garden_station_temperature",
+       "last_changed": "t5",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "23"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx48",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.roof_station_gust",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Gust"
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.roof_station_gust",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Weather Station Gust"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.roof_station_gust",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "dev_a"
+        ],
+        "name": "Garden Station"
+       },
+       "name": "Pond Pump Power",
+       "state_topic": "d/6",
+       "unique_id": "d6"
+      },
+      "topic": "homeassistant/sensor/d6/config"
+     }
+    },
+    "events": [],
+    "id": "entity_moves_to_other_device",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pond_pump_pond_pump_power",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garden Station Pond Pump Power"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pond_pump_pond_pump_power",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Pond Pump Pond Pump Power"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pond_pump_pond_pump_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "d/4/set",
+       "device": {
+        "identifiers": [
+         "dev_b"
+        ],
+        "name": "Lake Pump"
+       },
+       "name": null,
+       "unique_id": "d4"
+      },
+      "topic": "homeassistant/switch/d4/config"
+     }
+    },
+    "events": [],
+    "id": "old_device_renamed_after_move",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx50",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.pond_pump",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Lake Pump"
+       },
+       "context": {
+        "id": "ctx50",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.pond_pump",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Pond Pump"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.pond_pump",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.pond_pump",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lake Pump"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.pond_pump",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Pond Pump"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.pond_pump",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "avty_t": "~/availability",
+       "def_ent_id": "sensor.abbreviated_one",
+       "dev": {
+        "cu": "http://localhost/",
+        "hw": "2",
+        "ids": [
+         "dev_c"
+        ],
+        "mdl": "Thing",
+        "mdl_id": "T1",
+        "mf": "Acme",
+        "name": "Short Device",
+        "sn": "3",
+        "sw": "1"
+       },
+       "dev_cla": "temperature",
+       "en": true,
+       "ent_cat": "diagnostic",
+       "ic": "mdi:thermometer",
+       "json_attr_t": "~/state",
+       "o": {
+        "name": "test",
+        "sw": "1",
+        "url": "http://localhost/"
+       },
+       "pl_avail": "up",
+       "pl_not_avail": "down",
+       "stat_cla": "measurement",
+       "stat_t": "~/state",
+       "uniq_id": "ab1",
+       "unit_of_meas": "°C",
+       "val_tpl": "{{ value_json.t }}",
+       "~": "abbr/thing"
+      },
+      "topic": "homeassistant/sensor/ab1/config"
+     }
+    },
+    "events": [],
+    "id": "abbreviated",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx52",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.abbreviated_one",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx52",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "up",
+      "topic": "abbr/thing/availability"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.abbreviated_one",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx52",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "extra": 1,
+       "t": 20.5
+      },
+      "topic": "abbr/thing/state"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx54",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.abbreviated_one",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "extra": 1,
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "t": 20.5,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx54",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "20.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "down",
+      "topic": "abbr/thing/availability"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_offline",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.abbreviated_one",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "extra": 1,
+        "friendly_name": "Short Device Temperature",
+        "icon": "mdi:thermometer",
+        "state_class": "measurement",
+        "t": 20.5,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx54",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.abbreviated_one",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "20.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "avty": [
+        {
+         "pl_avail": "up",
+         "pl_not_avail": "down",
+         "t": "~/availability"
+        },
+        {
+         "t": "abbr/bridge",
+         "val_tpl": "{{ value_json.state }}"
+        }
+       ],
+       "avty_mode": "all",
+       "cmd_t": "~/set",
+       "name": "Short Plug",
+       "pl_off": "0",
+       "pl_on": "1",
+       "ret": true,
+       "stat_off": "no",
+       "stat_on": "yes",
+       "stat_t": "~",
+       "uniq_id": "ab2",
+       "~": "abbr/plug"
+      },
+      "topic": "homeassistant/switch/ab2/config"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_switch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx56",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.short_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Short Plug"
+       },
+       "context": {
+        "id": "ctx56",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.short_plug",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "up",
+      "topic": "abbr/plug/availability"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_switch_half_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "online"
+      },
+      "topic": "abbr/bridge"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_switch_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx57",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.short_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Short Plug"
+       },
+       "context": {
+        "id": "ctx57",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.short_plug",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Short Plug"
+       },
+       "context": {
+        "id": "ctx56",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.short_plug",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "yes",
+      "topic": "abbr/plug"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_switch_state",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx58",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.short_plug",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Short Plug"
+       },
+       "context": {
+        "id": "ctx58",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.short_plug",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Short Plug"
+       },
+       "context": {
+        "id": "ctx57",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.short_plug",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.short_plug"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx59",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "switch.short_plug"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "abbreviated_switch_off",
+    "mqtt": [
+     {
+      "payload": "0",
+      "qos": 0,
+      "retain": false,
+      "topic": "abbr/plug/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "bri_scl": 100,
+       "cmd_t": "abbr/light/set",
+       "name": "Short Light",
+       "opt": true,
+       "schema": "json",
+       "stat_t": "abbr/light",
+       "sup_clrm": [
+        "brightness"
+       ],
+       "uniq_id": "ab3"
+      },
+      "topic": "homeassistant/light/ab3/config"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_light",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.short_light",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Short Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.short_light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 128,
+       "entity_id": "light.short_light"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx61",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 128,
+        "entity_id": "light.short_light"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "abbreviated_light_on",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 50,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "abbr/light/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Short Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx61",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.short_light",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx61",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.short_light",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "Short Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx61",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.short_light",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Short Light",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.short_light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "dev_cla": "enum",
+       "name": "Short Enum",
+       "ops": [
+        "low",
+        "high"
+       ],
+       "stat_t": "abbr/enum",
+       "uniq_id": "ab4"
+      },
+      "topic": "homeassistant/sensor/ab4/config"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_enum",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx62",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.short_enum",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Short Enum",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx62",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.short_enum",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "high",
+      "topic": "abbr/enum"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_enum_value",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx63",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.short_enum",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Short Enum",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx63",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.short_enum",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "high"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Short Enum",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx62",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.short_enum",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "avty_t": "abbr/bin/av",
+       "avty_tpl": "{{ value_json.up }}",
+       "name": "Short Binary",
+       "pl_avail": "yes",
+       "pl_not_avail": "no",
+       "stat_t": "abbr/bin",
+       "uniq_id": "ab5"
+      },
+      "topic": "homeassistant/binary_sensor/ab5/config"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_availability_template",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx64",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.short_binary",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Short Binary"
+       },
+       "context": {
+        "id": "ctx64",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.short_binary",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "up": "yes"
+      },
+      "topic": "abbr/bin/av"
+     }
+    },
+    "events": [],
+    "id": "abbreviated_availability_template_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx65",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.short_binary",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Short Binary"
+       },
+       "context": {
+        "id": "ctx65",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.short_binary",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Short Binary"
+       },
+       "context": {
+        "id": "ctx64",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.short_binary",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

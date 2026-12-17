@@ -10,7 +10,7 @@ chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ulid = "1"
-minijinja = "2"
+minijinja = { version = "2", features = ["json", "preserve_order"] }
 
 [dev-dependencies]
 proptest = "1"

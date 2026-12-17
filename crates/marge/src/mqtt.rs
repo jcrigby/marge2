@@ -1,12 +1,12 @@
 //! MQTT client and discovery. Marge connects to a broker as a client.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use marge_core::mqtt::{Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
 use marge_core::template::Templates;
-use marge_core::{Context, State, valid_entity_id};
+use marge_core::{Context, State};
 use serde_json::{Map, Value};
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
 use tokio::sync::{mpsc, oneshot};
@@ -22,7 +22,9 @@ const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
 pub enum Msg {
     Connected,
-    Publish { topic: String, payload: Vec<u8> },
+    /// The broker confirmed a subscription. Retained messages for it follow.
+    SubAck,
+    Publish { topic: String, payload: Vec<u8>, retain: bool },
     Service {
         domain: String,
         service: String,
@@ -51,8 +53,11 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
                 Ok(Event::Incoming(Packet::ConnAck(_))) => {
                     let _ = tx.send(Msg::Connected);
                 }
+                Ok(Event::Incoming(Packet::SubAck(_))) => {
+                    let _ = tx.send(Msg::SubAck);
+                }
                 Ok(Event::Incoming(Packet::Publish(p))) => {
-                    let _ = tx.send(Msg::Publish { topic: p.topic, payload: p.payload.to_vec() });
+                    let _ = tx.send(Msg::Publish { topic: p.topic, payload: p.payload.to_vec(), retain: p.retain });
                 }
                 Ok(_) => {}
                 Err(e) => {
@@ -64,12 +69,24 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
     });
 
     tokio::spawn(async move {
-        let mut platform = Platform { hub, client, templates: Templates::default(), slots: HashMap::new(),
-                                      exact: HashMap::new(), wild: HashMap::new() };
+        let mut platform = Platform {
+            hub,
+            client,
+            templates: Templates::default(),
+            slots: HashMap::new(),
+            devices: HashMap::new(),
+            registry: HashMap::new(),
+            disabled: HashMap::new(),
+            exact: HashMap::new(),
+            wild: HashMap::new(),
+            asked: VecDeque::new(),
+            answering: None,
+        };
         while let Some(msg) = rx.recv().await {
             match msg {
                 Msg::Connected => platform.on_connected().await,
-                Msg::Publish { topic, payload } => platform.on_publish(&topic, &payload).await,
+                Msg::SubAck => platform.answering = platform.asked.pop_front(),
+                Msg::Publish { topic, payload, retain } => platform.on_publish(&topic, &payload, retain).await,
                 Msg::Service { domain, service, entity_ids, data, context, reply } => {
                     let changed = platform.on_service(&domain, &service, &entity_ids, &data, context).await;
                     let _ = reply.send(changed);
@@ -86,30 +103,74 @@ struct Slot {
     context: Option<(Context, Instant)>,
 }
 
+/// One SUBSCRIBE sent to the broker, and who it was sent for.
+struct Subscription {
+    filter: String,
+    /// Discovery ids waiting for the retained messages it brings.
+    ids: Vec<String>,
+}
+
 struct Platform {
     hub: Arc<Hub>,
     client: AsyncClient,
     templates: Templates,
     /// Discovered entities by discovery id.
     slots: HashMap<String, Slot>,
+    /// Device identifier -> the device's current name.
+    devices: HashMap<String, String>,
+    /// (domain, unique id) -> entity id. An entity that is removed and
+    /// announced again gets the id it had. Not kept across restarts yet.
+    registry: HashMap<(&'static str, String), String>,
+    /// Discovery ids of entities announced as disabled, with the entity id
+    /// each holds on to.
+    disabled: HashMap<String, String>,
     /// Subscribed topic -> discovery ids listening on it. A topic is
     /// subscribed on the broker while its list is non-empty.
     exact: HashMap<String, Vec<String>>,
     wild: HashMap<String, Vec<String>>,
+    /// Subscriptions the broker has not confirmed yet, oldest first.
+    asked: VecDeque<Subscription>,
+    /// The subscription confirmed last. The broker sends a subscription's
+    /// retained messages right after confirming it, so a retained message
+    /// belongs to this one.
+    answering: Option<Subscription>,
 }
 
 impl Platform {
     async fn on_connected(&mut self) {
+        self.asked.clear();
+        self.answering = None;
         for f in DISCOVERY_FILTERS {
-            let _ = self.client.subscribe(f, QoS::AtMostOnce).await;
+            self.subscribe(f, Vec::new()).await;
         }
-        for topic in self.exact.keys().chain(self.wild.keys()) {
-            let _ = self.client.subscribe(topic.as_str(), QoS::AtMostOnce).await;
+        let listening: Vec<(String, Vec<String>)> =
+            self.exact.iter().chain(self.wild.iter()).map(|(t, ids)| (t.clone(), ids.clone())).collect();
+        for (topic, ids) in listening {
+            self.subscribe(&topic, ids).await;
         }
         let _ = self.client.publish(BIRTH_TOPIC, QoS::AtMostOnce, false, "online").await;
     }
 
-    async fn on_publish(&mut self, topic: &str, payload: &[u8]) {
+    async fn subscribe(&mut self, filter: &str, ids: Vec<String>) {
+        if self.client.subscribe(filter, QoS::AtMostOnce).await.is_ok() {
+            self.asked.push_back(Subscription { filter: filter.to_string(), ids });
+        }
+    }
+
+    /// Who a retained message is for: the entities whose subscription it
+    /// answers. Entities that were already listening saw it when they
+    /// subscribed and must not see it again. None means it cannot be tied to
+    /// a subscription, and everyone listening gets it.
+    fn retained_for(&self, topic: &str) -> Option<Vec<String>> {
+        if let Some(sub) = self.answering.as_ref().filter(|s| topic_matches(&s.filter, topic)) {
+            return Some(sub.ids.clone());
+        }
+        let ids: Vec<String> =
+            self.asked.iter().filter(|s| topic_matches(&s.filter, topic)).flat_map(|s| s.ids.iter().cloned()).collect();
+        if ids.is_empty() { None } else { Some(ids) }
+    }
+
+    async fn on_publish(&mut self, topic: &str, payload: &[u8], retain: bool) {
         if let Some(key) = parse_config_topic(DISCOVERY_PREFIX, topic) {
             if let Some(kind) = Kind::from_component(&key.component) {
                 self.on_discovery(&key.id(), kind, payload).await;
@@ -120,6 +181,11 @@ impl Platform {
         for (filter, ids) in &self.wild {
             if topic_matches(filter, topic) {
                 listeners.extend(ids.iter().cloned());
+            }
+        }
+        if retain {
+            if let Some(ids) = self.retained_for(topic) {
+                listeners.retain(|id| ids.contains(id));
             }
         }
         if listeners.is_empty() {
@@ -166,9 +232,15 @@ impl Platform {
     }
 
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {
+        if self.disabled.contains_key(id) {
+            eprintln!("mqtt discovery {id}: ignored: the entity is disabled, and enabling one is not implemented");
+            return;
+        }
         if payload.is_empty() {
             if let Some(slot) = self.slots.remove(id) {
-                self.templates.remove(id);
+                for (suffix, _) in slot.entity.config.templates() {
+                    self.templates.remove(&format!("{id}{suffix}"));
+                }
                 for topic in slot.entity.config.topics() {
                     self.unlisten(topic, id).await;
                 }
@@ -185,30 +257,67 @@ impl Platform {
                 return;
             }
         };
-        if let Some(src) = &config.value_template {
-            if let Err(e) = self.templates.set(id, src) {
-                eprintln!("mqtt discovery {id}: ignored: bad value_template: {e}");
+        for (_, source) in config.templates() {
+            if let Err(e) = self.templates.check(source) {
+                eprintln!("mqtt discovery {id}: ignored: bad template: {e}");
                 return;
             }
-        } else {
-            self.templates.remove(id);
         }
+        let known = self.slots.contains_key(id);
+        if let (false, Some(uid)) = (known, &config.unique_id) {
+            let clash = |s: &Slot| s.entity.kind == kind && s.entity.config.unique_id.as_ref() == Some(uid);
+            if self.slots.values().any(clash) {
+                eprintln!("mqtt discovery {id}: ignored: unique_id {uid} is already in use");
+                return;
+            }
+        }
+
+        // The device first: a new name for it reaches every entity it has,
+        // this one included, before this one's own changes are applied.
+        let device_name = config.device.as_ref().map(|d| d.name.clone());
+        if let Some(device) = &config.device {
+            let old = self.devices.insert(device.id.clone(), device.name.clone());
+            if old.is_some_and(|o| o != device.name) {
+                for slot in self.slots.values_mut() {
+                    if slot.entity.config.device.as_ref().is_some_and(|d| d.id == device.id) {
+                        slot.entity.friendly_name = slot.entity.config.friendly_name(Some(&device.name));
+                        if slot.entity.writable() {
+                            write_state(&self.hub, slot);
+                        }
+                    }
+                }
+            }
+        }
+        let friendly_name = config.friendly_name(device_name.as_deref());
+
         let new_topics: Vec<String> = config.topics().iter().map(|t| t.to_string()).collect();
         let old_topics: Vec<String> = match self.slots.get_mut(id) {
             Some(slot) => {
                 let old = slot.entity.config.topics().iter().map(|t| t.to_string()).collect();
+                for (suffix, _) in slot.entity.config.templates() {
+                    self.templates.remove(&format!("{id}{suffix}"));
+                }
                 slot.entity.reconfigure(config);
+                slot.entity.friendly_name = friendly_name;
                 old
             }
             None => {
-                let Some(entity_id) = self.free_entity_id(kind, &config.name) else {
-                    eprintln!("mqtt discovery {id}: ignored: name yields no entity id");
+                let entity_id = self.entity_id_for(kind, &config, device_name.as_deref());
+                if !config.enabled_by_default {
+                    eprintln!("mqtt discovery {id}: {entity_id} is disabled by default; it will show no state");
+                    self.disabled.insert(id.to_string(), entity_id);
                     return;
-                };
-                self.slots.insert(id.to_string(), Slot { entity_id, entity: MqttEntity::new(kind, config), context: None });
+                }
+                let mut entity = MqttEntity::new(kind, config);
+                entity.friendly_name = friendly_name;
+                self.slots.insert(id.to_string(), Slot { entity_id, entity, context: None });
                 Vec::new()
             }
         };
+        for (suffix, source) in self.slots[id].entity.config.templates() {
+            // Checked above, so this cannot fail.
+            let _ = self.templates.set(&format!("{id}{suffix}"), source);
+        }
         // The entity exists before its topics are subscribed, so a retained
         // message delivered on subscribe finds it.
         if self.slots[id].entity.writable() {
@@ -222,25 +331,35 @@ impl Platform {
         }
     }
 
-    fn free_entity_id(&self, kind: Kind, name: &str) -> Option<String> {
-        let base = format!("{}.{}", kind.domain(), marge_core::mqtt::slugify(name));
-        if !valid_entity_id(&base) {
-            return None;
+    /// The entity id for a newly announced entity: the one its unique id had
+    /// before, or else the first free one made from its name.
+    fn entity_id_for(&mut self, kind: Kind, config: &Config, device_name: Option<&str>) -> String {
+        let key = config.unique_id.as_ref().map(|uid| (kind.domain(), uid.clone()));
+        if let Some(id) = key.as_ref().and_then(|k| self.registry.get(k)) {
+            return id.clone();
         }
-        let taken = |c: &str| self.hub.get(c).is_some() || self.slots.values().any(|s| s.entity_id == c);
-        if !taken(&base) {
-            return Some(base);
+        // `Config::parse` guarantees the object id is a non-empty slug.
+        let base = format!("{}.{}", kind.domain(), config.object_id(device_name));
+        let taken = |c: &str| {
+            self.hub.get(c).is_some()
+                || self.slots.values().any(|s| s.entity_id == c)
+                || self.disabled.values().any(|e| e == c)
+                || self.registry.values().any(|e| e == c)
+        };
+        let entity_id =
+            if taken(&base) { (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded") } else { base };
+        if let Some(key) = key {
+            self.registry.insert(key, entity_id.clone());
         }
-        (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c))
+        entity_id
     }
 
     async fn listen(&mut self, topic: &str, id: &str) {
         let map = if is_wildcard(topic) { &mut self.wild } else { &mut self.exact };
-        let ids = map.entry(topic.to_string()).or_default();
-        ids.push(id.to_string());
-        if ids.len() == 1 {
-            let _ = self.client.subscribe(topic, QoS::AtMostOnce).await;
-        }
+        map.entry(topic.to_string()).or_default().push(id.to_string());
+        // Subscribing again to a topic others already listen on is how the
+        // newcomer gets the topic's retained message.
+        self.subscribe(topic, vec![id.to_string()]).await;
     }
 
     async fn unlisten(&mut self, topic: &str, id: &str) {

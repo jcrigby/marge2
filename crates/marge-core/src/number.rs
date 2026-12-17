@@ -88,6 +88,35 @@ pub fn py_format_15(x: f64) -> String {
     }
 }
 
+/// Format like Python's `repr(x)`: the shortest digits that read back as the
+/// same float, always with a fraction in plain notation, and scientific
+/// notation for exponents below -4 or above 15.
+pub fn py_repr_float(x: f64) -> String {
+    if !x.is_finite() {
+        return if x.is_nan() { "nan".into() } else if x > 0.0 { "inf".into() } else { "-inf".into() };
+    }
+    let sci = format!("{:e}", x.abs());
+    let (mantissa, exp) = sci.split_once('e').expect("exponent form always has an e");
+    let exp: i32 = exp.parse().expect("exponent is an integer");
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let sign = if x.is_sign_negative() { "-" } else { "" };
+    if !(-4..16).contains(&exp) {
+        let (head, tail) = digits.split_at(1);
+        let point = if tail.is_empty() { "" } else { "." };
+        let esign = if exp < 0 { '-' } else { '+' };
+        return format!("{sign}{head}{point}{tail}e{esign}{:02}", exp.abs());
+    }
+    if exp < 0 {
+        return format!("{sign}0.{}{digits}", "0".repeat((-exp - 1) as usize));
+    }
+    let int_len = exp as usize + 1;
+    if digits.len() <= int_len {
+        format!("{sign}{digits}{}.0", "0".repeat(int_len - digits.len()))
+    } else {
+        format!("{sign}{}.{}", &digits[..int_len], &digits[int_len..])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,7 +152,27 @@ mod tests {
         }
     }
 
+    /// Expected strings produced by CPython 3.14 `repr(x)`; the first rows
+    /// were also seen as sensor states on the oracle.
+    #[test]
+    fn reprs_like_python() {
+        for (x, want) in [
+            (1.0, "1.0"), (1e21, "1e+21"), (1e16, "1e+16"), (123456789012345.6, "123456789012345.6"),
+            (0.00001, "1e-05"), (0.0001, "0.0001"), (-0.5, "-0.5"), (0.1, "0.1"), (1e15, "1000000000000000.0"),
+            (0.1 + 0.2, "0.30000000000000004"), (1.5e-7, "1.5e-07"), (-0.0, "-0.0"), (2.5, "2.5"),
+            (1.2345678901234567e17, "1.2345678901234566e+17"), (48.62, "48.62"), (1e100, "1e+100"),
+        ] {
+            assert_eq!(py_repr_float(x), want, "{x:?}");
+        }
+    }
+
     proptest! {
+        /// `repr` never loses anything: the text reads back as the same float.
+        #[test]
+        fn repr_round_trips(x in proptest::num::f64::NORMAL | proptest::num::f64::ZERO | proptest::num::f64::SUBNORMAL) {
+            prop_assert_eq!(py_float(&py_repr_float(x)).map(f64::to_bits), Some(x.to_bits()));
+        }
+
         /// Formatting loses at most the sixteenth significant digit, and the
         /// result is itself something the parser accepts.
         #[test]

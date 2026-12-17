@@ -1,0 +1,289 @@
+description: How discovered entities get their names and ids - devices, device classes, defaults, unique ids, abbreviations
+steps:
+  - id: default_name_sensor
+    mqtt: {topic: homeassistant/sensor/n1/config, payload: {state_topic: n/1, unique_id: n1}}
+  - id: default_name_binary_sensor
+    mqtt: {topic: homeassistant/binary_sensor/n2/config, payload: {state_topic: n/2, unique_id: n2}}
+  - id: default_name_switch
+    mqtt: {topic: homeassistant/switch/n3/config, payload: {command_topic: n/3, unique_id: n3}}
+  - id: default_name_light
+    mqtt:
+      topic: homeassistant/light/n4/config
+      payload: {command_topic: n/4, unique_id: n4, schema: json, supported_color_modes: [onoff]}
+  - id: default_name_taken
+    mqtt: {topic: homeassistant/sensor/n5/config, payload: {state_topic: n/5, unique_id: n5}}
+  - id: name_from_device_class
+    mqtt: {topic: homeassistant/sensor/c1/config, payload: {state_topic: c/1, unique_id: c1, device_class: humidity}}
+  - id: name_from_irregular_device_class
+    mqtt: {topic: homeassistant/sensor/c2/config, payload: {state_topic: c/2, unique_id: c2, device_class: pm25}}
+  - id: name_from_binary_device_class
+    mqtt: {topic: homeassistant/binary_sensor/c3/config, payload: {state_topic: c/3, unique_id: c3, device_class: battery_charging}}
+  - id: enum_class_gives_no_name
+    mqtt: {topic: homeassistant/sensor/c4/config, payload: {state_topic: c/4, unique_id: c4, device_class: enum, options: [a, b]}}
+  - id: switch_class_gives_no_name
+    mqtt: {topic: homeassistant/switch/c5/config, payload: {command_topic: c/5, unique_id: c5, device_class: outlet}}
+  - id: unknown_device_class_rejected
+    mqtt: {topic: homeassistant/sensor/c6/config, payload: {name: Nope, state_topic: c/6, unique_id: c6, device_class: not_a_class}}
+  - id: sensor_class_on_binary_sensor_rejected
+    mqtt: {topic: homeassistant/binary_sensor/c7/config, payload: {name: Nope, state_topic: c/7, unique_id: c7, device_class: temperature}}
+  - id: explicit_name_beats_device_class
+    mqtt: {topic: homeassistant/sensor/c8/config, payload: {name: Cellar, state_topic: c/8, unique_id: c8, device_class: humidity}}
+
+  - id: device_and_name
+    mqtt:
+      topic: homeassistant/sensor/d1/config
+      payload:
+        name: Temperature
+        state_topic: d/1
+        unique_id: d1
+        device: {identifiers: [dev_a], name: Garden Station}
+  - id: device_and_class_name
+    mqtt:
+      topic: homeassistant/sensor/d2/config
+      payload:
+        state_topic: d/2
+        unique_id: d2
+        device_class: pressure
+        unit_of_measurement: hPa
+        device: {identifiers: [dev_a], name: Garden Station}
+  - id: device_and_no_name
+    mqtt:
+      topic: homeassistant/sensor/d3/config
+      payload: {state_topic: d/3, unique_id: d3, device: {identifiers: [dev_a], name: Garden Station}}
+  - id: device_and_null_name
+    mqtt:
+      topic: homeassistant/switch/d4/config
+      payload: {name: null, command_topic: d/4/set, unique_id: d4, device: {identifiers: [dev_b], name: Pond Pump}}
+  - id: device_and_empty_name
+    mqtt:
+      topic: homeassistant/binary_sensor/d5/config
+      payload: {name: "", state_topic: d/5, unique_id: d5, device: {identifiers: dev_b, name: Pond Pump}}
+  - id: name_repeats_device_name
+    mqtt:
+      topic: homeassistant/sensor/d6/config
+      payload: {name: Pond Pump Power, state_topic: d/6, unique_id: d6, device: {identifiers: [dev_b], name: Pond Pump}}
+  - id: device_ignored_without_unique_id
+    mqtt:
+      topic: homeassistant/sensor/d7/config
+      payload: {name: Loose, state_topic: d/7, device: {identifiers: [dev_b], name: Pond Pump}}
+  - id: device_details_ignored
+    mqtt:
+      topic: homeassistant/sensor/d8/config
+      payload:
+        name: Battery level
+        state_topic: d/8
+        unique_id: d8
+        icon: mdi:battery
+        entity_category: diagnostic
+        enabled_by_default: true
+        origin: {name: Zigbee2MQTT, sw: 2.1.0, url: "https://www.zigbee2mqtt.io"}
+        device:
+          identifiers: [zigbee2mqtt_0x00158d0001a2b3c4]
+          name: Shed Sensor
+          manufacturer: Aqara
+          model: Temperature and humidity sensor
+          model_id: WSDCGQ11LM
+          sw_version: "3000-0001"
+          hw_version: "1"
+          serial_number: abc123
+          configuration_url: "http://localhost:8080/#/device/0x00158d0001a2b3c4/info"
+          via_device: zigbee2mqtt_bridge_0x00124b0012345678
+  - id: switch_category_config
+    mqtt:
+      topic: homeassistant/switch/d9/config
+      payload: {name: Child lock, command_topic: d/9/set, unique_id: d9, entity_category: config}
+  - id: sensor_category_config_rejected
+    mqtt:
+      topic: homeassistant/sensor/d10/config
+      payload: {name: Nope, state_topic: d/10, unique_id: d10, entity_category: config}
+
+  - id: default_entity_id
+    mqtt:
+      topic: homeassistant/sensor/e1/config
+      payload:
+        name: Wind
+        state_topic: e/1
+        unique_id: e1
+        default_entity_id: sensor.custom_wind
+        device: {identifiers: [dev_a], name: Garden Station}
+  - id: default_entity_id_other_domain
+    mqtt:
+      topic: homeassistant/sensor/e2/config
+      payload: {name: Rain, state_topic: e/2, unique_id: e2, default_entity_id: light.custom_rain}
+  - id: default_entity_id_without_unique_id
+    mqtt:
+      topic: homeassistant/sensor/e3/config
+      payload: {name: Hail, state_topic: e/3, default_entity_id: sensor.custom_hail}
+  - id: default_entity_id_taken
+    mqtt:
+      topic: homeassistant/sensor/e4/config
+      payload: {name: Sleet, state_topic: e/4, unique_id: e4, default_entity_id: sensor.custom_wind}
+  - id: legacy_object_id_ignored
+    mqtt:
+      topic: homeassistant/sensor/e5/config
+      payload: {name: Fog, state_topic: e/5, unique_id: e5, object_id: custom_fog}
+
+  - id: duplicate_unique_id_rejected
+    mqtt:
+      topic: homeassistant/sensor/u1/config
+      payload: {name: Copycat, state_topic: u/1, unique_id: e5}
+  - id: same_unique_id_other_domain
+    mqtt:
+      topic: homeassistant/binary_sensor/u2/config
+      payload: {name: Other Domain, state_topic: u/2, unique_id: e5}
+
+  - id: disabled_by_default
+    mqtt:
+      topic: homeassistant/sensor/x1/config
+      payload: {name: Hidden, state_topic: x/1, unique_id: x1, enabled_by_default: false}
+  - id: disabled_gets_value
+    mqtt: {topic: x/1, payload: "5"}
+  - id: disabled_resent_as_enabled
+    mqtt:
+      topic: homeassistant/sensor/x1/config
+      payload: {name: Hidden, state_topic: x/1, unique_id: x1, enabled_by_default: true}
+  - id: disabled_keeps_its_entity_id
+    mqtt:
+      topic: homeassistant/sensor/x2/config
+      payload: {name: Hidden, state_topic: x/2, unique_id: x2}
+  - id: disabled_flag_ignored_without_unique_id
+    mqtt:
+      topic: homeassistant/sensor/x3/config
+      payload: {name: Not Hidden, state_topic: x/3, enabled_by_default: false}
+  - id: enabled_first
+    mqtt:
+      topic: homeassistant/sensor/x4/config
+      payload: {name: Shown, state_topic: x/4, unique_id: x4}
+  - id: enabled_resent_as_disabled
+    mqtt:
+      topic: homeassistant/sensor/x4/config
+      payload: {name: Shown, state_topic: x/4, unique_id: x4, enabled_by_default: false}
+  - id: enabled_still_updates
+    mqtt: {topic: x/4, payload: "5"}
+
+  - id: station_value
+    mqtt: {topic: d/1, payload: "21.5"}
+  - id: device_renamed_by_new_entity
+    mqtt:
+      topic: homeassistant/sensor/r1/config
+      payload:
+        name: Gust
+        state_topic: r/1
+        unique_id: r1
+        device: {identifiers: [dev_a], name: Roof Station}
+  - id: value_after_device_rename
+    mqtt: {topic: d/1, payload: "22"}
+  - id: device_renamed_by_rediscovery
+    mqtt:
+      topic: homeassistant/sensor/d1/config
+      payload:
+        name: Temperature
+        state_topic: d/1
+        unique_id: d1
+        device: {identifiers: [dev_a], name: Weather Station}
+  - id: rediscovery_same_again
+    mqtt:
+      topic: homeassistant/sensor/d1/config
+      payload:
+        name: Temperature
+        state_topic: d/1
+        unique_id: d1
+        device: {identifiers: [dev_a], name: Weather Station}
+  - id: value_after_rediscovery
+    mqtt: {topic: d/1, payload: "23"}
+  - id: entity_and_device_renamed_together
+    mqtt:
+      topic: homeassistant/sensor/d1/config
+      payload:
+        name: Air Temperature
+        state_topic: d/1
+        unique_id: d1
+        device: {identifiers: [dev_a], name: Garden Station}
+  - id: entity_moves_to_other_device
+    mqtt:
+      topic: homeassistant/sensor/d6/config
+      payload: {name: Pond Pump Power, state_topic: d/6, unique_id: d6, device: {identifiers: [dev_a], name: Garden Station}}
+  - id: old_device_renamed_after_move
+    mqtt:
+      topic: homeassistant/switch/d4/config
+      payload: {name: null, command_topic: d/4/set, unique_id: d4, device: {identifiers: [dev_b], name: Lake Pump}}
+
+  - id: abbreviated
+    mqtt:
+      topic: homeassistant/sensor/ab1/config
+      payload:
+        "~": abbr/thing
+        stat_t: "~/state"
+        avty_t: "~/availability"
+        pl_avail: up
+        pl_not_avail: down
+        val_tpl: "{{ value_json.t }}"
+        json_attr_t: "~/state"
+        uniq_id: ab1
+        dev_cla: temperature
+        stat_cla: measurement
+        unit_of_meas: "°C"
+        ic: mdi:thermometer
+        ent_cat: diagnostic
+        en: true
+        def_ent_id: sensor.abbreviated_one
+        o: {name: test, sw: "1", url: "http://localhost/"}
+        dev: {ids: [dev_c], name: Short Device, mf: Acme, mdl: Thing, mdl_id: T1, sw: "1", hw: "2", sn: "3", cu: "http://localhost/"}
+  - id: abbreviated_online
+    mqtt: {topic: abbr/thing/availability, payload: up}
+  - id: abbreviated_value
+    mqtt: {topic: abbr/thing/state, payload: {t: 20.5, extra: 1}}
+  - id: abbreviated_offline
+    mqtt: {topic: abbr/thing/availability, payload: down}
+  - id: abbreviated_switch
+    mqtt:
+      topic: homeassistant/switch/ab2/config
+      payload:
+        "~": abbr/plug
+        name: Short Plug
+        uniq_id: ab2
+        stat_t: "~"
+        cmd_t: "~/set"
+        pl_on: "1"
+        pl_off: "0"
+        stat_on: "yes"
+        stat_off: "no"
+        ret: true
+        avty_mode: all
+        avty:
+          - {t: "~/availability", pl_avail: up, pl_not_avail: down}
+          - {t: "abbr/bridge", val_tpl: "{{ value_json.state }}"}
+  - id: abbreviated_switch_half_online
+    mqtt: {topic: abbr/plug/availability, payload: up}
+  - id: abbreviated_switch_online
+    mqtt: {topic: abbr/bridge, payload: {state: online}}
+  - id: abbreviated_switch_state
+    mqtt: {topic: abbr/plug, payload: "yes"}
+  - id: abbreviated_switch_off
+    rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.short_plug}}
+  - id: abbreviated_light
+    mqtt:
+      topic: homeassistant/light/ab3/config
+      payload:
+        name: Short Light
+        uniq_id: ab3
+        schema: json
+        stat_t: abbr/light
+        cmd_t: abbr/light/set
+        opt: true
+        bri_scl: 100
+        sup_clrm: [brightness]
+  - id: abbreviated_light_on
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.short_light, brightness: 128}}
+  - id: abbreviated_enum
+    mqtt:
+      topic: homeassistant/sensor/ab4/config
+      payload: {name: Short Enum, uniq_id: ab4, stat_t: abbr/enum, dev_cla: enum, ops: [low, high]}
+  - id: abbreviated_enum_value
+    mqtt: {topic: abbr/enum, payload: high}
+  - id: abbreviated_availability_template
+    mqtt:
+      topic: homeassistant/binary_sensor/ab5/config
+      payload: {name: Short Binary, uniq_id: ab5, stat_t: abbr/bin, avty_t: abbr/bin/av, avty_tpl: "{{ value_json.up }}", pl_avail: "yes", pl_not_avail: "no"}
+  - id: abbreviated_availability_template_online
+    mqtt: {topic: abbr/bin/av, payload: {up: "yes"}}

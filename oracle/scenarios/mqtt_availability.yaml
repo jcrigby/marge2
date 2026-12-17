@@ -1,0 +1,217 @@
+description: Availability from several topics, with templates and the all, any and latest modes
+steps:
+  - id: bridge_online_retained
+    mqtt: {topic: z/bridge/state, payload: {state: online}, retain: true}
+  - id: discover_with_bridge_availability
+    mqtt:
+      topic: homeassistant/sensor/a1/config
+      payload:
+        name: First
+        unique_id: a1
+        state_topic: z/first
+        availability: [{topic: z/bridge/state, value_template: "{{ value_json.state }}"}]
+  - id: discover_second_on_same_topic
+    mqtt:
+      topic: homeassistant/sensor/a2/config
+      payload:
+        name: Second
+        unique_id: a2
+        state_topic: z/second
+        json_attributes_topic: z/second/attrs
+        availability: [{topic: z/bridge/state, value_template: "{{ value_json.state }}"}]
+  - id: values
+    mqtt: {topic: z/first, payload: "1"}
+  - id: second_value
+    mqtt: {topic: z/second, payload: "2"}
+  - id: second_attributes
+    mqtt: {topic: z/second/attrs, payload: {battery: 90}}
+  - id: bridge_offline
+    mqtt: {topic: z/bridge/state, payload: {state: offline}, retain: true}
+  - id: value_while_offline
+    mqtt: {topic: z/first, payload: "3"}
+  - id: attributes_while_offline
+    mqtt: {topic: z/second/attrs, payload: {battery: 80}}
+  - id: bridge_online_again
+    mqtt: {topic: z/bridge/state, payload: {state: online}, retain: true}
+  - id: bridge_online_repeated
+    mqtt: {topic: z/bridge/state, payload: {state: online}, retain: true}
+  - id: value_after_repeat
+    mqtt: {topic: z/first, payload: "4"}
+  - id: bridge_unrecognised_state
+    mqtt: {topic: z/bridge/state, payload: {state: restarting}}
+  - id: bridge_other_key
+    mqtt: {topic: z/bridge/state, payload: {status: offline}}
+  - id: bridge_plain_offline
+    mqtt: {topic: z/bridge/state, payload: offline}
+  - id: bridge_plain_online
+    mqtt: {topic: z/bridge/state, payload: online}
+  - id: bridge_plain_garbage
+    mqtt: {topic: z/bridge/state, payload: garbage}
+  # The retained bridge state still says online. A newcomer is told so; the
+  # entities that were already listening are not told again.
+  - id: bridge_offline_not_retained
+    mqtt: {topic: z/bridge/state, payload: {state: offline}}
+  - id: discover_third_sees_retained
+    mqtt:
+      topic: homeassistant/binary_sensor/a3/config
+      payload:
+        name: Third
+        unique_id: a3
+        state_topic: z/third
+        availability: [{topic: z/bridge/state, value_template: "{{ value_json.state }}"}]
+
+  - id: value_does_not_revive_the_others
+    mqtt: {topic: z/first, payload: "5"}
+  - id: bridge_online_for_everyone
+    mqtt: {topic: z/bridge/state, payload: {state: online}}
+
+  - id: discover_all
+    mqtt:
+      topic: homeassistant/binary_sensor/all/config
+      payload:
+        name: All
+        unique_id: all1
+        state_topic: m/all
+        availability_mode: all
+        availability:
+          - {topic: m/av/1}
+          - {topic: m/av/2, payload_available: up, payload_not_available: down}
+  - id: all_first_online
+    mqtt: {topic: m/av/1, payload: online}
+  - id: all_state_while_unavailable
+    mqtt: {topic: m/all, payload: "ON"}
+  - id: all_second_online
+    mqtt: {topic: m/av/2, payload: up}
+  - id: all_wrong_payload_for_topic
+    mqtt: {topic: m/av/2, payload: offline}
+  - id: all_first_offline
+    mqtt: {topic: m/av/1, payload: offline}
+  - id: all_second_offline
+    mqtt: {topic: m/av/2, payload: down}
+  - id: all_first_back
+    mqtt: {topic: m/av/1, payload: online}
+  - id: all_second_back
+    mqtt: {topic: m/av/2, payload: up}
+
+  - id: discover_any
+    mqtt:
+      topic: homeassistant/sensor/any/config
+      payload:
+        name: Any
+        unique_id: any1
+        state_topic: m/any
+        availability_mode: any
+        availability:
+          - {topic: m/av/1}
+          - {topic: m/av/3}
+  - id: any_other_online
+    mqtt: {topic: m/av/3, payload: online}
+  - id: any_first_offline
+    mqtt: {topic: m/av/1, payload: offline}
+  - id: any_other_offline
+    mqtt: {topic: m/av/3, payload: offline}
+  - id: any_first_online
+    mqtt: {topic: m/av/1, payload: online}
+
+  - id: discover_latest
+    mqtt:
+      topic: homeassistant/sensor/latest/config
+      payload:
+        name: Latest
+        unique_id: latest1
+        state_topic: m/latest
+        availability:
+          - {topic: m/av/4}
+          - {topic: m/av/5}
+  - id: latest_a_online
+    mqtt: {topic: m/av/4, payload: online}
+  - id: latest_b_offline
+    mqtt: {topic: m/av/5, payload: offline}
+  - id: latest_a_online_again
+    mqtt: {topic: m/av/4, payload: online}
+  - id: latest_b_online
+    mqtt: {topic: m/av/5, payload: online}
+  - id: latest_garbage
+    mqtt: {topic: m/av/5, payload: garbage}
+  - id: latest_a_offline
+    mqtt: {topic: m/av/4, payload: offline}
+
+  - id: discover_template_single_topic
+    mqtt:
+      topic: homeassistant/sensor/tpl/config
+      payload:
+        name: Templated
+        unique_id: tpl1
+        state_topic: m/tpl
+        availability_topic: m/tpl/av
+        availability_template: "{{ value_json.ok }}"
+        payload_available: "True"
+        payload_not_available: "False"
+  - id: template_true
+    mqtt: {topic: m/tpl/av, payload: {ok: true}}
+  - id: template_false
+    mqtt: {topic: m/tpl/av, payload: {ok: false}}
+  - id: template_null
+    mqtt: {topic: m/tpl/av, payload: {ok: null}}
+  - id: template_missing
+    mqtt: {topic: m/tpl/av, payload: {other: 1}}
+  - id: template_true_again
+    mqtt: {topic: m/tpl/av, payload: {ok: true}}
+
+  - id: discover_numeric_payloads
+    mqtt:
+      topic: homeassistant/sensor/num/config
+      payload:
+        name: Numeric
+        unique_id: num1
+        state_topic: m/num
+        availability_topic: m/num/av
+        payload_available: 1
+        payload_not_available: 0
+  - id: numeric_online
+    mqtt: {topic: m/num/av, payload: "1"}
+  - id: numeric_offline
+    mqtt: {topic: m/num/av, payload: "0"}
+
+  - id: both_forms_rejected
+    mqtt:
+      topic: homeassistant/sensor/both/config
+      payload:
+        name: Both
+        unique_id: both1
+        state_topic: m/both
+        availability_topic: m/both/av
+        availability: [{topic: m/both/av2}]
+
+  - id: discover_switch
+    mqtt:
+      topic: homeassistant/switch/sw/config
+      payload:
+        name: Guarded
+        unique_id: sw1
+        command_topic: m/sw/set
+        state_topic: m/sw
+        availability: [{topic: z/bridge/state, value_template: "{{ value_json.state }}"}]
+  - id: switch_on
+    rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.guarded}}
+  - id: bridge_down_for_switch
+    mqtt: {topic: z/bridge/state, payload: {state: offline}, retain: true}
+  - id: switch_on_while_unavailable
+    rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.guarded}}
+  - id: rediscover_without_availability
+    mqtt:
+      topic: homeassistant/sensor/a1/config
+      payload: {name: First, unique_id: a1, state_topic: z/first}
+  - id: rediscover_with_other_availability
+    mqtt:
+      topic: homeassistant/sensor/a2/config
+      payload:
+        name: Second
+        unique_id: a2
+        state_topic: z/second
+        json_attributes_topic: z/second/attrs
+        availability: [{topic: m/av/1}]
+  - id: remove_third
+    mqtt: {topic: homeassistant/binary_sensor/a3/config, payload: ""}
+  - id: bridge_up_after_changes
+    mqtt: {topic: z/bridge/state, payload: {state: online}, retain: true}
