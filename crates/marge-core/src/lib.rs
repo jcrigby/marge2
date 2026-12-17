@@ -4,11 +4,12 @@
 //! the core deterministic, which is what lets the property tests in
 //! `state.rs` generate thousands of operation sequences against it.
 
+pub mod automation;
 pub mod mqtt;
 mod state;
 pub mod template;
 
-pub use state::{Context, Event, EventData, SetError, SetOutcome, State, StateMachine, valid_entity_id};
+pub use state::{Context, Event, EventData, SetError, format_ts, SetOutcome, State, StateMachine, valid_entity_id};
 
 /// The Home Assistant release whose observable behaviour Marge reproduces.
 /// Must equal `oracle/HA_VERSION`; a test enforces it.

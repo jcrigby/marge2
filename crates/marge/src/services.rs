@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 
 use crate::hub::Hub;
-use crate::mqtt;
+use crate::{automation, mqtt};
 
 #[derive(Debug, PartialEq)]
 pub enum ServiceError {
@@ -19,7 +19,11 @@ pub enum ServiceError {
 }
 
 fn exists(domain: &str, service: &str) -> bool {
-    matches!(domain, "light" | "switch") && matches!(service, "turn_on" | "turn_off" | "toggle")
+    match domain {
+        "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
+        "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle"),
+        _ => false,
+    }
 }
 
 /// Run a service and return the states it changed. A `call_service` event is
@@ -46,17 +50,22 @@ pub async fn call(
         time_fired: Utc::now(),
         context: context.clone(),
     });
-    let Some(tx) = hub.mqtt.get() else { return Ok(Vec::new()) };
     let (reply, changed) = oneshot::channel();
-    let msg = mqtt::Msg::Service {
-        domain: domain.to_string(),
-        service: service.to_string(),
-        entity_ids,
-        data,
-        context,
-        reply,
+    let sent = if domain == "automation" {
+        let cmd = automation::Cmd { service: service.to_string(), entity_ids, data, context, reply };
+        hub.automation.get().is_some_and(|tx| tx.send(cmd).is_ok())
+    } else {
+        let msg = mqtt::Msg::Service {
+            domain: domain.to_string(),
+            service: service.to_string(),
+            entity_ids,
+            data,
+            context,
+            reply,
+        };
+        hub.mqtt.get().is_some_and(|tx| tx.send(msg).is_ok())
     };
-    if tx.send(msg).is_err() {
+    if !sent {
         return Ok(Vec::new());
     }
     Ok(changed.await.unwrap_or_default())

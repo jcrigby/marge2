@@ -14,7 +14,23 @@ config:
       actions:
         - action: switch.turn_on
           target: {entity_id: switch.hall_lamp}
+    - id: lamp_off_on_event
+      alias: Lamp off on request
+      triggers:
+        - trigger: event
+          event_type: lamp_off_request
+        - trigger: state
+          entity_id: [binary_sensor.hall_motion, switch.hall_lamp]
+          from: "on"
+          to: unavailable
+      actions:
+        - action: switch.turn_off
+          target: {entity_id: switch.hall_lamp}
+        - action: switch.toggle
+          data: {entity_id: switch.spare}
 steps:
+  - id: initial_states
+    rest: {path: /api/states}
   - id: discover_motion
     mqtt:
       topic: homeassistant/binary_sensor/hall_motion/config
@@ -41,3 +57,31 @@ steps:
     rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.hall_motion_lamp}}
   - id: disable
     rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.hall_motion_lamp}}
+  - id: motion_clears_while_disabled
+    mqtt: {topic: hall/motion, payload: "OFF"}
+  - id: lamp_reports_off_again
+    mqtt: {topic: hall/lamp, payload: "OFF"}
+  - id: motion_while_disabled
+    mqtt: {topic: hall/motion, payload: "ON"}
+  - id: manual_trigger_while_disabled
+    rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.hall_motion_lamp}}
+  - id: enable
+    rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.hall_motion_lamp}}
+  - id: enable_again
+    rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.hall_motion_lamp}}
+  - id: lamp_confirms_on_again
+    mqtt: {topic: hall/lamp, payload: "ON"}
+  - id: trigger_respecting_conditions
+    rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.hall_motion_lamp, skip_condition: false}}
+  - id: event_trigger
+    rest: {method: POST, path: /api/events/lamp_off_request, body: {who: test}}
+  - id: unrelated_event
+    rest: {method: POST, path: /api/events/something_else}
+  - id: toggle_automation
+    rest: {method: POST, path: /api/services/automation/toggle, body: {entity_id: automation.lamp_off_on_request}}
+  - id: event_while_toggled_off
+    rest: {method: POST, path: /api/events/lamp_off_request}
+  - id: toggle_all_automations
+    rest: {method: POST, path: /api/services/automation/toggle, body: {entity_id: all}}
+  - id: unknown_automation
+    rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.nope}}

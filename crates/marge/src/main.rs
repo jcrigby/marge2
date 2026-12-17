@@ -1,4 +1,5 @@
 mod api;
+mod automation;
 mod hub;
 mod mqtt;
 mod services;
@@ -15,6 +16,12 @@ async fn main() {
     let port: u16 = env("MARGE_HTTP_PORT", "8124").parse().expect("MARGE_HTTP_PORT must be a port number");
     let token = std::env::var("MARGE_TOKEN").expect("MARGE_TOKEN must be set (bearer token for the API)");
     let hub = Arc::new(hub::Hub::new(token));
+
+    let automations = match std::env::var("MARGE_CONFIG_DIR") {
+        Ok(dir) => automation::load(std::path::Path::new(&dir)),
+        Err(_) => Vec::new(),
+    };
+    automation::spawn(hub.clone(), automations);
 
     if let Ok(host) = std::env::var("MARGE_MQTT_HOST") {
         let mqtt_port: u16 = env("MARGE_MQTT_PORT", "1883").parse().expect("MARGE_MQTT_PORT must be a port number");

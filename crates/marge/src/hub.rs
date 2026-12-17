@@ -7,7 +7,7 @@ use marge_core::{Context, Event, SetError, SetOutcome, State, StateMachine};
 use serde_json::{Map, Value};
 use tokio::sync::{broadcast, mpsc};
 
-use crate::mqtt;
+use crate::{automation, mqtt};
 
 /// What a write did to the state machine.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -25,6 +25,8 @@ pub struct Hub {
     bus: broadcast::Sender<Arc<Event>>,
     /// Mailbox of the MQTT task, once MQTT is configured.
     pub mqtt: OnceLock<mpsc::UnboundedSender<mqtt::Msg>>,
+    /// Mailbox of the automation task.
+    pub automation: OnceLock<mpsc::UnboundedSender<automation::Cmd>>,
 }
 
 impl Hub {
@@ -35,6 +37,7 @@ impl Hub {
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
             mqtt: OnceLock::new(),
+            automation: OnceLock::new(),
         }
     }
 

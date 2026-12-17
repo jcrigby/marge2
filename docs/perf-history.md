@@ -9,3 +9,4 @@ the same load on the same machine in the same run, for scale.
 | date | change | load | idle MB | loaded MB | peak MB | discovery s | CPU for readings s | GET states ms | HA peak MB | HA CPU s |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-17 | lights, switches and service calls | 500x20 | 5.9 | 11.5 | 12.6 | 0.108 | 0.2 | 2.76 | 317.2 | 0.82 |
+| 2026-12-17 | automation engine | 500x20 | 5.9 | 11.7 | 12.9 | 0.113 | 0.21 | 2.46 | 315.9 | 0.84 |

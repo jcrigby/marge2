@@ -22,8 +22,13 @@ impl Context {
     }
 }
 
+/// Timestamps on the wire: UTC, microseconds, explicit offset.
+pub fn format_ts(t: &DateTime<Utc>) -> String {
+    t.format("%Y-%m-%dT%H:%M:%S%.6f+00:00").to_string()
+}
+
 fn ts<S: serde::Serializer>(t: &DateTime<Utc>, s: S) -> Result<S::Ok, S::Error> {
-    s.serialize_str(&t.format("%Y-%m-%dT%H:%M:%S%.6f+00:00").to_string())
+    s.serialize_str(&format_ts(t))
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

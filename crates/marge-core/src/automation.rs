@@ -1,0 +1,234 @@
+//! Automations: when a trigger fires and the conditions hold, run the actions.
+//!
+//! This module only decides; it performs no service calls and writes no
+//! state. Anything in a config that is not implemented is a parse error, so
+//! an automation either behaves like the oracle's or does not load.
+
+use serde_json::{Map, Value, json};
+
+use crate::state::{Event, EventData};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Trigger {
+    /// An entity's state changed. With `from` or `to`, attribute-only changes do not count.
+    State { entity_ids: Vec<String>, from: Option<Vec<String>>, to: Option<Vec<String>> },
+    Event { event_type: String },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Condition {
+    /// Every listed entity is in one of the listed states.
+    State { entity_ids: Vec<String>, states: Vec<String> },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ServiceAction {
+    pub domain: String,
+    pub service: String,
+    /// `data` with `target` folded in, the way the call is announced on the bus.
+    pub data: Map<String, Value>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Automation {
+    pub id: Option<String>,
+    pub alias: String,
+    pub mode: String,
+    pub triggers: Vec<Trigger>,
+    pub conditions: Vec<Condition>,
+    pub actions: Vec<ServiceAction>,
+}
+
+/// A string or a list of strings.
+fn strings(v: &Value) -> Option<Vec<String>> {
+    match v {
+        Value::String(s) => Some(vec![s.clone()]),
+        Value::Array(a) => a.iter().map(|x| x.as_str().map(str::to_string)).collect(),
+        _ => None,
+    }
+}
+
+fn only_keys(obj: &Map<String, Value>, allowed: &[&str], what: &str) -> Result<(), String> {
+    match obj.keys().find(|k| !allowed.contains(&k.as_str())) {
+        Some(k) => Err(format!("{what}: option `{k}` is not implemented")),
+        None => Ok(()),
+    }
+}
+
+fn list<'a>(obj: &'a Map<String, Value>, key: &str) -> Result<&'a [Value], String> {
+    match obj.get(key) {
+        None | Some(Value::Null) => Ok(&[]),
+        Some(Value::Array(a)) => Ok(a),
+        Some(_) => Err(format!("`{key}` must be a list")),
+    }
+}
+
+impl Automation {
+    pub fn parse(v: &Value) -> Result<Automation, String> {
+        let obj = v.as_object().ok_or("automation is not a mapping")?;
+        only_keys(obj, &["id", "alias", "description", "mode", "triggers", "conditions", "actions"], "automation")?;
+        let alias = obj.get("alias").and_then(Value::as_str).ok_or("automation has no alias")?.to_string();
+        let triggers = list(obj, "triggers")?.iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?;
+        let conditions = list(obj, "conditions")?.iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
+        let actions = list(obj, "actions")?.iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
+        Ok(Automation {
+            id: obj.get("id").and_then(Value::as_str).map(str::to_string),
+            alias,
+            mode: obj.get("mode").and_then(Value::as_str).unwrap_or("single").to_string(),
+            triggers,
+            conditions,
+            actions,
+        })
+    }
+
+    /// If `event` fires one of the triggers, describe which, the way the
+    /// `automation_triggered` event reports it.
+    pub fn triggered_by(&self, event: &Event) -> Option<String> {
+        self.triggers.iter().find_map(|t| match (t, &event.data) {
+            (Trigger::State { entity_ids, from, to }, EventData::StateChanged { entity_id, old_state, new_state }) => {
+                let new = new_state.as_ref()?;
+                if !entity_ids.contains(entity_id) {
+                    return None;
+                }
+                let old = old_state.as_ref().map(|s| s.state.as_str());
+                if from.is_some() || to.is_some() {
+                    if old == Some(new.state.as_str()) {
+                        return None;
+                    }
+                    if from.as_ref().is_some_and(|f| !old.is_some_and(|o| f.iter().any(|x| x == o))) {
+                        return None;
+                    }
+                    if to.as_ref().is_some_and(|t| !t.contains(&new.state)) {
+                        return None;
+                    }
+                }
+                Some(format!("state of {entity_id}"))
+            }
+            (Trigger::Event { event_type }, _) if *event_type == event.event_type => {
+                Some(format!("event '{event_type}'"))
+            }
+            _ => None,
+        })
+    }
+
+    pub fn conditions_hold(&self, state_of: &dyn Fn(&str) -> Option<String>) -> bool {
+        self.conditions.iter().all(|c| match c {
+            Condition::State { entity_ids, states } => {
+                entity_ids.iter().all(|e| state_of(e).is_some_and(|s| states.contains(&s)))
+            }
+        })
+    }
+}
+
+fn parse_trigger(v: &Value) -> Result<Trigger, String> {
+    let obj = v.as_object().ok_or("trigger is not a mapping")?;
+    match obj.get("trigger").and_then(Value::as_str) {
+        Some("state") => {
+            only_keys(obj, &["trigger", "entity_id", "from", "to"], "state trigger")?;
+            let entity_ids = obj.get("entity_id").and_then(strings).ok_or("state trigger has no entity_id")?;
+            let opt = |k: &str| match obj.get(k) {
+                None => Ok(None),
+                Some(v) => strings(v).map(Some).ok_or(format!("state trigger `{k}` must be a string or list")),
+            };
+            Ok(Trigger::State { entity_ids, from: opt("from")?, to: opt("to")? })
+        }
+        Some("event") => {
+            only_keys(obj, &["trigger", "event_type"], "event trigger")?;
+            let event_type = obj.get("event_type").and_then(Value::as_str).ok_or("event trigger has no event_type")?;
+            Ok(Trigger::Event { event_type: event_type.to_string() })
+        }
+        Some(other) => Err(format!("trigger `{other}` is not implemented")),
+        None => Err("trigger has no `trigger` key".into()),
+    }
+}
+
+fn parse_condition(v: &Value) -> Result<Condition, String> {
+    let obj = v.as_object().ok_or("condition is not a mapping")?;
+    match obj.get("condition").and_then(Value::as_str) {
+        Some("state") => {
+            only_keys(obj, &["condition", "entity_id", "state"], "state condition")?;
+            Ok(Condition::State {
+                entity_ids: obj.get("entity_id").and_then(strings).ok_or("state condition has no entity_id")?,
+                states: obj.get("state").and_then(strings).ok_or("state condition has no state")?,
+            })
+        }
+        Some(other) => Err(format!("condition `{other}` is not implemented")),
+        None => Err("condition has no `condition` key".into()),
+    }
+}
+
+fn parse_action(v: &Value) -> Result<ServiceAction, String> {
+    let obj = v.as_object().ok_or("action is not a mapping")?;
+    only_keys(obj, &["action", "target", "data"], "action")?;
+    let name = obj.get("action").and_then(Value::as_str).ok_or("action has no `action` key")?;
+    let (domain, service) = name.split_once('.').ok_or(format!("action `{name}` is not domain.service"))?;
+    let mut data = match obj.get("data") {
+        None | Some(Value::Null) => Map::new(),
+        Some(Value::Object(m)) => m.clone(),
+        Some(_) => return Err("action `data` must be a mapping".into()),
+    };
+    if let Some(target) = obj.get("target") {
+        let target = target.as_object().ok_or("action `target` must be a mapping")?;
+        for (k, v) in target {
+            data.insert(k.clone(), if v.is_string() { json!([v]) } else { v.clone() });
+        }
+    }
+    Ok(ServiceAction { domain: domain.to_string(), service: service.to_string(), data })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::{Context, StateMachine};
+    use chrono::{TimeZone, Utc};
+    use proptest::prelude::*;
+
+    fn automation(trigger: Value) -> Automation {
+        Automation::parse(&json!({"alias": "A", "triggers": [trigger], "actions": []})).unwrap()
+    }
+
+    #[test]
+    fn unimplemented_options_do_not_load() {
+        for bad in [
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "05:30:00"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": "00:01:00"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ true }}"}]}),
+            json!({"alias": "A", "actions": [{"delay": "00:00:05"}]}),
+            json!({"triggers": []}),
+        ] {
+            assert!(Automation::parse(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn target_is_folded_into_data_as_a_list() {
+        let a = Automation::parse(&json!({"alias": "A", "actions": [
+            {"action": "switch.turn_on", "target": {"entity_id": "switch.x"}, "data": {"n": 1}}]})).unwrap();
+        assert_eq!(Value::Object(a.actions[0].data.clone()), json!({"n": 1, "entity_id": ["switch.x"]}));
+    }
+
+    proptest! {
+        /// A state trigger with `to` fires exactly when the entity enters
+        /// that state from a different one; with `from` too, only from there.
+        #[test]
+        fn state_trigger_fires_on_transitions_only(
+            old in proptest::option::of("[ab]"), new in "[ab]", attr in 0..2u8, with_from in any::<bool>()) {
+            let mut trig = json!({"trigger": "state", "entity_id": "sensor.x", "to": "a"});
+            if with_from { trig["from"] = json!("b"); }
+            let auto = automation(trig);
+            let mut sm = StateMachine::default();
+            let t0 = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+            if let Some(o) = &old {
+                sm.set("sensor.x", o, Map::new(), Context::new(None), t0).unwrap();
+            }
+            let mut attrs = Map::new();
+            attrs.insert("n".into(), json!(attr));
+            let out = sm.set("sensor.x", &new, attrs, Context::new(None), t0).unwrap();
+            if let Some(event) = out.into_event() {
+                let entered = new == "a" && old.as_deref() != Some("a");
+                let from_ok = !with_from || old.as_deref() == Some("b");
+                prop_assert_eq!(auto.triggered_by(&event).is_some(), entered && from_ok);
+            }
+        }
+    }
+}

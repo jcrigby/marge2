@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 2.66,
-  "cpu_s": 3.06,
-  "idle_rss_mb": 307.1,
-  "peak_rss_mb": 310.8,
-  "step_max_ms": 44.06,
-  "step_median_ms": 3.01
+  "boot_s": 2.916,
+  "cpu_s": 3.54,
+  "idle_rss_mb": 308.0,
+  "peak_rss_mb": 311.4,
+  "step_max_ms": 45.59,
+  "step_median_ms": 3.15
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "052e9245e39edc53",
+ "scenario_sha": "1049c0275d4db535",
  "trace": {
   "boot_mqtt": [
    {
@@ -28,15 +28,34 @@
      "mode": "single"
     },
     "context": {
-     "id": "ctx12",
+     "id": "ctx24",
      "parent_id": null,
      "user_id": "<user>"
     },
     "entity_id": "automation.hall_motion_lamp",
-    "last_changed": "t5",
-    "last_reported": "t5",
-    "last_updated": "t5",
+    "last_changed": "t9",
+    "last_reported": "t9",
+    "last_updated": "t9",
     "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Lamp off on request",
+     "id": "lamp_off_on_event",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx24",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "automation.lamp_off_on_request",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
    },
    {
     "attributes": {
@@ -44,14 +63,14 @@
      "friendly_name": "Hall Motion"
     },
     "context": {
-     "id": "ctx9",
+     "id": "ctx15",
      "parent_id": null,
      "user_id": null
     },
     "entity_id": "binary_sensor.hall_motion",
-    "last_changed": "t5",
-    "last_reported": "t5",
-    "last_updated": "t5",
+    "last_changed": "t7",
+    "last_reported": "t7",
+    "last_updated": "t7",
     "state": "on"
    },
    {
@@ -59,18 +78,72 @@
      "friendly_name": "Hall Lamp"
     },
     "context": {
-     "id": "ctx5",
-     "parent_id": "ctx6",
+     "id": "ctx17",
+     "parent_id": "ctx16",
      "user_id": null
     },
     "entity_id": "switch.hall_lamp",
-    "last_changed": "t2",
-    "last_reported": "t2",
-    "last_updated": "t2",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
     "state": "on"
    }
   ],
   "steps": [
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "initial_states",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
    {
     "action": {
      "mqtt": {
@@ -90,7 +163,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx0",
+       "id": "ctx2",
        "parent_id": null,
        "user_id": null
       },
@@ -101,7 +174,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx0",
+        "id": "ctx2",
         "parent_id": null,
         "user_id": null
        },
@@ -134,7 +207,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx1",
+       "id": "ctx3",
        "parent_id": null,
        "user_id": null
       },
@@ -144,7 +217,7 @@
         "friendly_name": "Hall Lamp"
        },
        "context": {
-        "id": "ctx1",
+        "id": "ctx3",
         "parent_id": null,
         "user_id": null
        },
@@ -172,7 +245,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx2",
+       "id": "ctx4",
        "parent_id": null,
        "user_id": null
       },
@@ -183,7 +256,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx2",
+        "id": "ctx4",
         "parent_id": null,
         "user_id": null
        },
@@ -199,7 +272,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx0",
+        "id": "ctx2",
         "parent_id": null,
         "user_id": null
        },
@@ -226,7 +299,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx3",
+       "id": "ctx5",
        "parent_id": null,
        "user_id": null
       },
@@ -236,7 +309,7 @@
         "friendly_name": "Hall Lamp"
        },
        "context": {
-        "id": "ctx3",
+        "id": "ctx5",
         "parent_id": null,
         "user_id": null
        },
@@ -251,7 +324,7 @@
         "friendly_name": "Hall Lamp"
        },
        "context": {
-        "id": "ctx1",
+        "id": "ctx3",
         "parent_id": null,
         "user_id": null
        },
@@ -278,7 +351,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx4",
+       "id": "ctx6",
        "parent_id": null,
        "user_id": null
       },
@@ -289,7 +362,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx4",
+        "id": "ctx6",
         "parent_id": null,
         "user_id": null
        },
@@ -305,7 +378,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx2",
+        "id": "ctx4",
         "parent_id": null,
         "user_id": null
        },
@@ -328,8 +401,8 @@
     "events": [
      {
       "context": {
-       "id": "ctx5",
-       "parent_id": "ctx6",
+       "id": "ctx7",
+       "parent_id": "ctx8",
        "user_id": null
       },
       "data": {
@@ -344,8 +417,8 @@
      },
      {
       "context": {
-       "id": "ctx5",
-       "parent_id": "ctx6",
+       "id": "ctx7",
+       "parent_id": "ctx8",
        "user_id": null
       },
       "data": {
@@ -374,8 +447,8 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx5",
-       "parent_id": "ctx6",
+       "id": "ctx7",
+       "parent_id": "ctx8",
        "user_id": null
       },
       "entity_id": "automation.hall_motion_lamp",
@@ -388,8 +461,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx5",
-        "parent_id": "ctx6",
+        "id": "ctx7",
+        "parent_id": "ctx8",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -407,7 +480,7 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx7",
+        "id": "ctx0",
         "parent_id": null,
         "user_id": null
        },
@@ -420,8 +493,8 @@
      },
      {
       "context": {
-       "id": "ctx5",
-       "parent_id": "ctx6",
+       "id": "ctx7",
+       "parent_id": "ctx8",
        "user_id": null
       },
       "entity_id": "automation.hall_motion_lamp",
@@ -434,8 +507,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx5",
-        "parent_id": "ctx6",
+        "id": "ctx7",
+        "parent_id": "ctx8",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -453,8 +526,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx5",
-        "parent_id": "ctx6",
+        "id": "ctx7",
+        "parent_id": "ctx8",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -466,7 +539,7 @@
      },
      {
       "context": {
-       "id": "ctx6",
+       "id": "ctx8",
        "parent_id": null,
        "user_id": null
       },
@@ -477,7 +550,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx6",
+        "id": "ctx8",
         "parent_id": null,
         "user_id": null
        },
@@ -493,7 +566,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx4",
+        "id": "ctx6",
         "parent_id": null,
         "user_id": null
        },
@@ -520,8 +593,8 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx5",
-       "parent_id": "ctx6",
+       "id": "ctx7",
+       "parent_id": "ctx8",
        "user_id": null
       },
       "entity_id": "switch.hall_lamp",
@@ -530,8 +603,8 @@
         "friendly_name": "Hall Lamp"
        },
        "context": {
-        "id": "ctx5",
-        "parent_id": "ctx6",
+        "id": "ctx7",
+        "parent_id": "ctx8",
         "user_id": null
        },
        "entity_id": "switch.hall_lamp",
@@ -545,7 +618,7 @@
         "friendly_name": "Hall Lamp"
        },
        "context": {
-        "id": "ctx3",
+        "id": "ctx5",
         "parent_id": null,
         "user_id": null
        },
@@ -572,7 +645,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx8",
+       "id": "ctx9",
        "parent_id": null,
        "user_id": null
       },
@@ -583,7 +656,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx8",
+        "id": "ctx9",
         "parent_id": null,
         "user_id": null
        },
@@ -599,7 +672,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx6",
+        "id": "ctx8",
         "parent_id": null,
         "user_id": null
        },
@@ -626,7 +699,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx9",
+       "id": "ctx10",
        "parent_id": null,
        "user_id": null
       },
@@ -637,7 +710,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx9",
+        "id": "ctx10",
         "parent_id": null,
         "user_id": null
        },
@@ -653,7 +726,7 @@
         "friendly_name": "Hall Motion"
        },
        "context": {
-        "id": "ctx8",
+        "id": "ctx9",
         "parent_id": null,
         "user_id": null
        },
@@ -679,7 +752,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx10",
+       "id": "ctx11",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -695,8 +768,8 @@
      },
      {
       "context": {
-       "id": "ctx11",
-       "parent_id": "ctx10",
+       "id": "ctx12",
+       "parent_id": "ctx11",
        "user_id": null
       },
       "data": {
@@ -710,8 +783,8 @@
      },
      {
       "context": {
-       "id": "ctx11",
-       "parent_id": "ctx10",
+       "id": "ctx12",
+       "parent_id": "ctx11",
        "user_id": null
       },
       "data": {
@@ -743,8 +816,8 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx11",
-       "parent_id": "ctx10",
+       "id": "ctx12",
+       "parent_id": "ctx11",
        "user_id": null
       },
       "entity_id": "automation.hall_motion_lamp",
@@ -757,8 +830,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx11",
-        "parent_id": "ctx10",
+        "id": "ctx12",
+        "parent_id": "ctx11",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -776,8 +849,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx5",
-        "parent_id": "ctx6",
+        "id": "ctx7",
+        "parent_id": "ctx8",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -789,8 +862,8 @@
      },
      {
       "context": {
-       "id": "ctx11",
-       "parent_id": "ctx10",
+       "id": "ctx12",
+       "parent_id": "ctx11",
        "user_id": null
       },
       "entity_id": "automation.hall_motion_lamp",
@@ -803,8 +876,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx11",
-        "parent_id": "ctx10",
+        "id": "ctx12",
+        "parent_id": "ctx11",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -822,8 +895,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx11",
-        "parent_id": "ctx10",
+        "id": "ctx12",
+        "parent_id": "ctx11",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -848,7 +921,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx12",
+       "id": "ctx13",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -876,7 +949,7 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx12",
+        "id": "ctx13",
         "parent_id": null,
         "user_id": "<user>"
        },
@@ -892,7 +965,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx12",
+       "id": "ctx13",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -906,7 +979,7 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx12",
+        "id": "ctx13",
         "parent_id": null,
         "user_id": "<user>"
        },
@@ -925,8 +998,8 @@
         "mode": "single"
        },
        "context": {
-        "id": "ctx11",
-        "parent_id": "ctx10",
+        "id": "ctx12",
+        "parent_id": "ctx11",
         "user_id": null
        },
        "entity_id": "automation.hall_motion_lamp",
@@ -937,6 +1010,1079 @@
       }
      }
     ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "OFF",
+      "topic": "hall/motion"
+     }
+    },
+    "events": [],
+    "id": "motion_clears_while_disabled",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.hall_motion",
+      "new_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "OFF",
+      "topic": "hall/lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_reports_off_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "switch.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "switch.hall_lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "switch.hall_lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "hall/motion"
+     }
+    },
+    "events": [],
+    "id": "motion_while_disabled",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.hall_motion",
+      "new_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "motion",
+        "friendly_name": "Hall Motion"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.hall_motion",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.hall_motion_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "trigger",
+       "service_data": {
+        "entity_id": "automation.hall_motion_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.hall_motion_lamp",
+       "item_id": "hall_motion_lamp",
+       "name": "Hall motion lamp",
+       "run_id": "<run_id>"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.hall_lamp"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "manual_trigger_while_disabled",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hall/lamp/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.hall_motion_lamp",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t5",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.hall_motion_lamp",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t5",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t5",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.hall_motion_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "automation.hall_motion_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "enable",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.hall_motion_lamp",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t5",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.hall_motion_lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "automation.hall_motion_lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "enable_again",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "hall/lamp"
+     }
+    },
+    "events": [],
+    "id": "lamp_confirms_on_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "switch.hall_lamp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "switch.hall_lamp",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Hall Lamp"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "switch.hall_lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.hall_motion_lamp",
+       "skip_condition": false
+      },
+      "method": "POST",
+      "path": "/api/services/automation/trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "trigger",
+       "service_data": {
+        "entity_id": "automation.hall_motion_lamp",
+        "skip_condition": false
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "trigger_respecting_conditions",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "who": "test"
+      },
+      "method": "POST",
+      "path": "/api/events/lamp_off_request"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.lamp_off_on_request",
+       "item_id": "lamp_off_on_event",
+       "name": "Lamp off on request",
+       "run_id": "<run_id>",
+       "source": "event 'lamp_off_request'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "switch.hall_lamp"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "switch.spare"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "event_trigger",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "hall/lamp/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event lamp_off_request fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "entity_id": "automation.lamp_off_on_request",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "entity_id": "automation.lamp_off_on_request",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/something_else"
+     }
+    },
+    "events": [],
+    "id": "unrelated_event",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event something_else fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.lamp_off_on_request"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "automation.lamp_off_on_request"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_automation",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.lamp_off_on_request",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/lamp_off_request"
+     }
+    },
+    "events": [],
+    "id": "event_while_toggled_off",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event lamp_off_request fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "all"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "all"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_all_automations",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.hall_motion_lamp",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Hall motion lamp",
+        "id": "hall_motion_lamp",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.hall_motion_lamp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.lamp_off_on_request",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Lamp off on request",
+        "id": "lamp_off_on_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.lamp_off_on_request",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.nope"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "trigger",
+       "service_data": {
+        "entity_id": "automation.nope"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "unknown_automation",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
    }
   ]
  }
