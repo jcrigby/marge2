@@ -47,18 +47,19 @@ existing scenario before its recordings could be trusted.
 ## Zigbee2MQTT: what real devices need next
 
 Of 334 discovery payloads for implemented domains in the Zigbee2MQTT corpus,
-Marge accepts 43. The refusals, by count:
+Marge accepts 273. The refusals, by count:
 
-- 235: value templates. 256 payloads in the corpus use
-  `{% if "K" in value_json %}{{ value_json["K"] }}{% endif %}`; that one form
-  (an `if` statement, the `in` test, `[]` indexing) is the next rung. Smaller
-  forms: `default('S', True) | string | truncate(...)` (12) and a nested `if`
-  producing true or false (9). Each must be added to the template vectors
-  first and checked against the oracle.
-- About 20: `default_entity_id` with upper case or hyphens.
+- 28: `default_entity_id` with upper case or hyphens
+  (`light.gl-s-007zs`, `sensor.0x..._deviceBindNumber`).
 - 10 energy in kWh, 6 voltage in mV, 4 atmospheric pressure in hPa, 1
   duration in s, 1 illuminance in lx: unit pairs not yet verified.
-- 6: the `group` field on lights.
+- 6 lights and 3 switches: the `group` field.
+- 2 value templates on the bridge's own entities: `now().strftime(...)` and
+  `lower`.
+
+The corpus also holds climate, cover, fan, number, select, button and update
+payloads, none of them implemented; their templates use `{% set %}`, dict
+literals and `.get(...)`.
 
 ## Discovery that Marge refuses for now
 
@@ -80,17 +81,25 @@ payload rather than approximate, so each is a candidate for a later rung:
   payload is logged by its discovery id.
 - Templates that use anything not yet checked against the oracle. A
   template may only print expressions built from its own variables, plain
-  constants (`12`, `2.5`, `'text'`), attribute access, `+ - * /`,
-  `a if b else c`, and the filters `int`, `float`, `round`, `join` and
-  `tojson` with constant arguments. These follow the oracle's Python, checked
-  against the template vectors. Everything else is refused at discovery with
-  the reason: statements (`{% %}`), tests (`is defined`), calls (`now()`,
-  `states(...)`), indexing (`value_json['a']`), comparisons, `and`/`or`/`not`,
-  `~`, `//`, `%`, `**`, unary minus, other filters (`default`, `string`,
-  `is_number`, ...), filter keyword arguments, and literals such as `1e-7`
-  or `007` that Jinja and MiniJinja read differently. Comparisons, `default`,
-  `~` and `is defined` are the commonest in real configurations and the
-  next to verify.
+  constants (`12`, `2.5`, `'text'`), `.name` and `[constant]` lookups,
+  `+ - * /`, `"text" in x`, `a if b else c`, and the filters `int`, `float`,
+  `round`, `join`, `tojson`, `default`, `string` and `truncate` with
+  constant arguments, inside `{% if %}`, `{% elif %}` and `{% else %}`.
+  These follow the oracle's Python and Jinja, checked against the template
+  vectors. Everything else is refused at discovery with the reason: other
+  statements (`{% set %}`, `{% for %}`), tests (`is defined`), calls
+  (`now()`, `.get(...)`), lookups by a variable, comparisons,
+  `and`/`or`/`not`, `~`, `//`, `%`, `**`, unary minus, other filters
+  (`lower`, `is_number`, ...), filter keyword arguments, names starting
+  with `_`, and literals such as `1e-7` or `007` that Jinja and MiniJinja
+  read differently. Comparisons, `~` and `is defined` are the commonest in
+  real configurations and the next to verify.
+- A lookup that reaches a Python method. Jinja's `x.name` finds a Python
+  attribute before a key (`value_json.items` is the dict's method), and
+  `x["name"]` falls back to one when the key is missing. The oracle prints
+  the method with its memory address; Marge refuses to render the message.
+  The numbers' data attributes (`real`, `imag`, `numerator`,
+  `denominator`) are implemented.
   Value templates see `value` and `value_json`; the oracle also gives them
   `this`, `entity_id` and `name`. Command templates see `value`,
   `entity_id`, `name` and their colour's channels; the oracle also gives

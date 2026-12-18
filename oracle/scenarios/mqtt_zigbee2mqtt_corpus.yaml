@@ -1,0 +1,426 @@
+# Generated from the Zigbee2MQTT corpus; the payloads are verbatim.
+{
+ "description": "Zigbee2MQTT 2.14.4's own discovery payloads for two devices, a thermostat and a bulb, from crates/marge-core/tests/data/z2m_discovery.json; readings exercise the guarded value templates",
+ "steps": [
+  {
+   "id": "bridge_online",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bridge/state",
+    "payload": {
+     "state": "online"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_thermostat_battery",
+   "mqtt": {
+    "topic": "homeassistant/sensor/0x0017880104e44559/battery/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "default_entity_id": "sensor.3157100_thermostat_battery",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x0017880104e44559"
+      ],
+      "manufacturer": "Centralite",
+      "model": "3-Series pearl touch thermostat",
+      "model_id": "3157100",
+      "name": "3157100_thermostat",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "device_class": "battery",
+     "enabled_by_default": true,
+     "entity_category": "diagnostic",
+     "object_id": "3157100_thermostat_battery",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_class": "measurement",
+     "state_topic": "zigbee2mqtt/3157100_thermostat",
+     "unique_id": "0x0017880104e44559_battery_zigbee2mqtt",
+     "unit_of_measurement": "%",
+     "value_template": "{% if \"battery\" in value_json %}{{ value_json[\"battery\"] }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_thermostat_switch_temperature_setpoint_hold",
+   "mqtt": {
+    "topic": "homeassistant/switch/0x0017880104e44559/switch_temperature_setpoint_hold/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "command_topic": "zigbee2mqtt/3157100_thermostat/set/temperature_setpoint_hold",
+     "default_entity_id": "switch.3157100_thermostat_temperature_setpoint_hold",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x0017880104e44559"
+      ],
+      "manufacturer": "Centralite",
+      "model": "3-Series pearl touch thermostat",
+      "model_id": "3157100",
+      "name": "3157100_thermostat",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "name": "Temperature setpoint hold",
+     "object_id": "3157100_thermostat_temperature_setpoint_hold",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "payload_off": "false",
+     "payload_on": "true",
+     "state_topic": "zigbee2mqtt/3157100_thermostat",
+     "unique_id": "0x0017880104e44559_switch_temperature_setpoint_hold_zigbee2mqtt",
+     "value_template": "{% if \"temperature_setpoint_hold\" in value_json %}{% if value_json[\"temperature_setpoint_hold\"] %}true{% else %}false{% endif %}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_thermostat_local_temperature",
+   "mqtt": {
+    "topic": "homeassistant/sensor/0x0017880104e44559/local_temperature/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "default_entity_id": "sensor.3157100_thermostat_local_temperature",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x0017880104e44559"
+      ],
+      "manufacturer": "Centralite",
+      "model": "3-Series pearl touch thermostat",
+      "model_id": "3157100",
+      "name": "3157100_thermostat",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "device_class": "temperature",
+     "object_id": "3157100_thermostat_local_temperature",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_class": "measurement",
+     "state_topic": "zigbee2mqtt/3157100_thermostat",
+     "unique_id": "0x0017880104e44559_local_temperature_zigbee2mqtt",
+     "unit_of_measurement": "°C",
+     "value_template": "{% if \"local_temperature\" in value_json %}{{ value_json[\"local_temperature\"] }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_thermostat_linkquality",
+   "mqtt": {
+    "topic": "homeassistant/sensor/0x0017880104e44559/linkquality/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "default_entity_id": "sensor.3157100_thermostat_linkquality",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x0017880104e44559"
+      ],
+      "manufacturer": "Centralite",
+      "model": "3-Series pearl touch thermostat",
+      "model_id": "3157100",
+      "name": "3157100_thermostat",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "enabled_by_default": false,
+     "entity_category": "diagnostic",
+     "icon": "mdi:signal",
+     "name": "Linkquality",
+     "object_id": "3157100_thermostat_linkquality",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_class": "measurement",
+     "state_topic": "zigbee2mqtt/3157100_thermostat",
+     "unique_id": "0x0017880104e44559_linkquality_zigbee2mqtt",
+     "unit_of_measurement": "lqi",
+     "value_template": "{% if \"linkquality\" in value_json %}{{ value_json[\"linkquality\"] }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_bulb_light",
+   "mqtt": {
+    "topic": "homeassistant/light/0x000b57fffec6a5b2/light/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "brightness": true,
+     "brightness_scale": 254,
+     "command_topic": "zigbee2mqtt/bulb/set",
+     "default_entity_id": "light.bulb",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x000b57fffec6a5b2"
+      ],
+      "manufacturer": "IKEA",
+      "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+      "model_id": "LED1545G12",
+      "name": "bulb",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "effect": true,
+     "effect_list": [
+      "blink",
+      "breathe",
+      "okay",
+      "channel_change",
+      "finish_effect",
+      "stop_effect"
+     ],
+     "max_mireds": 454,
+     "min_mireds": 250,
+     "name": null,
+     "object_id": "bulb",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "schema": "json",
+     "state_topic": "zigbee2mqtt/bulb",
+     "supported_color_modes": [
+      "color_temp"
+     ],
+     "unique_id": "0x000b57fffec6a5b2_light_zigbee2mqtt"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_bulb_color_options",
+   "mqtt": {
+    "topic": "homeassistant/sensor/0x000b57fffec6a5b2/color_options/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "default_entity_id": "sensor.bulb_color_options",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x000b57fffec6a5b2"
+      ],
+      "manufacturer": "IKEA",
+      "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+      "model_id": "LED1545G12",
+      "name": "bulb",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "entity_category": "diagnostic",
+     "icon": "mdi:palette",
+     "name": "Color options",
+     "object_id": "bulb_color_options",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_topic": "zigbee2mqtt/bulb",
+     "unique_id": "0x000b57fffec6a5b2_color_options_zigbee2mqtt",
+     "value_template": "{% if \"color_options\" in value_json %}{{ value_json[\"color_options\"] | default('',True) | string | truncate(254, True, '', 0) }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_bulb_linkquality",
+   "mqtt": {
+    "topic": "homeassistant/sensor/0x000b57fffec6a5b2/linkquality/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "default_entity_id": "sensor.bulb_linkquality",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x000b57fffec6a5b2"
+      ],
+      "manufacturer": "IKEA",
+      "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+      "model_id": "LED1545G12",
+      "name": "bulb",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "enabled_by_default": false,
+     "entity_category": "diagnostic",
+     "icon": "mdi:signal",
+     "name": "Linkquality",
+     "object_id": "bulb_linkquality",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_class": "measurement",
+     "state_topic": "zigbee2mqtt/bulb",
+     "unique_id": "0x000b57fffec6a5b2_linkquality_zigbee2mqtt",
+     "unit_of_measurement": "lqi",
+     "value_template": "{% if \"linkquality\" in value_json %}{{ value_json[\"linkquality\"] }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "thermostat_reading",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": {
+     "battery": 87,
+     "linkquality": 120,
+     "local_temperature": 21.5,
+     "running_state": "idle",
+     "temperature_setpoint_hold": true
+    }
+   }
+  },
+  {
+   "id": "thermostat_battery_only",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": {
+     "battery": 80
+    }
+   }
+  },
+  {
+   "id": "thermostat_hold_off",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": {
+     "local_temperature": 20,
+     "temperature_setpoint_hold": false
+    }
+   }
+  },
+  {
+   "id": "thermostat_hold_null",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": {
+     "temperature_setpoint_hold": null
+    }
+   }
+  },
+  {
+   "id": "thermostat_not_json",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": "garbage"
+   }
+  },
+  {
+   "id": "thermostat_json_list",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": [
+     "battery",
+     "linkquality"
+    ]
+   }
+  },
+  {
+   "id": "hold_on_command",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/switch/turn_on",
+    "body": {
+     "entity_id": "switch.3157100_thermostat_temperature_setpoint_hold"
+    }
+   }
+  },
+  {
+   "id": "bulb_reading",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bulb",
+    "payload": {
+     "brightness": 200,
+     "color_mode": "color_temp",
+     "color_options": {
+      "execute_if_off": true
+     },
+     "color_temp": 300,
+     "linkquality": 90,
+     "state": "ON"
+    }
+   }
+  },
+  {
+   "id": "bulb_color_options_empty",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bulb",
+    "payload": {
+     "color_options": null,
+     "state": "ON"
+    }
+   }
+  },
+  {
+   "id": "bulb_color_options_text",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bulb",
+    "payload": {
+     "color_options": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "id": "bridge_offline",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bridge/state",
+    "payload": {
+     "state": "offline"
+    },
+    "retain": true
+   }
+  }
+ ]
+}

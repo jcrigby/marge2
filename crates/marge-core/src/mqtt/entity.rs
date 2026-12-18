@@ -1126,7 +1126,7 @@ mod tests {
             (json!({"name": "S", "state_topic": "s", "device_class": "power", "unit_of_measurement": "kW"}), "verified"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ this.state }}"}), "`this`"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ entity_id }}"}), "`entity_id`"),
-            (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | default(0) }}"}), "`default`"),
+            (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | upper }}"}), "`upper`"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ value "}), "value_template"),
             (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "value_template": "{{ now() }}"}]}), "calls"),
             (json!({"name": "S", "state_topic": "s", "stat_t": "t"}), "twice"),
@@ -1303,7 +1303,7 @@ mod tests {
             }
         }
         let mut by_count: Vec<_> = reasons.into_iter().collect();
-        by_count.sort_by(|a, b| b.1.cmp(&a.1));
+        by_count.sort_by_key(|r| std::cmp::Reverse(r.1));
         eprintln!("zigbee2mqtt corpus: {accepted} of {total} accepted");
         for (why, n) in &by_count {
             eprintln!("  {n:4}  {why}");
@@ -1312,7 +1312,7 @@ mod tests {
     }
 
     /// Zigbee2MQTT payloads accepted when the corpus was last measured.
-    const Z2M_ACCEPTED: usize = 43;
+    const Z2M_ACCEPTED: usize = 273;
 
     /// Mireds win over kelvin when both are given; the kelvin fields are
     /// still accepted, as they were before the fields were read one by one.

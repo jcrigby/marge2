@@ -12,10 +12,15 @@ tied to an entity, so `this`, `entity_id` and `name` are not set; Marge
 refuses templates that use them. The output is the rendered text, or null
 where rendering fails and the message would be ignored. (Availability
 templates have no default: a failure there passes the payload through.)
+
+Where the oracle prints a Python object such as a bound method, whose text
+holds a memory address, the output is written as PYTHON_OBJECT: Marge must
+refuse to render those.
 """
 
 import asyncio
 import json
+import re
 import sys
 import tempfile
 
@@ -33,7 +38,11 @@ JSONS = ['{"a": 1}', '{"a": 2.5, "b": "x"}', '{"a": "7"}', '{"a": null}', '{"a":
          '{"a": [[1, 2], {"b": "c"}]}', '{"a": 10, "b": 4}', '{"a": 10, "b": 0}', '{"a": 1, "b": 0.0}',
          r'{"b": "caf\u00e9 <&> \u2603 \ud83d\ude00 \u007f tab\t", "z": 1, "a": 2}',
          '{"a": "0x1f"}', '{"a": 2.675}', '{"a": 0.125}', '{"a": -2.5}', '{"a": 1e16}', '{"a": 123456789012}',
-         '{"a": false}', '{"a": ""}', '{"a": 9007199254740993}', '{"level": 7.5, "a": 3}']
+         '{"a": false}', '{"a": ""}', '{"a": 9007199254740993}', '{"level": 7.5, "a": 3}',
+         '{"a": {"b": [1, 2]}}', '{"real": 5, "a": 1}', '{"items": 3}', '{"count": 2, "a": [3, 4]}',
+         '{"a": "a long text with several words in it"}', '{"a": "caf\\u00e9 \\ud83d\\ude00"}',
+         '{"a": [1, 2, 3, 4, 5, 6]}', '{"b": 2}', '[]', '["a", "b"]', '{"": 1, "a": 0}',
+         '{"color_options": {"execute_if_off": true}}', '{"a": "text with \'quote\'"}']
 NUMBERS += ["0x1f", "0X1F", "0x_1f", "1f", "-0x10", "0b101", "0o17", "101", "1_000", "_1", "1__0", "  -7  ",
             "1e400", "-inf", "Infinity", "NaN", "2.5e1", "0.0004999", "1.0005", "116.6665", "-0.5", "1.45",
             "\u0661\u0662", "\u00bd", "\U0001F600", "\x1c42\x1f", "\u300042\u3000", "\x854.5", "4\u00a02", "\x0b7\x0c", "\x1c\u0664\u0662", "\u0664\u0662\x1f"]
@@ -77,6 +86,39 @@ VALUE = [
     "{{ 'it\\'s \"q\" \\\\ \\n' }}{{ value }}", "{{ 1e-7 }} {{ 2.50 }} {{ 1e300 }} {{ 007 }}",
     "a { b } {{ value }} {", "{{- value -}}  x  ", "{{ none }} {{ true }} {{ false }}",
     "{{ 'x' if value_json.a }}", "{{ value_json.a if value_json.a else value }}",
+    # Zigbee2MQTT's forms and their parts: if statements, `in`, [] lookup,
+    # default, string and truncate
+    '{% if "a" in value_json %}{{ value_json["a"] }}{% endif %}',
+    '{% if "level" in value_json %}{{ value_json["level"] }}{% endif %}',
+    "{% if 'a' in value_json %}{{ value_json['a'] }}{% endif %}",
+    '{% if "a" in value_json %}{{ value_json.a }}{% endif %}',
+    '{% if "a" in value_json %}{{ value_json["a"]["b"] }}{% endif %}',
+    '{% if "b" in value_json %}{{ value_json["a"] }}{% endif %}',
+    '{%- if "a" in value_json -%} {{- value_json["a"] -}} {%- endif -%}',
+    '{% if "a" in value_json %}\n  {{ value_json["a"] }}\n{% endif %}',
+    'x{% if "a" in value_json %}[{{ value_json["a"] }}]{% else %}none{% endif %}y',
+    '{% if "a" in value_json %}{% if value_json["a"] %}true{% else %}false{% endif %}{% endif %}',
+    "{% if value_json.a %}a{% elif value_json.level %}l{% else %}n{% endif %}",
+    "{% if value %}v{% endif %}", "{% if value_json %}j{% else %}e{% endif %}",
+    '{% if "color_options" in value_json %}{{ value_json["color_options"] | default(\'\',True) | string'
+    " | truncate(254, True, '', 0) }}{% endif %}",
+    '{{ "a" in value_json }}', '{{ "x" in value_json.a }}', "{{ '' in value }}", "{{ '1' in value }}",
+    "{{ 'b' in value_json.a }}",
+    '{{ value_json["a"] }}', '{{ value_json["missing"] }}', '{{ value_json["missing"]["x"] }}',
+    "{{ value_json.missing.x }}", '{{ value_json["a"]["missing"] }}', '{{ value_json["a"].b }}',
+    "{{ value_json[0] }}", "{{ value_json[-1] }}", "{{ value_json[5] }}", '{{ value_json["0"] }}',
+    "{{ value_json.a[1] }}", "{{ value_json.a[-2] }}", "{{ value[0] }}", "{{ value[-1] }}",
+    '{{ value_json["real"] }}', '{{ value_json["items"] }}', '{{ value_json["count"] }}',
+    '{{ value_json["a"]["real"] }}', "{{ value_json.real }}", "{{ value_json.items }}",
+    "{{ value_json.count }}", "{{ value_json.a.real }}", "{{ value_json.a.imag }}", "{{ value_json.a.numerator }}",
+    "{{ value_json.a.denominator }}", '{{ value_json["a"]["imag"] }}', "{{ value_json.a.count }}", '{{ value["x"] }}',
+    "{{ value_json.a | default('d', true) }}", "{{ value_json.missing | default('d', true) }}",
+    "{{ value | default(5) }}", "{{ value_json.a | default(none) }}", "{{ value_json.a | string }}",
+    "{{ value_json | string }}", "{{ value_json.missing | string }}", "{{ (value_json.a | string) ~ '!' }}",
+    "{{ value | truncate(3, True, '', 0) }}", "{{ value | truncate(5) }}", "{{ value | truncate(4, False, '..', 0) }}",
+    "{{ value_json.a | truncate(10) }}", "{{ value_json.a | truncate(12, False, '', 0) }}",
+    "{{ value_json.a | truncate(2, True, '', 0) }}", "{{ value_json.missing | truncate(2) }}",
+    "{{ value_json.a | string | truncate(6, True, '...', 1) }}",
 ]
 COMMAND = [
     ("{{ value }}", [0, 1, 255, 2.5, 128.0, "on", True, None, [1, 2], 0.1 + 0.2]),
@@ -105,6 +147,14 @@ COMMAND_VARS = ["{{ hue }},{{ sat }}", "{{ red }},{{ green }},{{ blue }}", "{{ x
                 "{{ hue | int }}", "{{ (x * 1000) | int }}", "{{ hue | round }}", '{"h": {{ hue }}}']
 
 
+PYTHON_OBJECT = "PYTHON_OBJECT"
+PYTHON_OBJECT_TEXT = re.compile(r" at 0x[0-9a-f]+>")
+# Public attributes of the types a JSON value becomes, which Jinja's `.name`
+# finds before a key and `["name"]` after one.
+PYTHON_ATTRIBUTES = {t.__name__: sorted(a for a in dir(t) if not a.startswith("_"))
+                     for t in (dict, list, str, int, float, bool)}
+
+
 async def main(out: str) -> None:
     with tempfile.TemporaryDirectory() as config:
         hass = HomeAssistant(config)
@@ -117,7 +167,9 @@ async def main(out: str) -> None:
                     payload, PayloadSentinel.DEFAULT)
             except Exception:
                 return None
-            return None if out is PayloadSentinel.DEFAULT else out
+            if out is PayloadSentinel.DEFAULT:
+                return None
+            return PYTHON_OBJECT if PYTHON_OBJECT_TEXT.search(out) else out
 
         def command(src: str, value, variables=None):
             try:
@@ -133,7 +185,8 @@ async def main(out: str) -> None:
         }
         await hass.async_stop(force=True)
     with open(out, "w") as f:
-        json.dump({"home_assistant": __import__("homeassistant.const").const.__version__, **vectors}, f, indent=0)
+        json.dump({"home_assistant": __import__("homeassistant.const").const.__version__,
+                   "python_attributes": PYTHON_ATTRIBUTES, **vectors}, f, indent=0)
     print({k: len(v) for k, v in vectors.items()})
 
 

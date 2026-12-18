@@ -21,12 +21,15 @@ pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
 /// write it out again for MiniJinja with Python's arithmetic.
 ///
 /// A template may only print expressions built from its variables (any
-/// name when `variables` is None), constants, attribute access, `+ - * /`,
-/// `a if b else c`, and the filters `int`, `float`, `round`, `join` and
-/// `tojson` with constant arguments. Anything else is refused with a
-/// message naming it, rather than rendered in a way that might differ from
-/// the oracle. Division is written as the `py_div` filter, because
-/// MiniJinja's `/` gives `inf` where Python raises.
+/// name when `variables` is None), constants, `.name` and `[constant]`
+/// lookups, `+ - * /`, `"text" in x`, `a if b else c`, and the filters
+/// `int`, `float`, `round`, `join`, `tojson`, `default`, `string` and
+/// `truncate` with constant arguments, inside `{% if %}` / `{% elif %}` /
+/// `{% else %}` blocks. Anything else is refused with a message naming it,
+/// rather than rendered in a way that might differ from the oracle.
+/// Operators and lookups whose meaning differs between MiniJinja and
+/// Python's Jinja are written as `py_*` filters: `/` gives `inf` where
+/// Python raises, and Jinja's lookups reach Python attributes.
 fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String> {
     use minijinja::machinery::{WhitespaceConfig, ast, parse};
     let tree = parse(source, "<template>", Default::default(), WhitespaceConfig::default()).map_err(|e| e.to_string())?;
@@ -78,12 +81,15 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
             "round" => 3,
             "join" => 1,
             "tojson" => 0,
+            "default" => 2,
+            "string" => 0,
+            "truncate" => 4,
             _ => return Err(format!("the filter `{name}` is not implemented")),
         };
         if args.len() > max {
             return Err(format!("more than {max} arguments to `{name}` are not implemented"));
         }
-        let mut out = Vec::new();
+        let (mut out, mut values) = (Vec::new(), Vec::new());
         for (i, a) in args.iter().enumerate() {
             let ast::CallArg::Pos(e) = a else {
                 return Err(format!("keyword or spread arguments to `{name}` are not implemented"));
@@ -121,7 +127,28 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                 }
                 _ => {}
             }
+            match (name, i) {
+                ("default", 1) | ("truncate", 1) if value.kind() != ValueKind::Bool => {
+                    return Err(format!("argument {} to `{name}` other than true or false is not implemented", i + 1));
+                }
+                ("truncate", 0 | 3) if !int().is_some_and(|n| n >= 0) => {
+                    return Err("`truncate` with a length or leeway other than a whole number from 0 up is not implemented".into());
+                }
+                ("truncate", 2) if value.kind() != ValueKind::String => {
+                    return Err("`truncate` with an ending other than text is not implemented".into());
+                }
+                _ => {}
+            }
+            values.push(value);
             out.push(text);
+        }
+        if name == "truncate" {
+            // Jinja asserts that the length leaves room for the ending.
+            let length = values.first().and_then(|v| i64::try_from(v.clone()).ok()).unwrap_or(255);
+            let end = values.get(2).and_then(|v| v.as_str().map(|s| s.chars().count())).unwrap_or(3);
+            if length < end as i64 {
+                return Err("`truncate` with a length shorter than its ending is not implemented".into());
+            }
         }
         Ok(out)
     }
@@ -135,7 +162,25 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                 plain_literal(source, c)?;
                 constant(&c.value)?
             }
-            GetAttr(a) => format!("({}).{}", expr(source, &a.expr, vars)?, a.name),
+            GetAttr(a) if a.name.starts_with('_') => return Err(format!("the name `{}` is not implemented", a.name)),
+            GetAttr(a) => format!("(({}) | py_attr({}))", expr(source, &a.expr, vars)?, constant(&Value::from(a.name))?),
+            GetItem(g) => {
+                let key = match &g.subscript_expr {
+                    Const(c) if c.value.as_str().is_some_and(|k| !k.starts_with('_')) || c.value.is_integer() => {
+                        plain_literal(source, c)?;
+                        constant(&c.value)?
+                    }
+                    UnaryOp(u) if matches!(u.op, ast::UnaryOpKind::Neg) => match &u.expr {
+                        Const(c) if c.value.is_integer() => {
+                            plain_literal(source, c)?;
+                            format!("(-{})", constant(&c.value)?)
+                        }
+                        _ => return Err("indexing with [] other than by a constant is not implemented".into()),
+                    },
+                    _ => return Err("indexing with [] other than by a constant text or whole number is not implemented".into()),
+                };
+                format!("(({}) | py_item({key}))", expr(source, &g.expr, vars)?)
+            }
             BinOp(b) => {
                 let (l, r) = (expr(source, &b.left, vars)?, expr(source, &b.right, vars)?);
                 match b.op {
@@ -143,6 +188,10 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                     ast::BinOpKind::Sub => format!("({l} - {r})"),
                     ast::BinOpKind::Mul => format!("({l} * {r})"),
                     ast::BinOpKind::Div => format!("(({l}) | py_div({r}))"),
+                    ast::BinOpKind::In if matches!(&b.left, Const(c) if c.value.kind() == ValueKind::String) => {
+                        format!("(({r}) | py_in({l}))")
+                    }
+                    ast::BinOpKind::In => return Err("`in` with anything but constant text on the left is not implemented".into()),
                     op => return Err(format!("the operator {op:?} is not implemented")),
                 }
             }
@@ -160,27 +209,183 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
             }
             Test(t) => return Err(format!("the test `{}` is not implemented", t.name)),
             Call(_) => return Err("function and method calls are not implemented".into()),
-            GetItem(_) => return Err("indexing with [] is not implemented".into()),
             UnaryOp(_) => return Err("`not` and unary minus are not implemented".into()),
             _ => return Err("this kind of expression is not implemented".into()),
         })
     }
 
+    fn stmts(source: &str, body: &[ast::Stmt], vars: Option<&[&str]>, out: &mut String) -> Result<(), String> {
+        for stmt in body {
+            match stmt {
+                ast::Stmt::EmitRaw(r) if !["{{", "{%", "{#"].iter().any(|m| r.raw.contains(m)) => out.push_str(r.raw),
+                ast::Stmt::EmitRaw(r) => out.push_str(&format!("{{{{ {} }}}}", constant(&Value::from(r.raw))?)),
+                ast::Stmt::EmitExpr(e) => out.push_str(&format!("{{{{ {} }}}}", expr(source, &e.expr, vars)?)),
+                ast::Stmt::IfCond(i) => {
+                    out.push_str(&format!("{{% if {} %}}", expr(source, &i.expr, vars)?));
+                    stmts(source, &i.true_body, vars, out)?;
+                    if !i.false_body.is_empty() {
+                        out.push_str("{% else %}");
+                        stmts(source, &i.false_body, vars, out)?;
+                    }
+                    out.push_str("{% endif %}");
+                }
+                _ => return Err("template statements other than if, elif and else are not implemented".into()),
+            }
+        }
+        Ok(())
+    }
+
     let ast::Stmt::Template(t) = &tree else { return Err("not a template".into()) };
     let mut out = String::new();
-    for stmt in &t.children {
-        match stmt {
-            ast::Stmt::EmitRaw(r) if !["{{", "{%", "{#"].iter().any(|m| r.raw.contains(m)) => out.push_str(r.raw),
-            ast::Stmt::EmitRaw(r) => out.push_str(&format!("{{{{ {} }}}}", constant(&Value::from(r.raw))?)),
-            ast::Stmt::EmitExpr(e) => out.push_str(&format!("{{{{ {} }}}}", expr(source, &e.expr, variables)?)),
-            _ => return Err("template statements ({% ... %}) are not implemented".into()),
-        }
-    }
+    stmts(source, &t.children, variables, &mut out)?;
     Ok(out)
 }
 
 /// The oracle's filters, which follow Python rather than MiniJinja.
 mod py {
+    /// The public attributes of the Python types a JSON value becomes, as
+    /// the oracle's Python lists them (checked against the vectors file).
+    pub(super) const ATTRIBUTES: [(&str, &[&str]); 6] = [
+        ("dict", &["clear", "copy", "fromkeys", "get", "items", "keys", "pop", "popitem", "setdefault", "update", "values"]),
+        ("list", &["append", "clear", "copy", "count", "extend", "index", "insert", "pop", "remove", "reverse", "sort"]),
+        ("str", &["capitalize", "casefold", "center", "count", "encode", "endswith", "expandtabs", "find", "format", "format_map", "index", "isalnum", "isalpha", "isascii", "isdecimal", "isdigit", "isidentifier", "islower", "isnumeric", "isprintable", "isspace", "istitle", "isupper", "join", "ljust", "lower", "lstrip", "maketrans", "partition", "removeprefix", "removesuffix", "replace", "rfind", "rindex", "rjust", "rpartition", "rsplit", "rstrip", "split", "splitlines", "startswith", "strip", "swapcase", "title", "translate", "upper", "zfill"]),
+        ("int", &["as_integer_ratio", "bit_count", "bit_length", "conjugate", "denominator", "from_bytes", "imag", "is_integer", "numerator", "real", "to_bytes"]),
+        ("float", &["as_integer_ratio", "conjugate", "from_number", "fromhex", "hex", "imag", "is_integer", "real"]),
+        ("bool", &["as_integer_ratio", "bit_count", "bit_length", "conjugate", "denominator", "from_bytes", "imag", "is_integer", "numerator", "real", "to_bytes"]),
+    ];
+
+    /// The Python type of a value, for its attributes.
+    fn python_type(v: &Value) -> Option<&'static str> {
+        Some(match v.kind() {
+            ValueKind::Map => "dict",
+            ValueKind::Seq => "list",
+            ValueKind::String => "str",
+            ValueKind::Bool => "bool",
+            ValueKind::Number if v.is_integer() => "int",
+            ValueKind::Number => "float",
+            _ => return None,
+        })
+    }
+
+    /// The Python attribute of `v` named `name`, where Jinja would find one.
+    /// The numbers' data attributes have values; every other attribute is
+    /// a bound method, which prints with a memory address, so Marge refuses
+    /// to render it.
+    fn attribute(v: &Value, name: &str) -> Result<Option<Value>, Error> {
+        let Some(t) = python_type(v) else { return Ok(None) };
+        let attrs = ATTRIBUTES.iter().find(|(k, _)| *k == t).map(|(_, a)| *a).unwrap_or_default();
+        if !attrs.contains(&name) {
+            return Ok(None);
+        }
+        // bool is a subclass of int: True.real is 1.
+        let int = |v: &Value| if v.kind() == ValueKind::Bool { Value::from(v.is_true() as i64) } else { v.clone() };
+        Ok(Some(match (t, name) {
+            ("int" | "bool", "real" | "numerator") => int(v),
+            ("int" | "bool", "imag") => Value::from(0),
+            ("int" | "bool", "denominator") => Value::from(1),
+            ("float", "real") => v.clone(),
+            ("float", "imag") => Value::from(0.0),
+            _ => return Err(fail(format!("Python's {t}.{name} is not implemented"))),
+        }))
+    }
+
+    /// An item that is there. JSON holds no undefined values, so an
+    /// undefined result means a missing key or index.
+    fn get(v: &Value, k: &Value) -> Option<Value> {
+        v.get_item(k).ok().filter(|x| !x.is_undefined())
+    }
+
+    fn key(v: &Value, k: &str) -> Value {
+        match v.kind() {
+            ValueKind::Map => v.get_item(&Value::from(k)).unwrap_or(Value::UNDEFINED),
+            _ => Value::UNDEFINED,
+        }
+    }
+
+    /// Jinja's `x.name`: a Python attribute first, then a key.
+    pub fn attr(v: &Value, name: &str) -> Result<Value, Error> {
+        defined(v)?;
+        Ok(match attribute(v, name)? {
+            Some(a) => a,
+            None => key(v, name),
+        })
+    }
+
+    /// Jinja's `x[k]`: an item first, then, for text, a Python attribute.
+    pub fn item(v: &Value, k: Value) -> Result<Value, Error> {
+        defined(v)?;
+        if let Some(name) = k.as_str() {
+            if v.kind() == ValueKind::Map
+                && let Some(found) = get(v, &k) {
+                return Ok(found);
+            }
+            return Ok(attribute(v, name)?.unwrap_or(Value::UNDEFINED));
+        }
+        let Ok(i) = i64::try_from(k.clone()) else { return Ok(Value::UNDEFINED) };
+        let at = |len: usize| -> Option<usize> {
+            let i = if i < 0 { i + len as i64 } else { i };
+            (0..len as i64).contains(&i).then_some(i as usize)
+        };
+        Ok(match v.kind() {
+            ValueKind::Seq => v.len().and_then(at).and_then(|i| get(v, &Value::from(i))).unwrap_or(Value::UNDEFINED),
+            ValueKind::String => {
+                let chars: Vec<char> = v.as_str().unwrap_or_default().chars().collect();
+                at(chars.len()).map(|i| Value::from(chars[i].to_string())).unwrap_or(Value::UNDEFINED)
+            }
+            _ => Value::UNDEFINED,
+        })
+    }
+
+    /// Python's `needle in v` for text: a key of a dict, an item of a list,
+    /// a part of a string. An undefined value contains nothing.
+    pub fn contains(v: &Value, needle: &str) -> Result<Value, Error> {
+        Ok(Value::from(match v.kind() {
+            ValueKind::Undefined => false,
+            ValueKind::Map => get(v, &Value::from(needle)).is_some(),
+            ValueKind::Seq => v.try_iter()?.any(|x| x.as_str() == Some(needle)),
+            ValueKind::String => v.as_str().unwrap_or_default().contains(needle),
+            _ => return Err(fail(format!("`in` on '{v}' is not implemented"))),
+        }))
+    }
+
+    /// Jinja's `default(d, boolean)`.
+    /// Arguments are taken as given: an explicit `none` is a default.
+    pub fn default(v: &Value, args: Rest<Value>) -> Value {
+        let boolean = args.get(1).is_some_and(Value::is_true);
+        if v.is_undefined() || (boolean && !v.is_true()) {
+            args.first().cloned().unwrap_or_else(|| Value::from(""))
+        } else {
+            v.clone()
+        }
+    }
+
+    /// Jinja's `string`: Python's `str()`.
+    pub fn string(v: &Value) -> Value {
+        let mut out = String::new();
+        super::py_str(v, &mut out, true);
+        Value::from(out)
+    }
+
+    /// Jinja's `truncate(length, killwords, end, leeway)`, lengths in code
+    /// points; leeway defaults to Jinja's policy of 5.
+    pub fn truncate(v: &Value, length: Option<i64>, killwords: Option<bool>, end: Option<String>, leeway: Option<i64>) -> Result<Value, Error> {
+        let (length, end, leeway) = (length.unwrap_or(255), end.unwrap_or_else(|| "...".into()), leeway.unwrap_or(5));
+        let len = match v.kind() {
+            ValueKind::Undefined => 0,
+            ValueKind::String => v.as_str().unwrap_or_default().chars().count(),
+            ValueKind::Seq | ValueKind::Map => v.len().unwrap_or(0),
+            _ => return Err(fail(format!("truncate of '{v}' is not implemented"))),
+        };
+        if len as i64 <= length + leeway {
+            return Ok(v.clone());
+        }
+        let Some(s) = v.as_str() else { return Err(fail(format!("truncate of '{v}' is not implemented"))) };
+        let keep = usize::try_from(length - end.chars().count() as i64).unwrap_or(0);
+        let head: String = s.chars().take(keep).collect();
+        let head = if killwords.unwrap_or(false) { head.as_str() } else { head.rsplit_once(' ').map_or(head.as_str(), |(a, _)| a) };
+        Ok(Value::from(format!("{head}{end}")))
+    }
+
     use minijinja::value::{Rest, Value, ValueKind};
     use minijinja::{Error, ErrorKind};
 
@@ -449,6 +654,12 @@ impl Default for Templates {
         env.add_filter("join", py::join);
         env.add_filter("tojson", py::tojson);
         env.add_filter("py_div", py::div);
+        env.add_filter("py_attr", py::attr);
+        env.add_filter("py_item", py::item);
+        env.add_filter("py_in", py::contains);
+        env.add_filter("default", py::default);
+        env.add_filter("string", py::string);
+        env.add_filter("truncate", py::truncate);
         env.set_formatter(|out, _state, value| {
             let mut text = String::new();
             py_str(value, &mut text, true);
@@ -609,6 +820,8 @@ mod tests {
             if got.is_none() && KNOWN.contains(&(src, payload)) {
                 continue;
             }
+            // The oracle printed a Python object; Marge must refuse.
+            let want = want.filter(|w| *w != "PYTHON_OBJECT");
             if got.as_deref() != want {
                 wrong.push(format!("{src} with {payload:?}: oracle {want:?}, Marge {got:?}"));
             }
@@ -630,6 +843,11 @@ mod tests {
         }
         assert!(wrong.is_empty(), "{} of {checked} differ:\n{}", wrong.len(), wrong.join("\n"));
         assert!(checked > 500, "only {checked} vectors checked");
+        let attributes: Vec<(String, Vec<String>)> = py::ATTRIBUTES.iter()
+            .map(|(t, a)| (t.to_string(), a.iter().map(|s| s.to_string()).collect())).collect();
+        let oracle: Vec<(String, Vec<String>)> = v["python_attributes"].as_object().unwrap().iter()
+            .map(|(t, a)| (t.clone(), serde_json::from_value(a.clone()).unwrap())).collect();
+        assert_eq!(attributes, oracle, "Python's attributes differ from the oracle's");
     }
 
     #[test]
@@ -664,13 +882,21 @@ mod tests {
         for ok in ["{{ value }}", "{{ value_json.a.b }}", "{{ value | int + 1 }}", "{{ value_json.c | join(',') }}",
                    "{{ (value / 2) | int }}", "{{ 'ON' if value_json.on else 'OFF' }}", "K{{ value }}x",
                    "{{ value_json.meta | tojson }}", "{{ value_json.level * 2 - 1 }}", "{{ value | float(0) }}",
-                   "{{ value | round(2, 'floor', -1) }}", "{{ value | int(0, 16) }}", "{{ value | round }}"] {
+                   "{{ value | round(2, 'floor', -1) }}", "{{ value | int(0, 16) }}", "{{ value | round }}",
+                   r#"{% if "battery" in value_json %}{{ value_json["battery"] }}{% endif %}"#,
+                   "{% if value %}a{% elif value_json.b %}b{% else %}c{% endif %}", "{{ value_json[-1] }}",
+                   "{{ value_json.a | default('', true) | string | truncate(254, true, '', 0) }}"] {
             assert!(vet(ok, vars).is_ok(), "{ok}: {:?}", vet(ok, vars));
         }
         for (bad, why) in [
             ("{{ value | regex_replace('a', 'b') }}", "regex_replace"), ("{{ this.state }}", "this"),
-            ("{{ entity_id }}", "entity_id"), ("{{ states('sensor.x') }}", "calls"), ("{{ value_json['a'] }}", "[]"),
-            ("{% if value %}x{% endif %}", "statements"), ("{{ value is defined }}", "defined"),
+            ("{{ entity_id }}", "entity_id"), ("{{ states('sensor.x') }}", "calls"), ("{{ value_json[value] }}", "[]"),
+            ("{% for x in value_json %}x{% endfor %}", "statements"), ("{% set x = 1 %}", "statements"),
+            ("{{ value_json._private }}", "_private"), ("{{ value_json['_x'] }}", "[]"),
+            ("{{ value in value_json }}", "`in`"), ("{{ 'a' not in value_json }}", "`not`"),
+            ("{{ value | truncate(2) }}", "ending"), ("{{ value | truncate(-1) }}", "length"),
+            ("{{ value | truncate(5, 1) }}", "true or false"), ("{{ value | default(1, 'x') }}", "true or false"),
+            ("{{ value | truncate(5, true, 0) }}", "ending"), ("{{ value is defined }}", "defined"),
             ("{{ value ~ 'x' }}", "operator"), ("{{ value | round(-1) }}", "precision"), ("{{ value ", ""),
             ("{{ value | round(1, 'up') }}", "method"), ("{{ value | int(0, 1) }}", "base"),
             ("{{ value | int(value) }}", "constants"), ("{{ value | tojson(2) }}", "arguments"),
