@@ -7,7 +7,6 @@ use chrono::{DateTime, Utc};
 use marge_core::automation::Automation;
 use marge_core::{Context, Event, EventData, State, format_ts, valid_entity_id};
 use serde_json::{Map, Value, json};
-use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::hub::{Change, Hub};
@@ -63,8 +62,8 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
 
 /// Create the automation entities, then start reacting. The entities exist
 /// when this returns.
-pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) {
-    let mut bus = hub.subscribe();
+pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHandle<()> {
+    let mut bus = hub.take_event_feed().expect("the automation task is started once");
     let (tx, mut rx) = mpsc::unbounded_channel::<Cmd>();
     let _ = hub.automation.set(tx);
     let mut engine = Engine { hub, runtimes: Vec::new() };
@@ -84,9 +83,8 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) {
         loop {
             tokio::select! {
                 event = bus.recv() => match event {
-                    Ok(event) => engine.on_event(&event).await,
-                    Err(RecvError::Lagged(n)) => eprintln!("automation: fell behind and missed {n} events"),
-                    Err(RecvError::Closed) => return,
+                    Some(event) => engine.on_event(&event).await,
+                    None => return,
                 },
                 Some(cmd) = rx.recv() => {
                     let changed = engine.on_service(&cmd).await;
@@ -94,7 +92,7 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) {
                 }
             }
         }
-    });
+    })
 }
 
 struct Engine {
@@ -117,6 +115,8 @@ impl Engine {
             if !self.conditions_hold(i) {
                 continue;
             }
+            // Runs are awaited one after another. That is safe only while
+            // no action waits; one that can must run as its own task.
             self.run(i, Some(source), &event.context).await;
         }
     }

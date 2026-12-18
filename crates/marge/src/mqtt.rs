@@ -12,6 +12,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::hub::{Change, Hub};
 use crate::services::ServiceError;
+use indexmap::IndexMap;
 use marge_core::light::Params;
 
 const DISCOVERY_PREFIX: &str = "homeassistant";
@@ -23,6 +24,8 @@ const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
 pub enum Msg {
     Connected,
+    /// The connection to the broker was lost.
+    Disconnected,
     /// The broker confirmed a subscription. Retained messages for it follow.
     SubAck,
     Publish { topic: String, payload: Vec<u8>, retain: bool },
@@ -38,7 +41,7 @@ pub enum Msg {
     },
 }
 
-pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
+pub fn spawn(hub: Arc<Hub>, host: String, port: u16) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
     let mut opts = MqttOptions::new("marge", host, port);
     opts.set_keep_alive(Duration::from_secs(60));
     opts.set_max_packet_size(1 << 20, 1 << 20);
@@ -49,10 +52,12 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
     // The network task only moves packets. All handling happens in one
     // second task, in arrival order, so it can await client calls without
     // stalling the connection.
-    tokio::spawn(async move {
+    let network = tokio::spawn(async move {
+        let mut connected = false;
         loop {
             match eventloop.poll().await {
                 Ok(Event::Incoming(Packet::ConnAck(_))) => {
+                    connected = true;
                     let _ = tx.send(Msg::Connected);
                 }
                 Ok(Event::Incoming(Packet::SubAck(_))) => {
@@ -63,6 +68,9 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
                 }
                 Ok(_) => {}
                 Err(e) => {
+                    if std::mem::take(&mut connected) {
+                        let _ = tx.send(Msg::Disconnected);
+                    }
                     eprintln!("mqtt: {e}; reconnecting");
                     tokio::time::sleep(Duration::from_secs(1)).await;
                 }
@@ -70,12 +78,12 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
         }
     });
 
-    tokio::spawn(async move {
+    let platform = tokio::spawn(async move {
         let mut platform = Platform {
             hub,
             client,
             templates: Templates::default(),
-            slots: HashMap::new(),
+            slots: IndexMap::new(),
             devices: HashMap::new(),
             registry: HashMap::new(),
             disabled: HashMap::new(),
@@ -87,6 +95,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
         while let Some(msg) = rx.recv().await {
             match msg {
                 Msg::Connected => platform.on_connected().await,
+                Msg::Disconnected => platform.on_disconnected(),
                 Msg::SubAck => platform.answering = platform.asked.pop_front(),
                 Msg::Publish { topic, payload, retain } => platform.on_publish(&topic, &payload, retain).await,
                 Msg::Service { domain, service, entity_ids, params, context, reply } => {
@@ -96,6 +105,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) {
             }
         }
     });
+    (network, platform)
 }
 
 struct Slot {
@@ -117,7 +127,9 @@ struct Platform {
     client: AsyncClient,
     templates: Templates,
     /// Discovered entities by discovery id.
-    slots: HashMap<String, Slot>,
+    /// In discovery order, so a call to several entities sends its
+    /// commands in the same order every time.
+    slots: IndexMap<String, Slot>,
     /// Device identifier -> the device's current name.
     devices: HashMap<String, String>,
     /// (domain, unique id) -> entity id. An entity that is removed and
@@ -139,7 +151,23 @@ struct Platform {
 }
 
 impl Platform {
+    /// Without the broker no entity can be reached: each shows as
+    /// unavailable, and takes no commands, until the broker is back.
+    fn on_disconnected(&mut self) {
+        for slot in self.slots.values_mut() {
+            slot.entity.set_broker_connected(false);
+            write_state(&self.hub, slot);
+        }
+    }
+
     async fn on_connected(&mut self) {
+        // Back from an outage: entities show their last state again.
+        for slot in self.slots.values_mut() {
+            if !slot.entity.broker_connected() {
+                slot.entity.set_broker_connected(true);
+                write_state(&self.hub, slot);
+            }
+        }
         self.asked.clear();
         self.answering = None;
         for f in DISCOVERY_FILTERS {
@@ -233,8 +261,12 @@ impl Platform {
                 1 => QoS::AtLeastOnce,
                 _ => QoS::ExactlyOnce,
             };
+            // Never wait for room in the client's queue: a full queue would
+            // stall every entity. A command that does not fit is dropped.
             for (topic, payload) in cmd.messages {
-                let _ = self.client.publish(topic, qos, cmd.retain, payload).await;
+                if let Err(e) = self.client.try_publish(&topic, qos, cmd.retain, payload) {
+                    eprintln!("mqtt: command to {topic} dropped: {e}");
+                }
             }
             if let Some(e) = cmd.error {
                 eprintln!("light {}: {domain}.{service}: {e}", slot.entity_id);
@@ -261,7 +293,7 @@ impl Platform {
             return;
         }
         if payload.is_empty() {
-            if let Some(slot) = self.slots.remove(id) {
+            if let Some(slot) = self.slots.shift_remove(id) {
                 for (suffix, _) in slot.entity.config.templates() {
                     self.templates.remove(&format!("{id}{suffix}"));
                 }

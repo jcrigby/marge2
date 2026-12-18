@@ -56,9 +56,13 @@ def log_tail(log: Path, lines: int = 25) -> str:
     return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
 
 
-async def start_broker(workdir: Path) -> tuple[subprocess.Popen, int]:
-    """Start a private mosquitto so retained messages never leak between runs."""
-    port = free_port()
+async def start_broker(workdir: Path, port: int | None = None) -> tuple[subprocess.Popen, int]:
+    """Start a private mosquitto so retained messages never leak between runs.
+
+    With `port`, start it again on the port it had, as after an outage. It
+    keeps nothing, so retained messages from before the outage are gone.
+    """
+    port = port or free_port()
     conf = workdir / "mosquitto.conf"
     conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
     proc = spawn(["mosquitto", "-c", str(conf)], workdir / "mosquitto.log")

@@ -1,0 +1,1563 @@
+{
+ "metrics": {
+  "boot_s": 3.928,
+  "cpu_s": 5.02,
+  "idle_rss_mb": 309.2,
+  "peak_rss_mb": 312.9,
+  "step_max_ms": 12.19,
+  "step_median_ms": 3.57
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "dab7ea87ce254360",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "brightness": 100,
+     "color_mode": "brightness",
+     "friendly_name": "Desk",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.desk",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "color_mode": null,
+     "friendly_name": "Porch",
+     "supported_color_modes": [
+      "onoff"
+     ],
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.porch",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Temp",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.temp",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "22"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Fan"
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "switch.fan",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "off"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "porch/set",
+       "name": "Porch",
+       "unique_id": "porch"
+      },
+      "topic": "homeassistant/light/porch/config"
+     }
+    },
+    "events": [],
+    "id": "discover_optimistic_light",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": null,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "fan/set",
+       "name": "Fan",
+       "state_topic": "fan/state",
+       "unique_id": "fan"
+      },
+      "topic": "homeassistant/switch/fan/config"
+     }
+    },
+    "events": [],
+    "id": "discover_switch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.fan",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Temp",
+       "state_topic": "temp/state",
+       "unique_id": "temp",
+       "unit_of_measurement": "°C"
+      },
+      "topic": "homeassistant/sensor/temp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_sensor",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "desk/avail",
+       "command_topic": "desk/set",
+       "name": "Desk",
+       "schema": "json",
+       "state_topic": "desk/state",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "desk"
+      },
+      "topic": "homeassistant/light/desk/config"
+     }
+    },
+    "events": [],
+    "id": "discover_light_with_availability",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.porch"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.porch"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "porch_on",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "porch/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": "onoff",
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": "onoff",
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": null,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "fan/state"
+     }
+    },
+    "events": [],
+    "id": "fan_reports_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.fan",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21.5",
+      "topic": "temp/state"
+     }
+    },
+    "events": [],
+    "id": "temp_reports",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "desk/avail"
+     }
+    },
+    "events": [],
+    "id": "desk_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 100,
+       "state": "ON"
+      },
+      "topic": "desk/state"
+     }
+    },
+    "events": [],
+    "id": "desk_reports_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "brightness": 100,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "wait": 6
+    },
+    "events": [],
+    "id": "outlast_the_call_context",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "broker": "down"
+    },
+    "events": [],
+    "id": "broker_goes_down",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 100,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": "onoff",
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.fan",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.porch"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.porch"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_light_while_down",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.fan"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "switch.fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_switch_while_down",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": [
+        "light.porch",
+        "light.desk"
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "light.porch",
+         "light.desk"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_several_while_down",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "ws": {
+      "domain": "light",
+      "service": "turn_on",
+      "service_data": {
+       "brightness": 10
+      },
+      "target": {
+       "entity_id": "light.desk"
+      },
+      "type": "call_service"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 10,
+        "entity_id": [
+         "light.desk"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ws_call_while_down",
+    "mqtt": [],
+    "response": {
+     "result": {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      }
+     },
+     "success": true
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states/light.porch"
+     }
+    },
+    "events": [],
+    "id": "read_state_while_down",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "assumed_state": true,
+       "friendly_name": "Porch",
+       "supported_color_modes": [
+        "onoff"
+       ],
+       "supported_features": 0
+      },
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "last_changed": "t2",
+      "last_reported": "t2",
+      "last_updated": "t2",
+      "state": "unavailable"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "broker": "up"
+    },
+    "events": [],
+    "id": "broker_comes_back",
+    "mqtt": [
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "brightness": 100,
+        "color_mode": "brightness",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": "onoff",
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.fan",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.porch"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.porch"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_light_after",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "porch/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": null,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.porch",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": null,
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "color_mode": "onoff",
+        "friendly_name": "Porch",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.porch",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.fan"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "switch.fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_switch_after",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "OFF",
+      "topic": "fan/state"
+     }
+    },
+    "events": [],
+    "id": "fan_reports_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.fan",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Fan"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.fan",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "22",
+      "topic": "temp/state"
+     }
+    },
+    "events": [],
+    "id": "temp_reports_after",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "desk/avail"
+     }
+    },
+    "events": [],
+    "id": "desk_online_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 20,
+       "entity_id": "light.desk"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 20,
+        "entity_id": "light.desk"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_desk_after",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 20,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "desk/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

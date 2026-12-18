@@ -74,7 +74,14 @@ impl Automation {
         Ok(Automation {
             id: obj.get("id").and_then(Value::as_str).map(str::to_string),
             alias,
-            mode: obj.get("mode").and_then(Value::as_str).unwrap_or("single").to_string(),
+            mode: match obj.get("mode") {
+                None => "single".to_string(),
+                // Every action Marge runs finishes at once, so a run never
+                // overlaps another and the four modes behave alike. They
+                // part ways once an action can wait.
+                Some(Value::String(m)) if ["single", "restart", "queued", "parallel"].contains(&m.as_str()) => m.clone(),
+                Some(m) => return Err(format!("mode {m} is not one of single, restart, queued, parallel")),
+            },
             triggers,
             conditions,
             actions,
@@ -195,9 +202,20 @@ mod tests {
             json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ true }}"}]}),
             json!({"alias": "A", "actions": [{"delay": "00:00:05"}]}),
             json!({"triggers": []}),
+            json!({"alias": "A", "mode": "sometimes"}),
+            json!({"alias": "A", "mode": 1}),
+            json!({"alias": "A", "mode": "queued", "max": 3}),
         ] {
             assert!(Automation::parse(&bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_four_modes_load() {
+        for mode in ["single", "restart", "queued", "parallel"] {
+            assert_eq!(Automation::parse(&json!({"alias": "A", "mode": mode})).unwrap().mode, mode);
+        }
+        assert_eq!(Automation::parse(&json!({"alias": "A"})).unwrap().mode, "single");
     }
 
     #[test]

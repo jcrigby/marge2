@@ -757,6 +757,8 @@ pub struct MqttEntity {
     invalid: bool,
     /// The device's JSON attributes, minus the reserved ones.
     extra: Map<String, Value>,
+    /// Marge is connected to the broker. Without it nothing is available.
+    broker: bool,
 }
 
 impl MqttEntity {
@@ -770,6 +772,7 @@ impl MqttEntity {
             light: config.light.as_ref().map(LightState::new),
             invalid: false,
             extra: Map::new(),
+            broker: true,
             config,
         }
     }
@@ -787,7 +790,18 @@ impl MqttEntity {
         self.config = config;
     }
 
+    pub fn set_broker_connected(&mut self, connected: bool) {
+        self.broker = connected;
+    }
+
+    pub fn broker_connected(&self) -> bool {
+        self.broker
+    }
+
     pub fn available(&self) -> bool {
+        if !self.broker {
+            return false;
+        }
         if self.online.is_empty() {
             return true;
         }

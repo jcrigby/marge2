@@ -7,6 +7,11 @@ Steps are separated by barriers rather than sleeps. After each step the
 driver sends a marker through the same channels the step used (an MQTT
 message to a sentinel sensor, then a bus event) and waits to see both come
 back on the WebSocket, so everything the step caused has been observed.
+
+A `broker: down` step stops the broker, and `broker: up` starts it again on
+the same port. While it is down only the event barrier runs, and steps that
+need MQTT are refused. Coming back up waits for the target's birth message
+and for the sync sensor to answer again, as when the session opened.
 """
 from __future__ import annotations
 
@@ -15,6 +20,8 @@ import json
 import statistics
 import time
 from pathlib import Path
+
+import contextlib
 
 import aiohttp
 import aiomqtt
@@ -34,9 +41,13 @@ class BarrierTimeout(Exception):
 
 
 class Session:
-    def __init__(self, target: Target, mqtt_port: int, scenario: dict):
+    def __init__(self, target: Target | None, mqtt_port: int, scenario: dict, workdir: Path | None = None):
         self.target = target
         self.mqtt_port = mqtt_port
+        self.workdir = workdir
+        self.broker = None             # the broker process, while this session owns it
+        self.broker_up = True
+        self._pump: asyncio.Task | None = None
         self.scenario = scenario
         self.barriers = scenario.get("barriers", ["mqtt", "event"])
         self.events: list[dict] = []       # bus events from the main subscription
@@ -96,6 +107,49 @@ class Session:
             except asyncio.TimeoutError:
                 pass
 
+    async def connect_observer(self) -> None:
+        """Subscribe to everything on the broker, and start reading it."""
+        self.mq = aiomqtt.Client("127.0.0.1", self.mqtt_port, identifier="oracle-driver")
+        await self.mq.__aenter__()
+        await self.mq.subscribe("#")
+        self._pump = asyncio.create_task(self._pump_mqtt())
+
+    async def disconnect_observer(self) -> None:
+        if self._pump is not None:
+            self._pump.cancel()
+            with contextlib.suppress(asyncio.CancelledError, aiomqtt.MqttError):
+                await self._pump
+            self._pump = None
+        if self.mq is not None:
+            with contextlib.suppress(aiomqtt.MqttError):
+                await self.mq.__aexit__(None, None, None)
+            self.mq = None
+
+    async def broker_down(self) -> None:
+        await self.disconnect_observer()
+        await procs.stop(self.broker)
+        self.broker_up = False
+
+    async def broker_back(self) -> None:
+        self.broker, _ = await procs.start_broker(self.workdir, self.mqtt_port)
+        self.broker_up = True
+        await self.connect_observer()
+        await self._until(
+            lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen),
+            f"birth message on {BIRTH_TOPIC} after the broker came back", 30)
+        if "mqtt" in self.barriers:
+            await self._sync_until_seen(f"up{self.sync_n}", 30)
+
+    async def _sync_until_seen(self, value: str, timeout: float) -> None:
+        """Send the sync sensor a value until it shows: the target may not
+        have subscribed yet, and a message sent before then is lost."""
+        deadline = time.monotonic() + timeout
+        while not self._sync_state_seen(value):
+            if time.monotonic() > deadline:
+                raise BarrierTimeout(f"{SYNC_ENTITY} never showed {value!r}")
+            await self.publish(SYNC_TOPIC, value)
+            await asyncio.sleep(0.1)
+
     async def publish(self, topic: str, payload, retain: bool = False, qos: int = 0) -> None:
         data = payload if isinstance(payload, str) else json.dumps(payload, separators=(",", ":"))
         self.own.append((topic, data.encode()))
@@ -146,13 +200,11 @@ class Session:
         if "mqtt" in self.barriers:
             await self.publish(SYNC_CONFIG_TOPIC, {
                 "name": "oracle sync", "unique_id": "oracle_sync", "state_topic": SYNC_TOPIC})
-            deadline = time.monotonic() + 15
-            while not self._sync_state_seen("init"):
-                if time.monotonic() > deadline:
-                    raise BarrierTimeout(
-                        f"{SYNC_ENTITY} never appeared: target must support MQTT discovery of a sensor")
-                await self.publish(SYNC_TOPIC, "init")
-                await asyncio.sleep(0.1)
+            try:
+                await self._sync_until_seen("init", 15)
+            except BarrierTimeout:
+                raise BarrierTimeout(
+                    f"{SYNC_ENTITY} never appeared: target must support MQTT discovery of a sensor") from None
         await self.barrier(quiet=0.3)
 
     def _sync_state_seen(self, value: str) -> bool:
@@ -166,7 +218,7 @@ class Session:
         """Returns the time at which the target had acknowledged everything sent so far."""
         self.sync_n += 1
         n = str(self.sync_n)
-        if "mqtt" in self.barriers:
+        if "mqtt" in self.barriers and self.broker_up:
             await self.publish(SYNC_TOPIC, n)
             await self._until(lambda: self._sync_state_seen(n), f"MQTT barrier {n}")
         r = await self.rest("POST", f"/api/events/{SYNC_EVENT}", {"n": n})
@@ -200,7 +252,17 @@ class Session:
             quiet = 0.06
             response = None
             started = time.monotonic()
-            if "mqtt" in step:
+            if "mqtt" in step and not self.broker_up:
+                raise ValueError(f"step {sid}: an MQTT step while the broker is down")
+            if "broker" in step:
+                if step["broker"] == "down" and self.broker_up:
+                    await self.broker_down()
+                elif step["broker"] == "up" and not self.broker_up:
+                    await self.broker_back()
+                else:
+                    raise ValueError(f"step {sid}: broker {step['broker']!r} when it is {'up' if self.broker_up else 'down'}")
+                quiet = 1.0  # the target notices the outage on its own clock
+            elif "mqtt" in step:
                 m = step["mqtt"]
                 await self.publish(m["topic"], m.get("payload", ""), m.get("retain", False), m.get("qos", 0))
                 if m["topic"].startswith("homeassistant/"):
@@ -216,7 +278,7 @@ class Session:
             else:
                 raise ValueError(f"step {sid}: unknown action {sorted(step)}")
             acked = await self.barrier(quiet)
-            if "wait" not in step:
+            if "wait" not in step and "broker" not in step:
                 self.latencies.append((acked - started) * 1000)
             steps.append({
                 "id": sid,
@@ -225,6 +287,8 @@ class Session:
                 "events": self._drain_events(),
                 "mqtt": self._drain_mqtt(),
             })
+        if not self.broker_up:
+            raise ValueError("the scenario ends with the broker down")
         final = await self.rest("GET", "/api/states")
         use = procs.usage(self.target.proc.pid)
         metrics = {
@@ -250,27 +314,19 @@ async def run_scenario(scenario: dict, target_name: str, workdir: Path) -> dict:
     """Boot a private broker and target, play the scenario, return the raw trace."""
     workdir.mkdir(parents=True, exist_ok=True)
     broker, mqtt_port = await procs.start_broker(workdir)
-    target = None
+    session = Session(None, mqtt_port, scenario, workdir)
+    session.broker = broker
     try:
-        async with aiomqtt.Client("127.0.0.1", mqtt_port, identifier="oracle-driver") as mq:
-            await mq.subscribe("#")
-            session = None
-            try:
-                # The observer must be subscribed before the target boots or
-                # the birth message is missed.
-                target = await STARTERS[target_name](workdir, mqtt_port, scenario.get("config", {}))
-                session = Session(target, mqtt_port, scenario)
-                session.mq = mq
-                pump = asyncio.create_task(session._pump_mqtt())
-                try:
-                    await session.open()
-                    return await session.play()
-                finally:
-                    pump.cancel()
-            finally:
-                if session is not None:
-                    await session.close()
+        # The observer must be subscribed before the target boots or the
+        # birth message is missed.
+        await session.connect_observer()
+        session.target = await STARTERS[target_name](workdir, mqtt_port, scenario.get("config", {}))
+        await session.open()
+        return await session.play()
     finally:
-        if target is not None:
-            await target.stop()
-        await procs.stop(broker)
+        await session.close()
+        await session.disconnect_observer()
+        if session.target is not None:
+            await session.target.stop()
+        if session.broker is not None:
+            await procs.stop(session.broker)

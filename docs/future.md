@@ -102,3 +102,21 @@ Marge refuses these or has not yet checked them against the oracle:
   refused; the oracle converts them to whole numbers.
 - After a restart, the oracle restores an optimistic light's last
   attributes. Marge keeps no state across restarts yet.
+
+## Runtime robustness: what remains
+
+From the review of 2026-12-18. Done: a stopped core task fails calls and
+ends the process; slow WebSocket clients are disconnected; automations read
+a feed that never drops events; MQTT commands go out in discovery order;
+while the broker is down entities are unavailable and take no commands, as
+on the oracle (scenario `mqtt_broker_outage`).
+
+- A command issued in the moment between the connection dying and Marge
+  noticing can still be queued in the MQTT client and sent after the
+  reconnect. The oracle would fail it.
+- The order of commands for a call naming several entities is discovery
+  order in Marge. The oracle's order is not checked: the harness sorts MQTT
+  messages within a step by topic.
+- Process exit on a dead core task is not exercised by any test, since no
+  task can yet be made to fail on demand.
+- The automation feed and both task mailboxes are unbounded.

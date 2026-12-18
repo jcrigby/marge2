@@ -81,9 +81,15 @@ pub async fn call(
         context: context.clone(),
     });
     let (reply, changed) = oneshot::channel();
+    // A task that was never started has no entities, so a call to it
+    // changes nothing. One that was started but is gone is a failure, and
+    // must not look like a call that worked.
     let sent = if domain == "automation" {
         let cmd = automation::Cmd { service: service.to_string(), entity_ids, data, context, reply };
-        hub.automation.get().is_some_and(|tx| tx.send(cmd).is_ok())
+        match hub.automation.get() {
+            None => return Ok(Vec::new()),
+            Some(tx) => tx.send(cmd).is_ok(),
+        }
     } else {
         let msg = mqtt::Msg::Service {
             domain: domain.to_string(),
@@ -93,10 +99,57 @@ pub async fn call(
             context,
             reply,
         };
-        hub.mqtt.get().is_some_and(|tx| tx.send(msg).is_ok())
+        match hub.mqtt.get() {
+            None => return Ok(Vec::new()),
+            Some(tx) => tx.send(msg).is_ok(),
+        }
     };
     if !sent {
-        return Ok(Vec::new());
+        eprintln!("service {domain}.{service}: the task that carries it out has stopped");
+        return Err(ServiceError::Internal);
     }
-    changed.await.unwrap_or(Ok(Vec::new()))
+    changed.await.unwrap_or_else(|_| {
+        eprintln!("service {domain}.{service}: the task that carries it out stopped mid-call");
+        Err(ServiceError::Internal)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hub::Hub;
+
+    fn light_call() -> Map<String, Value> {
+        json!({"entity_id": "light.x"}).as_object().unwrap().clone()
+    }
+
+    /// Without MQTT configured there are no MQTT entities, so the call
+    /// changes nothing and succeeds, as a call naming unknown entities does.
+    #[tokio::test]
+    async fn a_task_never_started_changes_nothing() {
+        let hub = Hub::new("t".into());
+        assert_eq!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await.unwrap().len(), 0);
+    }
+
+    /// A task that was started and has gone must not look like success.
+    #[tokio::test]
+    async fn a_task_that_has_stopped_is_a_failure() {
+        let hub = Hub::new("t".into());
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        let _ = hub.mqtt.set(tx);
+        drop(rx);
+        assert!(matches!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await, Err(ServiceError::Internal)));
+    }
+
+    /// Nor must one that takes the call and stops before answering.
+    #[tokio::test]
+    async fn a_task_that_stops_mid_call_is_a_failure() {
+        let hub = Hub::new("t".into());
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<mqtt::Msg>();
+        let _ = hub.mqtt.set(tx);
+        tokio::spawn(async move {
+            drop(rx.recv().await);
+        });
+        assert!(matches!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await, Err(ServiceError::Internal)));
+    }
 }

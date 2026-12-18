@@ -1,0 +1,139 @@
+# The broker goes away and comes back. While it is gone every MQTT entity is
+# unavailable and calls to them send nothing; nothing queued is replayed
+# later; on its return the entities show their last state again. The broker
+# keeps nothing, so retained messages from before the outage are gone.
+# A state write within five seconds of a service call carries the call's
+# context, so the outage starts after a longer wait: neither side's reconnect
+# time then decides which context its writes carry.
+description: MQTT broker outage and recovery
+steps:
+- id: discover_optimistic_light
+  mqtt:
+    topic: homeassistant/light/porch/config
+    payload:
+      name: Porch
+      unique_id: porch
+      command_topic: porch/set
+- id: discover_switch
+  mqtt:
+    topic: homeassistant/switch/fan/config
+    payload:
+      name: Fan
+      unique_id: fan
+      state_topic: fan/state
+      command_topic: fan/set
+- id: discover_sensor
+  mqtt:
+    topic: homeassistant/sensor/temp/config
+    payload:
+      name: Temp
+      unique_id: temp
+      state_topic: temp/state
+      unit_of_measurement: °C
+      device_class: temperature
+- id: discover_light_with_availability
+  mqtt:
+    topic: homeassistant/light/desk/config
+    payload:
+      name: Desk
+      unique_id: desk
+      schema: json
+      state_topic: desk/state
+      command_topic: desk/set
+      availability_topic: desk/avail
+      supported_color_modes:
+      - brightness
+- id: porch_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.porch
+- id: fan_reports_on
+  mqtt:
+    topic: fan/state
+    payload: 'ON'
+- id: temp_reports
+  mqtt:
+    topic: temp/state
+    payload: '21.5'
+- id: desk_online
+  mqtt:
+    topic: desk/avail
+    payload: online
+- id: desk_reports_on
+  mqtt:
+    topic: desk/state
+    payload:
+      state: 'ON'
+      brightness: 100
+- id: outlast_the_call_context
+  wait: 6
+- id: broker_goes_down
+  broker: down
+- id: call_light_while_down
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.porch
+- id: call_switch_while_down
+  rest:
+    method: POST
+    path: /api/services/switch/turn_off
+    body:
+      entity_id: switch.fan
+- id: call_several_while_down
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id:
+      - light.porch
+      - light.desk
+- id: ws_call_while_down
+  ws:
+    type: call_service
+    domain: light
+    service: turn_on
+    target:
+      entity_id: light.desk
+    service_data:
+      brightness: 10
+- id: read_state_while_down
+  rest:
+    method: GET
+    path: /api/states/light.porch
+- id: broker_comes_back
+  broker: up
+- id: call_light_after
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.porch
+- id: call_switch_after
+  rest:
+    method: POST
+    path: /api/services/switch/turn_off
+    body:
+      entity_id: switch.fan
+- id: fan_reports_off
+  mqtt:
+    topic: fan/state
+    payload: 'OFF'
+- id: temp_reports_after
+  mqtt:
+    topic: temp/state
+    payload: '22'
+- id: desk_online_again
+  mqtt:
+    topic: desk/avail
+    payload: online
+- id: call_desk_after
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.desk
+      brightness: 20

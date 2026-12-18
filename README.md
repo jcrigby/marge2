@@ -23,6 +23,9 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
 - Each run gets a private MQTT broker and a freshly booted target.
 - Steps are separated by barriers, not sleeps: a marker is sent through the
   same channels as the step and the harness waits to see it come back.
+- A step publishes to MQTT (`mqtt`), calls the REST API (`rest`) or the
+  WebSocket API (`ws`), waits (`wait`, only to outlast a timer), or stops and
+  restarts the broker (`broker: down`, `broker: up`) to test outages.
 - Traces are normalised so that only behaviour is compared: timestamps become
   per-entity ranks, context ids become first-appearance tokens.
 - Golden traces are recorded once and replayed several times to prove they

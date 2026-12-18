@@ -21,11 +21,25 @@ async fn main() {
         Ok(dir) => automation::load(std::path::Path::new(&dir)),
         Err(_) => Vec::new(),
     };
-    automation::spawn(hub.clone(), automations);
+    let mut core = vec![("automation", automation::spawn(hub.clone(), automations))];
 
     if let Ok(host) = std::env::var("MARGE_MQTT_HOST") {
         let mqtt_port: u16 = env("MARGE_MQTT_PORT", "1883").parse().expect("MARGE_MQTT_PORT must be a port number");
-        mqtt::spawn(hub.clone(), host, mqtt_port);
+        let (network, platform) = mqtt::spawn(hub.clone(), host, mqtt_port);
+        core.push(("mqtt network", network));
+        core.push(("mqtt platform", platform));
+    }
+    // The core tasks run for the life of the process. If one stops, by a
+    // panic or otherwise, Marge stops too rather than serve calls that
+    // quietly do nothing.
+    for (name, task) in core {
+        tokio::spawn(async move {
+            match task.await {
+                Err(e) if e.is_panic() => eprintln!("marge: the {name} task panicked; exiting"),
+                _ => eprintln!("marge: the {name} task stopped; exiting"),
+            }
+            std::process::exit(1);
+        });
     }
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("cannot bind HTTP port");
