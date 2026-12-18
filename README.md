@@ -13,6 +13,22 @@ sent to devices.
 `scripts/verify.sh` prints the current score. Scenarios that fail are
 behaviour Marge does not have yet.
 
+The score has a denominator. `oracle/scenarios/` holds behaviour Marge
+matches; `oracle/gaps/` holds behaviour Home Assistant has and Marge does not
+yet, recorded against the oracle like any other scenario. A gap must still
+differ: once Marge matches one, verify fails until it is moved to
+`scenarios/`. `oracle verify --show-gaps` lists them.
+
+A second measure is real devices. `crates/marge-core/tests/data/z2m_discovery.json`
+holds the discovery payloads Zigbee2MQTT 2.14.4 publishes for 65 real device
+definitions, dumped by its own test suite (`oracle/z2m/marge_corpus.test.ts`).
+The `zigbee2mqtt_corpus` test prints how many Marge accepts and why it
+refuses the rest; the count may only go up. To regenerate: clone
+Koenkk/zigbee2mqtt at the tag, `npx -y pnpm@11.26.0 install --frozen-lockfile
+--ignore-scripts`, copy the dumper into `test/extensions/`, and run
+`CORPUS_OUT=<file> npx vitest run --config ./test/vitest.config.mts
+test/extensions/marge_corpus.test.ts`.
+
 ## How verification works
 
 ```

@@ -1,0 +1,14 @@
+description: An automation that targets an area, on an install that has no areas
+config:
+  automations:
+    - id: kitchen_off
+      alias: Kitchen off
+      triggers:
+        - trigger: event
+          event_type: kitchen_off
+      actions:
+        - action: switch.turn_off
+          target: {area_id: kitchen}
+steps:
+  - id: fire
+    rest: {method: POST, path: /api/events/kitchen_off, body: {}}

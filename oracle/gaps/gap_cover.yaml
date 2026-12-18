@@ -1,0 +1,12 @@
+description: An MQTT cover (not implemented)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/cover/garage/config
+      payload: {name: Garage, unique_id: g1, command_topic: garage/set, state_topic: garage/state}
+  - id: opening
+    mqtt: {topic: garage/state, payload: opening}
+  - id: open
+    mqtt: {topic: garage/state, payload: open}
+  - id: close
+    rest: {method: POST, path: /api/services/cover/close_cover, body: {entity_id: cover.garage}}

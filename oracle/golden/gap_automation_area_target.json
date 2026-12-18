@@ -1,0 +1,192 @@
+{
+ "metrics": {
+  "boot_s": 4.926,
+  "cpu_s": 5.06,
+  "idle_rss_mb": 307.4,
+  "peak_rss_mb": 310.8,
+  "step_max_ms": 4.1,
+  "step_median_ms": 4.1
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "0e5db053ab58c168",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Kitchen off",
+     "id": "kitchen_off",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": "ctx1",
+     "user_id": null
+    },
+    "entity_id": "automation.kitchen_off",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/events/kitchen_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.kitchen_off",
+       "item_id": "kitchen_off",
+       "name": "Kitchen off",
+       "run_id": "<run_id>",
+       "source": "event 'kitchen_off'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "area_id": [
+         "kitchen"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "fire",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event kitchen_off fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.kitchen_off",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Kitchen off",
+        "id": "kitchen_off",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.kitchen_off",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Kitchen off",
+        "id": "kitchen_off",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.kitchen_off",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.kitchen_off",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Kitchen off",
+        "id": "kitchen_off",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.kitchen_off",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Kitchen off",
+        "id": "kitchen_off",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.kitchen_off",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

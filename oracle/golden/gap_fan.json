@@ -1,0 +1,183 @@
+{
+ "metrics": {
+  "boot_s": 5.063,
+  "cpu_s": 5.24,
+  "idle_rss_mb": 306.9,
+  "peak_rss_mb": 310.5,
+  "step_max_ms": 11.01,
+  "step_median_ms": 6.85
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "7752a74696a25239",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Ceiling",
+     "supported_features": 48
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "fan.ceiling",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "fan/set",
+       "name": "Ceiling",
+       "state_topic": "fan/state",
+       "unique_id": "fan1"
+      },
+      "topic": "homeassistant/fan/ceiling/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.ceiling",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Ceiling",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.ceiling",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "fan/state"
+     }
+    },
+    "events": [],
+    "id": true,
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.ceiling",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Ceiling",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.ceiling",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Ceiling",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.ceiling",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.ceiling"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "fan.ceiling"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "turn_off",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

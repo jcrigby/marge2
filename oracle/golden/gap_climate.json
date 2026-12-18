@@ -1,0 +1,280 @@
+{
+ "metrics": {
+  "boot_s": 5.119,
+  "cpu_s": 5.61,
+  "idle_rss_mb": 307.2,
+  "peak_rss_mb": 310.8,
+  "step_max_ms": 25.12,
+  "step_median_ms": 3.58
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "be9387f2d8e6e7d8",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current_temperature": 20.5,
+     "friendly_name": "Hall",
+     "hvac_modes": [
+      "auto",
+      "off",
+      "cool",
+      "heat",
+      "dry",
+      "fan_only"
+     ],
+     "max_temp": 35,
+     "min_temp": 7,
+     "supported_features": 385,
+     "target_temp_step": 1.0,
+     "temperature": 21.0,
+     "temperature_unit": "°C"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "climate.hall",
+    "last_changed": "t1",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "heat"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "current_temperature_topic": "th/temp",
+       "mode_command_topic": "th/mode/set",
+       "mode_state_topic": "th/mode",
+       "name": "Hall",
+       "temperature_command_topic": "th/target/set",
+       "unique_id": "th1"
+      },
+      "topic": "homeassistant/climate/hall/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.hall",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "friendly_name": "Hall",
+        "hvac_modes": [
+         "auto",
+         "off",
+         "cool",
+         "heat",
+         "dry",
+         "fan_only"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "supported_features": 385,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.hall",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "heat",
+      "topic": "th/mode"
+     }
+    },
+    "events": [],
+    "id": "mode",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.hall",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "friendly_name": "Hall",
+        "hvac_modes": [
+         "auto",
+         "off",
+         "cool",
+         "heat",
+         "dry",
+         "fan_only"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "supported_features": 385,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.hall",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "friendly_name": "Hall",
+        "hvac_modes": [
+         "auto",
+         "off",
+         "cool",
+         "heat",
+         "dry",
+         "fan_only"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "supported_features": 385,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.hall",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "20.5",
+      "topic": "th/temp"
+     }
+    },
+    "events": [],
+    "id": "temperature",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.hall",
+      "new_state": {
+       "attributes": {
+        "current_temperature": 20.5,
+        "friendly_name": "Hall",
+        "hvac_modes": [
+         "auto",
+         "off",
+         "cool",
+         "heat",
+         "dry",
+         "fan_only"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "supported_features": 385,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.hall",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "friendly_name": "Hall",
+        "hvac_modes": [
+         "auto",
+         "off",
+         "cool",
+         "heat",
+         "dry",
+         "fan_only"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "supported_features": 385,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.hall",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

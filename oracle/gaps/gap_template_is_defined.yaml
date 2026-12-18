@@ -1,0 +1,11 @@
+description: A value template that tests whether a key is defined
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/lq/config
+      payload: {name: Link, unique_id: lq1, state_topic: dev/lq,
+                value_template: "{{ value_json.linkquality if value_json.linkquality is defined else 'None' }}"}
+  - id: with_key
+    mqtt: {topic: dev/lq, payload: {linkquality: 120}}
+  - id: without_key
+    mqtt: {topic: dev/lq, payload: {battery: 3}}

@@ -44,6 +44,22 @@ Home Assistant is no longer the thing users run. Any such build would have
 to be shown to produce the same traces as the stock release on every
 existing scenario before its recordings could be trusted.
 
+## Zigbee2MQTT: what real devices need next
+
+Of 334 discovery payloads for implemented domains in the Zigbee2MQTT corpus,
+Marge accepts 43. The refusals, by count:
+
+- 235: value templates. 256 payloads in the corpus use
+  `{% if "K" in value_json %}{{ value_json["K"] }}{% endif %}`; that one form
+  (an `if` statement, the `in` test, `[]` indexing) is the next rung. Smaller
+  forms: `default('S', True) | string | truncate(...)` (12) and a nested `if`
+  producing true or false (9). Each must be added to the template vectors
+  first and checked against the oracle.
+- About 20: `default_entity_id` with upper case or hyphens.
+- 10 energy in kWh, 6 voltage in mV, 4 atmospheric pressure in hPa, 1
+  duration in s, 1 illuminance in lx: unit pairs not yet verified.
+- 6: the `group` field on lights.
+
 ## Discovery that Marge refuses for now
 
 Home Assistant accepts each of these. Marge logs the reason and ignores the

@@ -1,0 +1,227 @@
+{
+ "metrics": {
+  "boot_s": 4.18,
+  "cpu_s": 5.03,
+  "idle_rss_mb": 307.0,
+  "peak_rss_mb": 310.3,
+  "step_max_ms": 5.33,
+  "step_median_ms": 3.39
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "19d1417281d72d7c",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Forced"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.forced",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "5"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "encoding": "utf-8",
+       "force_update": true,
+       "name": "Forced",
+       "state_topic": "forced/v",
+       "unique_id": "f1"
+      },
+      "topic": "homeassistant/sensor/forced/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/v"
+     }
+    },
+    "events": [],
+    "id": "reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/v"
+     }
+    },
+    "events": [],
+    "id": "same_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "5"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,160 @@
+{
+ "metrics": {
+  "boot_s": 4.58,
+  "cpu_s": 5.13,
+  "idle_rss_mb": 310.9,
+  "peak_rss_mb": 311.4,
+  "step_max_ms": 4.85,
+  "step_median_ms": 4.67
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "e95a79a1d548e930",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "color_mode": "onoff",
+     "friendly_name": "Strip",
+     "supported_color_modes": [
+      "onoff"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.strip",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_off_template": "off",
+       "command_on_template": "on",
+       "command_topic": "strip/set",
+       "name": "Strip",
+       "schema": "template",
+       "state_template": "{{ value.split(',')[0] }}",
+       "state_topic": "strip/state",
+       "unique_id": "l1"
+      },
+      "topic": "homeassistant/light/strip/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.strip",
+      "new_state": {
+       "attributes": {
+        "color_mode": null,
+        "friendly_name": "Strip",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "on,255",
+      "topic": "strip/state"
+     }
+    },
+    "events": [],
+    "id": true,
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.strip",
+      "new_state": {
+       "attributes": {
+        "color_mode": "onoff",
+        "friendly_name": "Strip",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "color_mode": null,
+        "friendly_name": "Strip",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

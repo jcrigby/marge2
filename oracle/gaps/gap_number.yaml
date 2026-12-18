@@ -1,0 +1,10 @@
+description: An MQTT number (not implemented)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/number/level/config
+      payload: {name: Level, unique_id: n1, command_topic: lvl/set, state_topic: lvl}
+  - id: reading
+    mqtt: {topic: lvl, payload: "42"}
+  - id: set
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.level, value: 7}}

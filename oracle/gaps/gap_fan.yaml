@@ -1,0 +1,10 @@
+description: An MQTT fan (not implemented)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/fan/ceiling/config
+      payload: {name: Ceiling, unique_id: fan1, command_topic: fan/set, state_topic: fan/state}
+  - id: on
+    mqtt: {topic: fan/state, payload: "ON"}
+  - id: turn_off
+    rest: {method: POST, path: /api/services/fan/turn_off, body: {entity_id: fan.ceiling}}

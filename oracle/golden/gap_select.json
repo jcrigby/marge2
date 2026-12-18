@@ -1,0 +1,201 @@
+{
+ "metrics": {
+  "boot_s": 4.357,
+  "cpu_s": 4.66,
+  "idle_rss_mb": 307.0,
+  "peak_rss_mb": 310.6,
+  "step_max_ms": 5.55,
+  "step_median_ms": 3.76
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "f359b77c3e2cfee9",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Mode",
+     "options": [
+      "eco",
+      "boost"
+     ]
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "select.mode",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "boost"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "mode/set",
+       "name": "Mode",
+       "options": [
+        "eco",
+        "boost"
+       ],
+       "state_topic": "mode",
+       "unique_id": "s1"
+      },
+      "topic": "homeassistant/select/mode/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Mode",
+        "options": [
+         "eco",
+         "boost"
+        ]
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "boost",
+      "topic": "mode"
+     }
+    },
+    "events": [],
+    "id": "reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Mode",
+        "options": [
+         "eco",
+         "boost"
+        ]
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "boost"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Mode",
+        "options": [
+         "eco",
+         "boost"
+        ]
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.mode",
+       "option": "eco"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_option"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_option",
+       "service_data": {
+        "entity_id": "select.mode",
+        "option": "eco"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "select",
+    "mqtt": [
+     {
+      "payload": "eco",
+      "qos": 0,
+      "retain": false,
+      "topic": "mode/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

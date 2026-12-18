@@ -26,13 +26,20 @@ from .normalize import normalize
 from .targets import HA_VERSION, ROOT
 
 SCENARIOS = ROOT / "scenarios"
+# Scenarios of behaviour Home Assistant has and Marge does not yet: recorded
+# like any other, counted in the score, and expected to differ until the
+# behaviour is implemented and the scenario moves to scenarios/.
+GAPS = ROOT / "gaps"
 GOLDEN = ROOT / "golden"
 APPROVED = ROOT / "approved-differences.yaml"
 ORACLE_ID = f"homeassistant=={HA_VERSION}"
 
 
 def load_scenarios(names: list[str]) -> list[tuple[str, Path, dict]]:
-    files = sorted(SCENARIOS.glob("*.yaml"))
+    files = sorted([*SCENARIOS.glob("*.yaml"), *GAPS.glob("*.yaml")], key=lambda f: (f.parent == GAPS, f.stem))
+    clash = {f.stem for f in files if [g.stem for g in files].count(f.stem) > 1}
+    if clash:
+        sys.exit(f"scenario names used in both scenarios/ and gaps/: {', '.join(sorted(clash))}")
     if names:
         wanted = [f for f in files if any(fnmatch.fnmatch(f.stem, n) for n in names)]
         missing = [n for n in names if not any(fnmatch.fnmatch(f.stem, n) for f in files)]
@@ -40,6 +47,18 @@ def load_scenarios(names: list[str]) -> list[tuple[str, Path, dict]]:
             sys.exit(f"no scenario matches: {', '.join(missing)}")
         files = wanted
     return [(f.stem, f, yaml.safe_load(f.read_text())) for f in files]
+
+
+def is_gap(path: Path) -> bool:
+    return path.parent == GAPS
+
+
+def outcome(gap: bool, differences: int) -> str:
+    """What a run of a scenario means: "ok", "gap" (a known gap, still open) or "fail".
+    A known gap that matches is a failure too, so it cannot stay listed once closed."""
+    if gap:
+        return "gap" if differences else "fail"
+    return "fail" if differences else "ok"
 
 
 def sha(path: Path) -> str:
@@ -79,6 +98,10 @@ def resource_table(rows: list, target: str) -> None:
             a, o = actual.get(key), oracle.get(key)
             cells.append(f"{a:g}/{o:g}{unit}".rjust(19) if a is not None and o is not None else "-".rjust(19))
         print("  " + name.ljust(26) + "".join(cells))
+
+
+def scenario_description(path: Path) -> str:
+    return (yaml.safe_load(path.read_text()) or {}).get("description", "").strip()
 
 
 def load_approved() -> list[dict]:
@@ -160,7 +183,7 @@ async def cmd_verify(args) -> int:
     started = time.monotonic()
     results = await gather_limited(
         args.jobs, [capture(n, s, args.target, args.keep) for n, _, s in scenarios])
-    passed = failed = 0
+    passed = failed = gaps = 0
     budgets = load_budgets()
     rows = []
     for (name, path, _), (res, err, work) in zip(scenarios, results):
@@ -196,7 +219,17 @@ async def cmd_verify(args) -> int:
         # Show differences in the order they happened: boot, then steps, then the final snapshot.
         real.sort(key=lambda d: 0 if d["path"].startswith("boot") else 1 if d["path"].startswith("steps") else 2)
         note = f" ({waived} approved difference{'s' if waived != 1 else ''})" if waived else ""
-        if real:
+        result = outcome(is_gap(path), len(real))
+        if result == "gap":
+            gaps += 1
+            print(f"gap   {name}: {len(real)} difference{'s' if len(real) != 1 else ''} (known gap: "
+                  f"{scenario_description(path)})")
+            if args.show_gaps:
+                report(real, args.max_diffs)
+        elif is_gap(path):
+            failed += 1
+            print(f"FAIL  {name}: the known gap now matches {gold['oracle']}; move it from gaps/ to scenarios/")
+        elif real:
             failed += 1
             print(f"FAIL  {name}: {len(real)} difference{'s' if len(real) != 1 else ''} from {gold['oracle']}{note}")
             report(real, args.max_diffs)
@@ -212,8 +245,9 @@ async def cmd_verify(args) -> int:
     stale = [a for a, n in zip(approved, used) if n == 0] if not args.names else []
     for a in stale:
         print(f"STALE approved difference no longer matches anything: {a['scenario']} {a['path']}")
-    total = passed + failed
-    print(f"\n{passed}/{total} scenarios match {ORACLE_ID} on target '{args.target}' "
+    total = passed + failed + gaps
+    gap_note = f"; {gaps} known gap{'s' if gaps != 1 else ''} (oracle/gaps/)" if gaps else ""
+    print(f"\n{passed}/{total} scenarios match {ORACLE_ID} on target '{args.target}'{gap_note} "
           f"in {time.monotonic() - started:.1f}s")
     return 1 if failed or stale else 0
 
@@ -245,6 +279,7 @@ def main() -> None:
     rec.add_argument("--repeat", type=int, default=1,
                      help="record once, then replay N-1 more times and require identical traces")
     sub.choices["verify"].add_argument("--target", default="marge", choices=["marge", "ha"])
+    sub.choices["verify"].add_argument("--show-gaps", action="store_true", help="list the differences of known gaps")
     pf = sub.add_parser("perf", help="load-test Marge and Home Assistant live and compare")
     pf.add_argument("--entities", type=int, default=500)
     pf.add_argument("--readings", type=int, default=20)

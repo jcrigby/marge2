@@ -1,0 +1,10 @@
+description: A light with the template schema (not implemented)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/light/strip/config
+      payload: {name: Strip, unique_id: l1, schema: template, command_topic: strip/set, state_topic: strip/state,
+                command_on_template: "on", command_off_template: "off",
+                state_template: "{{ value.split(',')[0] }}"}
+  - id: on
+    mqtt: {topic: strip/state, payload: "on,255"}

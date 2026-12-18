@@ -1285,6 +1285,35 @@ mod tests {
         }
     }
 
+    /// Zigbee2MQTT's own discovery payloads for real device definitions:
+    /// how many of those for implemented domains Marge accepts, and why it
+    /// refuses the rest. The count may only go up.
+    #[test]
+    fn zigbee2mqtt_corpus() {
+        let corpus: Value = serde_json::from_str(include_str!("../../tests/data/z2m_discovery.json")).unwrap();
+        let (mut accepted, mut total) = (0, 0);
+        let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
+        for item in corpus["discovery"].as_array().unwrap() {
+            let topic = item["topic"].as_str().unwrap();
+            let Some(kind) = Kind::from_component(topic.split('/').nth(1).unwrap()) else { continue };
+            total += 1;
+            match Config::parse(kind, &item["payload"]) {
+                Ok(_) => accepted += 1,
+                Err(e) => *reasons.entry(e.split(':').next().unwrap().to_string()).or_default() += 1,
+            }
+        }
+        let mut by_count: Vec<_> = reasons.into_iter().collect();
+        by_count.sort_by(|a, b| b.1.cmp(&a.1));
+        eprintln!("zigbee2mqtt corpus: {accepted} of {total} accepted");
+        for (why, n) in &by_count {
+            eprintln!("  {n:4}  {why}");
+        }
+        assert!(accepted >= Z2M_ACCEPTED, "{accepted} accepted; at least {Z2M_ACCEPTED} were before");
+    }
+
+    /// Zigbee2MQTT payloads accepted when the corpus was last measured.
+    const Z2M_ACCEPTED: usize = 43;
+
     /// Mireds win over kelvin when both are given; the kelvin fields are
     /// still accepted, as they were before the fields were read one by one.
     #[test]

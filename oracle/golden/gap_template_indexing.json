@@ -1,0 +1,138 @@
+{
+ "metrics": {
+  "boot_s": 4.701,
+  "cpu_s": 5.02,
+  "idle_rss_mb": 306.6,
+  "peak_rss_mb": 308.2,
+  "step_max_ms": 15.97,
+  "step_median_ms": 10.96
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "a944ef0fa1c7f410",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "PM"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.pm",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "7"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "PM",
+       "state_topic": "air/state",
+       "unique_id": "pm1",
+       "value_template": "{{ value_json['pm2.5'] }}"
+      },
+      "topic": "homeassistant/sensor/pm/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pm",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "PM"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pm",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "pm2.5": 7
+      },
+      "topic": "air/state"
+     }
+    },
+    "events": [],
+    "id": "reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pm",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "PM"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pm",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "PM"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pm",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

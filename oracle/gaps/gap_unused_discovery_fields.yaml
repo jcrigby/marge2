@@ -1,0 +1,10 @@
+description: Discovery fields Marge does not act on yet (force_update, encoding)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/forced/config
+      payload: {name: Forced, unique_id: f1, state_topic: forced/v, force_update: true, encoding: utf-8}
+  - id: reading
+    mqtt: {topic: forced/v, payload: "5"}
+  - id: same_reading
+    mqtt: {topic: forced/v, payload: "5"}

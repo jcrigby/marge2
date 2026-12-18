@@ -1,0 +1,11 @@
+description: A value template that compares (==), the commonest way to map device words
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/binary_sensor/door/config
+      payload: {name: Door, unique_id: door1, state_topic: door/state,
+                value_template: "{{ 'ON' if value_json.contact == false else 'OFF' }}"}
+  - id: open
+    mqtt: {topic: door/state, payload: {contact: false}}
+  - id: closed
+    mqtt: {topic: door/state, payload: {contact: true}}

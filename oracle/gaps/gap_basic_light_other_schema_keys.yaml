@@ -1,0 +1,8 @@
+description: A basic light carrying a JSON-schema key, which the oracle drops and Marge refuses
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/light/desk/config
+      payload: {name: Desk, unique_id: dk1, command_topic: desk/set, state_topic: desk/state, brightness: true}
+  - id: on
+    mqtt: {topic: desk/state, payload: "ON"}

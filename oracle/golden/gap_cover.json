@@ -1,0 +1,243 @@
+{
+ "metrics": {
+  "boot_s": 4.706,
+  "cpu_s": 5.31,
+  "idle_rss_mb": 307.3,
+  "peak_rss_mb": 310.8,
+  "step_max_ms": 7.31,
+  "step_median_ms": 4.14
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "d0f525f5bb38ef05",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Garage",
+     "is_closed": false,
+     "supported_features": 11
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "cover.garage",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "open"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "garage/set",
+       "name": "Garage",
+       "state_topic": "garage/state",
+       "unique_id": "g1"
+      },
+      "topic": "homeassistant/cover/garage/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "cover.garage",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garage",
+        "is_closed": null,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.garage",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "opening",
+      "topic": "garage/state"
+     }
+    },
+    "events": [],
+    "id": "opening",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "cover.garage",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garage",
+        "is_closed": false,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.garage",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "opening"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garage",
+        "is_closed": null,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.garage",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "open",
+      "topic": "garage/state"
+     }
+    },
+    "events": [],
+    "id": "open",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "cover.garage",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Garage",
+        "is_closed": false,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.garage",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "open"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Garage",
+        "is_closed": false,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.garage",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "opening"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "cover.garage"
+      },
+      "method": "POST",
+      "path": "/api/services/cover/close_cover"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "cover",
+       "service": "close_cover",
+       "service_data": {
+        "entity_id": "cover.garage"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "close",
+    "mqtt": [
+     {
+      "payload": "CLOSE",
+      "qos": 0,
+      "retain": false,
+      "topic": "garage/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+description: A value template that reads a key by index, needed for keys that are not identifiers
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/pm/config
+      payload: {name: PM, unique_id: pm1, state_topic: air/state, value_template: "{{ value_json['pm2.5'] }}"}
+  - id: reading
+    mqtt: {topic: air/state, payload: {"pm2.5": 7}}

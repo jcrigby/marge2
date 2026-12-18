@@ -1,0 +1,10 @@
+description: A sensor with device class date
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/due/config
+      payload: {name: Due, unique_id: d1, state_topic: due/date, device_class: date}
+  - id: date
+    mqtt: {topic: due/date, payload: "2026-12-24"}
+  - id: date_time
+    mqtt: {topic: due/date, payload: "2026-12-25T10:00:00+00:00"}

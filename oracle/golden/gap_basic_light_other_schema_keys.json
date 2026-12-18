@@ -1,0 +1,157 @@
+{
+ "metrics": {
+  "boot_s": 5.088,
+  "cpu_s": 5.26,
+  "idle_rss_mb": 307.2,
+  "peak_rss_mb": 310.4,
+  "step_max_ms": 4.25,
+  "step_median_ms": 4.13
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "174ca5a6099d8f11",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "color_mode": "onoff",
+     "friendly_name": "Desk",
+     "supported_color_modes": [
+      "onoff"
+     ],
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.desk",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "desk/set",
+       "name": "Desk",
+       "state_topic": "desk/state",
+       "unique_id": "dk1"
+      },
+      "topic": "homeassistant/light/desk/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "desk/state"
+     }
+    },
+    "events": [],
+    "id": true,
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.desk",
+      "new_state": {
+       "attributes": {
+        "color_mode": "onoff",
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "color_mode": null,
+        "friendly_name": "Desk",
+        "supported_color_modes": [
+         "onoff"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

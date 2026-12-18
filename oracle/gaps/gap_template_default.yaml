@@ -1,0 +1,11 @@
+description: A value template using the default filter for a missing key
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/battery/config
+      payload: {name: Battery, unique_id: bat1, state_topic: dev/state,
+                value_template: "{{ value_json.battery | default(0) }}"}
+  - id: with_key
+    mqtt: {topic: dev/state, payload: {battery: 87}}
+  - id: without_key
+    mqtt: {topic: dev/state, payload: {linkquality: 12}}

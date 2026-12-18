@@ -1,0 +1,192 @@
+{
+ "metrics": {
+  "boot_s": 4.279,
+  "cpu_s": 5.1,
+  "idle_rss_mb": 306.8,
+  "peak_rss_mb": 308.4,
+  "step_max_ms": 10.02,
+  "step_median_ms": 3.51
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "387c76f19d4d8b22",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Link"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.link",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Link",
+       "state_topic": "dev/lq",
+       "unique_id": "lq1",
+       "value_template": "{{ value_json.linkquality if value_json.linkquality is defined else 'None' }}"
+      },
+      "topic": "homeassistant/sensor/lq/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.link",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Link"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.link",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 120
+      },
+      "topic": "dev/lq"
+     }
+    },
+    "events": [],
+    "id": "with_key",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.link",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Link"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.link",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "120"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Link"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.link",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 3
+      },
+      "topic": "dev/lq"
+     }
+    },
+    "events": [],
+    "id": "without_key",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.link",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Link"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.link",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Link"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.link",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "120"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

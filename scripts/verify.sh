@@ -13,8 +13,10 @@ command -v mosquitto >/dev/null || { echo "mosquitto is not installed (apt-get i
 echo "== build"
 cargo build --quiet
 echo "== rust tests (unit + property)"
-cargo test --quiet 2>&1 | grep -E "^test result|FAILED|panicked|failing input" || true
-cargo test --quiet >/dev/null 2>&1 || { echo "rust tests failed: run cargo test"; exit 1; }
+status=0
+out=$(cargo test --quiet 2>&1) || status=$?
+echo "$out" | grep -E "^test result|FAILED|panicked|failing input" || true
+[ "$status" -eq 0 ] || { echo "rust tests failed: run cargo test"; exit 1; }
 echo "== harness self-tests"
 (cd oracle && uv run --quiet pytest -q 2>&1 | tail -1)
 echo "== differential run against the oracle"

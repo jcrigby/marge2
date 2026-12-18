@@ -1,0 +1,11 @@
+description: An MQTT climate entity (not implemented)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/climate/hall/config
+      payload: {name: Hall, unique_id: th1, mode_command_topic: th/mode/set, mode_state_topic: th/mode,
+                current_temperature_topic: th/temp, temperature_command_topic: th/target/set}
+  - id: mode
+    mqtt: {topic: th/mode, payload: heat}
+  - id: temperature
+    mqtt: {topic: th/temp, payload: "20.5"}

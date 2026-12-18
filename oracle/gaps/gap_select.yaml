@@ -1,0 +1,10 @@
+description: An MQTT select (not implemented)
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/select/mode/config
+      payload: {name: Mode, unique_id: s1, command_topic: mode/set, state_topic: mode, options: [eco, boost]}
+  - id: reading
+    mqtt: {topic: mode, payload: boost}
+  - id: select
+    rest: {method: POST, path: /api/services/select/select_option, body: {entity_id: select.mode, option: eco}}

@@ -1,0 +1,83 @@
+{
+ "metrics": {
+  "boot_s": 3.92,
+  "cpu_s": 4.98,
+  "idle_rss_mb": 307.5,
+  "peak_rss_mb": 307.7,
+  "step_max_ms": 4.62,
+  "step_median_ms": 4.62
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "faff35d5b03e623b",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Restart"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "button.restart",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "dev/restart",
+       "name": "Restart",
+       "unique_id": "b1"
+      },
+      "topic": "homeassistant/button/restart/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "button.restart",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Restart"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.restart",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   }
+  ]
+ }
+}

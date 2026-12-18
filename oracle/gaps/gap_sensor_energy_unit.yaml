@@ -1,0 +1,11 @@
+description: An energy sensor in kWh, a device class and unit pair not yet checked
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/meter/config
+      payload: {name: Meter, unique_id: m1, state_topic: meter/kwh, device_class: energy,
+                unit_of_measurement: kWh, state_class: total_increasing}
+  - id: reading
+    mqtt: {topic: meter/kwh, payload: "1234.5"}
+  - id: not_a_number
+    mqtt: {topic: meter/kwh, payload: "n/a"}

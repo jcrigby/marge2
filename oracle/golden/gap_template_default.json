@@ -1,0 +1,192 @@
+{
+ "metrics": {
+  "boot_s": 4.816,
+  "cpu_s": 5.49,
+  "idle_rss_mb": 307.1,
+  "peak_rss_mb": 310.6,
+  "step_max_ms": 8.89,
+  "step_median_ms": 3.5
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "0ab4e9cda1895000",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Battery"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.battery",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "0"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Battery",
+       "state_topic": "dev/state",
+       "unique_id": "bat1",
+       "value_template": "{{ value_json.battery | default(0) }}"
+      },
+      "topic": "homeassistant/sensor/battery/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.battery",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Battery"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.battery",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "battery": 87
+      },
+      "topic": "dev/state"
+     }
+    },
+    "events": [],
+    "id": "with_key",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.battery",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Battery"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.battery",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "87"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Battery"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.battery",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "linkquality": 12
+      },
+      "topic": "dev/state"
+     }
+    },
+    "events": [],
+    "id": "without_key",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.battery",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Battery"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.battery",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Battery"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.battery",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "87"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+description: An automation whose action data holds a template
+config:
+  automations:
+    - id: mirror
+      alias: Mirror
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.motion
+      actions:
+        - action: switch.turn_on
+          target: {entity_id: "{{ 'switch.lamp' }}"}
+steps:
+  - id: discover_motion
+    mqtt:
+      topic: homeassistant/binary_sensor/motion/config
+      payload: {name: Motion, unique_id: mo1, state_topic: motion/state}
+  - id: discover_lamp
+    mqtt:
+      topic: homeassistant/switch/lamp/config
+      payload: {name: Lamp, unique_id: la1, command_topic: lamp/set}
+  - id: motion
+    mqtt: {topic: motion/state, payload: "ON"}

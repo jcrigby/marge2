@@ -1,0 +1,194 @@
+{
+ "metrics": {
+  "boot_s": 5.096,
+  "cpu_s": 5.59,
+  "idle_rss_mb": 308.4,
+  "peak_rss_mb": 311.9,
+  "step_max_ms": 6.55,
+  "step_median_ms": 3.69
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "98d2e38c2a717a97",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "date",
+     "friendly_name": "Due"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.due",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "2026-12-25"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "date",
+       "name": "Due",
+       "state_topic": "due/date",
+       "unique_id": "d1"
+      },
+      "topic": "homeassistant/sensor/due/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.due",
+      "new_state": {
+       "attributes": {
+        "device_class": "date",
+        "friendly_name": "Due"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.due",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-12-24",
+      "topic": "due/date"
+     }
+    },
+    "events": [],
+    "id": "date",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.due",
+      "new_state": {
+       "attributes": {
+        "device_class": "date",
+        "friendly_name": "Due"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.due",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-12-24"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "date",
+        "friendly_name": "Due"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.due",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2026-12-25T10:00:00+00:00",
+      "topic": "due/date"
+     }
+    },
+    "events": [],
+    "id": "date_time",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.due",
+      "new_state": {
+       "attributes": {
+        "device_class": "date",
+        "friendly_name": "Due"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.due",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2026-12-25"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "date",
+        "friendly_name": "Due"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.due",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-12-24"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

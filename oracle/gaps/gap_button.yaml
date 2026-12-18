@@ -1,0 +1,6 @@
+description: An MQTT button (not implemented). Pressing one is left out, because its state is the time of the press.
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/button/restart/config
+      payload: {name: Restart, unique_id: b1, command_topic: dev/restart}

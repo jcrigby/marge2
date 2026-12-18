@@ -1,0 +1,135 @@
+{
+ "metrics": {
+  "boot_s": 4.343,
+  "cpu_s": 4.97,
+  "idle_rss_mb": 308.1,
+  "peak_rss_mb": 311.6,
+  "step_max_ms": 15.59,
+  "step_median_ms": 9.58
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "bcf722e3044806f0",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Küche Temperatur"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.kuche_temperatur",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "21.5"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Küche Temperatur",
+       "state_topic": "kitchen/temp",
+       "unique_id": "kt1"
+      },
+      "topic": "homeassistant/sensor/kitchen_temp/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.kuche_temperatur",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Küche Temperatur"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.kuche_temperatur",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21.5",
+      "topic": "kitchen/temp"
+     }
+    },
+    "events": [],
+    "id": "reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.kuche_temperatur",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Küche Temperatur"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.kuche_temperatur",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Küche Temperatur"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.kuche_temperatur",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

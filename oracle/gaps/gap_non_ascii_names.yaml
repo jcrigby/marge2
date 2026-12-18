@@ -1,0 +1,8 @@
+description: Names outside ASCII; Home Assistant transliterates them into entity ids
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/kitchen_temp/config
+      payload: {name: "Küche Temperatur", unique_id: kt1, state_topic: kitchen/temp}
+  - id: reading
+    mqtt: {topic: kitchen/temp, payload: "21.5"}
