@@ -7,22 +7,15 @@
 
 use serde_json::{Map, Value, json};
 
+use super::fields::Fields;
 use crate::color;
 use crate::light::{self, Action, ColorMode, Flash, Modes, Params, White};
-use crate::number::py_float;
 
 const EFFECT: u64 = 4;
 const FLASH: u64 = 8;
 const TRANSITION: u64 = 32;
 const DEFAULT_MIN_KELVIN: i64 = 2000;
 const DEFAULT_MAX_KELVIN: i64 = 6535;
-
-/// Discovery fields a JSON light understands, beyond the common ones.
-pub(super) const FIELDS: &[&str] = &[
-    "command_topic", "schema", "supported_color_modes", "brightness", "brightness_scale", "optimistic", "retain",
-    "color_temp_kelvin", "min_mireds", "max_mireds", "min_kelvin", "max_kelvin", "effect", "effect_list", "flash",
-    "flash_time_short", "flash_time_long", "transition", "white_scale",
-];
 
 /// A JSON light's configuration.
 #[derive(Clone, Debug, PartialEq)]
@@ -56,32 +49,30 @@ pub enum Schema {
     Basic(Box<super::basic_light::Basic>),
 }
 
-pub(super) fn flag(obj: &Map<String, Value>, key: &str, default: bool) -> Result<bool, String> {
-    match obj.get(key) {
-        None => Ok(default),
-        Some(Value::Bool(b)) => Ok(*b),
-        Some(_) => Err(format!("{key} is not true or false")),
-    }
-}
-
-/// A whole number of at least `min`, or None when absent.
-pub(super) fn count(obj: &Map<String, Value>, key: &str, min: u64) -> Result<Option<i64>, String> {
-    match obj.get(key) {
-        None => Ok(None),
-        Some(v) => match v.as_u64() {
-            Some(n) if n >= min => Ok(Some(n as i64)),
-            _ => Err(format!("{key} is not a whole number of at least {min}")),
-        },
-    }
+/// The colour temperature range: mireds, when given and not zero, win over
+/// kelvin, as in the original; zero kelvin would later divide by zero
+/// there, so it is refused here. All four fields are read either way.
+pub(super) fn kelvin_range(f: &Fields) -> Result<(i64, i64), String> {
+    let (max_mireds, min_mireds) = (f.count("max_mireds", 0)?, f.count("min_mireds", 0)?);
+    let (min_kelvin, max_kelvin) = (f.count("min_kelvin", 1)?, f.count("max_kelvin", 1)?);
+    let min = match max_mireds.filter(|m| *m != 0) {
+        Some(m) => color::mired_to_kelvin(m as f64).ok_or("max_mireds is zero")?,
+        None => min_kelvin.unwrap_or(DEFAULT_MIN_KELVIN),
+    };
+    let max = match min_mireds.filter(|m| *m != 0) {
+        Some(m) => color::mired_to_kelvin(m as f64).ok_or("min_mireds is zero")?,
+        None => max_kelvin.unwrap_or(DEFAULT_MAX_KELVIN),
+    };
+    Ok((min, max))
 }
 
 impl LightConfig {
     /// Read the light part of a discovery payload, with abbreviations
     /// already expanded. Returns the config, its capability attributes and
     /// its fixed attributes.
-    pub fn parse(obj: &Map<String, Value>) -> Result<Parsed, String> {
-        let brightness = flag(obj, "brightness", false)?;
-        let modes = match obj.get("supported_color_modes") {
+    pub(super) fn parse(f: &Fields) -> Result<Parsed, String> {
+        let brightness = f.flag("brightness", false)?;
+        let modes = match f.get("supported_color_modes") {
             None if brightness => Modes::new(&[ColorMode::Brightness])?,
             None => Modes::new(&[ColorMode::Onoff])?,
             Some(v) => {
@@ -96,23 +87,14 @@ impl LightConfig {
                 Modes::new(&modes)?
             }
         };
-        let brightness_scale = count(obj, "brightness_scale", 1)?.unwrap_or(255) as f64;
-        let white_scale = count(obj, "white_scale", 1)?.unwrap_or(255) as f64;
-        // Zero mireds counts as not given, as in the original; zero kelvin
-        // would later divide by zero there, so it is refused here.
-        let min_kelvin = match count(obj, "max_mireds", 0)?.filter(|m| *m != 0) {
-            Some(m) => color::mired_to_kelvin(m as f64).ok_or("max_mireds is zero")?,
-            None => count(obj, "min_kelvin", 1)?.unwrap_or(DEFAULT_MIN_KELVIN),
-        };
-        let max_kelvin = match count(obj, "min_mireds", 0)?.filter(|m| *m != 0) {
-            Some(m) => color::mired_to_kelvin(m as f64).ok_or("min_mireds is zero")?,
-            None => count(obj, "max_kelvin", 1)?.unwrap_or(DEFAULT_MAX_KELVIN),
-        };
-        let effect = flag(obj, "effect", false)?;
+        let brightness_scale = f.count("brightness_scale", 1)?.unwrap_or(255) as f64;
+        let white_scale = f.count("white_scale", 1)?.unwrap_or(255) as f64;
+        let (min_kelvin, max_kelvin) = kelvin_range(f)?;
+        let effect = f.flag("effect", false)?;
         let features = if effect { EFFECT } else { 0 }
-            | if flag(obj, "flash", true)? { FLASH } else { 0 }
-            | if flag(obj, "transition", true)? { TRANSITION } else { 0 };
-        let effect_list = match obj.get("effect_list") {
+            | if f.flag("flash", true)? { FLASH } else { 0 }
+            | if f.flag("transition", true)? { TRANSITION } else { 0 };
+        let effect_list = match f.get("effect_list") {
             None => Value::Null,
             Some(v) => {
                 let list = match v {
@@ -132,13 +114,13 @@ impl LightConfig {
         let config = LightConfig {
             brightness,
             brightness_scale,
-            kelvin: flag(obj, "color_temp_kelvin", false)?,
+            kelvin: f.flag("color_temp_kelvin", false)?,
             min_kelvin,
             max_kelvin,
             features,
             effect_list,
-            flash_short: count(obj, "flash_time_short", 0)?.unwrap_or(2),
-            flash_long: count(obj, "flash_time_long", 0)?.unwrap_or(10),
+            flash_short: f.count("flash_time_short", 0)?.unwrap_or(2),
+            flash_long: f.count("flash_time_long", 0)?.unwrap_or(10),
             white_scale,
             modes,
             schema: Schema::Json,
@@ -188,40 +170,16 @@ pub struct LightState {
     pub(super) effect: Option<Value>,
 }
 
-/// Python's `float(v)`.
-fn py_float_of(v: &Value) -> Option<f64> {
-    match v {
-        Value::Bool(b) => Some(*b as i64 as f64),
-        Value::Number(n) => n.as_f64(),
-        Value::String(s) => py_float(s),
-        _ => None,
-    }
-}
+use crate::number::py_float_json as py_float_of;
 
-/// Python's `int(text)`.
+/// Python's `int(text)`, or None beyond the range of `i64`.
 pub(super) fn py_int_text(s: &str) -> Option<i64> {
-    let t = s.trim();
-    let d = t.strip_prefix(['+', '-']).unwrap_or(t);
-    let ok = !d.is_empty()
-        && !d.starts_with('_')
-        && !d.ends_with('_')
-        && !d.contains("__")
-        && d.bytes().all(|b| b.is_ascii_digit() || b == b'_');
-    if !ok {
-        return None;
-    }
-    let n: i64 = d.replace('_', "").parse().ok()?;
-    Some(if t.starts_with('-') { -n } else { n })
+    crate::number::py_int_text(s).and_then(|n| i64::try_from(n).ok())
 }
 
-/// Python's `int(v)`.
+/// Python's `int(v)`, or None beyond the range of `i64`.
 fn py_int_of(v: &Value) -> Option<i64> {
-    match v {
-        Value::String(s) => py_int_text(s),
-        Value::Bool(b) => Some(*b as i64),
-        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)),
-        _ => None,
-    }
+    crate::number::py_int_json(v).and_then(|n| i64::try_from(n).ok())
 }
 
 /// Python's truthiness of a JSON value.

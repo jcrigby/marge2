@@ -1,15 +1,16 @@
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
-use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, Utc};
-
 use super::basic_light::{self, Part};
-use super::json_light::{self, Crash, LightConfig, LightState, Schema};
+use super::fields::{Fields, scalar_text};
+use super::json_light::{Crash, LightConfig, LightState, Schema};
 use super::names::{BINARY_SENSOR_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
-use crate::light::Params;
+use super::onoff::{self, Commands, Switch, Words};
+use super::sensor::{Read, Sensor};
 use super::{slugify, topic_matches};
-use crate::number::{py_float, py_format_15, py_repr_float};
+use crate::light::Params;
 use crate::template::{self, Templates};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,14 +20,6 @@ pub enum Kind {
     Switch,
     Light,
 }
-
-/// Discovery fields every kind of entity understands.
-const COMMON_FIELDS: &[&str] = &[
-    "name", "unique_id", "object_id", "default_entity_id", "device", "device_class", "enabled_by_default",
-    "entity_category", "icon", "origin", "availability", "availability_mode", "availability_topic",
-    "availability_template", "payload_available", "payload_not_available", "json_attributes_topic",
-    "json_attributes_template", "qos", "state_topic",
-];
 
 /// JSON attributes a device may not set, whatever the entity. Read off the
 /// oracle by sending every one of them and seeing which came through.
@@ -53,19 +46,6 @@ impl Kind {
             Kind::BinarySensor => "binary_sensor",
             Kind::Switch => "switch",
             Kind::Light => "light",
-        }
-    }
-
-    /// Discovery fields only this kind understands.
-    fn fields(self) -> &'static [&'static str] {
-        match self {
-            Kind::Sensor => &["value_template", "unit_of_measurement", "state_class", "options"],
-            Kind::BinarySensor => &["value_template", "payload_on", "payload_off"],
-            Kind::Switch => &[
-                "value_template", "command_topic", "payload_on", "payload_off", "state_on", "state_off", "optimistic",
-                "retain",
-            ],
-            Kind::Light => json_light::FIELDS,
         }
     }
 
@@ -107,91 +87,6 @@ impl Kind {
     }
 }
 
-
-/// How a reading in the device's unit becomes the metric unit shown.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Conversion {
-    FahrenheitToCelsius,
-    Scale(f64),
-}
-
-impl Conversion {
-    fn apply(self, x: f64) -> f64 {
-        match self {
-            Conversion::FahrenheitToCelsius => (x - 32.0) / 1.8,
-            Conversion::Scale(k) => x * k,
-        }
-    }
-}
-
-/// Unit handling for the device classes whose unit depends on the unit
-/// system. Every row was observed on the oracle; a combination that is not
-/// listed is refused, because guessing would silently show wrong numbers.
-/// Returns the unit to display and the conversion, if any.
-fn unit_rule(device_class: &str, unit: Option<&str>) -> Result<Option<(&'static str, Conversion)>, String> {
-    const UNIT_SYSTEM_CLASSES: [&str; 14] = [
-        "temperature", "distance", "pressure", "speed", "wind_speed", "weight", "volume", "volume_storage",
-        "volume_flow_rate", "gas", "water", "precipitation", "precipitation_intensity", "area",
-    ];
-    match (device_class, unit) {
-        ("temperature", Some("°F")) => Ok(Some(("°C", Conversion::FahrenheitToCelsius))),
-        ("distance", Some("mi")) => Ok(Some(("km", Conversion::Scale(1.609344)))),
-        ("pressure", Some("psi")) => Ok(Some(("kPa", Conversion::Scale(6.894757)))),
-        ("temperature", None | Some("°C" | "K")) | ("distance", Some("km" | "m")) | ("pressure", Some("hPa" | "kPa")) => {
-            Ok(None)
-        }
-        // Classes the unit system does not touch, shown as sent.
-        ("power", Some("W")) | ("humidity" | "battery", None | Some("%")) | ("pm25", None) => Ok(None),
-        (class, unit) => Err(format!(
-            "device_class {class} with unit {} has not been verified against the oracle{}",
-            unit.unwrap_or("(none)"),
-            if UNIT_SYSTEM_CLASSES.contains(&class) { " (its unit depends on the unit system)" } else { "" }
-        )),
-    }
-}
-
-/// What a sensor's readings must look like.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Reading {
-    /// Anything; shown as sent.
-    Text,
-    /// A finite number, optionally converted to the metric unit.
-    Number(Option<Conversion>),
-    /// One of a fixed set of words.
-    Enum(Vec<String>),
-    /// A date and time with a UTC offset; shown in UTC to the second.
-    Timestamp,
-}
-
-/// A timestamp reading: `YYYY-MM-DD`, then optionally `T` or a space and
-/// `HH:MM[:SS[.fraction]]`, then optionally `Z` or `+HH[:MM]`. Returns the
-/// local date-time and the offset, if one was given.
-fn parse_timestamp(text: &str) -> Option<(NaiveDateTime, Option<FixedOffset>)> {
-    let date = NaiveDate::parse_from_str(text.get(..10)?, "%Y-%m-%d").ok()?;
-    let rest = &text[10..];
-    if rest.is_empty() {
-        return Some((date.and_time(NaiveTime::MIN), None));
-    }
-    let rest = rest.strip_prefix(['T', ' '])?;
-    let zone_at = rest.find(['Z', '+', '-']).unwrap_or(rest.len());
-    let (clock, zone) = rest.split_at(zone_at);
-    let time = ["%H:%M:%S%.f", "%H:%M"].iter().find_map(|f| NaiveTime::parse_from_str(clock, f).ok())?;
-    let offset = match zone {
-        "" => None,
-        "Z" => Some(FixedOffset::east_opt(0)?),
-        z => {
-            let sign = if z.starts_with('-') { -1 } else { 1 };
-            let digits = z[1..].replace(':', "");
-            if !(digits.len() == 2 || digits.len() == 4) || !digits.bytes().all(|b| b.is_ascii_digit()) {
-                return None;
-            }
-            let hours: i32 = digits[..2].parse().ok()?;
-            let minutes: i32 = digits.get(2..4).filter(|m| !m.is_empty()).map_or(Some(0), |m| m.parse().ok())?;
-            Some(FixedOffset::east_opt(sign * (hours * 3600 + minutes * 60))?)
-        }
-    };
-    Some((date.and_time(time), offset))
-}
 
 /// Short forms a discovery payload may use for its keys. Each one this
 /// table lists is exercised by a scenario; where the field has a visible
@@ -314,36 +209,6 @@ fn template_variables(key: &str) -> Vec<&'static str> {
     vars
 }
 
-/// Text fields accept any scalar; it reads the way Python would print it.
-fn scalar_text(v: &Value) -> Option<String> {
-    match v {
-        Value::String(s) => Some(s.clone()),
-        Value::Bool(b) => Some(if *b { "True" } else { "False" }.into()),
-        Value::Number(n) if n.is_f64() => n.as_f64().map(py_repr_float),
-        Value::Number(n) => Some(n.to_string()),
-        _ => None,
-    }
-}
-
-struct Fields<'a>(&'a Map<String, Value>);
-
-impl Fields<'_> {
-    fn text(&self, key: &str) -> Result<Option<String>, String> {
-        match self.0.get(key) {
-            None => Ok(None),
-            Some(v) => scalar_text(v).map(Some).ok_or_else(|| format!("{key} is not text")),
-        }
-    }
-
-    fn flag(&self, key: &str, default: bool) -> Result<bool, String> {
-        match self.0.get(key) {
-            None => Ok(default),
-            Some(Value::Bool(b)) => Ok(*b),
-            Some(_) => Err(format!("{key} is not true or false")),
-        }
-    }
-}
-
 /// The physical thing an entity belongs to. Entities of one device share
 /// its name, and follow it when it is renamed.
 #[derive(Clone, Debug, PartialEq)]
@@ -397,7 +262,34 @@ pub enum AvailabilityMode {
     Latest,
 }
 
-/// A validated discovery payload.
+/// The part of a discovery payload that only one domain has.
+#[derive(Clone, Debug)]
+pub enum Domain {
+    Sensor(Sensor),
+    BinarySensor(Words),
+    Switch(Switch),
+    Light(Box<Light>),
+}
+
+/// A light's own configuration.
+#[derive(Clone, Debug)]
+pub struct Light {
+    pub config: LightConfig,
+    pub commands: Commands,
+    /// A basic light's templates, by discovery key.
+    pub templates: BTreeMap<String, String>,
+}
+
+fn domain_commands(domain: &Domain) -> Option<&Commands> {
+    match domain {
+        Domain::Switch(s) => Some(&s.commands),
+        Domain::Light(l) => Some(&l.commands),
+        Domain::Sensor(_) | Domain::BinarySensor(_) => None,
+    }
+}
+
+/// A validated discovery payload: what every entity has, then its domain's
+/// own part.
 #[derive(Clone, Debug)]
 pub struct Config {
     /// The entity's own name. None means it goes by its device's name.
@@ -409,61 +301,39 @@ pub struct Config {
     /// False means the entity is registered but shows no state.
     pub enabled_by_default: bool,
     pub state_topic: Option<String>,
-    pub command_topic: Option<String>,
-    pub value_template: Option<String>,
     pub availability: Vec<AvailabilityTopic>,
     pub availability_mode: AvailabilityMode,
     pub json_attributes_topic: Option<String>,
     pub json_attributes_template: Option<String>,
-    pub payload_on: String,
-    pub payload_off: String,
-    pub state_on: String,
-    pub state_off: String,
-    /// No state feedback from the device: a command is assumed to have worked.
-    pub optimistic: bool,
-    pub retain: bool,
     pub qos: u8,
-    /// Light only.
-    pub light: Option<LightConfig>,
-    /// A basic light's templates, by discovery key.
-    pub light_templates: std::collections::BTreeMap<String, String>,
-    /// Sensor only: what counts as a valid reading.
-    pub reading: Reading,
     /// Attributes describing what the entity can do. The device's JSON
     /// attributes may replace them.
     pub capabilities: Map<String, Value>,
     /// Attributes nothing replaces.
     pub fixed: Map<String, Value>,
+    pub domain: Domain,
 }
 
 impl Config {
     pub fn parse(kind: Kind, payload: &Value) -> Result<Config, String> {
         let obj = normalise(payload)?;
-        let schema = match obj.get("schema") {
-            _ if kind != Kind::Light => None,
-            None => Some("basic".to_string()),
-            Some(Value::String(s)) => Some(s.to_lowercase()),
-            Some(_) => return Err("schema is not text".into()),
+        let f = Fields::new(&obj);
+        // Accepted, and nothing Marge does depends on them.
+        f.ignore(&["origin", "object_id"]);
+        let schema = match kind {
+            Kind::Light => match f.get("schema") {
+                None => Some("basic".to_string()),
+                Some(Value::String(s)) => Some(s.to_lowercase()),
+                Some(_) => return Err("schema is not text".into()),
+            },
+            _ => None,
         };
-        let basic_fields = basic_light::fields();
-        let fields: Vec<&str> = match schema.as_deref() {
-            None => kind.fields().to_vec(),
-            Some("json") => json_light::FIELDS.to_vec(),
-            Some("basic") => basic_fields.iter().map(String::as_str).collect(),
-            Some(s) => return Err(format!("light schema {s} is not implemented")),
-        };
-        if let Some(k) = obj.keys().find(|k| !COMMON_FIELDS.contains(&k.as_str()) && !fields.contains(&k.as_str())) {
-            return Err(format!("{k} is not implemented for a {}", kind.domain()));
+        if let Some(s) = schema.as_deref().filter(|s| !["basic", "json"].contains(s)) {
+            return Err(format!("light schema {s} is not implemented"));
         }
-        let f = Fields(&obj);
         let unique_id = f.text("unique_id")?;
         let state_topic = f.text("state_topic")?;
-        let command_topic = f.text("command_topic")?;
-        if kind.takes_commands() {
-            if command_topic.is_none() {
-                return Err("discovery payload has no command_topic".into());
-            }
-        } else if state_topic.is_none() {
+        if !kind.takes_commands() && state_topic.is_none() {
             return Err("discovery payload has no state_topic".into());
         }
 
@@ -478,13 +348,13 @@ impl Config {
 
         // Without a unique id there is nothing to tie the entity to a
         // device, and nothing to remember that it was disabled.
-        let device = match obj.get("device") {
+        let device = match f.get("device") {
             Some(d) if unique_id.is_some() => Some(Device::parse(d)?),
             _ => None,
         };
         let enabled_by_default = f.flag("enabled_by_default", true)? || unique_id.is_none();
         let default_name = if schema.as_deref() == Some("basic") { "MQTT LightEntity" } else { kind.default_name() };
-        let name = match obj.get("name") {
+        let name = match f.get("name") {
             None => Some(class_name.unwrap_or(default_name).to_string()),
             Some(Value::Null) => None,
             Some(v) => Some(scalar_text(v).ok_or("name is not text")?).filter(|n| !n.is_empty()),
@@ -509,22 +379,17 @@ impl Config {
         }
 
         let mut availability: Vec<AvailabilityTopic> = Vec::new();
-        match (obj.get("availability"), f.text("availability_topic")?) {
+        match (f.get("availability"), f.text("availability_topic")?) {
             (Some(_), Some(_)) => return Err("availability and availability_topic are both given".into()),
             (Some(list), None) => {
-                if let Some(k) = ["payload_available", "payload_not_available", "availability_template"]
-                    .iter()
-                    .find(|k| obj.contains_key(**k))
+                if let Some(k) =
+                    ["payload_available", "payload_not_available", "availability_template"].iter().find(|k| f.has(k))
                 {
                     return Err(format!("{k} beside an availability list is not implemented"));
                 }
                 for item in list.as_array().ok_or("availability is not a list")? {
                     let o = item.as_object().ok_or("an availability entry is not an object")?;
-                    const ENTRY: [&str; 4] = ["topic", "payload_available", "payload_not_available", "value_template"];
-                    if let Some(k) = o.keys().find(|k| !ENTRY.contains(&k.as_str())) {
-                        return Err(format!("availability {k} is not implemented"));
-                    }
-                    let g = Fields(o);
+                    let g = Fields::new(o);
                     let topic = g.text("topic")?.ok_or("an availability entry has no topic")?;
                     if availability.iter().any(|a| a.topic == topic) {
                         return Err(format!("availability topic {topic} is listed twice"));
@@ -535,6 +400,7 @@ impl Config {
                         not_available: g.text("payload_not_available")?.unwrap_or_else(|| "offline".into()),
                         template: g.text("value_template")?,
                     });
+                    g.finish("availability entry").map_err(|e| format!("availability {e}"))?;
                 }
             }
             (None, Some(topic)) => availability.push(AvailabilityTopic {
@@ -543,7 +409,8 @@ impl Config {
                 not_available: f.text("payload_not_available")?.unwrap_or_else(|| "offline".into()),
                 template: f.text("availability_template")?,
             }),
-            (None, None) => {}
+            // With no topic to apply to, these change nothing.
+            (None, None) => f.ignore(&["payload_available", "payload_not_available"]),
         }
         let availability_mode = match f.text("availability_mode")?.as_deref() {
             None | Some("latest") => AvailabilityMode::Latest,
@@ -556,108 +423,73 @@ impl Config {
         if json_attributes_template.is_some() && json_attributes_topic.is_none() {
             return Err("json_attributes_template without json_attributes_topic".into());
         }
-
-        let qos = match obj.get("qos") {
+        let qos = match f.get("qos") {
             None => 0,
             Some(q) => match q.as_u64() {
                 Some(q @ 0..=2) => q as u8,
                 _ => return Err(format!("qos {q} is not 0, 1 or 2")),
             },
         };
+
         let mut capabilities = Map::new();
         let mut fixed = Map::new();
-        let mut light = None;
-        let mut light_templates = std::collections::BTreeMap::new();
-        // Every template must keep to what has been checked against the
-        // oracle; `vet` names what it refuses.
-        let mut sources: Vec<(String, String)> = Vec::new();
-        for k in ["value_template", "availability_template", "json_attributes_template"] {
-            if let Some(t) = f.text(k)? {
-                sources.push((k.to_string(), t));
-            }
-        }
-        if let Some(Value::Array(entries)) = obj.get("availability") {
-            for e in entries {
-                if let Some(t) = e.get("value_template").and_then(scalar_text) {
-                    sources.push(("availability value_template".into(), t));
-                }
-            }
-        }
-        if schema.as_deref() == Some("basic") {
-            for (k, v) in &obj {
-                if k.ends_with("_template") && k != "value_template" && k != "availability_template" {
-                    let source = scalar_text(v).ok_or_else(|| format!("{k} is not text"))?;
-                    light_templates.insert(k.clone(), source.clone());
-                    sources.push((k.clone(), source));
-                }
-            }
-        }
-        for (k, source) in &sources {
-            template::vet(source, &template_variables(k)).map_err(|e| format!("{k}: {e}"))?;
-        }
-        if kind == Kind::Light {
-            let (config, caps, fix) =
-                if schema.as_deref() == Some("basic") { basic_light::parse(&obj)? } else { LightConfig::parse(&obj)? };
-            capabilities.extend(caps);
-            fixed.extend(fix);
-            light = Some(config);
-        }
-
         if let Some(class) = &device_class {
             fixed.insert("device_class".into(), json!(class));
         }
-        let mut reading = Reading::Text;
-        if kind == Kind::Sensor {
-            let unit = f.text("unit_of_measurement")?;
-            let state_class = f.text("state_class")?;
-            if let Some(u) = &unit {
-                fixed.insert("unit_of_measurement".into(), json!(u));
-            }
-            if let Some(c) = &state_class
-                && !["measurement", "measurement_angle", "total", "total_increasing"].contains(&c.as_str())
-            {
-                return Err(format!("state_class {c} is not one of measurement, measurement_angle, total, total_increasing"));
-            }
-            if let Some(c) = &state_class {
-                capabilities.insert("state_class".into(), json!(c));
-            }
-            if obj.contains_key("options") && device_class.as_deref() != Some("enum") {
-                return Err("options on a sensor that is not an enum is not implemented".into());
-            }
-            reading = match device_class.as_deref() {
-                Some("date") => return Err("date sensors are not implemented".into()),
-                Some("timestamp") => Reading::Timestamp,
-                Some("enum") => {
-                    let options = obj.get("options").and_then(Value::as_array).ok_or("enum sensor has no options")?;
-                    if options.is_empty() || !options.iter().all(Value::is_string) {
-                        return Err("enum options other than a non-empty list of text are not implemented".into());
+        let domain = match kind {
+            Kind::Sensor => Domain::Sensor(Sensor::parse(&f, device_class.as_deref(), &mut capabilities, &mut fixed)?),
+            Kind::BinarySensor => Domain::BinarySensor(onoff::binary_sensor(&f)?),
+            Kind::Switch => Domain::Switch(Switch::parse(&f, state_topic.as_deref())?),
+            Kind::Light => {
+                let commands = Commands::parse(&f, state_topic.as_deref())?;
+                let (config, caps, fix) =
+                    if schema.as_deref() == Some("basic") { basic_light::parse(&f)? } else { LightConfig::parse(&f)? };
+                capabilities.extend(caps);
+                fixed.extend(fix);
+                let mut templates = BTreeMap::new();
+                if let Schema::Basic(basic) = &config.schema {
+                    for (_, key) in basic.template_keys() {
+                        let source = f.text(&key)?.ok_or_else(|| format!("{key} is not text"))?;
+                        templates.insert(key, source);
                     }
-                    capabilities.insert("options".into(), json!(options));
-                    Reading::Enum(options.iter().filter_map(Value::as_str).map(str::to_string).collect())
                 }
-                Some(class) => match unit_rule(class, unit.as_deref())? {
-                    Some((shown, how)) => {
-                        fixed.insert("unit_of_measurement".into(), json!(shown));
-                        Reading::Number(Some(how))
-                    }
-                    None => Reading::Number(None),
-                },
-                None if unit.is_some() || state_class.is_some() => Reading::Number(None),
-                None => Reading::Text,
-            };
-        }
+                Domain::Light(Box::new(Light { config, commands, templates }))
+            }
+        };
         if let Some(icon) = f.text("icon")? {
             if !icon.contains(':') {
                 return Err(format!("icon {icon:?} is not of the form prefix:name"));
             }
             fixed.insert("icon".into(), json!(icon));
         }
-        let optimistic = kind.takes_commands() && (f.flag("optimistic", false)? || state_topic.is_none());
-        if optimistic {
+        if domain_commands(&domain).is_some_and(|c| c.optimistic) {
             fixed.insert("assumed_state".into(), Value::Bool(true));
         }
-        let payload_on = f.text("payload_on")?.unwrap_or_else(|| "ON".into());
-        let payload_off = f.text("payload_off")?.unwrap_or_else(|| "OFF".into());
+
+        // Every template must keep to what has been checked against the
+        // oracle; `vet` names what it refuses. An availability template
+        // with no availability topic is unused, but checked all the same.
+        let mut sources: Vec<(String, String)> = Vec::new();
+        let lone = f.text("availability_template")?.filter(|_| availability.is_empty());
+        sources.extend(lone.map(|t| ("availability_template".to_string(), t)));
+        for a in &availability {
+            sources.extend(a.template.clone().map(|t| ("availability_template".to_string(), t)));
+        }
+        sources.extend(json_attributes_template.clone().map(|t| ("json_attributes_template".to_string(), t)));
+        match &domain {
+            Domain::Sensor(Sensor { value_template: Some(t), .. })
+            | Domain::BinarySensor(Words { value_template: Some(t), .. })
+            | Domain::Switch(Switch { state: Words { value_template: Some(t), .. }, .. }) => {
+                sources.push(("value_template".into(), t.clone()));
+            }
+            Domain::Light(l) => sources.extend(l.templates.iter().map(|(k, t)| (k.clone(), t.clone()))),
+            _ => {}
+        }
+        for (k, source) in &sources {
+            template::vet(source, &template_variables(k)).map_err(|e| format!("{k}: {e}"))?;
+        }
+        f.finish(kind.domain())?;
+
         let config = Config {
             name,
             device,
@@ -665,24 +497,14 @@ impl Config {
             default_object_id,
             enabled_by_default,
             state_topic,
-            command_topic,
-            value_template: f.text("value_template")?,
             availability,
             availability_mode,
             json_attributes_topic,
             json_attributes_template,
-            state_on: f.text("state_on")?.unwrap_or_else(|| payload_on.clone()),
-            state_off: f.text("state_off")?.unwrap_or_else(|| payload_off.clone()),
-            payload_on,
-            payload_off,
-            optimistic,
-            retain: f.flag("retain", false)?,
             qos,
-            light,
-            light_templates,
-            reading,
             capabilities,
             fixed,
+            domain,
         };
         if config.object_id(config.device.as_ref().map(|d| d.name.as_str())).is_empty() {
             return Err("the name yields no entity id".into());
@@ -732,8 +554,8 @@ impl Config {
     /// entity's key, names it in a [`Templates`] store.
     pub fn templates(&self) -> Vec<(String, &str)> {
         let mut out = Vec::new();
-        if let Some(t) = &self.value_template {
-            out.push((String::new(), t.as_str()));
+        if let Some(t) = self.value_template() {
+            out.push((String::new(), t));
         }
         for (i, a) in self.availability.iter().enumerate() {
             if let Some(t) = &a.template {
@@ -743,17 +565,41 @@ impl Config {
         if let Some(t) = &self.json_attributes_template {
             out.push((ATTRIBUTES_SUFFIX.to_string(), t.as_str()));
         }
-        for (suffix, key) in self.basic().map(|b| b.template_keys()).unwrap_or_default() {
-            if let Some(t) = self.light_templates.get(&key) {
-                out.push((suffix, t.as_str()));
+        if let (Some(basic), Domain::Light(l)) = (self.basic(), &self.domain) {
+            for (suffix, key) in basic.template_keys() {
+                if let Some(t) = l.templates.get(&key) {
+                    out.push((suffix, t.as_str()));
+                }
             }
         }
         out
     }
 
+    /// The template for the state topic, for the domains that have one.
+    fn value_template(&self) -> Option<&str> {
+        match &self.domain {
+            Domain::Sensor(s) => s.value_template.as_deref(),
+            Domain::BinarySensor(w) | Domain::Switch(Switch { state: w, .. }) => w.value_template.as_deref(),
+            Domain::Light(_) => None,
+        }
+    }
+
+    /// How the entity sends commands, if it takes any.
+    pub fn commands(&self) -> Option<&Commands> {
+        domain_commands(&self.domain)
+    }
+
+    /// A light's configuration.
+    pub fn light(&self) -> Option<&LightConfig> {
+        match &self.domain {
+            Domain::Light(l) => Some(&l.config),
+            _ => None,
+        }
+    }
+
     /// A basic-schema light's topics and templates.
     pub fn basic(&self) -> Option<&basic_light::Basic> {
-        match &self.light.as_ref()?.schema {
+        match &self.light()?.schema {
             Schema::Basic(b) => Some(b),
             Schema::Json => None,
         }
@@ -814,7 +660,7 @@ impl MqttEntity {
             online: vec![false; config.availability.len()],
             latest: false,
             value: None,
-            light: config.light.as_ref().map(LightState::new),
+            light: config.light().map(LightState::new),
             invalid: false,
             extra: Map::new(),
             broker: true,
@@ -862,10 +708,11 @@ impl MqttEntity {
         if !self.available() {
             return true;
         }
-        if let (Some(config), Some(light)) = (&self.config.light, &self.light)
-            && !light.valid(config, self.is_on()) {
-                return false;
-            }
+        if let (Some(config), Some(light)) = (self.config.light(), &self.light)
+            && !light.valid(config, self.is_on())
+        {
+            return false;
+        }
         !self.invalid
     }
 
@@ -887,7 +734,7 @@ impl MqttEntity {
     pub fn attributes(&self) -> Map<String, Value> {
         let mut a = self.config.capabilities.clone();
         if self.available() {
-            if let (Some(config), Some(light)) = (&self.config.light, &self.light) {
+            if let (Some(config), Some(light)) = (self.config.light(), &self.light) {
                 light.attributes(config, self.is_on(), &mut a);
             }
             for (k, v) in &self.extra {
@@ -932,8 +779,8 @@ impl MqttEntity {
         if self.config.basic().is_some() {
             accepted |= self.on_basic_light(topic, payload, templates, template_key);
         } else if self.config.state_topic.as_deref().is_some_and(|t| topic_matches(t, topic)) {
-            accepted |= match self.kind {
-                Kind::Light => self.on_light_state(payload),
+            accepted |= match self.config.domain {
+                Domain::Light(_) => self.on_light_state(payload),
                 _ => self.on_value(payload, templates, template_key),
             };
         }
@@ -964,7 +811,7 @@ impl MqttEntity {
     }
 
     fn on_value(&mut self, payload: &str, templates: &Templates, template_key: &str) -> bool {
-        let value: Cow<str> = if self.config.value_template.is_some() {
+        let value: Cow<str> = if self.config.value_template().is_some() {
             match templates.render_value(template_key, payload) {
                 Ok(v) => Cow::Owned(v),
                 Err(_) => return false,
@@ -978,54 +825,31 @@ impl MqttEntity {
             self.invalid = false;
             return true;
         }
-        let (on, off) = match self.kind {
-            Kind::Sensor => {
-                // `Err` means the reading is unusable and nothing can be reported.
-                let shown: Result<Option<String>, ()> = match &self.config.reading {
-                    Reading::Text => Ok(Some(value.into_owned())),
-                    // Nothing at all is "no reading in this message", not a bad one.
-                    Reading::Number(_) if value.is_empty() => return false,
-                    Reading::Number(conversion) => match py_float(&value).filter(|n| n.is_finite()) {
-                        // An unconverted reading is shown exactly as the device wrote it.
-                        Some(n) => Ok(Some(conversion.map_or_else(|| value.into_owned(), |c| py_format_15(c.apply(n))))),
-                        None => Err(()),
-                    },
-                    Reading::Enum(options) => {
-                        if options.iter().any(|o| *o == value) { Ok(Some(value.into_owned())) } else { Err(()) }
+        let words = match &self.config.domain {
+            Domain::Sensor(sensor) => {
+                match sensor.read(&value) {
+                    Read::Nothing => return false,
+                    Read::Invalid => {
+                        self.invalid = true;
+                        return false;
                     }
-                    Reading::Timestamp => match parse_timestamp(&value) {
-                        // Not a date at all: the sensor's value becomes unknown.
-                        None => Ok(None),
-                        // A date with no offset cannot be placed in time.
-                        Some((_, None)) => Err(()),
-                        Some((local, Some(offset))) => match local.and_local_timezone(offset).single() {
-                            Some(t) => {
-                                let utc: DateTime<Utc> = t.with_timezone(&Utc);
-                                Ok(Some(utc.format("%Y-%m-%dT%H:%M:%S+00:00").to_string()))
-                            }
-                            None => Err(()),
-                        },
-                    },
-                };
-                let Ok(shown) = shown else {
-                    self.invalid = true;
-                    return false;
-                };
-                self.value = shown;
-                self.invalid = false;
+                    Read::Show(shown) => {
+                        self.value = shown;
+                        self.invalid = false;
+                    }
+                }
                 return true;
             }
-            Kind::BinarySensor => (&self.config.payload_on, &self.config.payload_off),
-            _ => (&self.config.state_on, &self.config.state_off),
+            Domain::BinarySensor(words) | Domain::Switch(Switch { state: words, .. }) => words,
+            Domain::Light(_) => return false,
         };
-        if value == on.as_str() {
-            self.value = Some("on".into());
-        } else if value == off.as_str() {
-            self.value = Some("off".into());
-        } else {
-            return false;
+        match words.read(&value) {
+            Some(word) => {
+                self.value = Some(word.into());
+                true
+            }
+            None => false,
         }
-        true
     }
 
     /// A message to a basic light. Each attribute listening on the topic
@@ -1033,7 +857,8 @@ impl MqttEntity {
     /// can, keeps what it had already changed but asks for no write; the
     /// change shows at the next write. True when anything changed.
     fn on_basic_light(&mut self, topic: &str, payload: &str, templates: &Templates, template_key: &str) -> bool {
-        let (Some(config), Some(light)) = (&self.config.light, &mut self.light) else { return false };
+        let Domain::Light(l) = &self.config.domain else { return false };
+        let (config, Some(light)) = (&l.config, &mut self.light) else { return false };
         let Schema::Basic(basic) = &config.schema else { return false };
         let mut changed = false;
         for part in basic.parts_on(topic) {
@@ -1056,8 +881,8 @@ impl MqttEntity {
     }
 
     fn on_light_state(&mut self, payload: &str) -> bool {
-        match (&self.config.light, &mut self.light) {
-            (Some(config), Some(light)) => light.on_message(config, &mut self.value, payload),
+        match (&self.config.domain, &mut self.light) {
+            (Domain::Light(l), Some(light)) => light.on_message(&l.config, &mut self.value, payload),
             _ => false,
         }
     }
@@ -1079,63 +904,64 @@ impl MqttEntity {
         template_key: &str,
         entity_id: &str,
     ) -> Result<Option<Command>, Crash> {
-        if !self.kind.takes_commands() || !self.available() {
+        if !self.available() {
             return Ok(None);
         }
-        let Some(topic) = self.config.command_topic.clone() else { return Ok(None) };
-        let optimistic = self.config.optimistic;
-        let command = |messages: Vec<(String, String)>, write_state: bool, error: Option<String>| Command {
-            messages,
-            qos: self.config.qos,
-            retain: self.config.retain,
-            write_state,
-            error,
+        let command = |commands: &Commands, messages: Vec<(String, String)>, write_state: bool, error: Option<String>| {
+            Command { messages, qos: self.config.qos, retain: commands.retain, write_state, error }
         };
-        let name = json!(self.config.name);
-        let sent = match (&self.config.light, &mut self.light) {
-            (Some(config), Some(light)) => match &config.schema {
-                Schema::Basic(basic) => {
-                    let render = |part: Part, value: Value, mut vars: Map<String, Value>| {
-                        vars.insert("entity_id".into(), json!(entity_id));
-                        vars.insert("name".into(), name.clone());
-                        let key = format!("{template_key}{}", basic_light::command_template_suffix(part));
-                        templates.render_command(&key, value, vars)
-                    };
-                    let is_on = self.value.as_deref() == Some("on");
-                    let sent = match service {
-                        "turn_on" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
-                        "turn_off" => light.basic_turn_off(basic, &mut self.value, optimistic),
-                        "toggle" if is_on => light.basic_turn_off(basic, &mut self.value, optimistic),
-                        "toggle" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
-                        _ => return Ok(None),
-                    };
-                    let messages =
-                        sent.messages.into_iter().map(|(t, p)| (t.unwrap_or_else(|| topic.clone()), p)).collect();
-                    command(messages, sent.write, sent.error)
-                }
-                Schema::Json => {
-                    let payload = match service {
-                        "turn_on" => light.turn_on(config, &mut self.value, optimistic, params)?,
-                        "turn_off" => light.turn_off(config, &mut self.value, optimistic, params),
-                        "toggle" => light.toggle(config, &mut self.value, optimistic, params)?,
-                        _ => return Ok(None),
-                    };
-                    command(vec![(topic, payload.to_string())], optimistic, None)
-                }
-            },
-            _ => {
+        let is_on = self.is_on();
+        let sent = match (&self.config.domain, &mut self.light) {
+            (Domain::Sensor(_) | Domain::BinarySensor(_), _) => return Ok(None),
+            (Domain::Switch(switch), _) => {
                 let on = match service {
                     "turn_on" => true,
                     "turn_off" => false,
-                    "toggle" => !self.is_on(),
+                    "toggle" => !is_on,
                     _ => return Ok(None),
                 };
+                let optimistic = switch.commands.optimistic;
                 if optimistic {
                     self.value = Some(if on { "on" } else { "off" }.into());
                 }
-                let payload = if on { self.config.payload_on.clone() } else { self.config.payload_off.clone() };
-                command(vec![(topic, payload)], optimistic, None)
+                let payload = if on { &switch.payload_on } else { &switch.payload_off };
+                command(&switch.commands, vec![(switch.commands.topic.clone(), payload.clone())], optimistic, None)
             }
+            (Domain::Light(l), Some(light)) => {
+                let (config, commands) = (&l.config, &l.commands);
+                let (topic, optimistic) = (&commands.topic, commands.optimistic);
+                match &config.schema {
+                    Schema::Basic(basic) => {
+                        let name = json!(self.config.name);
+                        let render = |part: Part, value: Value, mut vars: Map<String, Value>| {
+                            vars.insert("entity_id".into(), json!(entity_id));
+                            vars.insert("name".into(), name.clone());
+                            let key = format!("{template_key}{}", basic_light::command_template_suffix(part));
+                            templates.render_command(&key, value, vars)
+                        };
+                        let sent = match service {
+                            "turn_on" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
+                            "turn_off" => light.basic_turn_off(basic, &mut self.value, optimistic),
+                            "toggle" if is_on => light.basic_turn_off(basic, &mut self.value, optimistic),
+                            "toggle" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
+                            _ => return Ok(None),
+                        };
+                        let messages =
+                            sent.messages.into_iter().map(|(t, p)| (t.unwrap_or_else(|| topic.clone()), p)).collect();
+                        command(commands, messages, sent.write, sent.error)
+                    }
+                    Schema::Json => {
+                        let payload = match service {
+                            "turn_on" => light.turn_on(config, &mut self.value, optimistic, params)?,
+                            "turn_off" => light.turn_off(config, &mut self.value, optimistic, params),
+                            "toggle" => light.toggle(config, &mut self.value, optimistic, params)?,
+                            _ => return Ok(None),
+                        };
+                        command(commands, vec![(topic.clone(), payload.to_string())], optimistic, None)
+                    }
+                }
+            }
+            (Domain::Light(_), None) => return Ok(None),
         };
         Ok(Some(sent))
     }
@@ -1144,6 +970,8 @@ impl MqttEntity {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mqtt::sensor::parse_timestamp;
+    use crate::number::py_float;
 
     fn py_round_f(x: f64) -> f64 {
         crate::color::py_round(x) as f64
@@ -1320,6 +1148,159 @@ mod tests {
         }
     }
 
+    /// What each domain accepts, field by field, pinned before the entity
+    /// model was split by domain. Each accepted field, added alone (with
+    /// any field it needs) to a minimal payload, parses; each field only
+    /// another domain accepts is refused.
+    #[test]
+    fn each_domain_accepts_exactly_its_fields() {
+        const COMMON: &[&str] = &[
+            "name", "unique_id", "object_id", "default_entity_id", "device", "device_class", "enabled_by_default",
+            "entity_category", "icon", "origin", "availability", "availability_mode", "availability_topic",
+            "availability_template", "payload_available", "payload_not_available", "json_attributes_topic",
+            "json_attributes_template", "qos", "state_topic",
+        ];
+        const SENSOR: &[&str] = &["value_template", "unit_of_measurement", "state_class", "options"];
+        const BINARY: &[&str] = &["value_template", "payload_on", "payload_off"];
+        const SWITCH: &[&str] = &[
+            "value_template", "command_topic", "payload_on", "payload_off", "state_on", "state_off", "optimistic", "retain",
+        ];
+        const JSON_LIGHT: &[&str] = &[
+            "command_topic", "schema", "supported_color_modes", "brightness", "brightness_scale", "optimistic", "retain",
+            "color_temp_kelvin", "min_mireds", "max_mireds", "min_kelvin", "max_kelvin", "effect", "effect_list", "flash",
+            "flash_time_short", "flash_time_long", "transition", "white_scale",
+        ];
+        let mut basic_light: Vec<String> = [
+            "command_topic", "schema", "brightness_scale", "color_temp_kelvin", "effect_list", "max_mireds",
+            "min_mireds", "max_kelvin", "min_kelvin", "on_command_type", "payload_on", "payload_off", "white_scale",
+            "optimistic", "retain",
+        ]
+        .map(String::from)
+        .to_vec();
+        for p in ["brightness", "rgb", "rgbw", "rgbww", "color_mode", "color_temp", "effect", "hs", "xy"] {
+            basic_light.extend([format!("{p}_state_topic"), format!("{p}_value_template")]);
+            if p != "color_mode" {
+                basic_light.extend([format!("{p}_command_topic"), format!("{p}_command_template")]);
+            }
+        }
+        basic_light.extend(["state_value_template", "white_command_topic"].map(String::from));
+        let basic_light: Vec<&str> = basic_light.iter().map(String::as_str).collect();
+
+        let sample = |field: &str| -> Map<String, Value> {
+            let v = match field {
+                "name" => json!("N"),
+                "unique_id" => json!("u"),
+                "object_id" => json!("o"),
+                "default_entity_id" => json!("x.chosen"),
+                "device" => json!({"identifiers": ["d"], "name": "D"}),
+                "enabled_by_default" | "brightness" | "color_temp_kelvin" | "effect" | "flash" | "transition" => json!(true),
+                "optimistic" | "retain" => json!(false),
+                "entity_category" => json!("diagnostic"),
+                "icon" => json!("mdi:x"),
+                "origin" => json!({"name": "z"}),
+                "availability" => json!([{"topic": "a", "payload_available": "1", "payload_not_available": "0",
+                                          "value_template": "{{ value }}"}]),
+                "availability_mode" => json!("any"),
+                "qos" => json!(1),
+                "unit_of_measurement" => json!("W"),
+                "state_class" => json!("measurement"),
+                "options" => json!(["a"]),
+                "supported_color_modes" => json!(["rgb"]),
+                "brightness_scale" | "white_scale" => json!(100),
+                "min_mireds" => json!(153),
+                "max_mireds" => json!(500),
+                "min_kelvin" => json!(2000),
+                "max_kelvin" => json!(6500),
+                "effect_list" => json!(["a"]),
+                "flash_time_short" | "flash_time_long" => json!(3),
+                "on_command_type" => json!("last"),
+                f if f.ends_with("_template") => json!("{{ value }}"),
+                f if f.ends_with("topic") => json!(format!("t/{f}")),
+                _ => json!("w"),
+            };
+            let mut m = Map::from_iter([(field.to_string(), v)]);
+            let need = |m: &mut Map<String, Value>, k: &str, v: Value| {
+                m.entry(k.to_string()).or_insert(v);
+            };
+            match field {
+                "device" | "default_entity_id" => need(&mut m, "unique_id", json!("u")),
+                "availability_template" => need(&mut m, "availability_topic", json!("a")),
+                "json_attributes_template" => need(&mut m, "json_attributes_topic", json!("j")),
+                "options" => need(&mut m, "device_class", json!("enum")),
+                "white_command_topic" => need(&mut m, "rgb_command_topic", json!("t/rgb")),
+                f if f.ends_with("_command_template") => {
+                    need(&mut m, &f.replace("_command_template", "_command_topic"), json!("t/c"))
+                }
+                f if f.ends_with("_value_template") && f != "state_value_template" => {
+                    need(&mut m, &f.replace("_value_template", "_state_topic"), json!("t/s"))
+                }
+                _ => {}
+            }
+            m
+        };
+        let kinds: [(Kind, Value, Vec<&str>); 5] = [
+            (Kind::Sensor, json!({"state_topic": "s"}), [COMMON, SENSOR].concat()),
+            (Kind::BinarySensor, json!({"state_topic": "s"}), [COMMON, BINARY].concat()),
+            (Kind::Switch, json!({"command_topic": "c"}), [COMMON, SWITCH].concat()),
+            (Kind::Light, json!({"command_topic": "c", "schema": "json"}), [COMMON, JSON_LIGHT].concat()),
+            (Kind::Light, json!({"command_topic": "c"}), [COMMON, &basic_light].concat()),
+        ];
+        let all: std::collections::BTreeSet<&str> = kinds.iter().flat_map(|(_, _, f)| f.iter().copied()).collect();
+        for (kind, base, accepted) in &kinds {
+            let with = |field: &str| {
+                let mut p = base.as_object().unwrap().clone();
+                for (k, v) in sample(field) {
+                    if k == "device_class" && *kind != Kind::Sensor {
+                        continue;
+                    }
+                    p.insert(k, v);
+                }
+                if field == "device_class" {
+                    match kind {
+                        Kind::Sensor => p.insert(field.into(), json!("humidity")),
+                        Kind::BinarySensor => p.insert(field.into(), json!("door")),
+                        Kind::Switch => p.insert(field.into(), json!("outlet")),
+                        Kind::Light => return None,
+                    };
+                }
+                if field == "schema" && base.get("schema").is_none() {
+                    p.insert(field.into(), json!("basic"));
+                } else if field == "schema" {
+                    p.insert(field.into(), json!("json"));
+                }
+                if *kind != Kind::Sensor && field == "unit_of_measurement" {
+                    p.remove("device_class");
+                }
+                Some(Value::Object(p))
+            };
+            for field in accepted {
+                let Some(p) = with(field) else { continue };
+                assert!(Config::parse(*kind, &p).is_ok(), "{kind:?} should accept {field}: {p} -> {:?}",
+                        Config::parse(*kind, &p).err());
+            }
+            for field in all.iter().filter(|f| !accepted.contains(f)) {
+                let Some(p) = with(field) else { continue };
+                assert!(Config::parse(*kind, &p).is_err(), "{kind:?} should refuse {field}: {p}");
+            }
+        }
+    }
+
+    /// Mireds win over kelvin when both are given; the kelvin fields are
+    /// still accepted, as they were before the fields were read one by one.
+    #[test]
+    fn mireds_and_kelvin_together() {
+        let range = json!({"min_mireds": 200, "max_mireds": 400, "min_kelvin": 1000, "max_kelvin": 9000});
+        for (schema, extra) in [("json", json!({"supported_color_modes": ["color_temp"]})),
+                                ("basic", json!({"color_temp_command_topic": "t"}))] {
+            let mut cfg = json!({"command_topic": "c", "schema": schema});
+            cfg.as_object_mut().unwrap().extend(range.as_object().unwrap().clone());
+            cfg.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            let c = parse(Kind::Light, cfg).unwrap();
+            let light = c.light().unwrap();
+            assert_eq!((light.min_kelvin, light.max_kelvin), (2500, 5000), "{schema}");
+        }
+    }
+
     #[test]
     fn abbreviations_and_base_topic() {
         let c = parse(Kind::Switch, json!({
@@ -1330,11 +1311,12 @@ mod tests {
             "o": {"name": "x"}, "ent_cat": "config", "en": false, "ic": "mdi:plug", "def_ent_id": "switch.p",
         })).unwrap();
         assert_eq!(c.state_topic.as_deref(), Some("base/plug"));
-        assert_eq!(c.command_topic.as_deref(), Some("base/plug/set"));
         assert_eq!(c.json_attributes_topic.as_deref(), Some("attrs/base/plug"));
-        assert_eq!((c.payload_on.as_str(), c.payload_off.as_str(), c.state_on.as_str(), c.state_off.as_str()),
+        let Domain::Switch(sw) = &c.domain else { panic!("not a switch") };
+        assert_eq!(sw.commands.topic, "base/plug/set");
+        assert_eq!((sw.payload_on.as_str(), sw.payload_off.as_str(), sw.state.on.as_str(), sw.state.off.as_str()),
                    ("1", "False", "yes", "False"));
-        assert!(c.retain && c.optimistic && !c.enabled_by_default);
+        assert!(sw.commands.retain && sw.commands.optimistic && !c.enabled_by_default);
         assert_eq!(c.availability_mode, AvailabilityMode::All);
         assert_eq!(c.availability, vec![
             AvailabilityTopic { topic: "base/plug/availability".into(), available: "up".into(),

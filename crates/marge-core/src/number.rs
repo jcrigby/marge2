@@ -46,6 +46,51 @@ pub fn py_ascii_number(text: &str) -> std::borrow::Cow<'_, str> {
         .into()
 }
 
+/// Python's `int(text)`: surrounding whitespace, a sign, then decimal
+/// digits (any Unicode decimal digits) with single underscores between
+/// them. None where Python raises. Python's integers have no limit; here
+/// they saturate at the ends of `i128`.
+pub fn py_int_text(text: &str) -> Option<i128> {
+    let ascii = py_ascii_number(text);
+    let t = ascii.trim();
+    let d = t.strip_prefix(['+', '-']).unwrap_or(t);
+    let ok = !d.is_empty()
+        && !d.starts_with('_')
+        && !d.ends_with('_')
+        && !d.contains("__")
+        && d.bytes().all(|b| b.is_ascii_digit() || b == b'_');
+    if !ok {
+        return None;
+    }
+    let n: i128 = d.replace('_', "").parse().unwrap_or(i128::MAX);
+    Some(if t.starts_with('-') { -n } else { n })
+}
+
+/// Python's `int(v)` of a JSON value: text as [`py_int_text`], a float
+/// truncated, a boolean as 0 or 1. None where Python raises.
+pub fn py_int_json(v: &serde_json::Value) -> Option<i128> {
+    use serde_json::Value;
+    match v {
+        Value::Bool(b) => Some(*b as i128),
+        Value::Number(n) => n.as_i64().map(i128::from).or_else(|| n.as_u64().map(i128::from)).or_else(|| {
+            n.as_f64().filter(|f| f.is_finite()).map(|f| f.trunc() as i128)
+        }),
+        Value::String(s) => py_int_text(s),
+        _ => None,
+    }
+}
+
+/// Python's `float(v)` of a JSON value. None where Python raises.
+pub fn py_float_json(v: &serde_json::Value) -> Option<f64> {
+    use serde_json::Value;
+    match v {
+        Value::Bool(b) => Some(*b as i64 as f64),
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => py_float(s),
+        _ => None,
+    }
+}
+
 /// Parse like Python's `float()`: surrounding whitespace, a sign, digits with
 /// single underscores between them, an optional fraction and exponent, or
 /// one of `inf`, `infinity`, `nan` in any case. Digits may be any Unicode

@@ -7,14 +7,13 @@
 
 use serde_json::{Map, Value, json};
 
-use super::json_light::{Crash, LightConfig, LightState, Parsed, Schema, count, flag, py_int_text};
+use super::fields::Fields;
+use super::json_light::{Crash, LightConfig, LightState, Parsed, Schema, kelvin_range, py_int_text};
 use crate::color;
 use crate::light::{self, Action, ColorMode, Modes, Params, White};
 use crate::number::py_float;
 
 const EFFECT: u64 = 4;
-const DEFAULT_MIN_KELVIN: i64 = 2000;
-const DEFAULT_MAX_KELVIN: i64 = 6535;
 
 /// The attributes a basic light has a topic for, in the order the oracle
 /// subscribes to their state topics. A message on a topic shared by several
@@ -86,25 +85,6 @@ impl Part {
             p => Some(format!("{}_command_template", p.prefix())),
         }
     }
-}
-
-/// Discovery fields a basic light understands, beyond the common ones.
-pub(super) fn fields() -> Vec<String> {
-    let mut f: Vec<String> = [
-        "command_topic", "schema", "brightness_scale", "color_temp_kelvin", "effect_list", "max_mireds", "min_mireds",
-        "max_kelvin", "min_kelvin", "on_command_type", "payload_on", "payload_off", "white_scale", "optimistic",
-        "retain",
-    ]
-    .iter()
-    .map(|s| s.to_string())
-    .collect();
-    for p in Part::ALL {
-        f.extend(p.state_topic_key().filter(|k| k != "state_topic"));
-        f.extend(p.value_template_key());
-        f.extend(p.command_topic_key());
-        f.extend(p.command_template_key());
-    }
-    f
 }
 
 /// When the on payload goes to the command topic.
@@ -201,8 +181,8 @@ pub fn command_template_suffix(part: Part) -> String {
     format!("\u{1}{}", part.command_template_key().unwrap())
 }
 
-fn text(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, String> {
-    match obj.get(key) {
+fn text(f: &Fields, key: &str) -> Result<Option<String>, String> {
+    match f.get(key) {
         None => Ok(None),
         Some(Value::String(s)) => Ok(Some(s.clone())),
         Some(Value::Number(n)) => Ok(Some(n.to_string())),
@@ -211,8 +191,8 @@ fn text(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, String> {
 }
 
 /// A topic the light publishes to: no wildcards, as in the original.
-fn publish_topic(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, String> {
-    let t = text(obj, key)?;
+fn publish_topic(f: &Fields, key: &str) -> Result<Option<String>, String> {
+    let t = text(f, key)?;
     if let Some(t) = &t
         && (t.is_empty() || t.contains(['+', '#'])) {
             return Err(format!("{key} {t:?} is not a topic that can be published to"));
@@ -222,29 +202,29 @@ fn publish_topic(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, 
 
 /// Read a basic light's discovery payload, with abbreviations expanded.
 /// Returns the config, its capability attributes and its fixed attributes.
-pub fn parse(obj: &Map<String, Value>) -> Result<Parsed, String> {
+pub(super) fn parse(f: &Fields) -> Result<Parsed, String> {
     let mut state_topics = Vec::new();
     let mut command_topics = Vec::new();
     let mut value_templates = Vec::new();
     let mut command_templates = Vec::new();
     for p in Part::ALL {
         if let Some(k) = p.state_topic_key()
-            && let Some(t) = text(obj, &k)? {
+            && let Some(t) = text(f, &k)? {
                 state_topics.push((p, t));
             }
         if let Some(k) = p.command_topic_key()
-            && let Some(t) = publish_topic(obj, &k)? {
+            && let Some(t) = publish_topic(f, &k)? {
                 command_topics.push((p, t));
             }
-        if p.value_template_key().is_some_and(|k| obj.contains_key(&k)) {
+        if p.value_template_key().is_some_and(|k| f.has(&k)) {
             value_templates.push(p);
         }
-        if p.command_template_key().is_some_and(|k| obj.contains_key(&k)) {
+        if p.command_template_key().is_some_and(|k| f.has(&k)) {
             command_templates.push(p);
         }
     }
-    publish_topic(obj, "command_topic")?;
-    let on_command = match text(obj, "on_command_type")?.as_deref() {
+    publish_topic(f, "command_topic")?;
+    let on_command = match text(f, "on_command_type")?.as_deref() {
         None | Some("last") => OnCommand::Last,
         Some("first") => OnCommand::First,
         Some("brightness") => OnCommand::Brightness,
@@ -271,15 +251,8 @@ pub fn parse(obj: &Map<String, Value>) -> Result<Parsed, String> {
         modes.push(if has(Part::Brightness) { ColorMode::Brightness } else { ColorMode::Onoff });
     }
     let modes = Modes::new(&modes)?;
-    let min_kelvin = match count(obj, "max_mireds", 0)?.filter(|m| *m != 0) {
-        Some(m) => color::mired_to_kelvin(m as f64).ok_or("max_mireds is zero")?,
-        None => count(obj, "min_kelvin", 1)?.unwrap_or(DEFAULT_MIN_KELVIN),
-    };
-    let max_kelvin = match count(obj, "min_mireds", 0)?.filter(|m| *m != 0) {
-        Some(m) => color::mired_to_kelvin(m as f64).ok_or("min_mireds is zero")?,
-        None => count(obj, "max_kelvin", 1)?.unwrap_or(DEFAULT_MAX_KELVIN),
-    };
-    let effect_list = match obj.get("effect_list") {
+    let (min_kelvin, max_kelvin) = kelvin_range(f)?;
+    let effect_list = match f.get("effect_list") {
         None => Value::Null,
         Some(v) => {
             let list = match v {
@@ -299,22 +272,22 @@ pub fn parse(obj: &Map<String, Value>) -> Result<Parsed, String> {
         value_templates,
         command_templates,
         on_command,
-        payload_on: text(obj, "payload_on")?.unwrap_or_else(|| "ON".into()),
-        payload_off: text(obj, "payload_off")?.unwrap_or_else(|| "OFF".into()),
-        optimistic: flag(obj, "optimistic", false)?,
+        payload_on: text(f, "payload_on")?.unwrap_or_else(|| "ON".into()),
+        payload_off: text(f, "payload_off")?.unwrap_or_else(|| "OFF".into()),
+        optimistic: f.flag("optimistic", false)?,
     };
     let config = LightConfig {
         modes,
         brightness: true,
-        brightness_scale: count(obj, "brightness_scale", 1)?.unwrap_or(255) as f64,
-        kelvin: flag(obj, "color_temp_kelvin", false)?,
+        brightness_scale: f.count("brightness_scale", 1)?.unwrap_or(255) as f64,
+        kelvin: f.flag("color_temp_kelvin", false)?,
         min_kelvin,
         max_kelvin,
         features,
         effect_list,
         flash_short: 0,
         flash_long: 0,
-        white_scale: count(obj, "white_scale", 1)?.unwrap_or(255) as f64,
+        white_scale: f.count("white_scale", 1)?.unwrap_or(255) as f64,
         schema: Schema::Basic(Box::new(basic)),
     };
     let mut capabilities = Map::new();

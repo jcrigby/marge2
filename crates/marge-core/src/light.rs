@@ -9,7 +9,7 @@
 use serde_json::{Map, Value};
 
 use crate::color;
-use crate::number::{py_float, py_repr_float};
+use crate::number::py_repr_float;
 
 /// Light colour modes, named as the oracle names them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -151,39 +151,12 @@ pub enum Refused {
 /// Keys every entity service accepts for choosing its targets.
 pub const TARGET_FIELDS: [&str; 5] = ["entity_id", "device_id", "area_id", "floor_id", "label_id"];
 
-/// Python's `int(v)`. None where Python raises.
+/// Python's `int(v)`, held to the range of `i64`. None where Python raises.
 fn py_int(v: &Value) -> Option<i64> {
-    match v {
-        Value::Bool(b) => Some(*b as i64),
-        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.is_finite()).map(|f| f.trunc() as i64)),
-        Value::String(s) => {
-            let t = s.trim();
-            let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
-            let ok = !digits.is_empty()
-                && !digits.starts_with('_')
-                && !digits.ends_with('_')
-                && !digits.contains("__")
-                && digits.bytes().all(|b| b.is_ascii_digit() || b == b'_');
-            if !ok {
-                return None;
-            }
-            let n: i128 = digits.replace('_', "").parse().unwrap_or(i128::MAX);
-            let n = if t.starts_with('-') { -n } else { n };
-            Some(n.clamp(i64::MIN as i128, i64::MAX as i128) as i64)
-        }
-        _ => None,
-    }
+    crate::number::py_int_json(v).map(|n| n.clamp(i64::MIN as i128, i64::MAX as i128) as i64)
 }
 
-/// Python's `float(v)`. None where Python raises.
-fn py_float_of(v: &Value) -> Option<f64> {
-    match v {
-        Value::Bool(b) => Some(*b as i64 as f64),
-        Value::Number(n) => n.as_f64(),
-        Value::String(s) => py_float(s),
-        _ => None,
-    }
-}
+use crate::number::py_float_json as py_float_of;
 
 /// `Coerce(tuple)`: a list, or the characters of a string.
 fn py_tuple(v: &Value) -> Option<Vec<Value>> {
