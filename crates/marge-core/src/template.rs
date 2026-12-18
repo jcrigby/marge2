@@ -110,6 +110,23 @@ impl Templates {
         self.env.template_from_str(source).map(|_| ()).map_err(|e| e.to_string())
     }
 
+    /// The variables `source` reads that it does not set itself.
+    pub fn variables(&self, source: &str) -> Result<std::collections::HashSet<String>, String> {
+        Ok(self.env.template_from_str(source).map_err(|e| e.to_string())?.undeclared_variables(false))
+    }
+
+    /// Render a command template: `value` is what would be sent without
+    /// the template, and `vars` the call's other variables, such as the
+    /// entity id or a colour's channels. The result is stripped of
+    /// surrounding whitespace.
+    pub fn render_command(&self, key: &str, value: serde_json::Value, vars: serde_json::Map<String, serde_json::Value>) -> Result<String, String> {
+        let tmpl = self.env.get_template(key).map_err(|e| e.to_string())?;
+        let mut all = vars;
+        all.insert("value".into(), value);
+        let out = tmpl.render(Value::from_serialize(&all)).map_err(|e| e.to_string())?;
+        Ok(out.trim().to_string())
+    }
+
     pub fn remove(&mut self, key: &str) {
         self.env.remove_template(key);
     }

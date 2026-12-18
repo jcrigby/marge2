@@ -1,0 +1,896 @@
+# MQTT lights of the default (basic) schema: one topic per attribute, value and
+# command templates, the three on-command types, and colours folded into brightness.
+description: 'MQTT basic-schema lights: per-attribute topics, templates, on-command
+  types'
+steps:
+- id: discover_plain
+  mqtt:
+    topic: homeassistant/light/plain/config
+    payload:
+      name: Plain
+      unique_id: plain
+      command_topic: plain/set
+- id: plain_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.plain
+- id: plain_on_with_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.plain
+      brightness: 50
+- id: plain_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.plain
+- id: plain_toggle
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.plain
+- id: plain_on_with_colour
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.plain
+      hs_color:
+      - 10
+      - 10
+- id: discover_dimmer
+  mqtt:
+    topic: homeassistant/light/dimmer/config
+    payload:
+      name: Dimmer
+      unique_id: dimmer
+      command_topic: dimmer/set
+      state_topic: dimmer/state
+      brightness_state_topic: dimmer/brightness
+      brightness_command_topic: dimmer/brightness/set
+      brightness_scale: 100
+      payload_on: '1'
+      payload_off: '0'
+- id: dimmer_reports_0
+  mqtt:
+    topic: dimmer/state
+    payload: '1'
+- id: dimmer_reports_1
+  mqtt:
+    topic: dimmer/brightness
+    payload: '50'
+- id: dimmer_reports_2
+  mqtt:
+    topic: dimmer/brightness
+    payload: '0'
+- id: dimmer_reports_3
+  mqtt:
+    topic: dimmer/brightness
+    payload: ''
+- id: dimmer_reports_4
+  mqtt:
+    topic: dimmer/brightness
+    payload: '100'
+- id: dimmer_reports_5
+  mqtt:
+    topic: dimmer/brightness
+    payload: '150'
+- id: dimmer_reports_6
+  mqtt:
+    topic: dimmer/brightness
+    payload: '12.5'
+- id: dimmer_reports_7
+  mqtt:
+    topic: dimmer/brightness
+    payload: '33'
+- id: dimmer_reports_8
+  mqtt:
+    topic: dimmer/state
+    payload: 'ON'
+- id: dimmer_reports_9
+  mqtt:
+    topic: dimmer/state
+    payload: ''
+- id: dimmer_reports_10
+  mqtt:
+    topic: dimmer/state
+    payload: None
+- id: dimmer_reports_11
+  mqtt:
+    topic: dimmer/state
+    payload: '1'
+- id: dimmer_reports_12
+  mqtt:
+    topic: dimmer/state
+    payload: '0'
+- id: dimmer_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.dimmer
+- id: dimmer_on_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.dimmer
+      brightness: 128
+- id: dimmer_on_dimmest
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.dimmer
+      brightness: 1
+- id: dimmer_on_percent
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.dimmer
+      brightness_pct: 37
+- id: dimmer_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.dimmer
+      transition: 2
+- id: dimmer_reports_on_again
+  mqtt:
+    topic: dimmer/state
+    payload: '1'
+- id: dimmer_toggle
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.dimmer
+- id: discover_tasmota
+  mqtt:
+    topic: homeassistant/light/tasmota/config
+    payload:
+      name: Tasmota
+      unique_id: tasmota
+      command_topic: cmnd/tasmota/POWER
+      state_topic: stat/tasmota/RESULT
+      state_value_template: '{{ value_json.POWER }}'
+      brightness_state_topic: stat/tasmota/RESULT
+      brightness_value_template: '{{ value_json.Dimmer }}'
+      brightness_command_topic: cmnd/tasmota/Dimmer
+      brightness_scale: 100
+      rgb_state_topic: stat/tasmota/RESULT
+      rgb_value_template: '{{ value_json.Color | join('','') }}'
+      rgb_command_topic: cmnd/tasmota/Color2
+      rgb_command_template: '{{ red }},{{ green }},{{ blue }}'
+      on_command_type: brightness
+- id: tasmota_reports_all
+  mqtt:
+    topic: stat/tasmota/RESULT
+    payload:
+      POWER: 'ON'
+      Dimmer: 40
+      Color:
+      - 255
+      - 128
+      - 0
+- id: tasmota_reports_same_again
+  mqtt:
+    topic: stat/tasmota/RESULT
+    payload:
+      POWER: 'ON'
+      Dimmer: 40
+      Color:
+      - 255
+      - 128
+      - 0
+- id: tasmota_reports_dimmer_only
+  mqtt:
+    topic: stat/tasmota/RESULT
+    payload:
+      POWER: 'ON'
+      Dimmer: 80
+      Color:
+      - 255
+      - 128
+      - 0
+- id: tasmota_reports_power_only
+  mqtt:
+    topic: stat/tasmota/RESULT
+    payload:
+      POWER: 'OFF'
+- id: tasmota_reports_not_json
+  mqtt:
+    topic: stat/tasmota/RESULT
+    payload: offline
+- id: tasmota_reports_on
+  mqtt:
+    topic: stat/tasmota/RESULT
+    payload:
+      POWER: 'ON'
+      Dimmer: 80
+      Color:
+      - 255
+      - 128
+      - 0
+- id: tasmota_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.tasmota
+- id: tasmota_on_rgb
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.tasmota
+      rgb_color:
+      - 10
+      - 20
+      - 30
+- id: tasmota_on_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.tasmota
+      brightness: 51
+- id: tasmota_on_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.tasmota
+      hs_color:
+      - 200
+      - 50
+- id: tasmota_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.tasmota
+- id: discover_rgb_only
+  mqtt:
+    topic: homeassistant/light/rgb_only/config
+    payload:
+      name: Rgb Only
+      unique_id: rgb_only
+      command_topic: rgb_only/set
+      state_topic: rgb_only/state
+      rgb_state_topic: rgb_only/rgb
+      rgb_command_topic: rgb_only/rgb/set
+- id: rgb_only_on
+  mqtt:
+    topic: rgb_only/state
+    payload: 'ON'
+- id: rgb_only_reports_dim
+  mqtt:
+    topic: rgb_only/rgb
+    payload: 100,50,0
+- id: rgb_only_reports_black
+  mqtt:
+    topic: rgb_only/rgb
+    payload: 0,0,0
+- id: rgb_only_reports_bright
+  mqtt:
+    topic: rgb_only/rgb
+    payload: 255,10,10
+- id: rgb_only_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgb_only
+      brightness: 128
+- id: rgb_only_colour
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgb_only
+      rgb_color:
+      - 200
+      - 100
+      - 0
+- id: rgb_only_colour_and_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgb_only
+      rgb_color:
+      - 200
+      - 100
+      - 0
+      brightness: 100
+- id: rgb_only_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgb_only
+      color_temp_kelvin: 2700
+- id: discover_multi
+  mqtt:
+    topic: homeassistant/light/multi/config
+    payload:
+      name: Multi
+      unique_id: multi
+      command_topic: multi/set
+      state_topic: multi/state
+      brightness_state_topic: multi/brightness
+      brightness_command_topic: multi/brightness/set
+      hs_state_topic: multi/hs
+      hs_command_topic: multi/hs/set
+      xy_state_topic: multi/xy
+      xy_command_topic: multi/xy/set
+      color_temp_state_topic: multi/ct
+      color_temp_command_topic: multi/ct/set
+      max_mireds: 400
+      min_mireds: 200
+      rgbw_state_topic: multi/rgbw
+      rgbw_command_topic: multi/rgbw/set
+      rgbww_state_topic: multi/rgbww
+      rgbww_command_topic: multi/rgbww/set
+      white_command_topic: multi/white/set
+      white_scale: 100
+      effect_state_topic: multi/effect
+      effect_command_topic: multi/effect/set
+      effect_list:
+      - rainbow
+      - candle
+      color_mode_state_topic: multi/mode
+- id: multi_reports_0
+  mqtt:
+    topic: multi/state
+    payload: 'ON'
+- id: multi_reports_1
+  mqtt:
+    topic: multi/brightness
+    payload: '200'
+- id: multi_reports_2
+  mqtt:
+    topic: multi/hs
+    payload: 30,50
+- id: multi_reports_3
+  mqtt:
+    topic: multi/mode
+    payload: hs
+- id: multi_reports_4
+  mqtt:
+    topic: multi/xy
+    payload: 0.3,0.4
+- id: multi_reports_5
+  mqtt:
+    topic: multi/mode
+    payload: xy
+- id: multi_reports_6
+  mqtt:
+    topic: multi/ct
+    payload: '250'
+- id: multi_reports_7
+  mqtt:
+    topic: multi/mode
+    payload: color_temp
+- id: multi_reports_8
+  mqtt:
+    topic: multi/hs
+    payload: a,b
+- id: multi_reports_9
+  mqtt:
+    topic: multi/mode
+    payload: hs
+- id: multi_reports_10
+  mqtt:
+    topic: multi/rgbw
+    payload: 255,0,0,10
+- id: multi_reports_11
+  mqtt:
+    topic: multi/mode
+    payload: rgbw
+- id: multi_reports_12
+  mqtt:
+    topic: multi/rgbww
+    payload: 1,2,3,4,5
+- id: multi_reports_13
+  mqtt:
+    topic: multi/mode
+    payload: rgbww
+- id: multi_reports_14
+  mqtt:
+    topic: multi/mode
+    payload: white
+- id: multi_reports_15
+  mqtt:
+    topic: multi/effect
+    payload: rainbow
+- id: multi_reports_16
+  mqtt:
+    topic: multi/mode
+    payload: onoff
+- id: multi_reports_17
+  mqtt:
+    topic: multi/effect
+    payload: 'off'
+- id: multi_reports_18
+  mqtt:
+    topic: multi/brightness
+    payload: '190'
+- id: multi_reports_19
+  mqtt:
+    topic: multi/mode
+    payload: xy
+- id: multi_reports_20
+  mqtt:
+    topic: multi/mode
+    payload: unknown
+- id: multi_reports_21
+  mqtt:
+    topic: multi/mode
+    payload: hs
+- id: multi_reports_22
+  mqtt:
+    topic: multi/xy
+    payload: '0.5'
+- id: multi_reports_mode_purple
+  mqtt:
+    topic: multi/mode
+    payload: purple
+- id: multi_reports_brightness_text
+  mqtt:
+    topic: multi/brightness
+    payload: abc
+- id: multi_reports_zero_mireds
+  mqtt:
+    topic: multi/ct
+    payload: '0'
+- id: multi_reports_after_zero_mireds
+  mqtt:
+    topic: multi/brightness
+    payload: '180'
+- id: multi_reports_23
+  mqtt:
+    topic: multi/state
+    payload: 'OFF'
+- id: multi_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+- id: multi_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      hs_color:
+      - 120
+      - 40
+- id: multi_xy
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      xy_color:
+      - 0.25
+      - 0.35
+- id: multi_rgb
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      rgb_color:
+      - 255
+      - 0
+      - 0
+- id: multi_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      color_temp_kelvin: 3000
+- id: multi_kelvin_out_of_range
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      color_temp_kelvin: 9000
+- id: multi_rgbw
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      rgbw_color:
+      - 10
+      - 20
+      - 30
+      - 40
+- id: multi_rgbww
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      rgbww_color:
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+- id: multi_white
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      white: 128
+- id: multi_white_with_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      white: 10
+      brightness: 250
+- id: multi_effect
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      effect: candle
+- id: multi_effect_unlisted
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      effect: disco
+- id: multi_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      brightness: 10
+- id: multi_all
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.multi
+      hs_color:
+      - 1
+      - 2
+      brightness: 3
+      effect: rainbow
+      transition: 1
+- id: discover_rgbw_only
+  mqtt:
+    topic: homeassistant/light/rgbw_only/config
+    payload:
+      name: Rgbw Only
+      unique_id: rgbw_only
+      command_topic: rgbw_only/set
+      state_topic: rgbw_only/state
+      rgbw_state_topic: rgbw_only/rgbw
+      rgbw_command_topic: rgbw_only/rgbw/set
+- id: rgbw_only_on
+  mqtt:
+    topic: rgbw_only/state
+    payload: 'ON'
+- id: rgbw_only_reports
+  mqtt:
+    topic: rgbw_only/rgbw
+    payload: 0,0,0,128
+- id: rgbw_only_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgbw_only
+      brightness: 64
+- id: rgbw_only_colour
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.rgbw_only
+      rgbw_color:
+      - 255
+      - 0
+      - 0
+      - 0
+- id: discover_spot
+  mqtt:
+    topic: homeassistant/light/spot/config
+    payload:
+      name: Spot
+      unique_id: spot
+      command_topic: spot/set
+      on_command_type: first
+      color_temp_command_topic: spot/ct/set
+      color_temp_kelvin: true
+      min_kelvin: 2500
+      max_kelvin: 6000
+      hs_command_topic: spot/hs/set
+      hs_command_template: '{"h": {{ hue }}, "s": {{ sat }}, "v": "{{ value }}"}'
+      brightness_command_topic: spot/bri/set
+      brightness_command_template: '{{ value }} of 255 for {{ entity_id }}'
+      color_temp_command_template: K{{ value }}
+      effect_command_topic: spot/fx/set
+      effect_command_template: fx={{ value }}
+      effect_list: solo
+      xy_command_topic: spot/xy/set
+      xy_command_template: '{{ x }}/{{ y }}/{{ value }}'
+      rgbww_command_topic: spot/rgbww/set
+      rgbww_command_template: '{{ red }}-{{ green }}-{{ blue }}-{{ cold_white }}-{{
+        warm_white }}/{{ value }}'
+- id: spot_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+- id: spot_hs
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      hs_color:
+      - 12.5
+      - 99
+- id: spot_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      color_temp_kelvin: 3000
+- id: spot_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      brightness: 77
+- id: spot_effect
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      effect: solo
+- id: spot_xy
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      xy_color:
+      - 0.123456789
+      - 0.2
+- id: spot_rgbww
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      rgbww_color:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+- id: spot_rgbww_and_brightness
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.spot
+      rgbww_color:
+      - 200
+      - 100
+      - 50
+      - 25
+      - 0
+      brightness: 128
+- id: spot_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.spot
+- id: spot_toggle
+  rest:
+    method: POST
+    path: /api/services/light/toggle
+    body:
+      entity_id: light.spot
+- id: discover_scaled
+  mqtt:
+    topic: homeassistant/light/scaled/config
+    payload:
+      name: Scaled
+      unique_id: scaled
+      command_topic: scaled/set
+      state_topic: scaled/state
+      state_value_template: '{{ ''ON'' if value_json.on else ''OFF'' }}'
+      brightness_state_topic: scaled/state
+      brightness_value_template: '{{ value_json.level * 2 }}'
+      brightness_command_topic: scaled/bri/set
+      brightness_command_template: '{{ (value / 2) | int }}'
+- id: scaled_reports
+  mqtt:
+    topic: scaled/state
+    payload:
+      'on': true
+      level: 60
+- id: scaled_reports_off
+  mqtt:
+    topic: scaled/state
+    payload:
+      'on': false
+      level: 0
+- id: scaled_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.scaled
+      brightness: 100
+- id: discover_broken
+  mqtt:
+    topic: homeassistant/light/broken/config
+    payload:
+      name: Broken
+      unique_id: broken
+      command_topic: broken/set
+      on_command_type: first
+      brightness_command_topic: broken/bri
+      brightness_command_template: '{{ value / 0 }}'
+- id: broken_plain_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.broken
+- id: discover_abbreviated
+  mqtt:
+    topic: homeassistant/light/abbr/config
+    payload:
+      name: Abbr
+      uniq_id: abbr
+      '~': abbr
+      cmd_t: ~/set
+      stat_t: ~/state
+      bri_cmd_t: ~/bri/set
+      bri_stat_t: ~/bri
+      bri_scl: 10
+      fx_cmd_t: ~/fx/set
+      fx_stat_t: ~/fx
+      fx_list:
+      - a
+      - b
+      clr_temp_cmd_t: ~/ct/set
+      clr_temp_k: true
+      min_k: 3000
+      max_k: 5000
+      on_cmd_type: last
+      pl_on: up
+      pl_off: down
+- id: abbr_reports
+  mqtt:
+    topic: abbr/state
+    payload: up
+- id: abbr_reports_brightness
+  mqtt:
+    topic: abbr/bri
+    payload: '5'
+- id: abbr_reports_effect
+  mqtt:
+    topic: abbr/fx
+    payload: b
+- id: abbr_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body:
+      entity_id: light.abbr
+      color_temp_kelvin: 4000
+      effect: a
+      brightness: 255
+- id: abbr_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body:
+      entity_id: light.abbr
+- id: discover_fragile
+  mqtt:
+    topic: homeassistant/light/fragile/config
+    payload:
+      name: Fragile
+      unique_id: fragile
+      command_topic: fragile/set
+      state_topic: fragile/state
+      brightness_state_topic: fragile/bri
+      brightness_command_topic: fragile/bri/set
+      hs_state_topic: fragile/hs
+      hs_command_topic: fragile/hs/set
+      color_temp_state_topic: fragile/ct
+      color_temp_command_topic: fragile/ct/set
+- id: fragile_on
+  mqtt:
+    topic: fragile/state
+    payload: 'ON'
+- id: fragile_hs
+  mqtt:
+    topic: fragile/hs
+    payload: 30,50
+- id: fragile_zero_mireds
+  mqtt:
+    topic: fragile/ct
+    payload: '0'
+- id: fragile_brightness_after
+  mqtt:
+    topic: fragile/bri
+    payload: '99'
+- id: fragile_text_mireds
+  mqtt:
+    topic: fragile/ct
+    payload: warm
+- id: fragile_brightness_after_text
+  mqtt:
+    topic: fragile/bri
+    payload: '98'
+- id: rejected_on_command_type
+  mqtt:
+    topic: homeassistant/light/bad_on_type/config
+    payload:
+      name: Bad On Type
+      unique_id: bad_on_type
+      command_topic: bad_on_type/set
+      on_command_type: sometimes
+- id: rejected_white_alone
+  mqtt:
+    topic: homeassistant/light/bad_white/config
+    payload:
+      name: Bad White
+      unique_id: bad_white
+      command_topic: bad_white/set
+      white_command_topic: bad_white/w
+- id: rejected_brightness_scale_zero
+  mqtt:
+    topic: homeassistant/light/bad_scale/config
+    payload:
+      name: Bad Scale
+      unique_id: bad_scale
+      command_topic: bad_scale/set
+      brightness_command_topic: bad_scale/b
+      brightness_scale: 0
+- id: rejected_bad_template
+  mqtt:
+    topic: homeassistant/light/bad_template/config
+    payload:
+      name: Bad Template
+      unique_id: bad_template
+      command_topic: bad_template/set
+      brightness_command_topic: bad_template/b
+      brightness_command_template: '{{ value '

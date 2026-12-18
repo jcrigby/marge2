@@ -41,9 +41,22 @@ pub struct LightConfig {
     pub flash_short: i64,
     pub flash_long: i64,
     pub white_scale: f64,
+    pub schema: Schema,
 }
 
-fn flag(obj: &Map<String, Value>, key: &str, default: bool) -> Result<bool, String> {
+/// A light's config, its capability attributes and its fixed attributes.
+pub type Parsed = (LightConfig, Map<String, Value>, Map<String, Value>);
+
+/// How the light talks to its device.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Schema {
+    /// One JSON document each way, on the state and command topics.
+    Json,
+    /// A topic per attribute.
+    Basic(Box<super::basic_light::Basic>),
+}
+
+pub(super) fn flag(obj: &Map<String, Value>, key: &str, default: bool) -> Result<bool, String> {
     match obj.get(key) {
         None => Ok(default),
         Some(Value::Bool(b)) => Ok(*b),
@@ -52,7 +65,7 @@ fn flag(obj: &Map<String, Value>, key: &str, default: bool) -> Result<bool, Stri
 }
 
 /// A whole number of at least `min`, or None when absent.
-fn count(obj: &Map<String, Value>, key: &str, min: u64) -> Result<Option<i64>, String> {
+pub(super) fn count(obj: &Map<String, Value>, key: &str, min: u64) -> Result<Option<i64>, String> {
     match obj.get(key) {
         None => Ok(None),
         Some(v) => match v.as_u64() {
@@ -66,10 +79,7 @@ impl LightConfig {
     /// Read the light part of a discovery payload, with abbreviations
     /// already expanded. Returns the config, its capability attributes and
     /// its fixed attributes.
-    pub fn parse(obj: &Map<String, Value>) -> Result<(LightConfig, Map<String, Value>, Map<String, Value>), String> {
-        if obj.get("schema").and_then(Value::as_str) != Some("json") {
-            return Err("only schema: json lights are implemented".into());
-        }
+    pub fn parse(obj: &Map<String, Value>) -> Result<Parsed, String> {
         let brightness = flag(obj, "brightness", false)?;
         let modes = match obj.get("supported_color_modes") {
             None if brightness => Modes::new(&[ColorMode::Brightness])?,
@@ -131,6 +141,7 @@ impl LightConfig {
             flash_long: count(obj, "flash_time_long", 0)?.unwrap_or(10),
             white_scale,
             modes,
+            schema: Schema::Json,
         };
         let mut capabilities = Map::new();
         if config.modes.has(ColorMode::ColorTemp) {
@@ -146,7 +157,7 @@ impl LightConfig {
         Ok((config, capabilities, fixed))
     }
 
-    fn light<'a>(&'a self, state: &LightState, is_on: bool) -> light::Light<'a> {
+    pub(super) fn light<'a>(&'a self, state: &LightState, is_on: bool) -> light::Light<'a> {
         light::Light {
             modes: &self.modes,
             min_kelvin: self.min_kelvin,
@@ -167,14 +178,14 @@ pub struct LightState {
     /// said which one it is in.
     pub mode: Option<ColorMode>,
     pub brightness: Option<i64>,
-    hs: Option<(f64, f64)>,
-    rgb: Option<[i64; 3]>,
-    rgbw: Option<[i64; 4]>,
-    rgbww: Option<[i64; 5]>,
-    xy: Option<(f64, f64)>,
+    pub(super) hs: Option<(f64, f64)>,
+    pub(super) rgb: Option<[i64; 3]>,
+    pub(super) rgbw: Option<[i64; 4]>,
+    pub(super) rgbww: Option<[i64; 5]>,
+    pub(super) xy: Option<(f64, f64)>,
     /// A number, kept as sent: a device speaking kelvin may send a fraction.
-    kelvin: Option<Value>,
-    effect: Option<Value>,
+    pub(super) kelvin: Option<Value>,
+    pub(super) effect: Option<Value>,
 }
 
 /// Python's `float(v)`.
@@ -187,23 +198,26 @@ fn py_float_of(v: &Value) -> Option<f64> {
     }
 }
 
+/// Python's `int(text)`.
+pub(super) fn py_int_text(s: &str) -> Option<i64> {
+    let t = s.trim();
+    let d = t.strip_prefix(['+', '-']).unwrap_or(t);
+    let ok = !d.is_empty()
+        && !d.starts_with('_')
+        && !d.ends_with('_')
+        && !d.contains("__")
+        && d.bytes().all(|b| b.is_ascii_digit() || b == b'_');
+    if !ok {
+        return None;
+    }
+    let n: i64 = d.replace('_', "").parse().ok()?;
+    Some(if t.starts_with('-') { -n } else { n })
+}
+
 /// Python's `int(v)`.
 fn py_int_of(v: &Value) -> Option<i64> {
     match v {
-        Value::String(s) => {
-            let t = s.trim();
-            let d = t.strip_prefix(['+', '-']).unwrap_or(t);
-            let ok = !d.is_empty()
-                && !d.starts_with('_')
-                && !d.ends_with('_')
-                && !d.contains("__")
-                && d.bytes().all(|b| b.is_ascii_digit() || b == b'_');
-            if !ok {
-                return None;
-            }
-            let n: i64 = d.replace('_', "").parse().ok()?;
-            Some(if t.starts_with('-') { -n } else { n })
-        }
+        Value::String(s) => py_int_text(s),
         Value::Bool(b) => Some(*b as i64),
         Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)),
         _ => None,
@@ -299,8 +313,8 @@ impl LightState {
         if msg.contains_key("color_mode") && self.update_color(config, &msg).is_err() {
             return false;
         }
-        if config.modes.brightness() {
-            if let Some(v) = msg.get("brightness").filter(|v| truthy(v)) {
+        if config.modes.brightness()
+            && let Some(v) = msg.get("brightness").filter(|v| truthy(v)) {
                 let n = match v {
                     Value::Bool(_) => Some(1.0),
                     Value::Number(n) => n.as_f64(),
@@ -310,16 +324,27 @@ impl LightState {
                     self.brightness = Some(color::device_to_brightness(config.brightness_scale, n));
                 }
             }
-        }
         // The original tests `supported_features and EFFECT`, which is true
         // for any light with a feature, so effects are read even from lights
         // that do not support them. Only their attribute stays hidden.
-        if config.features != 0 {
-            if let Some(e) = msg.get("effect") {
+        if config.features != 0
+            && let Some(e) = msg.get("effect") {
                 self.effect = Some(e.clone());
             }
-        }
         true
+    }
+
+    /// Whether the oracle can show this state. A light that is on must be
+    /// in one of its modes, or, while an effect runs, in on/off or
+    /// brightness mode; otherwise writing the state fails.
+    pub fn valid(&self, config: &LightConfig, is_on: bool) -> bool {
+        let Some(mode) = self.mode.filter(|_| is_on) else { return true };
+        if config.modes.has(mode) {
+            return true;
+        }
+        let effect = if config.features & EFFECT != 0 { self.effect.as_ref() } else { None };
+        let running = effect.is_some_and(|e| !e.is_null() && e.as_str() != Some("off") && e.as_str() != Some(""));
+        running && (mode == ColorMode::Onoff || (mode == ColorMode::Brightness && config.modes.brightness()))
     }
 
     /// The state attributes, for a light that can be reached.

@@ -1,6 +1,7 @@
 //! MQTT discovery: the protocol devices use to announce themselves.
 
 mod entity;
+pub mod basic_light;
 pub mod json_light;
 mod names;
 

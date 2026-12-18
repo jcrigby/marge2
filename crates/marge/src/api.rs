@@ -147,6 +147,10 @@ async fn call_service(State(hub): S, Path((domain, service)): Path<(String, Stri
             eprintln!("service call refused: {what} is not implemented");
             bad_request()
         }
+        // The oracle's status and shape; the message is Marge's own wording.
+        Err(ServiceError::Failed(message)) => {
+            (StatusCode::BAD_REQUEST, Json(serde_json::json!({"message": message}))).into_response()
+        }
         Err(ServiceError::Internal) => {
             (StatusCode::INTERNAL_SERVER_ERROR, "500 Internal Server Error\n\nServer got itself in trouble").into_response()
         }

@@ -113,6 +113,10 @@ async fn call_service(hub: &Hub, id: u64, cmd: &Value) -> Value {
         Err(ServiceError::Unimplemented(what)) => json!({"id": id, "type": "result", "success": false, "error": {
             "code": "not_implemented", "message": format!("Marge does not implement {what} yet."),
         }}),
+        // The oracle's code; the message is Marge's own wording.
+        Err(ServiceError::Failed(message)) => json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "service_validation_error", "message": format!("Validation error: {message}"),
+        }}),
         // Not checked against the oracle.
         Err(ServiceError::Internal) => json!({"id": id, "type": "result", "success": false, "error": {
             "code": "unknown_error", "message": "Unknown error",

@@ -64,7 +64,9 @@ Two things are approximated and not yet measured:
 
 - Templates run on MiniJinja. Values print the way Python prints them, which
   the scenarios check, but text built inside an expression (`value ~ 'x'`)
-  and filters that exist only in Home Assistant are not checked.
+  and filters that exist only in Home Assistant are not checked. Arithmetic
+  differs in places: `value / 0` is `inf` in MiniJinja and an error in
+  Python's Jinja.
 - Entity ids are remembered by unique id only while Marge runs. Home
   Assistant keeps them across restarts.
 
@@ -81,6 +83,22 @@ Marge refuses these or has not yet checked them against the oracle:
   crashes the light are Marge's own wording and have not been checked.
 - A colour-temperature state that is not a number on a kelvin-mode light.
   Marge ignores it. Home Assistant stores it, and later reads fail on it.
-- Abbreviations for the newer JSON-light discovery fields. Only the long
-  names are accepted; an abbreviation is refused as an unknown field.
-- The `basic` and `template` light schemas.
+- The `template` light schema.
+
+## Basic-schema lights: what differs from the oracle
+
+- A failing command template. Like the oracle, Marge sends the messages
+  before the failure, writes no state, and answers 400 over REST and
+  `service_validation_error` over WebSocket. The message is Marge's own:
+  the oracle's quotes the Python exception, which Marge cannot reproduce.
+- Templates that use `this`, and value templates that use `entity_id` or
+  `name`, are refused at discovery. The oracle provides those variables.
+- A colour report with the wrong number of channels (`1,2` on an RGB
+  topic) is logged and ignored. The oracle stores it, and writing the
+  state then fails until a good report arrives.
+- The oracle drops discovery keys that belong to another schema, such as
+  `brightness: true` on a basic light. Marge refuses the payload.
+- `brightness_scale` and `white_scale` given as text or as a fraction are
+  refused; the oracle converts them to whole numbers.
+- After a restart, the oracle restores an optimistic light's last
+  attributes. Marge keeps no state across restarts yet.

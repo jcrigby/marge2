@@ -185,11 +185,10 @@ impl Platform {
                 listeners.extend(ids.iter().cloned());
             }
         }
-        if retain {
-            if let Some(ids) = self.retained_for(topic) {
+        if retain
+            && let Some(ids) = self.retained_for(topic) {
                 listeners.retain(|id| ids.contains(id));
             }
-        }
         if listeners.is_empty() {
             return;
         }
@@ -213,12 +212,13 @@ impl Platform {
         let all = entity_ids.iter().any(|e| e == "all");
         let mut changed = Vec::new();
         let mut failed = false;
-        for slot in self.slots.values_mut() {
+        let mut refused = None;
+        for (id, slot) in self.slots.iter_mut() {
             if slot.entity.kind.domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
                 continue;
             }
             // The oracle runs the other entities of a call even when one fails.
-            let cmd = match slot.entity.command(service, params) {
+            let cmd = match slot.entity.command_with(service, params, &self.templates, id, &slot.entity_id) {
                 Ok(Some(cmd)) => cmd,
                 Ok(None) => continue,
                 Err(_) => {
@@ -233,14 +233,26 @@ impl Platform {
                 1 => QoS::AtLeastOnce,
                 _ => QoS::ExactlyOnce,
             };
-            let _ = self.client.publish(cmd.topic, qos, cmd.retain, cmd.payload).await;
-            if cmd.write_state {
-                if let Some(state) = write_state(&self.hub, slot) {
+            for (topic, payload) in cmd.messages {
+                let _ = self.client.publish(topic, qos, cmd.retain, payload).await;
+            }
+            if let Some(e) = cmd.error {
+                eprintln!("light {}: {domain}.{service}: {e}", slot.entity_id);
+                refused.get_or_insert(e);
+                continue;
+            }
+            if cmd.write_state
+                && let Some(state) = write_state(&self.hub, slot) {
                     changed.push(state);
                 }
-            }
         }
-        if failed { Err(ServiceError::Internal) } else { Ok(changed) }
+        if failed {
+            Err(ServiceError::Internal)
+        } else if let Some(e) = refused {
+            Err(ServiceError::Failed(format!("Error rendering a command template for {}: {e}", entity_ids.join(", "))))
+        } else {
+            Ok(changed)
+        }
     }
 
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {

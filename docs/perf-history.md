@@ -13,3 +13,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-17 | numeric, enum and timestamp sensors | 500x20 | 5.9 | 11.8 | 13.0 | 0.108 | 0.19 | 2.18 | 317.8 | 0.74 |
 | 2026-12-17 | Zigbee2MQTT-shaped discovery | 500x20 | 5.9 | 12.4 | 13.5 | 0.115 | 0.23 | 2.79 | 318.7 | 0.78 |
 | 2026-12-17 | colour lights | 500x20 | 6.1 | 13.0 | 14.2 | 0.115 | 0.24 | 2.75 | 320.1 | 0.8 |
+| 2026-12-18 | basic-schema lights | 500x20 | 6.4 | 13.2 | 14.6 | 0.126 | 0.21 | 2.55 | 316.5 | 0.87 |

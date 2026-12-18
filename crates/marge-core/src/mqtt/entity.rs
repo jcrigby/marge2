@@ -4,7 +4,8 @@ use serde_json::{Map, Value, json};
 
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 
-use super::json_light::{self, Crash, LightConfig, LightState};
+use super::basic_light::{self, Part};
+use super::json_light::{self, Crash, LightConfig, LightState, Schema};
 use super::names::{BINARY_SENSOR_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
 use crate::light::Params;
 use super::{slugify, topic_matches};
@@ -204,6 +205,26 @@ const ABBREVIATIONS: &[(&str, &str)] = &[
     ("pl_off", "payload_off"), ("ret", "retain"), ("stat_cla", "state_class"), ("stat_on", "state_on"),
     ("stat_off", "state_off"), ("stat_t", "state_topic"), ("sup_clrm", "supported_color_modes"), ("t", "topic"),
     ("uniq_id", "unique_id"), ("unit_of_meas", "unit_of_measurement"), ("val_tpl", "value_template"),
+    // Lights.
+    ("bri_cmd_tpl", "brightness_command_template"), ("bri_cmd_t", "brightness_command_topic"),
+    ("bri_stat_t", "brightness_state_topic"), ("bri_val_tpl", "brightness_value_template"),
+    ("clr_temp_cmd_tpl", "color_temp_command_template"), ("clrm_stat_t", "color_mode_state_topic"),
+    ("clrm_val_tpl", "color_mode_value_template"), ("clr_temp_cmd_t", "color_temp_command_topic"),
+    ("clr_temp_k", "color_temp_kelvin"), ("clr_temp_stat_t", "color_temp_state_topic"),
+    ("clr_temp_val_tpl", "color_temp_value_template"), ("flsh", "flash"), ("flsh_tlng", "flash_time_long"),
+    ("flsh_tsht", "flash_time_short"), ("fx_cmd_tpl", "effect_command_template"),
+    ("fx_cmd_t", "effect_command_topic"), ("fx_list", "effect_list"), ("fx_stat_t", "effect_state_topic"),
+    ("fx_val_tpl", "effect_value_template"), ("hs_cmd_t", "hs_command_topic"), ("hs_cmd_tpl", "hs_command_template"),
+    ("hs_stat_t", "hs_state_topic"), ("hs_val_tpl", "hs_value_template"), ("max_mirs", "max_mireds"),
+    ("min_mirs", "min_mireds"), ("max_k", "max_kelvin"), ("min_k", "min_kelvin"), ("on_cmd_type", "on_command_type"),
+    ("rgb_cmd_tpl", "rgb_command_template"), ("rgb_cmd_t", "rgb_command_topic"), ("rgb_stat_t", "rgb_state_topic"),
+    ("rgb_val_tpl", "rgb_value_template"), ("rgbw_cmd_tpl", "rgbw_command_template"),
+    ("rgbw_cmd_t", "rgbw_command_topic"), ("rgbw_stat_t", "rgbw_state_topic"),
+    ("rgbw_val_tpl", "rgbw_value_template"), ("rgbww_cmd_tpl", "rgbww_command_template"),
+    ("rgbww_cmd_t", "rgbww_command_topic"), ("rgbww_stat_t", "rgbww_state_topic"),
+    ("rgbww_val_tpl", "rgbww_value_template"), ("stat_val_tpl", "state_value_template"), ("trns", "transition"),
+    ("whit_cmd_t", "white_command_topic"), ("whit_scl", "white_scale"), ("xy_cmd_t", "xy_command_topic"),
+    ("xy_cmd_tpl", "xy_command_template"), ("xy_stat_t", "xy_state_topic"), ("xy_val_tpl", "xy_value_template"),
 ];
 
 const DEVICE_ABBREVIATIONS: &[(&str, &str)] = &[
@@ -383,6 +404,8 @@ pub struct Config {
     pub qos: u8,
     /// Light only.
     pub light: Option<LightConfig>,
+    /// A basic light's templates, by discovery key.
+    pub light_templates: std::collections::BTreeMap<String, String>,
     /// Sensor only: what counts as a valid reading.
     pub reading: Reading,
     /// Attributes describing what the entity can do. The device's JSON
@@ -395,8 +418,20 @@ pub struct Config {
 impl Config {
     pub fn parse(kind: Kind, payload: &Value) -> Result<Config, String> {
         let obj = normalise(payload)?;
-        if let Some(k) = obj.keys().find(|k| !COMMON_FIELDS.contains(&k.as_str()) && !kind.fields().contains(&k.as_str()))
-        {
+        let schema = match obj.get("schema") {
+            _ if kind != Kind::Light => None,
+            None => Some("basic".to_string()),
+            Some(Value::String(s)) => Some(s.to_lowercase()),
+            Some(_) => return Err("schema is not text".into()),
+        };
+        let basic_fields = basic_light::fields();
+        let fields: Vec<&str> = match schema.as_deref() {
+            None => kind.fields().to_vec(),
+            Some("json") => json_light::FIELDS.to_vec(),
+            Some("basic") => basic_fields.iter().map(String::as_str).collect(),
+            Some(s) => return Err(format!("light schema {s} is not implemented")),
+        };
+        if let Some(k) = obj.keys().find(|k| !COMMON_FIELDS.contains(&k.as_str()) && !fields.contains(&k.as_str())) {
             return Err(format!("{k} is not implemented for a {}", kind.domain()));
         }
         let f = Fields(&obj);
@@ -427,8 +462,9 @@ impl Config {
             _ => None,
         };
         let enabled_by_default = f.flag("enabled_by_default", true)? || unique_id.is_none();
+        let default_name = if schema.as_deref() == Some("basic") { "MQTT LightEntity" } else { kind.default_name() };
         let name = match obj.get("name") {
-            None => Some(class_name.unwrap_or(kind.default_name()).to_string()),
+            None => Some(class_name.unwrap_or(default_name).to_string()),
             Some(Value::Null) => None,
             Some(v) => Some(scalar_text(v).ok_or("name is not text")?).filter(|n| !n.is_empty()),
         };
@@ -503,8 +539,28 @@ impl Config {
         let mut capabilities = Map::new();
         let mut fixed = Map::new();
         let mut light = None;
+        let mut light_templates = std::collections::BTreeMap::new();
+        if schema.as_deref() == Some("basic") {
+            for (k, v) in &obj {
+                if k.ends_with("_template") {
+                    let source = scalar_text(v).ok_or_else(|| format!("{k} is not text"))?;
+                    // The oracle gives templates `this`, the entity's own
+                    // state object, which Marge does not provide; value
+                    // templates also get `entity_id` and `name`, which only
+                    // Marge's command templates get.
+                    let missing: &[&str] =
+                        if k.ends_with("_value_template") { &["this", "entity_id", "name"] } else { &["this"] };
+                    let used = Templates::default().variables(&source).unwrap_or_default();
+                    if let Some(v) = missing.iter().find(|v| used.contains(**v)) {
+                        return Err(format!("{k} uses `{v}`, which is not implemented"));
+                    }
+                    light_templates.insert(k.clone(), source);
+                }
+            }
+        }
         if kind == Kind::Light {
-            let (config, caps, fix) = LightConfig::parse(&obj)?;
+            let (config, caps, fix) =
+                if schema.as_deref() == Some("basic") { basic_light::parse(&obj)? } else { LightConfig::parse(&obj)? };
             capabilities.extend(caps);
             fixed.extend(fix);
             light = Some(config);
@@ -578,6 +634,7 @@ impl Config {
             retain: f.flag("retain", false)?,
             qos: obj.get("qos").and_then(Value::as_u64).filter(|q| *q <= 2).unwrap_or(0) as u8,
             light,
+            light_templates,
             reading,
             capabilities,
             fixed,
@@ -616,7 +673,8 @@ impl Config {
             .as_deref()
             .into_iter()
             .chain(self.availability.iter().map(|a| a.topic.as_str()))
-            .chain(self.json_attributes_topic.as_deref());
+            .chain(self.json_attributes_topic.as_deref())
+            .chain(self.basic().into_iter().flat_map(|b| b.topics()));
         for t in all {
             if !topics.contains(&t) {
                 topics.push(t);
@@ -640,7 +698,20 @@ impl Config {
         if let Some(t) = &self.json_attributes_template {
             out.push((ATTRIBUTES_SUFFIX.to_string(), t.as_str()));
         }
+        for (suffix, key) in self.basic().map(|b| b.template_keys()).unwrap_or_default() {
+            if let Some(t) = self.light_templates.get(&key) {
+                out.push((suffix, t.as_str()));
+            }
+        }
         out
+    }
+
+    /// A basic-schema light's topics and templates.
+    pub fn basic(&self) -> Option<&basic_light::Basic> {
+        match &self.light.as_ref()?.schema {
+            Schema::Basic(b) => Some(b),
+            Schema::Json => None,
+        }
     }
 }
 
@@ -653,12 +724,15 @@ fn availability_suffix(index: usize) -> String {
 /// A message to send to the device as the result of a service call.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Command {
-    pub topic: String,
-    pub payload: String,
+    /// Each message's topic and payload, in the order they go out.
+    pub messages: Vec<(String, String)>,
     pub qos: u8,
     pub retain: bool,
     /// The entity assumed the command worked, so its state should be written.
     pub write_state: bool,
+    /// The call failed after sending the messages before the failure, as a
+    /// failing command template makes it on the oracle. The text says why.
+    pub error: Option<String>,
 }
 
 /// One discovered entity: its configuration plus what the device last said.
@@ -726,7 +800,14 @@ impl MqttEntity {
 
     /// False while the entity is available but its last reading was unusable.
     pub fn writable(&self) -> bool {
-        !(self.available() && self.invalid)
+        if !self.available() {
+            return true;
+        }
+        if let (Some(config), Some(light)) = (&self.config.light, &self.light)
+            && !light.valid(config, self.is_on()) {
+                return false;
+            }
+        !self.invalid
     }
 
     pub fn state(&self) -> &str {
@@ -789,7 +870,9 @@ impl MqttEntity {
             self.latest = now;
             accepted = true;
         }
-        if self.config.state_topic.as_deref().is_some_and(|t| topic_matches(t, topic)) {
+        if self.config.basic().is_some() {
+            accepted |= self.on_basic_light(topic, payload, templates, template_key);
+        } else if self.config.state_topic.as_deref().is_some_and(|t| topic_matches(t, topic)) {
             accepted |= match self.kind {
                 Kind::Light => self.on_light_state(payload),
                 _ => self.on_value(payload, templates, template_key),
@@ -886,6 +969,33 @@ impl MqttEntity {
         true
     }
 
+    /// A message to a basic light. Each attribute listening on the topic
+    /// reads it in turn. One that fails part way, as the oracle's handlers
+    /// can, keeps what it had already changed but asks for no write; the
+    /// change shows at the next write. True when anything changed.
+    fn on_basic_light(&mut self, topic: &str, payload: &str, templates: &Templates, template_key: &str) -> bool {
+        let (Some(config), Some(light)) = (&self.config.light, &mut self.light) else { return false };
+        let Schema::Basic(basic) = &config.schema else { return false };
+        let mut changed = false;
+        for part in basic.parts_on(topic) {
+            let text: Cow<str> = if basic.has_value_template(part) {
+                let key = format!("{template_key}{}", basic_light::value_template_suffix(part));
+                match templates.render_value(&key, payload) {
+                    Ok(t) => Cow::Owned(t),
+                    Err(_) => continue,
+                }
+            } else {
+                Cow::Borrowed(payload)
+            };
+            let before = (self.value.clone(), light.clone());
+            if light.on_basic(config, basic, &mut self.value, part, &text).is_err() {
+                continue;
+            }
+            changed |= before != (self.value.clone(), light.clone());
+        }
+        changed
+    }
+
     fn on_light_state(&mut self, payload: &str) -> bool {
         match (&self.config.light, &mut self.light) {
             (Some(config), Some(light)) => light.on_message(config, &mut self.value, payload),
@@ -897,18 +1007,63 @@ impl MqttEntity {
     /// light arguments. Returns the message for the device, or None when the
     /// entity takes no commands or is unavailable.
     pub fn command(&mut self, service: &str, params: &Params) -> Result<Option<Command>, Crash> {
+        self.command_with(service, params, &Templates::default(), "", "")
+    }
+
+    /// [`command`](Self::command), with the store holding the entity's
+    /// command templates under `template_key`, and the entity id they see.
+    pub fn command_with(
+        &mut self,
+        service: &str,
+        params: &Params,
+        templates: &Templates,
+        template_key: &str,
+        entity_id: &str,
+    ) -> Result<Option<Command>, Crash> {
         if !self.kind.takes_commands() || !self.available() {
             return Ok(None);
         }
+        let Some(topic) = self.config.command_topic.clone() else { return Ok(None) };
         let optimistic = self.config.optimistic;
-        let payload = match (&self.config.light, &mut self.light) {
-            (Some(config), Some(light)) => match service {
-                "turn_on" => light.turn_on(config, &mut self.value, optimistic, params)?,
-                "turn_off" => light.turn_off(config, &mut self.value, optimistic, params),
-                "toggle" => light.toggle(config, &mut self.value, optimistic, params)?,
-                _ => return Ok(None),
-            }
-            .to_string(),
+        let command = |messages: Vec<(String, String)>, write_state: bool, error: Option<String>| Command {
+            messages,
+            qos: self.config.qos,
+            retain: self.config.retain,
+            write_state,
+            error,
+        };
+        let name = json!(self.config.name);
+        let sent = match (&self.config.light, &mut self.light) {
+            (Some(config), Some(light)) => match &config.schema {
+                Schema::Basic(basic) => {
+                    let render = |part: Part, value: Value, mut vars: Map<String, Value>| {
+                        vars.insert("entity_id".into(), json!(entity_id));
+                        vars.insert("name".into(), name.clone());
+                        let key = format!("{template_key}{}", basic_light::command_template_suffix(part));
+                        templates.render_command(&key, value, vars)
+                    };
+                    let is_on = self.value.as_deref() == Some("on");
+                    let sent = match service {
+                        "turn_on" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
+                        "turn_off" => light.basic_turn_off(basic, &mut self.value, optimistic),
+                        "toggle" if is_on => light.basic_turn_off(basic, &mut self.value, optimistic),
+                        "toggle" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
+                        _ => return Ok(None),
+                    };
+                    let messages =
+                        sent.messages.into_iter().map(|(t, p)| (t.unwrap_or_else(|| topic.clone()), p)).collect();
+                    command(messages, sent.write, sent.error)
+                }
+                Schema::Json => {
+                    let payload = match service {
+                        "turn_on" => light.turn_on(config, &mut self.value, optimistic, params)?,
+                        "turn_off" => light.turn_off(config, &mut self.value, optimistic, params),
+                        "toggle" => light.toggle(config, &mut self.value, optimistic, params)?,
+                        _ => return Ok(None),
+                    };
+                    command(vec![(topic, payload.to_string())], optimistic, None)
+                }
+            },
             _ => {
                 let on = match service {
                     "turn_on" => true,
@@ -919,11 +1074,11 @@ impl MqttEntity {
                 if optimistic {
                     self.value = Some(if on { "on" } else { "off" }.into());
                 }
-                if on { self.config.payload_on.clone() } else { self.config.payload_off.clone() }
+                let payload = if on { self.config.payload_on.clone() } else { self.config.payload_off.clone() };
+                command(vec![(topic, payload)], optimistic, None)
             }
         };
-        let Some(topic) = self.config.command_topic.clone() else { return Ok(None) };
-        Ok(Some(Command { topic, payload, qos: self.config.qos, retain: self.config.retain, write_state: optimistic }))
+        Ok(Some(sent))
     }
 }
 
@@ -941,15 +1096,6 @@ mod tests {
             "name": "Door", "state_topic": "door", "availability_topic": "door/avail"
         })).unwrap();
         MqttEntity::new(Kind::BinarySensor, cfg)
-    }
-
-    fn light(optimistic: bool) -> MqttEntity {
-        let mut cfg = json!({"name": "L", "schema": "json", "command_topic": "l/set",
-                             "supported_color_modes": ["brightness"]});
-        if !optimistic {
-            cfg["state_topic"] = json!("l");
-        }
-        MqttEntity::new(Kind::Light, Config::parse(Kind::Light, &cfg).unwrap())
     }
 
     #[test]
@@ -1155,7 +1301,7 @@ mod tests {
             let mut data = Map::new();
             data.insert("brightness".into(), json!(asked));
             let params = crate::light::parse_turn_on(&data).unwrap();
-            let msg: Value = serde_json::from_str(&e.command("turn_on", &params).unwrap().unwrap().payload).unwrap();
+            let msg: Value = serde_json::from_str(&e.command("turn_on", &params).unwrap().unwrap().messages[0].1).unwrap();
             match sent {
                 Some(b) => assert_eq!(msg, json!({"state": "ON", "brightness": b}), "scale {scale}, asked {asked}"),
                 None => assert_eq!(msg, json!({"state": "OFF"}), "scale {scale}, asked {asked}"),
@@ -1195,12 +1341,175 @@ mod tests {
     #[test]
     fn unimplemented_lights_are_rejected_not_guessed() {
         let basic = json!({"name": "L", "command_topic": "l/set"});
-        assert!(Config::parse(Kind::Light, &basic).is_err());
-        let template = json!({"name": "L", "schema": "template", "command_topic": "l/set"});
-        assert!(Config::parse(Kind::Light, &template).is_err());
+        assert!(Config::parse(Kind::Light, &basic).is_ok());
+        for cfg in [
+            json!({"name": "L", "schema": "template", "command_topic": "l/set"}),
+            // A JSON-schema key on a basic light: the oracle drops it silently.
+            json!({"name": "L", "command_topic": "l/set", "brightness": true}),
+            json!({"name": "L", "command_topic": "l/set", "brightness_command_topic": "b",
+                   "brightness_command_template": "{{ this.state }}"}),
+            json!({"name": "L", "command_topic": "l/set", "state_topic": "s",
+                   "state_value_template": "{{ 'ON' if entity_id else 'OFF' }}"}),
+            json!({"name": "L", "command_topic": "l/+"}),
+            json!({"name": "L", "command_topic": "l/set", "on_command_type": "sometimes"}),
+            json!({"name": "L", "command_topic": "l/set", "white_command_topic": "w"}),
+        ] {
+            assert!(Config::parse(Kind::Light, &cfg).is_err(), "{cfg}");
+        }
+    }
+
+    fn basic_light(cfg: Value) -> (MqttEntity, Templates) {
+        let config = Config::parse(Kind::Light, &cfg).unwrap();
+        let mut t = Templates::default();
+        for (suffix, source) in config.templates() {
+            t.set(&format!("k{suffix}"), source).unwrap();
+        }
+        (MqttEntity::new(Kind::Light, config), t)
+    }
+
+    /// Each case was seen on the oracle (the mqtt_light_basic scenario).
+    #[test]
+    fn basic_lights_read_their_topics_as_the_oracle_does() {
+        let (mut e, t) = basic_light(json!({"name": "D", "command_topic": "d/set", "state_topic": "d",
+            "brightness_state_topic": "d/b", "brightness_command_topic": "d/b/set", "brightness_scale": 100,
+            "payload_on": "1", "payload_off": "0"}));
+        assert!(e.on_message("d", "1", &t, "k"));
+        for (payload, shown, changed) in [("50", 128, true), ("0", 128, false), ("", 128, false), ("150", 255, true),
+                                          ("12.5", 32, true), ("abc", 32, false)] {
+            assert_eq!(e.on_message("d/b", payload, &t, "k"), changed, "{payload}");
+            assert_eq!(e.attributes()["brightness"], json!(shown), "{payload}");
+        }
+        assert!(!e.on_message("d", "ON", &t, "k"), "only the configured payloads count");
+        assert!(e.on_message("d", "None", &t, "k"));
+        assert_eq!(e.state(), "unknown");
+
+        // Without a brightness topic, a colour carries the brightness.
+        let (mut e, t) = basic_light(json!({"name": "R", "command_topic": "r/set", "state_topic": "r",
+            "rgb_state_topic": "r/rgb", "rgb_command_topic": "r/rgb/set"}));
+        e.on_message("r", "ON", &t, "k");
+        assert!(e.on_message("r/rgb", "100,50,0", &t, "k"));
+        assert_eq!(e.attributes()["brightness"], json!(100));
+        assert_eq!(e.attributes()["rgb_color"], json!([255, 128, 0]));
+        let cmd = e.command("turn_on", &crate::light::parse_turn_on(&json!({"brightness": 128}).as_object().unwrap().clone()).unwrap())
+            .unwrap().unwrap();
+        assert_eq!(cmd.messages, vec![("r/rgb/set".into(), "128,64,0".into()), ("r/set".into(), "ON".into())]);
+
+        // A handler that fails keeps what it changed but writes nothing: a
+        // zero-mired reading has already switched the mode to colour
+        // temperature, which the next write shows.
+        let (mut e, t) = basic_light(json!({"name": "M", "command_topic": "m/set", "state_topic": "m",
+            "hs_state_topic": "m/hs", "hs_command_topic": "m/hs/set", "color_temp_state_topic": "m/ct",
+            "color_temp_command_topic": "m/ct/set"}));
+        e.on_message("m", "ON", &t, "k");
+        e.on_message("m/hs", "30,50", &t, "k");
+        assert!(!e.on_message("m/ct", "0", &t, "k"));
+        assert_eq!(e.attributes()["color_mode"], json!("color_temp"));
+    }
+
+    /// A command template that fails stops the call where it fails: what
+    /// went before is sent, the state is not written, and the call fails.
+    /// The oracle does the same (seen with `{{ value / 0 }}`, which MiniJinja
+    /// does not fail on; an unknown function fails on both).
+    #[test]
+    fn a_failing_command_template_fails_the_call_part_way() {
+        let (mut e, t) = basic_light(json!({"name": "B", "command_topic": "b/set", "on_command_type": "first",
+            "brightness_command_topic": "b/bri", "brightness_command_template": "{{ no_such_function(value) }}"}));
+        let p = crate::light::parse_turn_on(&json!({"brightness": 10}).as_object().unwrap().clone()).unwrap();
+        let cmd = e.command_with("turn_on", &p, &t, "k", "light.b").unwrap().unwrap();
+        assert_eq!(cmd.messages, vec![("b/set".into(), "ON".into())]);
+        assert!(cmd.error.is_some());
+        assert!(!cmd.write_state);
+        let p = crate::light::parse_turn_on(&Map::new()).unwrap();
+        let cmd = e.command_with("turn_on", &p, &t, "k", "light.b").unwrap().unwrap();
+        assert!(cmd.error.is_none() && cmd.write_state);
+    }
+
+    /// Everything on one topic, read through templates, as Tasmota sends it.
+    #[test]
+    fn one_topic_feeds_every_attribute_that_listens_on_it() {
+        let (mut e, t) = basic_light(json!({"name": "T", "command_topic": "c", "state_topic": "s",
+            "state_value_template": "{{ value_json.POWER }}", "brightness_state_topic": "s",
+            "brightness_value_template": "{{ value_json.Dimmer }}", "brightness_command_topic": "c/d",
+            "brightness_scale": 100, "rgb_state_topic": "s", "rgb_value_template": "{{ value_json.Color | join(',') }}",
+            "rgb_command_topic": "c/rgb", "rgb_command_template": "{{ red }} {{ green }} {{ blue }} {{ entity_id }}",
+            "on_command_type": "brightness"}));
+        assert!(e.on_message("s", r#"{"POWER": "ON", "Dimmer": 40, "Color": [255, 128, 0]}"#, &t, "k"));
+        assert_eq!(e.attributes()["brightness"], json!(102));
+        assert_eq!(e.attributes()["rgb_color"], json!([255, 128, 0]));
+        assert!(!e.on_message("s", r#"{"POWER": "ON", "Dimmer": 40, "Color": [255, 128, 0]}"#, &t, "k"));
+        assert!(!e.on_message("s", "offline", &t, "k"));
+        let p = crate::light::parse_turn_on(&json!({"rgb_color": [10, 20, 30]}).as_object().unwrap().clone()).unwrap();
+        let cmd = e.command_with("turn_on", &p, &t, "k", "light.t").unwrap().unwrap();
+        assert_eq!(cmd.messages, vec![("c/rgb".into(), "10 20 30 light.t".into()), ("c/d".into(), "40".into())]);
     }
 
     proptest! {
+        /// Whatever a basic light's topics carry, in whatever order, it never
+        /// panics, is on, off or unknown, and a state it accepts is one the
+        /// oracle could show.
+        #[test]
+        fn basic_lights_take_any_message(msgs in proptest::collection::vec(
+            (proptest::sample::select(vec!["s", "b", "rgb", "rgbw", "hs", "xy", "ct", "fx", "mode"]),
+             "ON|OFF|None|[0-9]{1,3}(,[0-9]{1,3}){0,5}|-?[0-9]{1,3}\\.[0-9]|hs|xy|rgb|onoff|brightness|unknown|white|off|nan|inf|"),
+            1..40)) {
+            let (mut e, t) = basic_light(json!({"name": "L", "command_topic": "c", "state_topic": "s",
+                "brightness_state_topic": "b", "brightness_command_topic": "bc", "rgb_state_topic": "rgb",
+                "rgb_command_topic": "rgbc", "rgbw_state_topic": "rgbw", "rgbw_command_topic": "rgbwc",
+                "hs_state_topic": "hs", "hs_command_topic": "hsc", "xy_state_topic": "xy", "xy_command_topic": "xyc",
+                "color_temp_state_topic": "ct", "color_temp_command_topic": "ctc", "effect_state_topic": "fx",
+                "effect_command_topic": "fxc", "effect_list": ["a"], "color_mode_state_topic": "mode"}));
+            for (topic, payload) in msgs {
+                let accepted = e.on_message(topic, &payload, &t, "k");
+                prop_assert!(["on", "off", "unknown"].contains(&e.state()));
+                if accepted {
+                    prop_assert!(e.writable());
+                    let a = e.attributes();
+                    if let Some(b) = a.get("brightness").and_then(Value::as_i64) {
+                        prop_assert!(b <= 255, "{}", b);
+                    }
+                }
+            }
+        }
+
+        /// Whatever is asked of a basic light, messages go only to its own
+        /// command topics, and the on payload goes first, last or not at all
+        /// as its on_command_type says.
+        #[test]
+        fn basic_commands_go_where_configured(on_type in proptest::sample::select(vec!["first", "last", "brightness"]),
+                                              calls in proptest::collection::vec((
+                                                  proptest::sample::select(vec!["turn_on", "turn_off", "toggle"]),
+                                                  proptest::sample::select(vec![
+                                                      json!({}), json!({"brightness": 10}), json!({"hs_color": [1, 2]}),
+                                                      json!({"rgb_color": [1, 2, 3]}), json!({"color_temp_kelvin": 3000}),
+                                                      json!({"effect": "a"}), json!({"white": 100}), json!({"xy_color": [0.1, 0.2]}),
+                                                      json!({"brightness": 0})])), 1..20)) {
+            let (mut e, t) = basic_light(json!({"name": "L", "command_topic": "c", "on_command_type": on_type,
+                "brightness_command_topic": "bc", "rgb_command_topic": "rgbc", "hs_command_topic": "hsc",
+                "color_temp_command_topic": "ctc", "effect_command_topic": "fxc", "effect_list": ["a"],
+                "white_command_topic": "wc", "xy_command_topic": "xyc"}));
+            for (service, data) in calls {
+                let p = crate::light::parse_turn_on(data.as_object().unwrap()).unwrap();
+                let was_on = e.state() == "on";
+                let Ok(Some(cmd)) = e.command_with(service, &p, &t, "k", "light.l") else { continue };
+                prop_assert!(cmd.error.is_none());
+                for (topic, _) in &cmd.messages {
+                    prop_assert!(["c", "bc", "rgbc", "hsc", "ctc", "fxc", "wc", "xyc"].contains(&topic.as_str()), "{}", topic);
+                }
+                let on = cmd.messages.iter().position(|m| m == &("c".to_string(), "ON".to_string()));
+                let off = service == "turn_off" || (service == "toggle" && was_on) || data == json!({"brightness": 0});
+                if off {
+                    prop_assert_eq!(&cmd.messages, &vec![("c".to_string(), "OFF".to_string())]);
+                } else {
+                    match on_type {
+                        "first" => prop_assert_eq!(on, Some(0)),
+                        "last" => prop_assert_eq!(on, Some(cmd.messages.len() - 1)),
+                        _ => prop_assert_eq!(on, None),
+                    }
+                }
+                prop_assert_eq!(e.state(), if off { "off" } else { "on" }, "optimistic, so it follows the call");
+            }
+        }
+
         /// Whatever arrives, a binary sensor is only ever in one of four
         /// states, rejected messages change nothing, and it is `unavailable`
         /// exactly when the last availability message said offline.
@@ -1277,7 +1586,7 @@ mod tests {
                 if let Some(p) = pct { data.insert("brightness_pct".into(), json!(p)); }
                 let params = crate::light::parse_turn_on(&data).unwrap();
                 let cmd = e.command(&service, &params).unwrap().unwrap();
-                let msg: Value = serde_json::from_str(&cmd.payload).unwrap();
+                let msg: Value = serde_json::from_str(&cmd.messages[0].1).unwrap();
                 let zero = pct.is_some_and(|p| py_round_f(255.0 * p / 100.0) == 0.0);
                 // Toggle is turn_off when on and turn_on when off, zero rule included.
                 let want_on = match service.as_str() { "turn_on" => !zero, "turn_off" => false, _ => !was_on && !zero };

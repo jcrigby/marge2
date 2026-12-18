@@ -24,6 +24,9 @@ pub enum ServiceError {
     /// The oracle fails on this call with a server error, after firing
     /// `call_service`; Marge does the same.
     Internal,
+    /// An entity refused the call while carrying it out, as a failing MQTT
+    /// command template does. The text says why, in Marge's words.
+    Failed(String),
 }
 
 /// Check a call's data before anything happens, as the oracle's service
