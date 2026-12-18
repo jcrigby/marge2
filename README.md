@@ -31,6 +31,11 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
 - Golden traces are recorded once and replayed several times to prove they
   are reproducible, so day-to-day verification needs no Home Assistant and
   takes seconds.
+- Pure functions are checked against vectors computed by the pinned Home
+  Assistant's own code: colour maths (`oracle/src/oracle/color_vectors.py`)
+  and MQTT templates (`oracle/src/oracle/template_vectors.py`, about 11,000
+  renders). The generated files live in `crates/marge-core/tests/data/` and
+  are regenerated with the oracle's Python when the pinned release changes.
 - Marge may differ from Home Assistant only where
   `oracle/approved-differences.yaml` says so. Entries that stop matching fail
   the run, so the list cannot rot.

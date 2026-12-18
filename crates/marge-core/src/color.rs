@@ -14,6 +14,15 @@ pub fn py_round(x: f64) -> i64 {
     r as i64
 }
 
+/// Python's `round(x)` as a float; None where Python raises (infinity, nan).
+pub fn py_round_f64(x: f64) -> Option<f64> {
+    if !x.is_finite() {
+        return None;
+    }
+    let r = x.round();
+    Some(if (x - x.trunc()).abs() == 0.5 && r % 2.0 != 0.0 { r - x.signum() } else { r })
+}
+
 /// Python's `round(x, digits)` for a float: the correctly rounded decimal,
 /// halves to even on the exact binary value.
 pub fn py_round_to(x: f64, digits: usize) -> f64 {

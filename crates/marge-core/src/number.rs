@@ -4,11 +4,55 @@
 //! how a converted value is written back out, follow Python's rules because
 //! that is what the oracle runs on.
 
+/// The zero of every run of ten decimal digits in Unicode 16 (the oracle's
+/// Python): each run is the zero and the nine code points after it. Taken
+/// from `unicodedata` on the pinned release.
+const DECIMAL_ZEROS: [u32; 76] = [
+    0x30, 0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6,
+    0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090, 0x17e0,
+    0x1810, 0x1946, 0x19d0, 0x1a80, 0x1a90, 0x1b50, 0x1bb0, 0x1c40, 0x1c50, 0xa620,
+    0xa8d0, 0xa900, 0xa9d0, 0xa9f0, 0xaa50, 0xabf0, 0xff10, 0x104a0, 0x10d30, 0x10d40,
+    0x11066, 0x110f0, 0x11136, 0x111d0, 0x112f0, 0x11450, 0x114d0, 0x11650, 0x116c0, 0x116d0,
+    0x116da, 0x11730, 0x118e0, 0x11950, 0x11bf0, 0x11c50, 0x11d50, 0x11da0, 0x11f50, 0x16130,
+    0x16a60, 0x16ac0, 0x16b50, 0x16d70, 0x1ccf0, 0x1d7ce, 0x1d7d8, 0x1d7e2, 0x1d7ec, 0x1d7f6,
+    0x1e140, 0x1e2f0, 0x1e4f0, 0x1e5f1, 0x1e950, 0x1fbf0,
+];
+
+/// Python's `str.isspace()`, which `str.strip()` uses.
+pub fn py_is_space(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
+}
+
+/// What Python does to number text before reading it: every Unicode
+/// decimal digit becomes its ASCII digit and every non-ASCII space a plain
+/// space. ASCII is kept as it is, so `\x1c`, a space to `str.strip()`, is
+/// not one here. Other characters are kept, so the text fails to parse.
+pub fn py_ascii_number(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.is_ascii() {
+        return text.into();
+    }
+    text.chars()
+        .map(|c| {
+            if !c.is_ascii() && c.is_whitespace() {
+                return ' ';
+            }
+            let n = c as u32;
+            match DECIMAL_ZEROS.iter().rev().find(|z| **z <= n) {
+                Some(z) if n - z < 10 => char::from(b'0' + (n - z) as u8),
+                _ => c,
+            }
+        })
+        .collect::<String>()
+        .into()
+}
+
 /// Parse like Python's `float()`: surrounding whitespace, a sign, digits with
 /// single underscores between them, an optional fraction and exponent, or
-/// one of `inf`, `infinity`, `nan` in any case.
+/// one of `inf`, `infinity`, `nan` in any case. Digits may be any Unicode
+/// decimal digits.
 pub fn py_float(text: &str) -> Option<f64> {
-    let s = text.trim();
+    let ascii = py_ascii_number(text);
+    let s = ascii.trim();
     let body = s.strip_prefix(['+', '-']).unwrap_or(s);
     let lower = body.to_ascii_lowercase();
     if matches!(lower.as_str(), "inf" | "infinity" | "nan") {

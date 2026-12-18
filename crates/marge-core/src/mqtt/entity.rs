@@ -1298,7 +1298,7 @@ mod tests {
             (json!({"name": "S", "state_topic": "s", "device_class": "power", "unit_of_measurement": "kW"}), "verified"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ this.state }}"}), "`this`"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ entity_id }}"}), "`entity_id`"),
-            (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | float }}"}), "`float`"),
+            (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | default(0) }}"}), "`default`"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ value "}), "value_template"),
             (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "value_template": "{{ now() }}"}]}), "calls"),
             (json!({"name": "S", "state_topic": "s", "stat_t": "t"}), "twice"),

@@ -63,12 +63,18 @@ payload rather than approximate, so each is a candidate for a later rung:
 - Components other than sensor, binary sensor, switch and light. Each
   payload is logged by its discovery id.
 - Templates that use anything not yet checked against the oracle. A
-  template may only print expressions built from its own variables,
-  constants, attribute access, `+ - * /`, `a if b else c`, and the filters
-  `int`, `join` and `tojson`. Everything else is refused at discovery with
+  template may only print expressions built from its own variables, plain
+  constants (`12`, `2.5`, `'text'`), attribute access, `+ - * /`,
+  `a if b else c`, and the filters `int`, `float`, `round`, `join` and
+  `tojson` with constant arguments. These follow the oracle's Python, checked
+  against the template vectors. Everything else is refused at discovery with
   the reason: statements (`{% %}`), tests (`is defined`), calls (`now()`,
-  `states(...)`), indexing (`value_json['a']`), comparisons, `~`, other
-  filters (`float`, `round`, `default`, ...) and filter keyword arguments.
+  `states(...)`), indexing (`value_json['a']`), comparisons, `and`/`or`/`not`,
+  `~`, `//`, `%`, `**`, unary minus, other filters (`default`, `string`,
+  `is_number`, ...), filter keyword arguments, and literals such as `1e-7`
+  or `007` that Jinja and MiniJinja read differently. Comparisons, `default`,
+  `~` and `is defined` are the commonest in real configurations and the
+  next to verify.
   Value templates see `value` and `value_json`; the oracle also gives them
   `this`, `entity_id` and `name`. Command templates see `value`,
   `entity_id`, `name` and their colour's channels; the oracle also gives
@@ -83,10 +89,10 @@ payload rather than approximate, so each is a candidate for a later rung:
 
 Two things are approximated and not yet measured:
 
-- Templates run on MiniJinja, limited to the constructs above. Values print
-  the way Python prints them, which the scenarios check. Arithmetic differs
-  in places: `value / 0` is `inf` in MiniJinja and an error in Python's
-  Jinja.
+- Templates run on MiniJinja, limited to the constructs above and written
+  out again so that division and the filters follow Python. One known
+  difference remains: dividing two integers that are not exact as floats
+  (beyond 2^53) fails to render, where Python divides exactly.
 - Entity ids are remembered by unique id only while Marge runs. Home
   Assistant keeps them across restarts.
 
