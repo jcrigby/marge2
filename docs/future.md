@@ -69,6 +69,10 @@ only what Marge already has; climate, cover, fan and update templates use
 - A select's `device_class`, which the oracle drops.
 - `number.set_value` with a value that is not finite, and readings of
   whole numbers beyond 128 bits.
+- A number's command template given a whole value beyond 2^127. Without a
+  command template the value is sent exactly, as on the oracle (scenario
+  `mqtt_extreme_values`).
+- Light counts such as `brightness_scale` beyond 2^63.
 - Restoring an optimistic number's or select's value after a restart, which
   the oracle does from its stored state.
 
@@ -108,11 +112,12 @@ payload rather than approximate, so each is a candidate for a later rung:
   with `_`, and literals such as `1e-7` or `007` that Jinja and MiniJinja
   read differently. Comparisons, `~` and `is defined` are the commonest in
   real configurations and the next to verify.
-- A lookup that reaches a Python method. Jinja's `x.name` finds a Python
-  attribute before a key (`value_json.items` is the dict's method), and
-  `x["name"]` falls back to one when the key is missing. The oracle prints
-  the method with its memory address; Marge refuses to render the message.
-  The numbers' data attributes (`real`, `imag`, `numerator`,
+- Printing a Python method. Jinja's `x.name` finds a Python attribute
+  before a key (`value_json.items` is the dict's method), and `x["name"]`
+  falls back to one when the key is missing. The oracle prints the method
+  with its memory address; Marge refuses to render the message. A method
+  that is only tested, looked into or passed to a filter behaves as on the
+  oracle. The numbers' data attributes (`real`, `imag`, `numerator`,
   `denominator`) are implemented.
   Value templates see `value` and `value_json`; the oracle also gives them
   `this`, `entity_id` and `name`. Command templates see `value`,
@@ -128,10 +133,15 @@ payload rather than approximate, so each is a candidate for a later rung:
 
 Two things are approximated and not yet measured:
 
-- Templates run on MiniJinja, limited to the constructs above and written
-  out again so that division and the filters follow Python. One known
-  difference remains: dividing two integers that are not exact as floats
-  (beyond 2^53) fails to render, where Python divides exactly.
+- Templates run on MiniJinja (pinned to one release, since the rewriting
+  uses its unstable parser API), limited to the constructs above and
+  written out again so that arithmetic, lookups and the filters follow
+  Python. Where Marge cannot follow Python it refuses to render, with a
+  message saying so, and the vectors pin how often: integers beyond
+  2^127 (Python's have no limit), dividing two integers that are not exact
+  as floats (beyond 2^53), and text or lists built by `+` and `*` past
+  2^20 items counted in full, where Python would run out of memory.
+  Of the 39,300 generated vectors, 44 are refused this way.
 - Entity ids are remembered by unique id only while Marge runs. Home
   Assistant keeps them across restarts.
 
@@ -195,6 +205,13 @@ while the broker is down entities are unavailable and take no commands, as
 on the oracle (scenario `mqtt_broker_outage`).
 
 Also done:
+- No accepted input may panic. Property tests in
+  `crates/marge-core/src/mqtt/robustness_tests.rs` drive vetted templates,
+  accepted discovery payloads, messages and validated service calls with
+  values at the edges of every number type, and fail on any panic. They
+  found a third reachable panic (`truncate` overflowing), and catch both
+  that the review of 2026-12-18 reproduced (`round(70000)`, and
+  `number.set_value` beyond 64 bits).
 - The token is compared in constant time, and an empty one is refused at start.
 - The WebSocket API takes the oracle's limits: 10 seconds and 64 KiB for the
   auth message, and 4 MiB for any message. A client that breaks them, or

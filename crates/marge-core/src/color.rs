@@ -26,7 +26,9 @@ pub fn py_round_f64(x: f64) -> Option<f64> {
 /// Python's `round(x, digits)` for a float: the correctly rounded decimal,
 /// halves to even on the exact binary value.
 pub fn py_round_to(x: f64, digits: usize) -> f64 {
-    if !x.is_finite() {
+    // Python returns the float itself past the precision a double can
+    // carry, and the formatting below accepts at most 65535 digits.
+    if !x.is_finite() || digits > 400 {
         return x;
     }
     format!("{x:.digits$}").parse().expect("a formatted float parses")

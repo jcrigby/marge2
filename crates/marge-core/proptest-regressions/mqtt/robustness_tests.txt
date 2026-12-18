@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc ac950d0d571a190f98bb96bbd5304a57b1ef00da5ce179633491c70d49f4c6cf # shrinks to src = "{{ (value | truncate(9223372036854775807, false, '...', 2)) }}", payloads = ["0"], values = [0]
+cc cd2fbd40fb2df7ccce1a3f735cf43db36fdc1d48849331fb4b6877f031ca9217 # shrinks to src = "{% if value %}{{ ('a' in (value | round(65536))) }}{% else %}x{% endif %}", payloads = ["0"], values = [0]
+cc 02c8285c0665037087370f52973f69a402b01447be16855d217eba6e92163aaf # shrinks to kind = Number, wide = true, fields = [], messages = [], calls = [("set_value", {}, "1e20", false)]

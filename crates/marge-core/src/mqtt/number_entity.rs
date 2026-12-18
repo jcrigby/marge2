@@ -23,13 +23,16 @@ pub struct Number {
 pub enum NumberValue {
     Int(i128),
     Float(f64),
+    /// An int beyond `i128`, held as the float it came from: exact, since
+    /// every float that large is whole.
+    Whole(f64),
 }
 
 impl NumberValue {
     fn as_f64(self) -> f64 {
         match self {
             NumberValue::Int(i) => i as f64,
-            NumberValue::Float(f) => f,
+            NumberValue::Float(f) | NumberValue::Whole(f) => f,
         }
     }
 
@@ -39,6 +42,7 @@ impl NumberValue {
         match self {
             NumberValue::Int(i) => i.to_string(),
             NumberValue::Float(f) => py_format_15(f),
+            NumberValue::Whole(f) => format!("{f:.0}"),
         }
     }
 
@@ -47,13 +51,17 @@ impl NumberValue {
         match self {
             NumberValue::Int(i) => i.to_string(),
             NumberValue::Float(f) => py_repr_float(f),
+            NumberValue::Whole(f) => format!("{f:.0}"),
         }
     }
 
-    pub fn json(self) -> Value {
+    /// The value a command template sees: an int, however large, or a float.
+    /// None for an int beyond `i128`, which templates cannot hold.
+    pub fn template_value(self) -> Option<minijinja::Value> {
         match self {
-            NumberValue::Int(i) => json!(i),
-            NumberValue::Float(f) => json!(f),
+            NumberValue::Int(i) => Some(minijinja::Value::from(i)),
+            NumberValue::Float(f) => Some(minijinja::Value::from(f)),
+            NumberValue::Whole(_) => None,
         }
     }
 }
@@ -154,10 +162,12 @@ impl Number {
                 py_repr_float(self.max)
             ));
         }
-        if value.fract() == 0.0 && value.abs() < 1e38 {
-            Ok(NumberValue::Int(value as i128))
+        Ok(if value.fract() != 0.0 {
+            NumberValue::Float(value)
+        } else if value.abs() < 2f64.powi(127) {
+            NumberValue::Int(value as i128)
         } else {
-            Ok(NumberValue::Float(value))
-        }
+            NumberValue::Whole(value)
+        })
     }
 }

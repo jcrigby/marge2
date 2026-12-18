@@ -52,8 +52,10 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   takes seconds.
 - Pure functions are checked against vectors computed by the pinned Home
   Assistant's own code: colour maths (`oracle/src/oracle/color_vectors.py`),
-  MQTT templates (`oracle/src/oracle/template_vectors.py`, about 20,000
-  renders) and the slugify that makes entity ids
+  MQTT templates (`oracle/src/oracle/template_vectors.py`: about 22,000
+  hand-written renders, and 39,300 renders of templates generated with a
+  fixed seed from the grammar Marge accepts, with the number of vectors
+  checked and refused pinned) and the slugify that makes entity ids
   (`oracle/src/oracle/slug_vectors.py`, about 3,600 names). The generated
   files live in `crates/marge-core/tests/data/` and are regenerated with the
   oracle's Python when the pinned release changes.

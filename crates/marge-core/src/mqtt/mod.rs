@@ -5,6 +5,8 @@ mod fields;
 pub mod basic_light;
 pub mod json_light;
 mod names;
+#[cfg(test)]
+mod robustness_tests;
 pub mod onoff;
 pub mod number_entity;
 pub mod select;

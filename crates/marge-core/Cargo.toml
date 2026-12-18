@@ -10,7 +10,9 @@ chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ulid = "1"
-minijinja = { version = "2", features = ["json", "preserve_order", "unstable_machinery"] }
+# Exact: template.rs parses with the unstable machinery API and writes the
+# tree back out as source, which a minor release may change.
+minijinja = { version = "=2.24.0", features = ["json", "preserve_order", "unstable_machinery"] }
 
 [dev-dependencies]
 proptest = "1"

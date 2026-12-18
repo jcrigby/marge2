@@ -20,6 +20,7 @@ refuse to render those.
 
 import asyncio
 import json
+import random
 import re
 import sys
 import tempfile
@@ -42,7 +43,8 @@ JSONS = ['{"a": 1}', '{"a": 2.5, "b": "x"}', '{"a": "7"}', '{"a": null}', '{"a":
          '{"a": {"b": [1, 2]}}', '{"real": 5, "a": 1}', '{"items": 3}', '{"count": 2, "a": [3, 4]}',
          '{"a": "a long text with several words in it"}', '{"a": "caf\\u00e9 \\ud83d\\ude00"}',
          '{"a": [1, 2, 3, 4, 5, 6]}', '{"b": 2}', '[]', '["a", "b"]', '{"": 1, "a": 0}',
-         '{"color_options": {"execute_if_off": true}}', '{"a": "text with \'quote\'"}']
+         '{"color_options": {"execute_if_off": true}}', '{"a": "text with \'quote\'"}',
+         '{"a": [1, 2], "b": [3]}']
 NUMBERS += ["0x1f", "0X1F", "0x_1f", "1f", "-0x10", "0b101", "0o17", "101", "1_000", "_1", "1__0", "  -7  ",
             "1e400", "-inf", "Infinity", "NaN", "2.5e1", "0.0004999", "1.0005", "116.6665", "-0.5", "1.45",
             "\u0661\u0662", "\u00bd", "\U0001F600", "\x1c42\x1f", "\u300042\u3000", "\x854.5", "4\u00a02", "\x0b7\x0c", "\x1c\u0664\u0662", "\u0664\u0662\x1f"]
@@ -119,6 +121,12 @@ VALUE = [
     "{{ value_json.a | truncate(10) }}", "{{ value_json.a | truncate(12, False, '', 0) }}",
     "{{ value_json.a | truncate(2, True, '', 0) }}", "{{ value_json.missing | truncate(2) }}",
     "{{ value_json.a | string | truncate(6, True, '...', 1) }}",
+    # arithmetic on every pair of types, written as Python's operators
+    "{{ value * 2.0 }}", "{{ value * (0 - 1) }}", "{{ 2 * value }}", "{{ value - 1 }}", "{{ value + value }}",
+    "{{ value_json.a + value_json.b }}", "{{ value_json.b + value_json.a }}", "{{ value_json.a * 2 }}",
+    "{{ 3 * value_json.a }}", "{{ value_json.a - value_json.b }}", "{{ value_json.a * value_json.b }}",
+    "{{ true + 1 }}", "{{ (true * 'ab') }}", "{{ value_json.a + 'x' }}", "{{ value_json + value_json }}",
+    "{{ value_json.a + 0.5 }}", "{{ value_json.a * 1.0 }}", "{{ (value_json.a * 2) | tojson }}",
 ]
 COMMAND = [
     ("{{ value }}", [0, 1, 255, 2.5, 128.0, "on", True, None, [1, 2], 0.1 + 0.2]),
@@ -145,6 +153,71 @@ COMMAND += [
 ]
 COMMAND_VARS = ["{{ hue }},{{ sat }}", "{{ red }},{{ green }},{{ blue }}", "{{ x }}/{{ y }}",
                 "{{ hue | int }}", "{{ (x * 1000) | int }}", "{{ hue | round }}", '{"h": {{ hue }}}']
+
+
+# Templates generated from the grammar Marge's `vet` accepts, with a fixed
+# seed so the file is reproducible: every construct and filter, nested, on
+# payloads chosen to reach each type and the edges of the number types.
+GEN_SEED = 20261218
+GEN_VALUE_COUNT = 1500
+GEN_COMMAND_COUNT = 300
+GEN_CONSTANTS = ["0", "1", "2", "3", "7", "255", "1.5", "0.1", "2.0", "100000000000000000000", "'a'", "''",
+                 "'ON'", "'x'", "' b '", "none", "true", "false"]
+GEN_ATTRS = ["a", "b", "level", "missing", "real", "imag", "count", "items", "numerator"]
+GEN_KEYS = ["'a'", "'b'", "'level'", "0", "1", "-1", "'missing'"]
+GEN_DEFAULTS = ["0", "-1", "'d'", "none", "1.5"]
+GEN_PAYLOADS = ["0", "1", "-7", "2.5", "-0.0", "1e308", "nan", "inf", "99999999999999999999", "abc", "",
+                "ON", " 12 ", "0x1A", '{"a": 1, "b": 2.5, "level": 3}', '{"a": "7", "b": "x"}',
+                '{"a": [1, 2], "b": [3]}', '{"a": true, "b": null}', '{"a": {"b": 1}, "level": -2}',
+                '{"a": 9007199254740993, "b": 1e308}', '{"a": 99999999999999999999}', '[1, "a", 2.5]',
+                '"text"', '{"a": "a long text with several words", "b": 0}']
+# Integers beyond 64 bits are left to the scenario mqtt_extreme_values: JSON
+# readers without arbitrary precision would turn them into floats here.
+GEN_COMMAND_VALUES = [0, 1, 2.5, -3, "ab", True, None, [1, 2], 18446744073709551615, 1e300, -0.5]
+
+
+def gen_filter(r):
+    d = lambda: r.choice(GEN_DEFAULTS)
+    return r.choice([
+        lambda: "int", lambda: f"int({d()})", lambda: f"int({d()}, {r.choice([2, 8, 16, 36])})",
+        lambda: "float", lambda: f"float({d()})", lambda: "round", lambda: f"round({r.choice([0, 1, 2, 15])})",
+        lambda: f"round({r.choice([0, 1, 3])}, '{r.choice(['common', 'ceil', 'floor', 'half'])}', {d()})",
+        lambda: "join", lambda: "join(', ')", lambda: "tojson", lambda: f"default({d()})",
+        lambda: f"default({d()}, {r.choice(['true', 'false'])})", lambda: "string",
+        lambda: f"truncate({r.choice([3, 5, 10, 255])})",
+        lambda: f"truncate({r.choice([3, 8, 20])}, {r.choice(['True', 'False'])}, '{r.choice(['', '..'])}', {r.choice([0, 1, 5])})",
+    ])()
+
+
+def gen_expr(r, names, depth):
+    if depth == 0 or r.random() < 0.3:
+        return r.choice(names) if r.random() < 0.6 else r.choice(GEN_CONSTANTS)
+    e = lambda: gen_expr(r, names, depth - 1)
+    return r.choice([
+        lambda: f"{e()}.{r.choice(GEN_ATTRS)}", lambda: f"{e()}[{r.choice(GEN_KEYS)}]",
+        lambda: f"({e()} {r.choice(['+', '-', '*', '/'])} {e()})",
+        lambda: f"({r.choice(['\'a\'', '\'1\'', '\'x\''])} in {e()})",
+        lambda: f"({e()} if {e()} else {e()})", lambda: f"({e()} if {e()})",
+        lambda: f"({e()} | {gen_filter(r)})",
+    ])()
+
+
+def gen_template(r, names):
+    e = lambda: gen_expr(r, names, 3)
+    return r.choice([
+        lambda: f"{{{{ {e()} }}}}", lambda: f"x{{{{ {e()} }}}}-{{{{ {e()} }}}}",
+        lambda: f"{{% if {e()} %}}{{{{ {e()} }}}}{{% elif {e()} %}}e{{% else %}}n{{% endif %}}",
+    ])()
+
+
+def generated(count, names):
+    r = random.Random(GEN_SEED + len(names))
+    out = []
+    while len(out) < count:
+        t = gen_template(r, names)
+        if t not in out:
+            out.append(t)
+    return out
 
 
 PYTHON_OBJECT = "PYTHON_OBJECT"
@@ -176,12 +249,17 @@ async def main(out: str) -> None:
                 out = MqttCommandTemplate(template.Template(src, hass)).async_render(value, variables)
             except Exception:
                 return None
-            return out.decode() if isinstance(out, bytes) else str(out)
+            out = out.decode() if isinstance(out, bytes) else str(out)
+            return PYTHON_OBJECT if PYTHON_OBJECT_TEXT.search(out) else out
 
         vectors = {
             "value": [[src, p, value(src, p)] for src in VALUE for p in NUMBERS + JSONS],
             "command": [[src, v, {}, command(src, v)] for src, vs in COMMAND for v in vs]
             + [[src, 0, VARS, command(src, 0, VARS)] for src in COMMAND_VARS],
+            "generated_value": [[src, p, value(src, p)] for src in generated(GEN_VALUE_COUNT, ["value", "value_json"])
+                                for p in GEN_PAYLOADS],
+            "generated_command": [[src, v, {}, command(src, v)] for src in generated(GEN_COMMAND_COUNT, ["value"])
+                                  for v in GEN_COMMAND_VALUES],
         }
         await hass.async_stop(force=True)
     with open(out, "w") as f:

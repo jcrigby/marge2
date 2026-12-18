@@ -28,8 +28,9 @@ pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
 /// `{% else %}` blocks. Anything else is refused with a message naming it,
 /// rather than rendered in a way that might differ from the oracle.
 /// Operators and lookups whose meaning differs between MiniJinja and
-/// Python's Jinja are written as `py_*` filters: `/` gives `inf` where
-/// Python raises, and Jinja's lookups reach Python attributes.
+/// Python's Jinja are written as `py_*` filters: arithmetic follows
+/// Python's types (`/` raises on zero, text times a float raises), and
+/// Jinja's lookups reach Python attributes.
 fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String> {
     use minijinja::machinery::{WhitespaceConfig, ast, parse};
     let tree = parse(source, "<template>", Default::default(), WhitespaceConfig::default()).map_err(|e| e.to_string())?;
@@ -184,9 +185,9 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
             BinOp(b) => {
                 let (l, r) = (expr(source, &b.left, vars)?, expr(source, &b.right, vars)?);
                 match b.op {
-                    ast::BinOpKind::Add => format!("({l} + {r})"),
-                    ast::BinOpKind::Sub => format!("({l} - {r})"),
-                    ast::BinOpKind::Mul => format!("({l} * {r})"),
+                    ast::BinOpKind::Add => format!("(({l}) | py_add({r}))"),
+                    ast::BinOpKind::Sub => format!("(({l}) | py_sub({r}))"),
+                    ast::BinOpKind::Mul => format!("(({l}) | py_mul({r}))"),
                     ast::BinOpKind::Div => format!("(({l}) | py_div({r}))"),
                     ast::BinOpKind::In if matches!(&b.left, Const(c) if c.value.kind() == ValueKind::String) => {
                         format!("(({r}) | py_in({l}))")
@@ -217,7 +218,11 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
     fn stmts(source: &str, body: &[ast::Stmt], vars: Option<&[&str]>, out: &mut String) -> Result<(), String> {
         for stmt in body {
             match stmt {
-                ast::Stmt::EmitRaw(r) if !["{{", "{%", "{#"].iter().any(|m| r.raw.contains(m)) => out.push_str(r.raw),
+                // Raw text that could open a tag, or join the `{` of the tag
+                // written after it, is written as a quoted constant.
+                ast::Stmt::EmitRaw(r) if !["{{", "{%", "{#"].iter().any(|m| r.raw.contains(m)) && !r.raw.ends_with('{') => {
+                    out.push_str(r.raw)
+                }
                 ast::Stmt::EmitRaw(r) => out.push_str(&format!("{{{{ {} }}}}", constant(&Value::from(r.raw))?)),
                 ast::Stmt::EmitExpr(e) => out.push_str(&format!("{{{{ {} }}}}", expr(source, &e.expr, vars)?)),
                 ast::Stmt::IfCond(i) => {
@@ -285,8 +290,35 @@ mod py {
             ("int" | "bool", "denominator") => Value::from(1),
             ("float", "real") => v.clone(),
             ("float", "imag") => Value::from(0.0),
-            _ => return Err(fail(format!("Python's {t}.{name} is not implemented"))),
+            // Any other attribute is a bound method.
+            _ => Value::from_object(Method { owner: t, name: name.to_string() }),
         }))
+    }
+
+    /// A Python bound method such as `str.count`, found by a lookup. It has
+    /// no public attributes, is true in a test, and raises in arithmetic and
+    /// most filters. Printed, the oracle shows its memory address, so Marge
+    /// refuses to print one (see [`super::holds_method`]).
+    #[derive(Debug)]
+    pub(super) struct Method {
+        owner: &'static str,
+        name: String,
+    }
+
+    impl std::fmt::Display for Method {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(f, "<built-in method {} of {} object>", self.name, self.owner)
+        }
+    }
+
+    impl minijinja::value::Object for Method {
+        fn repr(self: &std::sync::Arc<Self>) -> minijinja::value::ObjectRepr {
+            minijinja::value::ObjectRepr::Plain
+        }
+
+        fn render(self: &std::sync::Arc<Self>, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            std::fmt::Display::fmt(self, f)
+        }
     }
 
     /// An item that is there. JSON holds no undefined values, so an
@@ -360,10 +392,11 @@ mod py {
     }
 
     /// Jinja's `string`: Python's `str()`.
-    pub fn string(v: &Value) -> Value {
+    pub fn string(v: &Value) -> Result<Value, Error> {
+        super::refuse_methods(v)?;
         let mut out = String::new();
         super::py_str(v, &mut out, true);
-        Value::from(out)
+        Ok(Value::from(out))
     }
 
     /// Jinja's `truncate(length, killwords, end, leeway)`, lengths in code
@@ -376,11 +409,12 @@ mod py {
             ValueKind::Seq | ValueKind::Map => v.len().unwrap_or(0),
             _ => return Err(fail(format!("truncate of '{v}' is not implemented"))),
         };
-        if len as i64 <= length + leeway {
+        // Python's integers do not overflow; these sums cannot in i128.
+        if len as i128 <= i128::from(length) + i128::from(leeway) {
             return Ok(v.clone());
         }
         let Some(s) = v.as_str() else { return Err(fail(format!("truncate of '{v}' is not implemented"))) };
-        let keep = usize::try_from(length - end.chars().count() as i64).unwrap_or(0);
+        let keep = usize::try_from(i128::from(length) - end.chars().count() as i128).unwrap_or(0);
         let head: String = s.chars().take(keep).collect();
         let head = if killwords.unwrap_or(false) { head.as_str() } else { head.rsplit_once(' ').map_or(head.as_str(), |(a, _)| a) };
         Ok(Value::from(format!("{head}{end}")))
@@ -497,10 +531,13 @@ mod py {
     /// The oracle's `round(precision=0, method="common", default)`.
     pub fn round(v: &Value, args: Rest<Value>) -> Result<Value, Error> {
         defined(v)?;
-        let precision = args.first().and_then(|p| u32::try_from(p.clone()).ok()).unwrap_or(0);
+        // `vet` admits only whole precisions from 0 up.
+        let precision = args.first().and_then(|p| u64::try_from(p.clone()).ok()).unwrap_or(0);
         let method = args.get(1).and_then(|m| m.as_str().map(str::to_string)).unwrap_or_else(|| "common".into());
-        let rounded = float_of(v).and_then(|f| {
-            let m = 10f64.powi(precision as i32);
+        // The oracle starts with `float(10**precision)`, which overflows
+        // from 309 on whatever the method; below that it is exact.
+        let multiplier = format!("1e{precision}").parse::<f64>().ok().filter(|m| m.is_finite());
+        let rounded = float_of(v).zip(multiplier).and_then(|(f, m)| {
             // `ceil`, `floor` and one-argument `round` give whole numbers,
             // which have no negative zero: the `+ 0.0` drops it.
             let r = match method.as_str() {
@@ -539,6 +576,138 @@ mod py {
         }
     }
 
+    /// A Python number: bool and int are exact integers, float is a float.
+    #[derive(Clone, Copy)]
+    enum Num {
+        Int(i128),
+        Float(f64),
+    }
+
+    fn num(v: &Value) -> Option<Num> {
+        match v.kind() {
+            ValueKind::Bool => Some(Num::Int(i128::from(v.is_true()))),
+            ValueKind::Number if v.is_integer() => i128::try_from(v.clone()).ok().map(Num::Int),
+            ValueKind::Number => f64::try_from(v.clone()).ok().map(Num::Float),
+            _ => None,
+        }
+    }
+
+    /// Python applies `int_op` to two ints (exactly: Marge refuses results
+    /// beyond `i128`) and `float_op` once either side is a float.
+    fn arith(a: Num, b: Num, int_op: fn(i128, i128) -> Option<i128>, float_op: fn(f64, f64) -> f64) -> Result<Value, Error> {
+        match (a, b) {
+            (Num::Int(x), Num::Int(y)) => int_op(x, y).map(Value::from).ok_or_else(|| fail("integers this large are not implemented")),
+            (x, y) => {
+                let f = |n: Num| match n {
+                    Num::Int(i) => i as f64,
+                    Num::Float(f) => f,
+                };
+                Ok(Value::from(float_op(f(x), f(y))))
+            }
+        }
+    }
+
+    /// The largest text or list `+` and `*` may build, counting nested
+    /// lists in full. Python would try any size and fail when memory runs
+    /// out; Marge refuses rather than abort or spend minutes printing.
+    const MAX_SIZE: usize = 1 << 20;
+
+    /// The size of a value as printing it would see it: characters of text,
+    /// one per other item, with nested lists counted in full. Counting
+    /// stops past `MAX_SIZE`, so this is cheap even for shared structure.
+    fn size(v: &Value, budget: usize) -> usize {
+        match v.kind() {
+            ValueKind::String => v.as_str().map_or(0, |s| s.len()),
+            ValueKind::Seq | ValueKind::Map => {
+                let mut total = 1;
+                if let Ok(items) = v.try_iter() {
+                    for i in items {
+                        let item = if v.kind() == ValueKind::Map { v.get_item(&i).unwrap_or_default() } else { i };
+                        total += size(&item, budget.saturating_sub(total)) + 1;
+                        if total > budget {
+                            break;
+                        }
+                    }
+                }
+                total
+            }
+            _ => 1,
+        }
+    }
+
+    fn sized(v: Value) -> Result<Value, Error> {
+        if size(&v, MAX_SIZE) > MAX_SIZE {
+            return Err(fail(format!("text or lists larger than {MAX_SIZE} are not implemented")));
+        }
+        Ok(v)
+    }
+
+    /// Python's `seq * n` for text or a list: empty for n <= 0.
+    fn repeat(seq: &Value, n: Num) -> Result<Value, Error> {
+        let Num::Int(n) = n else {
+            return Err(fail("can't multiply sequence by non-int of type 'float'"));
+        };
+        // Python takes n <= 0 as 0, and raises past an index-sized integer.
+        let n = match usize::try_from(n.max(0)) {
+            Ok(n) if i64::try_from(n).is_ok() => n,
+            _ => return Err(fail("cannot fit 'int' into an index-sized integer")),
+        };
+        if size(seq, MAX_SIZE).max(1).saturating_mul(n) > MAX_SIZE {
+            return Err(fail(format!("text or lists larger than {MAX_SIZE} are not implemented")));
+        }
+        Ok(match seq.as_str() {
+            Some(s) => Value::from(s.repeat(n)),
+            None => {
+                let items: Vec<Value> = seq.try_iter()?.collect();
+                Value::from((0..n).flat_map(|_| items.iter().cloned()).collect::<Vec<_>>())
+            }
+        })
+    }
+
+    fn type_error(op: &str, a: &Value, b: &Value) -> Error {
+        fail(format!("unsupported operand types for {op}: '{}' and '{}'", a.kind(), b.kind()))
+    }
+
+    /// Python's `a + b`: numbers add, text and lists concatenate.
+    pub fn add(a: &Value, b: Value) -> Result<Value, Error> {
+        defined(a)?;
+        defined(&b)?;
+        if let (Some(x), Some(y)) = (num(a), num(&b)) {
+            return arith(x, y, i128::checked_add, |x, y| x + y);
+        }
+        match (a.kind(), b.kind()) {
+            (ValueKind::String, ValueKind::String) => {
+                sized(Value::from(format!("{}{}", a.as_str().unwrap_or_default(), b.as_str().unwrap_or_default())))
+            }
+            (ValueKind::Seq, ValueKind::Seq) => sized(Value::from(a.try_iter()?.chain(b.try_iter()?).collect::<Vec<_>>())),
+            _ => Err(type_error("+", a, &b)),
+        }
+    }
+
+    /// Python's `a - b`, for numbers only.
+    pub fn sub(a: &Value, b: Value) -> Result<Value, Error> {
+        defined(a)?;
+        defined(&b)?;
+        match (num(a), num(&b)) {
+            (Some(x), Some(y)) => arith(x, y, i128::checked_sub, |x, y| x - y),
+            _ => Err(type_error("-", a, &b)),
+        }
+    }
+
+    /// Python's `a * b`: numbers multiply; text or a list times an int
+    /// repeats.
+    pub fn mul(a: &Value, b: Value) -> Result<Value, Error> {
+        defined(a)?;
+        defined(&b)?;
+        let seq = |v: &Value| matches!(v.kind(), ValueKind::String | ValueKind::Seq);
+        match (num(a), num(&b)) {
+            (Some(x), Some(y)) => arith(x, y, i128::checked_mul, |x, y| x * y),
+            (None, Some(n)) if seq(a) => repeat(a, n),
+            (Some(n), None) if seq(&b) => repeat(&b, n),
+            _ => Err(type_error("*", a, &b)),
+        }
+    }
+
     /// Jinja's `join`: each item as Python's `str()` writes it.
     pub fn join(v: &Value, sep: Option<Value>) -> Result<Value, Error> {
         let str_of = |v: &Value| {
@@ -546,6 +715,10 @@ mod py {
             super::py_str(v, &mut s, true);
             s
         };
+        super::refuse_methods(v)?;
+        if let Some(sep) = &sep {
+            super::refuse_methods(sep)?;
+        }
         let sep = sep.as_ref().map(str_of).unwrap_or_default();
         let items: Vec<String> = match v.kind() {
             ValueKind::Undefined => Vec::new(),
@@ -653,6 +826,9 @@ impl Default for Templates {
         env.add_filter("round", py::round);
         env.add_filter("join", py::join);
         env.add_filter("tojson", py::tojson);
+        env.add_filter("py_add", py::add);
+        env.add_filter("py_sub", py::sub);
+        env.add_filter("py_mul", py::mul);
         env.add_filter("py_div", py::div);
         env.add_filter("py_attr", py::attr);
         env.add_filter("py_item", py::item);
@@ -661,12 +837,32 @@ impl Default for Templates {
         env.add_filter("string", py::string);
         env.add_filter("truncate", py::truncate);
         env.set_formatter(|out, _state, value| {
+            refuse_methods(value)?;
             let mut text = String::new();
             py_str(value, &mut text, true);
             out.write_str(&text).map_err(minijinja::Error::from)
         });
         Templates { env }
     }
+}
+
+/// Whether a value is or holds a Python bound method.
+fn holds_method(v: &Value) -> bool {
+    match v.kind() {
+        ValueKind::Seq | ValueKind::Map => v.try_iter().is_ok_and(|mut items| {
+            items.any(|i| holds_method(&i) || (v.kind() == ValueKind::Map && v.get_item(&i).is_ok_and(|x| holds_method(&x))))
+        }),
+        _ => v.downcast_object_ref::<py::Method>().is_some(),
+    }
+}
+
+/// The oracle prints a bound method with its memory address, which Marge
+/// cannot reproduce, so printing one is refused.
+fn refuse_methods(v: &Value) -> Result<(), minijinja::Error> {
+    if holds_method(v) {
+        return Err(minijinja::Error::new(minijinja::ErrorKind::InvalidOperation, "printing a Python method is not implemented"));
+    }
+    Ok(())
 }
 
 /// Python's `repr()` of a string: single quotes unless the text has a single
@@ -755,11 +951,12 @@ impl Templates {
     /// the template, and `vars` the call's other variables, such as the
     /// entity id or a colour's channels. The result is stripped of
     /// surrounding whitespace.
-    pub fn render_command(&self, key: &str, value: serde_json::Value, vars: serde_json::Map<String, serde_json::Value>) -> Result<String, String> {
+    /// Render a command template. `value` is a template value, not JSON, so
+    /// an integer beyond 64 bits reaches the template whole, as on the oracle.
+    pub fn render_command(&self, key: &str, value: Value, vars: serde_json::Map<String, serde_json::Value>) -> Result<String, String> {
         let tmpl = self.env.get_template(key).map_err(|e| e.to_string())?;
-        let mut all = vars;
-        all.insert("value".into(), value);
-        let out = tmpl.render(Value::from_serialize(&all)).map_err(|e| e.to_string())?;
+        let ctx = context! { value => value, ..Value::from_serialize(&vars) };
+        let out = tmpl.render(ctx).map_err(|e| e.to_string())?;
         Ok(out.trim_matches(crate::number::py_is_space).to_string())
     }
 
@@ -794,13 +991,10 @@ mod tests {
         t.render_value("k", payload)
     }
 
-    /// Where Marge refuses to render what the oracle renders. Dividing two
-    /// integers that are not exact as floats needs Python's exact division.
-    const KNOWN: [(&str, &str); 3] = [
-        ("{{ value | int(0) / 4 }}", "99999999999999999999"),
-        ("{{ value_json.a / 3 }}", "{\"a\": 9007199254740993}"),
-        ("{{ 10 / value | int(1) }}", "99999999999999999999"),
-    ];
+    /// How many hand-written vectors `vet` admits, and how many of those
+    /// Marge refuses at render where the oracle renders.
+    const VALUE_CHECKED: usize = 19_150;
+    const VALUE_REFUSED: usize = 3;
 
     /// Every vector whose template `vet` accepts renders as on the oracle;
     /// an error on one side is an error on the other.
@@ -809,17 +1003,21 @@ mod tests {
         let v: serde_json::Value =
             serde_json::from_str(include_str!("../tests/data/template_vectors.json")).unwrap();
         assert_eq!(v["home_assistant"], crate::HA_VERSION, "vectors are from another release; regenerate them");
-        let (mut checked, mut wrong) = (0, Vec::new());
+        let (mut checked, mut refused, mut wrong) = (0, 0, Vec::new());
         for row in v["value"].as_array().unwrap() {
             let (src, payload, want) = (row[0].as_str().unwrap(), row[1].as_str().unwrap(), row[2].as_str());
             if vet(src, &["value", "value_json"]).is_err() {
                 continue;
             }
             checked += 1;
-            let got = render(src, payload).ok();
-            if got.is_none() && KNOWN.contains(&(src, payload)) {
-                continue;
-            }
+            let got = match render(src, payload) {
+                // Refused at render, where the oracle renders: counted below.
+                Err(e) if e.contains("not implemented") && want.is_some_and(|w| w != "PYTHON_OBJECT") => {
+                    refused += 1;
+                    continue;
+                }
+                got => got.ok(),
+            };
             // The oracle printed a Python object; Marge must refuse.
             let want = want.filter(|w| *w != "PYTHON_OBJECT");
             if got.as_deref() != want {
@@ -836,13 +1034,14 @@ mod tests {
             checked += 1;
             let mut t = Templates::default();
             t.set("k", src).unwrap();
-            let got = t.render_command("k", value.clone(), vars.as_object().unwrap().clone()).ok();
+            let got = t.render_command("k", Value::from_serialize(value), vars.as_object().unwrap().clone()).ok();
             if got.as_deref() != want {
                 wrong.push(format!("{src} with {value}: oracle {want:?}, Marge {got:?}"));
             }
         }
         assert!(wrong.is_empty(), "{} of {checked} differ:\n{}", wrong.len(), wrong.join("\n"));
-        assert!(checked > 500, "only {checked} vectors checked");
+        // Only dividing integers that floats cannot hold is refused.
+        assert_eq!((checked, refused), (VALUE_CHECKED, VALUE_REFUSED), "vectors checked and refused");
         let attributes: Vec<(String, Vec<String>)> = py::ATTRIBUTES.iter()
             .map(|(t, a)| (t.to_string(), a.iter().map(|s| s.to_string()).collect())).collect();
         let oracle: Vec<(String, Vec<String>)> = v["python_attributes"].as_object().unwrap().iter()
@@ -850,11 +1049,80 @@ mod tests {
         assert_eq!(attributes, oracle, "Python's attributes differ from the oracle's");
     }
 
+    /// Templates generated from `vet`'s grammar (`template_vectors.py`),
+    /// rendered on the oracle. Each one `vet` accepts must render as there,
+    /// or fail as there, or be refused at render with a message that says
+    /// so. The counts are pinned: they may change only with the vectors or
+    /// with what Marge implements, never silently.
+    #[test]
+    fn generated_templates_render_as_on_the_oracle() {
+        let v: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/data/template_vectors.json")).unwrap();
+        let (mut checked, mut refused, mut wrong) = (0, Vec::new(), Vec::new());
+        let mut compare = |src: &str, input: String, got: Result<String, String>, want: Option<&str>| {
+            checked += 1;
+            let want = want.filter(|w| *w != "PYTHON_OBJECT");
+            match got {
+                Err(e) if e.contains("not implemented") && want.is_some() => refused.push(format!("{src} with {input}: {e}")),
+                got if got.as_deref().ok() == want => {}
+                got => wrong.push(format!("{src} with {input}: oracle {want:?}, Marge {got:?}")),
+            }
+        };
+        for row in v["generated_value"].as_array().unwrap() {
+            let (src, payload, want) = (row[0].as_str().unwrap(), row[1].as_str().unwrap(), row[2].as_str());
+            if vet(src, &["value", "value_json"]).is_ok() {
+                compare(src, format!("{payload:?}"), render(src, payload), want);
+            }
+        }
+        for row in v["generated_command"].as_array().unwrap() {
+            let (src, value, want) = (row[0].as_str().unwrap(), &row[1], row[3].as_str());
+            if vet(src, &["value"]).is_ok() {
+                let mut t = Templates::default();
+                t.set("k", src).unwrap();
+                compare(src, value.to_string(), t.render_command("k", Value::from_serialize(value), serde_json::Map::new()), want);
+            }
+        }
+        let sample = |v: &[String]| v.iter().take(400).cloned().collect::<Vec<_>>().join("\n");
+        assert!(wrong.is_empty(), "{} of {checked} differ:\n{}", wrong.len(), sample(&wrong));
+        assert_eq!((checked, refused.len()), (GENERATED_CHECKED, GENERATED_REFUSED), "refused:\n{}", sample(&refused));
+    }
+
+    /// How many generated vectors `vet` admits, and how many of those Marge
+    /// refuses at render where the oracle renders.
+    /// The refusals are integers beyond `i128` and exact division of
+    /// integers that floats cannot hold, both of which Python handles.
+    const GENERATED_CHECKED: usize = 39_300;
+    const GENERATED_REFUSED: usize = 44;
+
     #[test]
     fn json_fields() {
         assert_eq!(render("{{ value_json.temperature }}", r#"{"temperature": 18.4}"#).unwrap(), "18.4");
         assert_eq!(render("{{ value_json.missing }}", r#"{"temperature": 18.4}"#).unwrap(), "");
         assert!(render("{{ value_json.temperature }}", "garbage").is_err());
+    }
+
+    /// Raw text that ends in `{` must not join the tag after it once the
+    /// template is written out again (whitespace control can bring them
+    /// together). Each expectation was rendered on the oracle.
+    #[test]
+    fn raw_text_does_not_join_the_next_tag() {
+        assert_eq!(render("{ {{- value }}", "1").as_deref(), Ok("{1"));
+        assert_eq!(render("a{ {%- if value %}b{% endif %}", "1").as_deref(), Ok("a{b"));
+        assert_eq!(render("{ {{- value }} }", "1").as_deref(), Ok("{1 }"));
+    }
+
+    /// `+` and `*` refuse to build text or lists past a size, counting
+    /// nested lists in full, where Python would run out of memory.
+    #[test]
+    fn repetition_is_bounded() {
+        let refused = |r: Result<String, String>| r.is_err_and(|e| e.contains("not implemented"));
+        assert!(refused(render("{{ value * 2000000 }}", "ab")));
+        assert_eq!(render("{{ (value * 300000) | length }}", "ab").ok(), None, "`length` is refused by vet");
+        let nested = r#"{"a": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]}"#;
+        assert!(refused(render("{{ value_json.a * 200000 }}", nested)));
+        assert!(render("{{ (value_json.a * 2) }}", nested).is_ok());
+        assert!(refused(render("{{ ((value * 600000) + (value * 600000)) }}", "a")));
+        assert_eq!(render("{{ value * (0 - 3) }}{{ value * 0 }}|", "ab").as_deref(), Ok("|"));
     }
 
     #[test]

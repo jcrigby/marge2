@@ -70,7 +70,7 @@ impl<'a> Fields<'a> {
         match self.get(key) {
             None => Ok(None),
             Some(v) => match v.as_u64() {
-                Some(n) if n >= min => Ok(Some(n as i64)),
+                Some(n) if n >= min => i64::try_from(n).map(Some).map_err(|_| format!("{key} beyond {} is not implemented", i64::MAX)),
                 _ => Err(format!("{key} is not a whole number of at least {min}")),
             },
         }

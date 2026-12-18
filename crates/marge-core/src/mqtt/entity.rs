@@ -1032,7 +1032,7 @@ impl MqttEntity {
                             vars.insert("entity_id".into(), json!(entity_id));
                             vars.insert("name".into(), name.clone());
                             let key = format!("{template_key}{}", basic_light::command_template_suffix(part));
-                            templates.render_command(&key, value, vars)
+                            templates.render_command(&key, minijinja::Value::from_serialize(&value), vars)
                         };
                         let sent = match service {
                             "turn_on" => light.basic_turn_on(config, basic, &mut self.value, optimistic, params, &render)?,
@@ -1064,7 +1064,10 @@ impl MqttEntity {
                     Err(message) => return Ok(Some(Command { refused: Some(message), ..command(&n.commands, vec![], false, None) })),
                 };
                 let payload = match &n.command_template {
-                    Some(_) => self.render_command(templates, template_key, entity_id, value.json()),
+                    Some(_) => match value.template_value() {
+                        Some(v) => self.render_command(templates, template_key, entity_id, v),
+                        None => Err(format!("{entity_id}: a command template for a value beyond 2**127 is not implemented")),
+                    },
                     None => Ok(value.payload()),
                 };
                 let optimistic = n.commands.optimistic;
@@ -1087,7 +1090,7 @@ impl MqttEntity {
                     Err(message) => return Ok(Some(Command { refused: Some(message), ..command(&s.commands, vec![], false, None) })),
                 };
                 let payload = match &s.command_template {
-                    Some(_) => self.render_command(templates, template_key, entity_id, json!(option)),
+                    Some(_) => self.render_command(templates, template_key, entity_id, minijinja::Value::from(option.as_str())),
                     None => Ok(option.clone()),
                 };
                 let optimistic = s.commands.optimistic;
@@ -1106,7 +1109,7 @@ impl MqttEntity {
     }
 
     /// Render a number's or a select's command template with `value`.
-    fn render_command(&self, templates: &Templates, template_key: &str, entity_id: &str, value: Value) -> Result<String, String> {
+    fn render_command(&self, templates: &Templates, template_key: &str, entity_id: &str, value: minijinja::Value) -> Result<String, String> {
         let mut vars = Map::new();
         vars.insert("entity_id".into(), json!(entity_id));
         vars.insert("name".into(), json!(self.config.name));

@@ -1,0 +1,69 @@
+# Payloads and calls at the edges of the number types, which once stopped
+# Marge: a round precision past what a float can carry, and a whole
+# number beyond 64 bits sent through a command template.
+description: Extreme round precisions and whole numbers beyond 64 bits
+steps:
+  - id: discover_p308
+    mqtt:
+      topic: homeassistant/sensor/r_p308/config
+      payload: {name: R p308, unique_id: r_p308, state_topic: rx, value_template: "{{ value | round(308) }}"}
+  - id: discover_p309
+    mqtt:
+      topic: homeassistant/sensor/r_p309/config
+      payload: {name: R p309, unique_id: r_p309, state_topic: rx, value_template: "{{ value | round(309, 'common', 'over') }}"}
+  - id: discover_p400
+    mqtt:
+      topic: homeassistant/sensor/r_p400/config
+      payload: {name: R p400, unique_id: r_p400, state_topic: rx, value_template: "{{ value | round(400, 'common', 'over') }}"}
+  - id: discover_p70000
+    mqtt:
+      topic: homeassistant/sensor/r_p70000/config
+      payload: {name: R p70000, unique_id: r_p70000, state_topic: rx, value_template: "{{ value | round(70000, 'common', 'over') }}"}
+  - id: discover_ceil300
+    mqtt:
+      topic: homeassistant/sensor/r_ceil300/config
+      payload: {name: R ceil300, unique_id: r_ceil300, state_topic: rx, value_template: "{{ value | round(300, 'ceil', 'over') }}"}
+  - id: discover_floor308
+    mqtt:
+      topic: homeassistant/sensor/r_floor308/config
+      payload: {name: R floor308, unique_id: r_floor308, state_topic: rx, value_template: "{{ value | round(308, 'floor', 'over') }}"}
+  - id: discover_half400
+    mqtt:
+      topic: homeassistant/sensor/r_half400/config
+      payload: {name: R half400, unique_id: r_half400, state_topic: rx, value_template: "{{ value | round(400, 'half', 'over') }}"}
+  - id: discover_p20
+    mqtt:
+      topic: homeassistant/sensor/r_p20/config
+      payload: {name: R p20, unique_id: r_p20, state_topic: rx, value_template: "{{ value | round(20) }}"}
+  - id: rounders_read
+    mqtt: {topic: rx, payload: "1.5"}
+  - id: rounders_read_large
+    mqtt: {topic: rx, payload: "1e300"}
+  - id: discover_no_default
+    mqtt:
+      topic: homeassistant/sensor/rn/config
+      payload: {name: No default, unique_id: rn, state_topic: rn, value_template: "{{ value | round(70000) }}"}
+  - id: no_default_read
+    mqtt: {topic: rn, payload: "1.5"}
+  - id: discover_big_number
+    mqtt:
+      topic: homeassistant/number/big/config
+      payload: {name: Big, unique_id: big, command_topic: big/set, command_template: '{"v": {{ value }}, "w": {{ value * 2 }}}', max: 1.0e+30, min: -1.0e+30, optimistic: true}
+  - id: set_1e20
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.big, value: 1.0e+20}}
+  - id: set_minus_1e25
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.big, value: -1.0e+25}}
+  - id: set_2_pow_63
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.big, value: 9223372036854775808}}
+  - id: discover_big_plain
+    mqtt:
+      topic: homeassistant/number/bigp/config
+      payload: {name: Big plain, unique_id: bigp, command_topic: bigp/set, max: 1.0e+300, optimistic: true}
+  - id: set_plain_1e20
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.big_plain, value: 1.0e+20}}
+  - id: set_plain_2_pow_127
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.big_plain, value: 1.7014118346046923e+38}}
+  - id: set_plain_1e100
+    rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.big_plain, value: 1.0e+100}}
+  - id: states
+    rest: {path: /api/states}

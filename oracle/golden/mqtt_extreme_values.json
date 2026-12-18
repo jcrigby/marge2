@@ -1,0 +1,2081 @@
+{
+ "metrics": {
+  "boot_s": 3.694,
+  "cpu_s": 4.71,
+  "idle_rss_mb": 308.5,
+  "peak_rss_mb": 312.2,
+  "step_max_ms": 9.52,
+  "step_median_ms": 6.36
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "14bd9219e0ce9082",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Big",
+     "max": 1e+30,
+     "min": -1e+30,
+     "mode": "auto",
+     "step": 1.0
+    },
+    "context": {
+     "id": "ctx24",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "number.big",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "9223372036854775808"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Big plain",
+     "max": 1e+300,
+     "min": 0.0,
+     "mode": "auto",
+     "step": 1.0
+    },
+    "context": {
+     "id": "ctx28",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "number.big_plain",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "10000000000000000159028911097599180468360808563945281389781327557747838772170381060813469985856815104"
+   },
+   {
+    "attributes": {
+     "friendly_name": "No default"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.no_default",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R ceil300"
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_ceil300",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "over"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R floor308"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_floor308",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "over"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R half400"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_half400",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "over"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R p20"
+    },
+    "context": {
+     "id": "ctx18",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_p20",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "1e+300"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R p308"
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_p308",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "1e+300"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R p309"
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_p309",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "over"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R p400"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_p400",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "over"
+   },
+   {
+    "attributes": {
+     "friendly_name": "R p70000"
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.r_p70000",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "over"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R p308",
+       "state_topic": "rx",
+       "unique_id": "r_p308",
+       "value_template": "{{ value | round(308) }}"
+      },
+      "topic": "homeassistant/sensor/r_p308/config"
+     }
+    },
+    "events": [],
+    "id": "discover_p308",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p308",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p308"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p308",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R p309",
+       "state_topic": "rx",
+       "unique_id": "r_p309",
+       "value_template": "{{ value | round(309, 'common', 'over') }}"
+      },
+      "topic": "homeassistant/sensor/r_p309/config"
+     }
+    },
+    "events": [],
+    "id": "discover_p309",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p309",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p309"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p309",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R p400",
+       "state_topic": "rx",
+       "unique_id": "r_p400",
+       "value_template": "{{ value | round(400, 'common', 'over') }}"
+      },
+      "topic": "homeassistant/sensor/r_p400/config"
+     }
+    },
+    "events": [],
+    "id": "discover_p400",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p400",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p400"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p400",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R p70000",
+       "state_topic": "rx",
+       "unique_id": "r_p70000",
+       "value_template": "{{ value | round(70000, 'common', 'over') }}"
+      },
+      "topic": "homeassistant/sensor/r_p70000/config"
+     }
+    },
+    "events": [],
+    "id": "discover_p70000",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p70000",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p70000"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p70000",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R ceil300",
+       "state_topic": "rx",
+       "unique_id": "r_ceil300",
+       "value_template": "{{ value | round(300, 'ceil', 'over') }}"
+      },
+      "topic": "homeassistant/sensor/r_ceil300/config"
+     }
+    },
+    "events": [],
+    "id": "discover_ceil300",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_ceil300",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R ceil300"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_ceil300",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R floor308",
+       "state_topic": "rx",
+       "unique_id": "r_floor308",
+       "value_template": "{{ value | round(308, 'floor', 'over') }}"
+      },
+      "topic": "homeassistant/sensor/r_floor308/config"
+     }
+    },
+    "events": [],
+    "id": "discover_floor308",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_floor308",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R floor308"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_floor308",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R half400",
+       "state_topic": "rx",
+       "unique_id": "r_half400",
+       "value_template": "{{ value | round(400, 'half', 'over') }}"
+      },
+      "topic": "homeassistant/sensor/r_half400/config"
+     }
+    },
+    "events": [],
+    "id": "discover_half400",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_half400",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R half400"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_half400",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "R p20",
+       "state_topic": "rx",
+       "unique_id": "r_p20",
+       "value_template": "{{ value | round(20) }}"
+      },
+      "topic": "homeassistant/sensor/r_p20/config"
+     }
+    },
+    "events": [],
+    "id": "discover_p20",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p20",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p20"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p20",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1.5",
+      "topic": "rx"
+     }
+    },
+    "events": [],
+    "id": "rounders_read",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_ceil300",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R ceil300"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_ceil300",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R ceil300"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_ceil300",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_floor308",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R floor308"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_floor308",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R floor308"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_floor308",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_half400",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R half400"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_half400",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R half400"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_half400",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p20",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p20"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p20",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p20"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p20",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p308",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p308"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p308",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p308"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p308",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p309",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p309"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p309",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p309"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p309",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p400",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p400"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p400",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p400"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p400",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p70000",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p70000"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p70000",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p70000"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p70000",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e300",
+      "topic": "rx"
+     }
+    },
+    "events": [],
+    "id": "rounders_read_large",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_ceil300",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R ceil300"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_ceil300",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "over"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R ceil300"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_ceil300",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_floor308",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R floor308"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_floor308",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "over"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R floor308"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_floor308",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p20",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p20"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p20",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1e+300"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p20"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p20",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.r_p308",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "R p308"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p308",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1e+300"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "R p308"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p308",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "No default",
+       "state_topic": "rn",
+       "unique_id": "rn",
+       "value_template": "{{ value | round(70000) }}"
+      },
+      "topic": "homeassistant/sensor/rn/config"
+     }
+    },
+    "events": [],
+    "id": "discover_no_default",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.no_default",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "No default"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.no_default",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1.5",
+      "topic": "rn"
+     }
+    },
+    "events": [],
+    "id": "no_default_read",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_template": "{\"v\": {{ value }}, \"w\": {{ value * 2 }}}",
+       "command_topic": "big/set",
+       "max": 1e+30,
+       "min": -1e+30,
+       "name": "Big",
+       "optimistic": true,
+       "unique_id": "big"
+      },
+      "topic": "homeassistant/number/big/config"
+     }
+    },
+    "events": [],
+    "id": "discover_big_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.big",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.big",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.big",
+       "value": 1e+20
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.big",
+        "value": 1e+20
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_1e20",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "v": 100000000000000000000,
+        "w": 200000000000000000000
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "big/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "100000000000000000000"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.big",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "100000000000000000000"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.big",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.big",
+       "value": -1e+25
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.big",
+        "value": -1e+25
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_minus_1e25",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "v": -10000000000000000905969664,
+        "w": -20000000000000001811939328
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "big/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-10000000000000000905969664"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.big",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-10000000000000000905969664"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "100000000000000000000"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.big",
+       "value": 9223372036854775808
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.big",
+        "value": 9223372036854775808
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_2_pow_63",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "v": 9223372036854775808,
+        "w": 18446744073709551616
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "big/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "9223372036854775808"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.big",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "9223372036854775808"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-10000000000000000905969664"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "bigp/set",
+       "max": 1e+300,
+       "name": "Big plain",
+       "optimistic": true,
+       "unique_id": "bigp"
+      },
+      "topic": "homeassistant/number/bigp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_big_plain",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.big_plain",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.big_plain",
+       "value": 1e+20
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.big_plain",
+        "value": 1e+20
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_plain_1e20",
+    "mqtt": [
+     {
+      "payload": "100000000000000000000",
+      "qos": 0,
+      "retain": false,
+      "topic": "bigp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "100000000000000000000"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.big_plain",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "100000000000000000000"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.big_plain",
+       "value": 1.7014118346046923e+38
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.big_plain",
+        "value": 1.7014118346046923e+38
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_plain_2_pow_127",
+    "mqtt": [
+     {
+      "payload": "170141183460469231731687303715884105728",
+      "qos": 0,
+      "retain": false,
+      "topic": "bigp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "170141183460469231731687303715884105728"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.big_plain",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "170141183460469231731687303715884105728"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "100000000000000000000"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.big_plain",
+       "value": 1e+100
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.big_plain",
+        "value": 1e+100
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_plain_1e100",
+    "mqtt": [
+     {
+      "payload": "10000000000000000159028911097599180468360808563945281389781327557747838772170381060813469985856815104",
+      "qos": 0,
+      "retain": false,
+      "topic": "bigp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "10000000000000000159028911097599180468360808563945281389781327557747838772170381060813469985856815104"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.big_plain",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "10000000000000000159028911097599180468360808563945281389781327557747838772170381060813469985856815104"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "170141183460469231731687303715884105728"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big",
+        "max": 1e+30,
+        "min": -1e+30,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "9223372036854775808"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Big plain",
+        "max": 1e+300,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.big_plain",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "10000000000000000159028911097599180468360808563945281389781327557747838772170381060813469985856815104"
+      },
+      {
+       "attributes": {
+        "friendly_name": "No default"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.no_default",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R ceil300"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_ceil300",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "over"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R floor308"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_floor308",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "over"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R half400"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_half400",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R p20"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p20",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1e+300"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R p308"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p308",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "1e+300"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R p309"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p309",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R p400"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p400",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      },
+      {
+       "attributes": {
+        "friendly_name": "R p70000"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.r_p70000",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "over"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}
