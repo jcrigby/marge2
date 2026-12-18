@@ -4,6 +4,9 @@ use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use serde_json::{Map, Value, json};
 
 use super::fields::Fields;
+use super::names::SENSOR_CLASSES;
+use super::platform::{Cx, Meta, Parsing, Platform, Tpl};
+use super::topic_matches;
 use crate::number::{py_float, py_format_15};
 
 /// How a reading in the device's unit becomes the metric unit shown.
@@ -64,11 +67,18 @@ pub enum Reading {
     Timestamp,
 }
 
-/// A sensor's own configuration.
+/// A sensor: its configuration and its reading.
 #[derive(Clone, Debug)]
 pub struct Sensor {
+    pub state_topic: String,
     pub value_template: Option<String>,
     pub reading: Reading,
+    /// The value shown; None is unknown.
+    value: Option<String>,
+    /// The device's last reading was unusable, for example text from a
+    /// numeric sensor. Until a usable one arrives the sensor has no state it
+    /// could report, so nothing is written while it is available.
+    invalid: bool,
 }
 
 /// What a sensor makes of a reading.
@@ -81,15 +91,19 @@ pub enum Read {
     Show(Option<String>),
 }
 
-impl Sensor {
-    /// Read the sensor's fields, adding its attributes to `capabilities`
-    /// (which the device's attributes may replace) and `fixed`.
-    pub(super) fn parse(
-        f: &Fields,
-        device_class: Option<&str>,
-        capabilities: &mut Map<String, Value>,
-        fixed: &mut Map<String, Value>,
-    ) -> Result<Sensor, String> {
+impl Platform for Sensor {
+    const META: Meta = Meta {
+        domain: "sensor",
+        default_name: "MQTT Sensor",
+        classes: SENSOR_CLASSES,
+        lowercase_class: false,
+        reserved: &["last_reset", "state_class"],
+        takes_commands: false,
+    };
+
+    fn parse(f: &Fields, p: &mut Parsing) -> Result<Sensor, String> {
+        let state_topic = p.state_topic.take().ok_or("discovery payload has no state_topic")?;
+        let (device_class, capabilities, fixed) = (p.device_class, &mut *p.capabilities, &mut *p.fixed);
         let unit = f.text("unit_of_measurement")?;
         let state_class = f.text("state_class")?;
         if let Some(u) = &unit {
@@ -128,8 +142,61 @@ impl Sensor {
             None if unit.is_some() || state_class.is_some() => Reading::Number(None),
             None => Reading::Text,
         };
-        Ok(Sensor { value_template: f.text("value_template")?, reading })
+        Ok(Sensor { state_topic, value_template: f.text("value_template")?, reading, value: None, invalid: false })
     }
+
+    fn state_topic(&self) -> Option<&str> {
+        Some(&self.state_topic)
+    }
+
+    fn templates(&self) -> Vec<Tpl<'_>> {
+        Tpl::value(&self.value_template).into_iter().collect()
+    }
+
+    fn carry_over(&mut self, old: &Sensor, _: &mut Map<String, Value>, _: &mut Map<String, Value>) {
+        self.value = old.value.clone();
+        self.invalid = old.invalid;
+    }
+
+    fn on_message(&mut self, topic: &str, payload: &str, cx: &Cx) -> bool {
+        if !topic_matches(&self.state_topic, topic) {
+            return false;
+        }
+        let Some(value) = cx.read(self.value_template.is_some(), "", payload) else { return false };
+        // The word a template renders for "no value".
+        if value == "None" {
+            self.value = None;
+            self.invalid = false;
+            return true;
+        }
+        match self.read(&value) {
+            Read::Nothing => false,
+            Read::Invalid => {
+                self.invalid = true;
+                false
+            }
+            Read::Show(shown) => {
+                self.value = shown;
+                self.invalid = false;
+                true
+            }
+        }
+    }
+
+    fn shown(&self) -> Option<&str> {
+        self.value.as_deref()
+    }
+
+    fn writable(&self) -> bool {
+        !self.invalid
+    }
+
+    fn value_slot(&mut self) -> &mut Option<String> {
+        &mut self.value
+    }
+}
+
+impl Sensor {
 
     /// Check a reading, after any template, and give the value to show.
     pub fn read(&self, value: &str) -> Read {

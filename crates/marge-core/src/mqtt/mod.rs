@@ -4,15 +4,18 @@ mod entity;
 mod fields;
 pub mod basic_light;
 pub mod json_light;
+pub mod light_entity;
 mod names;
 #[cfg(test)]
 mod robustness_tests;
 pub mod onoff;
+mod platform;
 pub mod number_entity;
 pub mod select;
 pub mod sensor;
 
-pub use entity::{Assumed, AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, Light, MqttEntity};
+pub use entity::{Assumed, AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, MqttEntity};
+pub use light_entity::Light;
 
 /// MQTT topic filter matching: `+` is one level, a trailing `#` is any
 /// number of levels including none, and wildcards never match a first level

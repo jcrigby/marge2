@@ -273,3 +273,30 @@ Also done:
   The queue holds 65,536 requests so this cycle cannot close in practice,
   but nothing proves it.
 - Subscriptions are made at QoS 0 whatever the entity's `qos`.
+
+## Entity domains: how one is added, and what is not pinned down
+
+Each MQTT domain is one type implementing `Platform`
+(`crates/marge-core/src/mqtt/platform.rs`): its `Meta` (domain name,
+default name, device classes, reserved attributes, whether it takes
+commands), how it reads its payload, its topics and templates, how it reads
+a message, what it shows, and how it carries out a `Call`. The type holds
+the domain's configuration and its state together, so a domain with several
+values (a cover's position and tilt, a climate's modes and temperatures)
+keeps them in its own fields rather than in a value shared by all domains.
+`MqttEntity` keeps only what every domain has: names, availability, the
+device's JSON attributes. Adding cover, climate or fan means a new type, a
+`Kind` variant, a `Domain` variant, one line in each of the `by_kind!` and
+`each!` macros and in `Domain::kind`, `Domain::parse` and
+`Domain::carry_over`, and new `Call` variants for its services.
+
+Two things the refactor kept as they were, which no scenario pins down
+(a mutation of either passes every test and scenario):
+
+- A sensor whose last reading was unusable stays unwritable after its
+  discovery payload is re-sent, until a usable reading arrives. Whether the
+  oracle writes a state on rediscovery in that case has not been recorded.
+- The order of subscriptions: state topic, availability, JSON attributes,
+  then a basic light's other topics. If retained messages on several of an
+  entity's topics arrive in subscription order, this order is observable;
+  no scenario has retained messages on more than one of them.

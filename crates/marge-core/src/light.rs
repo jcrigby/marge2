@@ -118,8 +118,7 @@ pub enum White {
     Level(i64),
 }
 
-/// The arguments of a service call, validated and coerced: a light's, or
-/// the value of a number or the option of a select.
+/// A light's service call arguments, validated and coerced.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Params {
     /// Seconds. A value clamped to a bound becomes that bound as an
@@ -137,12 +136,6 @@ pub struct Params {
     pub white: Option<White>,
     pub flash: Option<Flash>,
     pub effect: Option<String>,
-    /// `number.set_value`: the value, a finite float.
-    pub value: Option<f64>,
-    /// `select.select_option`: the option, as text.
-    pub option: Option<String>,
-    /// `select.select_next` and `select_previous`: whether to wrap around.
-    pub cycle: Option<bool>,
 }
 
 /// Why a call was refused.

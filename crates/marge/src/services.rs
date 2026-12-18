@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use chrono::Utc;
+use marge_core::call::Call;
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
 use marge_core::number::{py_float, py_repr_float};
 use marge_core::{Context, Event, EventData, State};
@@ -31,16 +32,22 @@ pub enum ServiceError {
 }
 
 /// Check a call's data before anything happens, as the oracle's service
-/// schemas do. Returns the light arguments for a light call.
-fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Params, ServiceError> {
+/// schemas do. Returns what the call asks of an MQTT entity; None for a
+/// call that is not to one.
+fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Option<Call>, ServiceError> {
     let refused = |r: Refused| match r {
         Refused::Invalid(m) => ServiceError::Invalid(m),
         Refused::Unimplemented(m) => ServiceError::Unimplemented(m),
     };
+    let on_off = |params: Params| match service {
+        "turn_on" => Some(Call::TurnOn(params)),
+        "turn_off" => Some(Call::TurnOff(params)),
+        _ => Some(Call::Toggle(params)),
+    };
     match (domain, service) {
-        ("light", "turn_off") => light::parse_turn_off(data).map_err(refused),
-        ("light", _) => light::parse_turn_on(data).map_err(refused),
-        ("switch", _) => only(data, &[]).map(|_| Params::default()),
+        ("light", "turn_off") => light::parse_turn_off(data).map(on_off).map_err(refused),
+        ("light", _) => light::parse_turn_on(data).map(on_off).map_err(refused),
+        ("switch", _) => only(data, &[]).map(|_| on_off(Params::default())),
         ("number", "set_value") => {
             only(data, &["value"])?;
             // The oracle's `vol.Coerce(float)`.
@@ -55,7 +62,7 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Pa
             if !value.is_finite() {
                 return Err(ServiceError::Unimplemented(format!("number.set_value with value {}", py_repr_float(value))));
             }
-            Ok(Params { value: Some(value), ..Params::default() })
+            Ok(Some(Call::SetValue(value)))
         }
         ("select", "select_option") => {
             only(data, &["option"])?;
@@ -68,7 +75,7 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Pa
                 Some(Value::Number(n)) => n.to_string(),
                 Some(_) => return Err(ServiceError::Invalid("string value is None for dictionary value @ data['option']".into())),
             };
-            Ok(Params { option: Some(option), ..Params::default() })
+            Ok(Some(Call::SelectOption(option)))
         }
         ("select", "select_next" | "select_previous") => {
             only(data, &["cycle"])?;
@@ -77,10 +84,11 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Pa
                 Some(Value::Bool(b)) => *b,
                 Some(_) => return Err(ServiceError::Invalid("expected bool for dictionary value @ data['cycle']".into())),
             };
-            Ok(Params { cycle: Some(cycle), ..Params::default() })
+            Ok(Some(if service == "select_next" { Call::SelectNext { cycle } } else { Call::SelectPrevious { cycle } }))
         }
-        ("select", _) => only(data, &[]).map(|_| Params::default()),
-        _ => Ok(Params::default()),
+        ("select", "select_first") => only(data, &[]).map(|_| Some(Call::SelectFirst)),
+        ("select", _) => only(data, &[]).map(|_| Some(Call::SelectLast)),
+        _ => Ok(None),
     }
 }
 
@@ -120,14 +128,14 @@ fn exists(domain: &str, service: &str) -> bool {
 }
 
 /// The checks every call passes, then its `call_service` event. Returns the
-/// entities named and the call's light arguments.
+/// entities named and what the call asks of them.
 fn announce(
     hub: &Hub,
     domain: &str,
     service: &str,
     data: &Map<String, Value>,
     context: &Context,
-) -> Result<(Vec<String>, Params), ServiceError> {
+) -> Result<(Vec<String>, Option<Call>), ServiceError> {
     if !exists(domain, service) {
         return Err(ServiceError::NotFound);
     }
@@ -136,7 +144,7 @@ fn announce(
         Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
         _ => return Err(ServiceError::NoTarget),
     };
-    let params = validate(domain, service, data)?;
+    let call = validate(domain, service, data)?;
     if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
         // As on an oracle install with no devices, areas, floors or labels:
         // the target names nothing. Marge has none of them to name.
@@ -149,7 +157,7 @@ fn announce(
         time_fired: Utc::now(),
         context: context.clone(),
     });
-    Ok((entity_ids, params))
+    Ok((entity_ids, call))
 }
 
 /// Run a service and return the states it changed. A `call_service` event is
@@ -161,7 +169,7 @@ pub async fn call(
     data: Map<String, Value>,
     context: Context,
 ) -> Result<Vec<Arc<State>>, ServiceError> {
-    let (entity_ids, params) = announce(hub, domain, service, &data, &context)?;
+    let (entity_ids, call) = announce(hub, domain, service, &data, &context)?;
     let (reply, changed) = oneshot::channel();
     // A task that was never started has no entities, so a call to it
     // changes nothing. One that was started but is gone is a failure, and
@@ -173,11 +181,12 @@ pub async fn call(
             Some(tx) => tx.send(cmd).await.is_ok(),
         }
     } else {
+        let Some(call) = call else { return Err(ServiceError::NotFound) };
         let msg = mqtt::Msg::Service {
             domain: domain.to_string(),
             service: service.to_string(),
             entity_ids,
-            params: Box::new(params),
+            call: Box::new(call),
             context,
             reply,
         };
@@ -201,7 +210,7 @@ pub struct Prepared {
     domain: String,
     service: String,
     entity_ids: Vec<String>,
-    params: Params,
+    call: Call,
     context: Context,
 }
 
@@ -209,8 +218,9 @@ pub struct Prepared {
 /// does: the checks and the `call_service` event. Not for `automation.*`
 /// services, which `load` refuses.
 pub fn prepare(hub: &Hub, domain: &str, service: &str, data: Map<String, Value>, context: Context) -> Result<Prepared, ServiceError> {
-    let (entity_ids, params) = announce(hub, domain, service, &data, &context)?;
-    Ok(Prepared { domain: domain.to_string(), service: service.to_string(), entity_ids, params, context })
+    let (entity_ids, call) = announce(hub, domain, service, &data, &context)?;
+    let Some(call) = call else { return Err(ServiceError::NotFound) };
+    Ok(Prepared { domain: domain.to_string(), service: service.to_string(), entity_ids, call, context })
 }
 
 /// The second half: the entities decide and send their first messages, and
@@ -224,7 +234,7 @@ pub async fn begin(hub: &Hub, call: &Prepared, hold_several: bool) -> Result<mqt
         domain: call.domain.clone(),
         service: call.service.clone(),
         entity_ids: call.entity_ids.clone(),
-        params: Box::new(call.params.clone()),
+        call: Box::new(call.call.clone()),
         context: call.context.clone(),
         hold_several,
         reply,

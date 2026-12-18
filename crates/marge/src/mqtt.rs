@@ -13,7 +13,7 @@ use tokio::sync::{mpsc, oneshot};
 use crate::hub::{Change, Hub};
 use crate::services::ServiceError;
 use indexmap::IndexMap;
-use marge_core::light::Params;
+use marge_core::call::Call;
 
 const DISCOVERY_PREFIX: &str = "homeassistant";
 const DISCOVERY_FILTERS: [&str; 2] = ["homeassistant/+/+/config", "homeassistant/+/+/+/config"];
@@ -33,8 +33,8 @@ pub enum Msg {
         domain: String,
         service: String,
         entity_ids: Vec<String>,
-        /// The call's light arguments, already validated.
-        params: Box<Params>,
+        /// What the call asks, already validated.
+        call: Box<Call>,
         context: Context,
         /// Receives the states the call changed.
         reply: oneshot::Sender<Result<Vec<Arc<State>>, ServiceError>>,
@@ -46,7 +46,7 @@ pub enum Msg {
         domain: String,
         service: String,
         entity_ids: Vec<String>,
-        params: Box<Params>,
+        call: Box<Call>,
         context: Context,
         /// When the call reaches several entities, do nothing yet and say
         /// so: the oracle starts their parts a step later.
@@ -230,15 +230,15 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
                 Msg::Disconnected => platform.on_disconnected(),
                 Msg::SubAck => platform.answering = platform.asked.pop_front(),
                 Msg::Publish { topic, payload, retain } => platform.on_publish(&topic, &payload, retain).await,
-                Msg::Service { domain, service, entity_ids, params, context, reply } => {
-                    let _ = reply.send(platform.call(&domain, &service, &entity_ids, &params, context));
+                Msg::Service { domain, service, entity_ids, call, context, reply } => {
+                    let _ = reply.send(platform.call(&domain, &service, &entity_ids, &call, context));
                 }
-                Msg::Begin { domain, service, entity_ids, params, context, hold_several, reply } => {
+                Msg::Begin { domain, service, entity_ids, call, context, hold_several, reply } => {
                     let several = platform.reached(&domain, &entity_ids) > 1;
                     let begun = if several && hold_several {
                         Begun { several, held: true, ..Begun::default() }
                     } else {
-                        Begun { several, ..platform.begin(&domain, &service, &entity_ids, &params, context) }
+                        Begun { several, ..platform.begin(&domain, &service, &entity_ids, &call, context) }
                     };
                     let _ = reply.send(Ok(begun));
                 }
@@ -391,10 +391,10 @@ impl Platform {
         domain: &str,
         service: &str,
         entity_ids: &[String],
-        params: &Params,
+        call: &Call,
         context: Context,
     ) -> Result<Vec<Arc<State>>, ServiceError> {
-        let Begun { tokens, mut outcome, .. } = self.begin(domain, service, entity_ids, params, context);
+        let Begun { tokens, mut outcome, .. } = self.begin(domain, service, entity_ids, call, context);
         for token in tokens {
             loop {
                 if let Step::Done(part) = self.resume(token) {
@@ -412,22 +412,22 @@ impl Platform {
         let all = entity_ids.iter().any(|e| e == "all");
         self.slots
             .values()
-            .filter(|s| s.entity.kind.domain() == domain && (all || entity_ids.contains(&s.entity_id)) && s.entity.available())
+            .filter(|s| s.entity.kind().domain() == domain && (all || entity_ids.contains(&s.entity_id)) && s.entity.available())
             .count()
     }
 
     /// Each entity the call names decides what to do and sends its first
     /// message. An entity with messages to send gets a token for the rest.
-    fn begin(&mut self, domain: &str, service: &str, entity_ids: &[String], params: &Params, context: Context) -> Begun {
+    fn begin(&mut self, domain: &str, service: &str, entity_ids: &[String], call: &Call, context: Context) -> Begun {
         let all = entity_ids.iter().any(|e| e == "all");
         let mut outcome = Outcome { targets: entity_ids.join(", "), ..Outcome::default() };
         let mut tokens = Vec::new();
         for (id, slot) in self.slots.iter_mut() {
-            if slot.entity.kind.domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
+            if slot.entity.kind().domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
                 continue;
             }
             // The oracle runs the other entities of a call even when one fails.
-            let (cmd, assumed) = match slot.entity.command_held(service, params, &self.templates, id, &slot.entity_id) {
+            let (cmd, assumed) = match slot.entity.command_held(call, &self.templates, id, &slot.entity_id) {
                 Ok(Some(held)) => held,
                 Ok(None) => continue,
                 Err(_) => {
@@ -539,7 +539,7 @@ impl Platform {
         }
         let known = self.slots.contains_key(id);
         if let (false, Some(uid)) = (known, &config.unique_id) {
-            let clash = |s: &Slot| s.entity.kind == kind && s.entity.config.unique_id.as_ref() == Some(uid);
+            let clash = |s: &Slot| s.entity.kind() == kind && s.entity.config.unique_id.as_ref() == Some(uid);
             if self.slots.values().any(clash) {
                 eprintln!("mqtt discovery {id}: ignored: unique_id {uid} is already in use");
                 return;
@@ -582,7 +582,7 @@ impl Platform {
                     self.disabled.insert(id.to_string(), entity_id);
                     return;
                 }
-                let mut entity = MqttEntity::new(kind, config);
+                let mut entity = MqttEntity::new(config);
                 entity.friendly_name = friendly_name;
                 self.slots.insert(id.to_string(), Slot { entity_id, entity, context: None });
                 Vec::new()

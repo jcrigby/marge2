@@ -10,6 +10,7 @@ use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 
 use super::entity::{Config, Kind, MqttEntity};
+use crate::call::Call;
 use crate::light::{Params, parse_turn_off, parse_turn_on};
 use crate::template::{Templates, vet};
 
@@ -248,7 +249,7 @@ proptest! {
             return Ok(());
         }
         let topics: Vec<String> = config.topics().iter().map(|s| s.to_string()).collect();
-        let mut entity = MqttEntity::new(kind, config);
+        let mut entity = MqttEntity::new(config);
         entity.set_broker_connected(true);
         // Available, unless a message below says otherwise.
         entity.on_message("av", "online", &templates, "k");
@@ -258,21 +259,25 @@ proptest! {
             let _ = (entity.state().to_string(), entity.attributes());
         }
         for (service, data, number, cycle) in calls {
-            let params = match service {
-                "turn_on" | "toggle" => match parse_turn_on(&data) { Ok(p) => p, Err(_) => continue },
-                "turn_off" => match parse_turn_off(&data) { Ok(p) => p, Err(_) => continue },
+            let call = match service {
+                "turn_on" | "toggle" => match parse_turn_on(&data) { Ok(p) => Call::named(service, p), Err(_) => continue },
+                "turn_off" => match parse_turn_off(&data) { Ok(p) => Call::TurnOff(p), Err(_) => continue },
                 // `services.rs` coerces the value to a finite float.
                 "set_value" => match number.parse::<f64>() {
-                    Ok(v) if v.is_finite() => Params { value: Some(v), ..Params::default() },
+                    Ok(v) if v.is_finite() => Call::SetValue(v),
                     _ => continue,
                 },
-                _ => Params { option: Some(number.to_string()), cycle: Some(cycle), ..Params::default() },
+                "select_option" => Call::SelectOption(number.to_string()),
+                "select_first" => Call::SelectFirst,
+                "select_last" => Call::SelectLast,
+                "select_next" => Call::SelectNext { cycle },
+                _ => Call::SelectPrevious { cycle },
             };
             let before = (entity.state().to_string(), entity.attributes());
             let mut held = entity.clone();
-            let at_once = entity.command_with(service, &params, &templates, "k", "x.y");
+            let at_once = entity.command_with(&call, &templates, "k", "x.y");
             let after = (entity.state().to_string(), entity.attributes());
-            match (at_once, held.command_held(service, &params, &templates, "k", "x.y")) {
+            match (at_once, held.command_held(&call, &templates, "k", "x.y")) {
                 (Ok(Some(command)), Ok(Some((held_command, assumed)))) => {
                     prop_assert_eq!(&command, &held_command);
                     prop_assert_eq!(assumed.is_some(), command.write_state);
@@ -292,7 +297,7 @@ proptest! {
 
 
 /// A service call an optimistic entity takes, with ordinary arguments.
-fn ordinary_call() -> impl Strategy<Value = (&'static str, Params)> {
+fn ordinary_call() -> impl Strategy<Value = Call> {
     let light = prop_oneof![
         Just(json!({})),
         (0..=255i64).prop_map(|b| json!({"brightness": b})),
@@ -303,14 +308,14 @@ fn ordinary_call() -> impl Strategy<Value = (&'static str, Params)> {
     ];
     prop_oneof![
         (prop::sample::select(&["turn_on", "toggle"][..]), light).prop_map(|(s, data)| {
-            (s, parse_turn_on(data.as_object().unwrap()).expect("ordinary light data is valid"))
+            Call::named(s, parse_turn_on(data.as_object().unwrap()).expect("ordinary light data is valid"))
         }),
-        Just(("turn_off", Params::default())),
-        (-5..=5i64).prop_map(|v| ("set_value", Params { value: Some(v as f64), ..Params::default() })),
-        prop::sample::select(&["a", "b"][..])
-            .prop_map(|o| ("select_option", Params { option: Some(o.into()), ..Params::default() })),
-        prop::sample::select(&["select_first", "select_last", "select_next", "select_previous"][..])
-            .prop_map(|s| (s, Params { cycle: Some(true), ..Params::default() })),
+        Just(Call::TurnOff(Params::default())),
+        (-5..=5i64).prop_map(|v| Call::SetValue(v as f64)),
+        prop::sample::select(&["a", "b"][..]).prop_map(|o| Call::SelectOption(o.into())),
+        prop::sample::select(&[
+            Call::SelectFirst, Call::SelectLast, Call::SelectNext { cycle: true }, Call::SelectPrevious { cycle: true },
+        ][..]),
     ]
 }
 
@@ -320,9 +325,9 @@ type Showing = (String, Map<String, Value>);
 /// What an entity shows, and what a light shows once turned on again,
 /// which reveals the brightness and colour it remembers while off.
 fn shown(entity: &MqttEntity) -> (Showing, Option<Showing>) {
-    let probe = (entity.kind == Kind::Light).then(|| {
+    let probe = (entity.kind() == Kind::Light).then(|| {
         let mut on = entity.clone();
-        let _ = on.command_with("turn_on", &Params::default(), &Templates::default(), "k", "x.y");
+        let _ = on.command_with(&Call::TurnOn(Params::default()), &Templates::default(), "k", "x.y");
         (on.state().to_string(), on.attributes())
     });
     ((entity.state().to_string(), entity.attributes()), probe)
@@ -345,14 +350,14 @@ proptest! {
         payload.as_object_mut().unwrap().remove("state_topic");
         let config = Config::parse(kind, &payload).expect("the base payloads parse");
         let templates = Templates::default();
-        let mut now = MqttEntity::new(kind, config);
+        let mut now = MqttEntity::new(config);
         now.set_broker_connected(true);
         now.on_message("av", "online", &templates, "k");
         let mut held = now.clone();
-        for (service, params) in calls {
+        for call in calls {
             let before = shown(&held);
-            let at_once = now.command_with(service, &params, &templates, "k", "x.y").expect("ordinary calls work");
-            let later = held.command_held(service, &params, &templates, "k", "x.y").expect("ordinary calls work");
+            let at_once = now.command_with(&call, &templates, "k", "x.y").expect("ordinary calls work");
+            let later = held.command_held(&call, &templates, "k", "x.y").expect("ordinary calls work");
             prop_assert_eq!(at_once.is_some(), later.is_some());
             if let (Some(command), Some((held_command, assumed))) = (at_once, later) {
                 prop_assert_eq!(&command, &held_command);
