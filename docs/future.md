@@ -192,9 +192,41 @@ oracle would load it:
   matches those against attribute values of any type, not text. A bare
   `attribute` trigger is implemented.
 
-Runs of different automations triggered by one event overlap on the oracle;
-Marge runs them one after another (gap `gap_automation_concurrent_runs`: a
-`toggle` in one run reads a switch before another run's `turn_on` lands).
+## Automation runs: what is modelled, and what is not
+
+Runs overlap as on the oracle, where each is a task on one asyncio event
+loop. Marge plays the loop's iterations through
+(`crates/marge/src/automation.rs`): when a call's MQTT messages go out, when
+an optimistic entity writes what it assumed, and how many iterations later
+its run goes on. `mode` (single, restart, queued, parallel), `max` and
+`max_exceeded` behave as on the oracle, a failing call ends its run, and
+`automation.turn_off` stops runs in flight unless `stop_actions` is false.
+Scenarios `automation_modes`, `automation_runs_interleaved` and
+`automation_concurrent_runs` (formerly a gap) pin this. Mutation checks
+break each rule in turn; all are caught except the ones below.
+
+Not pinned, or approximated:
+- How many iterations a restarting run waits for the runs it stops, and a
+  queued run for the one before it: the recordings allow 8 or 9, and 0 or
+  1, because iterations pair up. 8 is the count read from the oracle's
+  code, and 0 is what asyncio's lock does.
+- A basic light whose command sends several messages sets all of its
+  brightness, colour and effect when the first goes out; the oracle sets
+  each as its own message goes out. A command that sets one of those to
+  what it already was is taken as leaving it alone.
+- A call reaching several entities is gathered, starting a loop iteration
+  late, by the count of named available entities; the oracle counts the
+  entities its service matched, which can differ for unusual targets.
+- An entity announced again or removed while a call to it is in flight
+  takes nothing from that call. No scenario can reach this: each step
+  settles before the next.
+- Delays, waits and anything else that pauses a run on a clock: none of the
+  actions Marge runs can wait yet, and a run is played through as soon as
+  it starts.
+- `max: 1` and other values the oracle rejects: the oracle shows such an
+  automation as unavailable; Marge leaves it out, as it does every
+  automation it refuses. Text and fractions, which the oracle coerces, are
+  refused.
 
 ## Runtime robustness: what remains
 

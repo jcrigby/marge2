@@ -12,7 +12,7 @@ pub mod number_entity;
 pub mod select;
 pub mod sensor;
 
-pub use entity::{AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, Light, MqttEntity};
+pub use entity::{Assumed, AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, Light, MqttEntity};
 
 /// MQTT topic filter matching: `+` is one level, a trailing `#` is any
 /// number of levels including none, and wildcards never match a first level

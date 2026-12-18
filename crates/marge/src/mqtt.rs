@@ -4,7 +4,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use marge_core::mqtt::{Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
+use marge_core::mqtt::{Assumed, Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
 use marge_core::template::Templates;
 use marge_core::{Context, State};
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
@@ -39,6 +39,103 @@ pub enum Msg {
         /// Receives the states the call changed.
         reply: oneshot::Sender<Result<Vec<Arc<State>>, ServiceError>>,
     },
+    /// The start of a call that runs alongside others, as an automation's
+    /// does: each entity decides and sends its first message. What follows
+    /// waits for [`Msg::Resume`], one step for each of the returned tokens.
+    Begin {
+        domain: String,
+        service: String,
+        entity_ids: Vec<String>,
+        params: Box<Params>,
+        context: Context,
+        /// When the call reaches several entities, do nothing yet and say
+        /// so: the oracle starts their parts a step later.
+        hold_several: bool,
+        reply: oneshot::Sender<Result<Begun, ServiceError>>,
+    },
+    /// One more step of an entity's part of a call: send its next message,
+    /// or, once all are out, write the state it assumed.
+    Resume { token: u64, reply: oneshot::Sender<Step> },
+    /// Abandon an entity's part of a call: send nothing more, write nothing.
+    Cancel { token: u64 },
+}
+
+/// A call under way: the parts still to finish, and how it has gone so far.
+#[derive(Default)]
+pub struct Begun {
+    pub tokens: Vec<u64>,
+    pub outcome: Outcome,
+    /// The call reaches several entities.
+    pub several: bool,
+    /// Held as asked: nothing was done.
+    pub held: bool,
+}
+
+pub enum Step {
+    /// Another message went out; the part is not finished.
+    More,
+    /// The part is finished; this is how it went.
+    Done(Outcome),
+}
+
+/// How a call went, gathered from its entities.
+#[derive(Default)]
+pub struct Outcome {
+    changed: Vec<Arc<State>>,
+    /// An entity failed as it does on the oracle.
+    failed: bool,
+    /// An entity refused the call before sending anything.
+    refused_by_entity: Option<String>,
+    /// A command template failed.
+    template_error: Option<String>,
+    /// The entities the call named, for the message.
+    targets: String,
+}
+
+impl Outcome {
+    /// A part that could not be carried out because the MQTT task is gone.
+    pub fn failed() -> Self {
+        Outcome { failed: true, ..Outcome::default() }
+    }
+
+    pub fn merge(&mut self, part: Outcome) {
+        self.changed.extend(part.changed);
+        self.failed |= part.failed;
+        if self.refused_by_entity.is_none() {
+            self.refused_by_entity = part.refused_by_entity;
+        }
+        if self.template_error.is_none() {
+            self.template_error = part.template_error;
+        }
+    }
+
+    pub fn into_result(self) -> Result<Vec<Arc<State>>, ServiceError> {
+        if self.failed {
+            Err(ServiceError::Internal)
+        } else if let Some(message) = self.refused_by_entity {
+            Err(ServiceError::Failed(message))
+        } else if let Some(e) = self.template_error {
+            Err(ServiceError::Failed(format!("Error rendering a command template for {}: {e}", self.targets)))
+        } else {
+            Ok(self.changed)
+        }
+    }
+}
+
+/// An entity's part of a call that has not finished.
+struct Pending {
+    /// The entity's discovery id.
+    id: String,
+    /// Messages not sent yet.
+    messages: VecDeque<(String, String)>,
+    qos: QoS,
+    retain: bool,
+    /// What an optimistic command assumed, written once the messages are out.
+    assumed: Option<Assumed>,
+    /// The template failure that ends the part once the messages are out.
+    error: Option<String>,
+    /// The entity was announced again or removed: it writes nothing.
+    stale: bool,
 }
 
 /// A client id for this run, as the oracle makes one: 22 base-62 digits of
@@ -124,6 +221,8 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
             wild: HashMap::new(),
             asked: VecDeque::new(),
             answering: None,
+            pending: HashMap::new(),
+            next_token: 0,
         };
         while let Some(msg) = rx.recv().await {
             match msg {
@@ -132,8 +231,22 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
                 Msg::SubAck => platform.answering = platform.asked.pop_front(),
                 Msg::Publish { topic, payload, retain } => platform.on_publish(&topic, &payload, retain).await,
                 Msg::Service { domain, service, entity_ids, params, context, reply } => {
-                    let changed = platform.on_service(&domain, &service, &entity_ids, &params, context).await;
-                    let _ = reply.send(changed);
+                    let _ = reply.send(platform.call(&domain, &service, &entity_ids, &params, context));
+                }
+                Msg::Begin { domain, service, entity_ids, params, context, hold_several, reply } => {
+                    let several = platform.reached(&domain, &entity_ids) > 1;
+                    let begun = if several && hold_several {
+                        Begun { several, held: true, ..Begun::default() }
+                    } else {
+                        Begun { several, ..platform.begin(&domain, &service, &entity_ids, &params, context) }
+                    };
+                    let _ = reply.send(Ok(begun));
+                }
+                Msg::Resume { token, reply } => {
+                    let _ = reply.send(platform.resume(token));
+                }
+                Msg::Cancel { token } => {
+                    platform.pending.remove(&token);
                 }
             }
         }
@@ -181,6 +294,9 @@ struct Platform {
     /// retained messages right after confirming it, so a retained message
     /// belongs to this one.
     answering: Option<Subscription>,
+    /// Parts of calls in flight, by token.
+    pending: HashMap<u64, Pending>,
+    next_token: u64,
 }
 
 impl Platform {
@@ -269,7 +385,8 @@ impl Platform {
         }
     }
 
-    async fn on_service(
+    /// A call made on its own, as from the API: it runs to the end at once.
+    fn call(
         &mut self,
         domain: &str,
         service: &str,
@@ -277,28 +394,51 @@ impl Platform {
         params: &Params,
         context: Context,
     ) -> Result<Vec<Arc<State>>, ServiceError> {
+        let Begun { tokens, mut outcome, .. } = self.begin(domain, service, entity_ids, params, context);
+        for token in tokens {
+            loop {
+                if let Step::Done(part) = self.resume(token) {
+                    outcome.merge(part);
+                    break;
+                }
+            }
+        }
+        outcome.into_result()
+    }
+
+    /// How many entities a call naming `entity_ids` reaches: those named
+    /// that are available.
+    fn reached(&self, domain: &str, entity_ids: &[String]) -> usize {
         let all = entity_ids.iter().any(|e| e == "all");
-        let mut changed = Vec::new();
-        let mut failed = false;
-        let mut refused = None;
-        let mut refused_by_entity = None;
+        self.slots
+            .values()
+            .filter(|s| s.entity.kind.domain() == domain && (all || entity_ids.contains(&s.entity_id)) && s.entity.available())
+            .count()
+    }
+
+    /// Each entity the call names decides what to do and sends its first
+    /// message. An entity with messages to send gets a token for the rest.
+    fn begin(&mut self, domain: &str, service: &str, entity_ids: &[String], params: &Params, context: Context) -> Begun {
+        let all = entity_ids.iter().any(|e| e == "all");
+        let mut outcome = Outcome { targets: entity_ids.join(", "), ..Outcome::default() };
+        let mut tokens = Vec::new();
         for (id, slot) in self.slots.iter_mut() {
             if slot.entity.kind.domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
                 continue;
             }
             // The oracle runs the other entities of a call even when one fails.
-            let cmd = match slot.entity.command_with(service, params, &self.templates, id, &slot.entity_id) {
-                Ok(Some(cmd)) => cmd,
+            let (cmd, assumed) = match slot.entity.command_held(service, params, &self.templates, id, &slot.entity_id) {
+                Ok(Some(held)) => held,
                 Ok(None) => continue,
                 Err(_) => {
                     eprintln!("light {}: {domain}.{service} fails as it does on the oracle", slot.entity_id);
-                    failed = true;
+                    outcome.failed = true;
                     continue;
                 }
             };
             if let Some(message) = cmd.refused {
                 eprintln!("{}: {domain}.{service} refused: {message}", slot.entity_id);
-                refused_by_entity.get_or_insert(message);
+                outcome.refused_by_entity.get_or_insert(message);
                 continue;
             }
             slot.context = Some((context.clone(), Instant::now()));
@@ -307,35 +447,61 @@ impl Platform {
                 1 => QoS::AtLeastOnce,
                 _ => QoS::ExactlyOnce,
             };
-            // Never wait for room in the client's queue: a full queue would
-            // stall every entity. A command that does not fit is dropped.
-            for (topic, payload) in cmd.messages {
-                if let Err(e) = self.client.try_publish(&topic, qos, cmd.retain, payload) {
-                    eprintln!("mqtt: command to {topic} dropped: {e}");
-                }
+            if let Some(e) = &cmd.error {
+                eprintln!("{}: {domain}.{service}: {e}", slot.entity_id);
             }
-            if let Some(e) = cmd.error {
-                eprintln!("light {}: {domain}.{service}: {e}", slot.entity_id);
-                refused.get_or_insert(e);
-                continue;
-            }
-            if cmd.write_state
-                && let Some(state) = write_state(&self.hub, slot) {
-                    changed.push(state);
+            let mut part = Pending {
+                id: id.clone(),
+                messages: cmd.messages.into(),
+                qos,
+                retain: cmd.retain,
+                assumed,
+                error: cmd.error,
+                stale: false,
+            };
+            match part.messages.pop_front() {
+                Some((topic, payload)) => {
+                    publish(&self.client, &topic, qos, part.retain, payload);
+                    self.next_token += 1;
+                    self.pending.insert(self.next_token, part);
+                    tokens.push(self.next_token);
                 }
+                // Nothing to send, so nothing to wait for.
+                None => outcome.merge(finish(&self.hub, slot, part)),
+            }
         }
-        if failed {
-            Err(ServiceError::Internal)
-        } else if let Some(message) = refused_by_entity {
-            Err(ServiceError::Failed(message))
-        } else if let Some(e) = refused {
-            Err(ServiceError::Failed(format!("Error rendering a command template for {}: {e}", entity_ids.join(", "))))
-        } else {
-            Ok(changed)
+        Begun { tokens, outcome, ..Begun::default() }
+    }
+
+    /// Send the part's next message, or finish it once all are out. An
+    /// unknown token is a part that was abandoned, so it is finished.
+    fn resume(&mut self, token: u64) -> Step {
+        let Some(part) = self.pending.get_mut(&token) else { return Step::Done(Outcome::default()) };
+        if !part.stale
+            && let Some((topic, payload)) = part.messages.pop_front()
+        {
+            // A message is out, so a light takes on its brightness and
+            // colour; on or off waits for the last message.
+            if let Some(assumed) = part.assumed.as_mut()
+                && let Some(slot) = self.slots.get_mut(&part.id)
+            {
+                slot.entity.assume(assumed.take_light());
+            }
+            publish(&self.client, &topic, part.qos, part.retain, payload);
+            return Step::More;
+        }
+        let part = self.pending.remove(&token).expect("looked up above");
+        match self.slots.get_mut(&part.id) {
+            Some(slot) if !part.stale => Step::Done(finish(&self.hub, slot, part)),
+            _ => Step::Done(Outcome::default()),
         }
     }
 
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {
+        // A command in flight assumed the entity as it was announced before.
+        for part in self.pending.values_mut().filter(|p| p.id == id) {
+            part.stale = true;
+        }
         if self.disabled.contains_key(id) {
             if payload.is_empty() {
                 eprintln!("mqtt discovery {id}: ignored: removing a disabled entity is not implemented");
@@ -480,6 +646,29 @@ impl Platform {
             }
         }
     }
+}
+
+/// Never wait for room in the client's queue: a full queue would stall
+/// every entity. A command that does not fit is dropped.
+fn publish(client: &AsyncClient, topic: &str, qos: QoS, retain: bool, payload: String) {
+    if let Err(e) = client.try_publish(topic, qos, retain, payload) {
+        eprintln!("mqtt: command to {topic} dropped: {e}");
+    }
+}
+
+/// The end of an entity's part of a call: its messages are out, so it takes
+/// on what it assumed.
+fn finish(hub: &Hub, slot: &mut Slot, part: Pending) -> Outcome {
+    let mut outcome = Outcome::default();
+    if let Some(e) = part.error {
+        outcome.template_error = Some(e);
+    } else if let Some(assumed) = part.assumed {
+        slot.entity.assume(assumed);
+        if let Some(state) = write_state(hub, slot) {
+            outcome.changed.push(state);
+        }
+    }
+    outcome
 }
 
 /// Write the entity's current state. Returns the stored state if this changed it.

@@ -36,6 +36,11 @@ pub struct Automation {
     pub id: Option<String>,
     pub alias: String,
     pub mode: String,
+    /// Runs allowed at once, queued ones included. The oracle keeps it for
+    /// every mode and uses it in `queued` and `parallel`.
+    pub max: u32,
+    /// Whether a run refused for `mode` or `max` is logged.
+    pub log_refused_runs: bool,
     pub triggers: Vec<Trigger>,
     pub conditions: Vec<Condition>,
     pub actions: Vec<ServiceAction>,
@@ -68,7 +73,11 @@ fn list<'a>(obj: &'a Map<String, Value>, key: &str) -> Result<&'a [Value], Strin
 impl Automation {
     pub fn parse(v: &Value) -> Result<Automation, String> {
         let obj = v.as_object().ok_or("automation is not a mapping")?;
-        only_keys(obj, &["id", "alias", "description", "mode", "triggers", "conditions", "actions"], "automation")?;
+        only_keys(
+            obj,
+            &["id", "alias", "description", "mode", "max", "max_exceeded", "triggers", "conditions", "actions"],
+            "automation",
+        )?;
         let alias = obj.get("alias").and_then(Value::as_str).ok_or("automation has no alias")?.to_string();
         let triggers = list(obj, "triggers")?.iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?;
         let conditions = list(obj, "conditions")?.iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
@@ -78,11 +87,28 @@ impl Automation {
             alias,
             mode: match obj.get("mode") {
                 None => "single".to_string(),
-                // Every action Marge runs finishes at once, so a run never
-                // overlaps another and the four modes behave alike. They
-                // part ways once an action can wait.
                 Some(Value::String(m)) if ["single", "restart", "queued", "parallel"].contains(&m.as_str()) => m.clone(),
                 Some(m) => return Err(format!("mode {m} is not one of single, restart, queued, parallel")),
+            },
+            max: match obj.get("max") {
+                None => 10,
+                // The oracle's `vol.Coerce(int)`, then at least 2. Text and
+                // fractions coerce there; Marge leaves them out.
+                Some(Value::Number(n)) => match n.as_u64() {
+                    Some(m) if m >= 2 => u32::try_from(m).map_err(|_| format!("max {m} is beyond what Marge supports"))?,
+                    None if n.is_f64() => return Err(format!("max {n}, a fraction, is not implemented")),
+                    _ => return Err(format!("max {n} is not at least 2")),
+                },
+                Some(m) => return Err(format!("max {m} other than a whole number is not implemented")),
+            },
+            log_refused_runs: match obj.get("max_exceeded") {
+                None => true,
+                Some(Value::String(level)) => match level.to_uppercase().as_str() {
+                    "SILENT" => false,
+                    "CRITICAL" | "FATAL" | "ERROR" | "WARN" | "WARNING" | "INFO" | "DEBUG" | "NOTSET" => true,
+                    _ => return Err(format!("max_exceeded {level} is not a log level or SILENT")),
+                },
+                Some(m) => return Err(format!("max_exceeded {m} is not a log level or SILENT")),
             },
             triggers,
             conditions,
@@ -90,10 +116,11 @@ impl Automation {
         })
     }
 
-    /// If `event` fires one of the triggers, describe which, the way the
-    /// `automation_triggered` event reports it.
-    pub fn triggered_by(&self, event: &Event) -> Option<String> {
-        self.triggers.iter().find_map(|t| match (t, &event.data) {
+    /// The triggers `event` fires, in the order configured, each described
+    /// the way the `automation_triggered` event reports it. Each one starts
+    /// a run of its own, as on the oracle.
+    pub fn triggered_by(&self, event: &Event) -> Vec<String> {
+        self.triggers.iter().filter_map(|t| match (t, &event.data) {
             (Trigger::State { entity_ids, from, to, attribute }, EventData::StateChanged { entity_id, old_state, new_state }) => {
                 if !entity_ids.contains(entity_id) {
                     return None;
@@ -131,7 +158,7 @@ impl Automation {
                 Some(format!("event '{event_type}'"))
             }
             _ => None,
-        })
+        }).collect()
     }
 
     pub fn conditions_hold(&self, state_of: &dyn Fn(&str) -> Option<String>) -> bool {
@@ -245,7 +272,10 @@ mod tests {
             json!({"triggers": []}),
             json!({"alias": "A", "mode": "sometimes"}),
             json!({"alias": "A", "mode": 1}),
-            json!({"alias": "A", "mode": "queued", "max": 3}),
+            json!({"alias": "A", "mode": "queued", "max": 1}),
+            json!({"alias": "A", "mode": "queued", "max": -3}),
+            json!({"alias": "A", "mode": "queued", "max": 2.5}),
+            json!({"alias": "A", "mode": "queued", "max_exceeded": "LOUD"}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"area_id": "kitchen"}}]}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"device_id": ["d"]}}]}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"entity_id": "{{ x }}"}}]}),
@@ -262,6 +292,13 @@ mod tests {
             assert_eq!(Automation::parse(&json!({"alias": "A", "mode": mode})).unwrap().mode, mode);
         }
         assert_eq!(Automation::parse(&json!({"alias": "A"})).unwrap().mode, "single");
+    }
+
+    #[test]
+    fn max_defaults_to_ten() {
+        assert_eq!(Automation::parse(&json!({"alias": "A", "mode": "parallel"})).unwrap().max, 10);
+        let a = Automation::parse(&json!({"alias": "A", "mode": "queued", "max": 2, "max_exceeded": "silent"})).unwrap();
+        assert_eq!((a.max, a.log_refused_runs), (2, false));
     }
 
     #[test]
@@ -302,7 +339,7 @@ mod tests {
                 Some(a) => sm.set("sensor.x", "6", obj(a), Context::new(None), t0).unwrap().into_event().unwrap(),
                 None => sm.remove("sensor.x", Context::new(None), t0).unwrap(),
             };
-            assert_eq!(automation(trigger.clone()).triggered_by(&event).is_some(), fires, "{trigger} {before:?} {after:?}");
+            assert_eq!(automation(trigger.clone()).triggered_by(&event).is_empty(), !fires, "{trigger} {before:?} {after:?}");
         }
         let both = json!({"trigger": "state", "entity_id": "sensor.x", "attribute": "a", "to": "1"});
         assert!(Automation::parse(&json!({"alias": "A", "triggers": [both]})).is_err());
@@ -328,7 +365,7 @@ mod tests {
             if let Some(event) = out.into_event() {
                 let entered = new == "a" && old.as_deref() != Some("a");
                 let from_ok = !with_from || old.as_deref() == Some("b");
-                prop_assert_eq!(auto.triggered_by(&event).is_some(), entered && from_ok);
+                prop_assert_eq!(auto.triggered_by(&event).is_empty(), !(entered && from_ok));
             }
         }
     }

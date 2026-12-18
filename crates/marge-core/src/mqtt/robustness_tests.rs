@@ -117,15 +117,22 @@ fn command_value() -> impl Strategy<Value = minijinja::Value> {
 
 /// A base config for each kind, which the extreme fields are laid over.
 /// A wide one takes a number's whole range and a command template, so
-/// that extreme values reach the template.
-fn base(kind: Kind, wide: bool) -> Value {
+/// that extreme values reach the template. A light is plain, a basic one
+/// with brightness and colour topics, or a JSON one with colour modes.
+fn base(kind: Kind, wide: bool, flavour: u8) -> Value {
     let common = json!({"name": "X", "unique_id": "u", "state_topic": "s", "json_attributes_topic": "a",
                         "availability_topic": "av"});
     let mut v = common;
     let extra = match kind {
         Kind::Sensor | Kind::BinarySensor => json!({}),
         Kind::Switch | Kind::Number | Kind::Select => json!({"command_topic": "c", "options": ["a", "b"]}),
-        Kind::Light => json!({"command_topic": "c"}),
+        Kind::Light => match flavour {
+            0 => json!({"command_topic": "c"}),
+            1 => json!({"command_topic": "c", "brightness_command_topic": "c/b", "rgb_command_topic": "c/rgb",
+                        "effect_command_topic": "c/fx", "effect_list": ["e"]}),
+            _ => json!({"schema": "json", "command_topic": "c", "supported_color_modes": ["rgb", "color_temp"],
+                        "effect": true, "effect_list": ["e"]}),
+        },
     };
     v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
     if kind != Kind::Select {
@@ -165,7 +172,15 @@ fn light_data() -> impl Strategy<Value = Map<String, Value>> {
         "brightness", "brightness_pct", "brightness_step", "brightness_step_pct", "color_temp_kelvin", "hs_color",
         "rgb_color", "rgbw_color", "rgbww_color", "xy_color", "white", "flash", "effect", "transition", "kelvin",
     ][..]);
-    prop::collection::vec((keys, extreme_json()), 0..3)
+    // Ordinary values too, so that calls get past validation and change
+    // what a light shows.
+    let value = prop_oneof![
+        extreme_json(),
+        (0..=255i64).prop_map(Value::from),
+        prop::collection::vec(0..=255i64, 2..=5).prop_map(Value::from),
+        Just(json!("e")),
+    ];
+    prop::collection::vec((keys, value), 0..3)
         .prop_map(|kv| kv.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
 }
 
@@ -176,7 +191,7 @@ fn template_keys(templates: &mut Templates, config: &Config) -> bool {
 /// Counts beyond `i64` are refused, not wrapped into negative numbers.
 #[test]
 fn counts_beyond_i64_are_refused() {
-    let mut payload = base(Kind::Light, false);
+    let mut payload = base(Kind::Light, false, 0);
     payload["brightness_scale"] = json!(9_223_372_036_854_775_808_u64);
     let refused = Config::parse(Kind::Light, &payload).err().unwrap_or_default();
     assert!(refused.contains("not implemented"), "{refused:?}");
@@ -204,17 +219,26 @@ proptest! {
     }
 
     /// An accepted discovery payload, driven with any message and any
-    /// validated call, never panics.
+    /// validated call, never panics. A call whose effect is held, as an
+    /// automation's is while its messages go out, sends the same messages,
+    /// leaves the entity as it was, and once applied, in the two parts a
+    /// light's takes, leaves it as the call made at once does.
     #[test]
     fn accepted_entities_never_panic(
         kind in prop::sample::select(KINDS),
         wide in any::<bool>(),
+        // Without a state topic an entity is optimistic: it assumes its commands worked.
+        stateless in any::<bool>(),
+        flavour in 0..3u8,
         fields in prop::collection::vec((prop::sample::select(FIELDS), prop_oneof![extreme_json(), template().prop_map(Value::String)]), 0..4),
         messages in prop::collection::vec((prop::sample::select(&["s", "a", "av"][..]), extreme_payload()), 0..5),
         calls in prop::collection::vec((prop::sample::select(SERVICES), light_data(), prop::sample::select(NUMBERS),
                                         any::<bool>()), 0..4),
     ) {
-        let mut payload = base(kind, wide);
+        let mut payload = base(kind, wide, flavour);
+        if stateless {
+            payload.as_object_mut().unwrap().remove("state_topic");
+        }
         for (k, v) in fields {
             payload[k] = v;
         }
@@ -244,8 +268,102 @@ proptest! {
                 },
                 _ => Params { option: Some(number.to_string()), cycle: Some(cycle), ..Params::default() },
             };
-            let _ = entity.command_with(service, &params, &templates, "k", "x.y");
-            let _ = (entity.state().to_string(), entity.attributes());
+            let before = (entity.state().to_string(), entity.attributes());
+            let mut held = entity.clone();
+            let at_once = entity.command_with(service, &params, &templates, "k", "x.y");
+            let after = (entity.state().to_string(), entity.attributes());
+            match (at_once, held.command_held(service, &params, &templates, "k", "x.y")) {
+                (Ok(Some(command)), Ok(Some((held_command, assumed)))) => {
+                    prop_assert_eq!(&command, &held_command);
+                    prop_assert_eq!(assumed.is_some(), command.write_state);
+                    if let Some(mut assumed) = assumed {
+                        prop_assert_eq!(&(held.state().to_string(), held.attributes()), &before);
+                        held.assume(assumed.take_light());
+                        held.assume(assumed);
+                    }
+                    prop_assert_eq!((held.state().to_string(), held.attributes()), after);
+                }
+                (Ok(None), Ok(None)) | (Err(_), Err(_)) => {}
+                (a, b) => prop_assert!(false, "{a:?} held as {b:?}"),
+            }
+        }
+    }
+}
+
+
+/// A service call an optimistic entity takes, with ordinary arguments.
+fn ordinary_call() -> impl Strategy<Value = (&'static str, Params)> {
+    let light = prop_oneof![
+        Just(json!({})),
+        (0..=255i64).prop_map(|b| json!({"brightness": b})),
+        (prop::array::uniform3(0..=255i64)).prop_map(|c| json!({"rgb_color": c})),
+        (2000..=6500i64).prop_map(|k| json!({"color_temp_kelvin": k})),
+        Just(json!({"effect": "e"})),
+        ((0..=255i64), prop::array::uniform3(0..=255i64)).prop_map(|(b, c)| json!({"brightness": b, "rgb_color": c})),
+    ];
+    prop_oneof![
+        (prop::sample::select(&["turn_on", "toggle"][..]), light).prop_map(|(s, data)| {
+            (s, parse_turn_on(data.as_object().unwrap()).expect("ordinary light data is valid"))
+        }),
+        Just(("turn_off", Params::default())),
+        (-5..=5i64).prop_map(|v| ("set_value", Params { value: Some(v as f64), ..Params::default() })),
+        prop::sample::select(&["a", "b"][..])
+            .prop_map(|o| ("select_option", Params { option: Some(o.into()), ..Params::default() })),
+        prop::sample::select(&["select_first", "select_last", "select_next", "select_previous"][..])
+            .prop_map(|s| (s, Params { cycle: Some(true), ..Params::default() })),
+    ]
+}
+
+/// A state and its attributes.
+type Showing = (String, Map<String, Value>);
+
+/// What an entity shows, and what a light shows once turned on again,
+/// which reveals the brightness and colour it remembers while off.
+fn shown(entity: &MqttEntity) -> (Showing, Option<Showing>) {
+    let probe = (entity.kind == Kind::Light).then(|| {
+        let mut on = entity.clone();
+        let _ = on.command_with("turn_on", &Params::default(), &Templates::default(), "k", "x.y");
+        (on.state().to_string(), on.attributes())
+    });
+    ((entity.state().to_string(), entity.attributes()), probe)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 1000, ..ProptestConfig::default() })]
+
+    /// An optimistic entity whose commands are held, as an automation's are
+    /// while their messages go out, sends what it would at once, shows
+    /// nothing until a command is applied, and once applied, in the two
+    /// parts a light's takes, ends as the entity commanded at once does.
+    #[test]
+    fn held_commands_end_as_immediate_ones(
+        kind in prop::sample::select(&[Kind::Switch, Kind::Number, Kind::Select, Kind::Light][..]),
+        flavour in 1..3u8,
+        calls in prop::collection::vec(ordinary_call(), 1..6),
+    ) {
+        let mut payload = base(kind, false, flavour);
+        payload.as_object_mut().unwrap().remove("state_topic");
+        let config = Config::parse(kind, &payload).expect("the base payloads parse");
+        let templates = Templates::default();
+        let mut now = MqttEntity::new(kind, config);
+        now.set_broker_connected(true);
+        now.on_message("av", "online", &templates, "k");
+        let mut held = now.clone();
+        for (service, params) in calls {
+            let before = shown(&held);
+            let at_once = now.command_with(service, &params, &templates, "k", "x.y").expect("ordinary calls work");
+            let later = held.command_held(service, &params, &templates, "k", "x.y").expect("ordinary calls work");
+            prop_assert_eq!(at_once.is_some(), later.is_some());
+            if let (Some(command), Some((held_command, assumed))) = (at_once, later) {
+                prop_assert_eq!(&command, &held_command);
+                prop_assert_eq!(assumed.is_some(), command.write_state);
+                prop_assert_eq!(&shown(&held), &before);
+                if let Some(mut assumed) = assumed {
+                    held.assume(assumed.take_light());
+                    held.assume(assumed);
+                }
+            }
+            prop_assert_eq!(shown(&held), shown(&now));
         }
     }
 }

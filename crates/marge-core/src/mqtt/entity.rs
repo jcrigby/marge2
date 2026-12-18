@@ -683,6 +683,28 @@ pub struct Command {
     pub refused: Option<String>,
 }
 
+/// What an optimistic command assumed, held until its messages are out:
+/// the parts of the entity's state it sets, each None when it sets none.
+#[derive(Clone, Debug)]
+pub struct Assumed {
+    /// On or off, or a number's or select's value: always set, even to
+    /// what it was, so it overrides a command that landed in between.
+    value: Option<Option<String>>,
+    /// A light's brightness, colour and effect, when the command changed
+    /// them. One that sets them to what they were is not told apart from
+    /// one that leaves them alone.
+    light: Option<Option<LightState>>,
+}
+
+impl Assumed {
+    /// Split off the light's brightness, colour and effect. The oracle's
+    /// basic light sets those as their messages go out, and on or off only
+    /// once all have.
+    pub fn take_light(&mut self) -> Assumed {
+        Assumed { value: None, light: self.light.take() }
+    }
+}
+
 /// One discovered entity: its configuration plus what the device last said.
 #[derive(Clone, Debug)]
 pub struct MqttEntity {
@@ -1106,6 +1128,45 @@ impl MqttEntity {
             }
         };
         Ok(Some(sent))
+    }
+
+    /// [`command_with`](Self::command_with), except that what an optimistic
+    /// command assumes is held back: the entity keeps its state, and the
+    /// assumed state is returned for [`assume`](Self::assume). The oracle
+    /// writes it only after the command's messages have gone out, so another
+    /// call in between still sees the state from before.
+    pub fn command_held(
+        &mut self,
+        service: &str,
+        params: &Params,
+        templates: &Templates,
+        template_key: &str,
+        entity_id: &str,
+    ) -> Result<Option<(Command, Option<Assumed>)>, Crash> {
+        let before = (self.value.clone(), self.light.clone());
+        let Some(command) = self.command_with(service, params, templates, template_key, entity_id)? else {
+            return Ok(None);
+        };
+        if !command.write_state {
+            return Ok(Some((command, None)));
+        }
+        let value = std::mem::replace(&mut self.value, before.0);
+        let light = std::mem::replace(&mut self.light, before.1);
+        let after = Assumed {
+            value: Some(value),
+            light: (light != self.light).then_some(light),
+        };
+        Ok(Some((command, Some(after))))
+    }
+
+    /// Take on what a command assumed, part by part.
+    pub fn assume(&mut self, assumed: Assumed) {
+        if let Some(value) = assumed.value {
+            self.value = value;
+        }
+        if let Some(light) = assumed.light {
+            self.light = light;
+        }
     }
 
     /// Render a number's or a select's command template with `value`.

@@ -1,5 +1,5 @@
-# Known gap: the oracle runs automations triggered by one event concurrently, so
-# a toggle reads the switch before another run's turn_on lands; Marge runs them in turn.
+# Runs of automations triggered by one event overlap, so a toggle reads the switch
+# before another run's turn_on lands. A known gap until runs interleaved in Marge too.
 description: Two automations triggered by one event act on the same switch
 config:
   automations:

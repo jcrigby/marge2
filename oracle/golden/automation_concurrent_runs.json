@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 4.364,
-  "cpu_s": 5.37,
-  "idle_rss_mb": 308.4,
-  "peak_rss_mb": 311.9,
-  "step_max_ms": 20.13,
-  "step_median_ms": 13.25
+  "boot_s": 3.629,
+  "cpu_s": 4.69,
+  "idle_rss_mb": 309.8,
+  "peak_rss_mb": 311.4,
+  "step_max_ms": 12.94,
+  "step_median_ms": 7.06
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "2f42b36cbe0c709d",
+ "scenario_sha": "d8ff5b841bc1138a",
  "trace": {
   "boot_mqtt": [
    {

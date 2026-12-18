@@ -119,6 +119,39 @@ fn exists(domain: &str, service: &str) -> bool {
     }
 }
 
+/// The checks every call passes, then its `call_service` event. Returns the
+/// entities named and the call's light arguments.
+fn announce(
+    hub: &Hub,
+    domain: &str,
+    service: &str,
+    data: &Map<String, Value>,
+    context: &Context,
+) -> Result<(Vec<String>, Params), ServiceError> {
+    if !exists(domain, service) {
+        return Err(ServiceError::NotFound);
+    }
+    let entity_ids: Vec<String> = match data.get("entity_id") {
+        Some(Value::String(s)) => vec![s.clone()],
+        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+        _ => return Err(ServiceError::NoTarget),
+    };
+    let params = validate(domain, service, data)?;
+    if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
+        // As on an oracle install with no devices, areas, floors or labels:
+        // the target names nothing. Marge has none of them to name.
+        eprintln!("service {domain}.{service}: target `{k}` ignored: Marge has no {k} registry");
+    }
+    hub.fire(Event {
+        event_type: "call_service".into(),
+        data: EventData::Custom(json!({"domain": domain, "service": service, "service_data": data})),
+        origin: "LOCAL",
+        time_fired: Utc::now(),
+        context: context.clone(),
+    });
+    Ok((entity_ids, params))
+}
+
 /// Run a service and return the states it changed. A `call_service` event is
 /// fired first, for every call that names a real service and a target.
 pub async fn call(
@@ -128,27 +161,7 @@ pub async fn call(
     data: Map<String, Value>,
     context: Context,
 ) -> Result<Vec<Arc<State>>, ServiceError> {
-    if !exists(domain, service) {
-        return Err(ServiceError::NotFound);
-    }
-    let entity_ids: Vec<String> = match data.get("entity_id") {
-        Some(Value::String(s)) => vec![s.clone()],
-        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
-        _ => return Err(ServiceError::NoTarget),
-    };
-    let params = validate(domain, service, &data)?;
-    if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
-        // As on an oracle install with no devices, areas, floors or labels:
-        // the target names nothing. Marge has none of them to name.
-        eprintln!("service {domain}.{service}: target `{k}` ignored: Marge has no {k} registry");
-    }
-    hub.fire(Event {
-        event_type: "call_service".into(),
-        data: EventData::Custom(json!({"domain": domain, "service": service, "service_data": &data})),
-        origin: "LOCAL",
-        time_fired: Utc::now(),
-        context: context.clone(),
-    });
+    let (entity_ids, params) = announce(hub, domain, service, &data, &context)?;
     let (reply, changed) = oneshot::channel();
     // A task that was never started has no entities, so a call to it
     // changes nothing. One that was started but is gone is a failure, and
@@ -181,6 +194,65 @@ pub async fn call(
         eprintln!("service {domain}.{service}: the task that carries it out stopped mid-call");
         Err(ServiceError::Internal)
     })
+}
+
+/// A call announced and checked, not yet sent to its entities.
+pub struct Prepared {
+    domain: String,
+    service: String,
+    entity_ids: Vec<String>,
+    params: Params,
+    context: Context,
+}
+
+/// The first half of a call that runs alongside others, as an automation's
+/// does: the checks and the `call_service` event. Not for `automation.*`
+/// services, which `load` refuses.
+pub fn prepare(hub: &Hub, domain: &str, service: &str, data: Map<String, Value>, context: Context) -> Result<Prepared, ServiceError> {
+    let (entity_ids, params) = announce(hub, domain, service, &data, &context)?;
+    Ok(Prepared { domain: domain.to_string(), service: service.to_string(), entity_ids, params, context })
+}
+
+/// The second half: the entities decide and send their first messages, and
+/// the rest waits for [`resume`]. With `hold_several`, a call that reaches
+/// several entities does nothing yet and comes back held.
+pub async fn begin(hub: &Hub, call: &Prepared, hold_several: bool) -> Result<mqtt::Begun, ServiceError> {
+    let Some(tx) = hub.mqtt.get() else { return Ok(mqtt::Begun::default()) };
+    let (reply, begun) = oneshot::channel();
+    let what = format!("{}.{}", call.domain, call.service);
+    let msg = mqtt::Msg::Begin {
+        domain: call.domain.clone(),
+        service: call.service.clone(),
+        entity_ids: call.entity_ids.clone(),
+        params: Box::new(call.params.clone()),
+        context: call.context.clone(),
+        hold_several,
+        reply,
+    };
+    if tx.send(msg).await.is_err() {
+        eprintln!("service {what}: the task that carries it out has stopped");
+        return Err(ServiceError::Internal);
+    }
+    begun.await.unwrap_or(Err(ServiceError::Internal))
+}
+
+/// The next step of one entity's part of a call that [`begin`] started.
+/// With the MQTT task gone the part is finished, as a failure.
+pub async fn resume(hub: &Hub, token: u64) -> mqtt::Step {
+    let failed = || mqtt::Step::Done(mqtt::Outcome::failed());
+    let Some(tx) = hub.mqtt.get() else { return failed() };
+    let (reply, step) = oneshot::channel();
+    if tx.send(mqtt::Msg::Resume { token, reply }).await.is_err() {
+        return failed();
+    }
+    step.await.unwrap_or_else(|_| failed())
+}
+
+/// Abandon one entity's part of a call: nothing more is sent or written.
+pub async fn cancel(hub: &Hub, token: u64) {
+    if let Some(tx) = hub.mqtt.get() {
+        let _ = tx.send(mqtt::Msg::Cancel { token }).await;
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,550 @@
+# Runs started by one event interleave as tasks on the oracle's event loop: a call
+# sends a message, the messages go out together, each call then writes what it
+# assumed, and each run takes its next action some iterations later. These cases pin
+# that order where it shows: runs crossing over two switches, a run started by
+# another's write, a call naming two entities, a light command of two messages, and a
+# restarting run beside runs that keep its switch busy, which shows how long it waits
+# for the run it stops. The first case shows a failing call ending its run; the last, a
+# turn_on that writes on although the switch was on when it decided. A queued run beside
+# a busy one shows when the queued run goes on.
+description: How runs started together interleave, and a failing call ending a run
+config:
+  automations:
+  - id: failing_call
+    alias: Failing call
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_fail
+    actions:
+    - action: number.set_value
+      target:
+        entity_id: number.bad
+      data:
+        value: 3
+    - action: switch.turn_on
+      target:
+        entity_id: switch.after_failure
+  - id: cross_a
+    alias: Cross a
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_cross
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.x
+    - action: switch.toggle
+      target:
+        entity_id: switch.y
+  - id: cross_b
+    alias: Cross b
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_cross
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.y
+    - action: switch.toggle
+      target:
+        entity_id: switch.x
+  - id: chain_first
+    alias: Chain first
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_chain
+    actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.link
+    - action: switch.toggle
+      target:
+        entity_id: switch.target
+  - id: chain_second
+    alias: Chain second
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - switch.link
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.target
+  - id: pair_both
+    alias: Pair both
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_pair
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.p
+        - switch.q
+    - action: switch.toggle
+      target:
+        entity_id: switch.p
+  - id: pair_one
+    alias: Pair one
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_pair
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.p
+    - action: switch.toggle
+      target:
+        entity_id: switch.q
+  - id: lamp_dim
+    alias: Lamp dim
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_lamp
+    actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.lamp
+      data:
+        brightness: 100
+    - action: light.toggle
+      target:
+        entity_id: light.lamp
+  - id: lamp_toggle
+    alias: Lamp toggle
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_lamp
+    actions:
+    - action: light.toggle
+      target:
+        entity_id: light.lamp
+    - action: light.toggle
+      target:
+        entity_id: light.lamp
+  - id: restarting
+    alias: Restarting
+    mode: restart
+    triggers:
+    - trigger: state
+      entity_id: &id001
+      - binary_sensor.in_restart
+    - trigger: state
+      entity_id: *id001
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.r
+    - action: switch.toggle
+      target:
+        entity_id: switch.r
+  - id: beside_1
+    alias: Beside 1
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id: *id001
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.r
+  - id: beside_2
+    alias: Beside 2
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id: *id001
+    actions:
+    - &id002
+      action: switch.toggle
+      target:
+        entity_id: switch.r
+    - *id002
+  - id: beside_3
+    alias: Beside 3
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id: *id001
+    actions:
+    - &id003
+      action: switch.toggle
+      target:
+        entity_id: switch.r
+    - *id003
+    - *id003
+  - id: beside_4
+    alias: Beside 4
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id: *id001
+    actions:
+    - &id004
+      action: switch.toggle
+      target:
+        entity_id: switch.r
+    - *id004
+    - *id004
+    - *id004
+  - id: gather_two
+    alias: Gather two
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_gather
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.ga
+        - switch.gb
+    - action: switch.toggle
+      target:
+        entity_id: switch.gc
+  - id: gather_beside
+    alias: Gather beside
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_gather
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.gd
+    - action: switch.toggle
+      target:
+        entity_id: switch.gd
+    - action: switch.toggle
+      target:
+        entity_id: switch.gc
+  - id: reassert_off
+    alias: Reassert off
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_reassert
+    actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.held
+  - id: reassert_on
+    alias: Reassert on
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_reassert
+    actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.held
+  - id: queue_twice
+    alias: Queue twice
+    mode: queued
+    triggers:
+    - trigger: state
+      entity_id: &id005
+      - binary_sensor.in_queue
+    - trigger: state
+      entity_id: *id005
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target: &id006
+        entity_id: switch.qx
+    - action: switch.toggle
+      target: *id006
+  - id: queue_beside
+    alias: Queue beside
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id: *id005
+    actions:
+    - action: switch.toggle
+      target: *id006
+    - action: switch.toggle
+      target: *id006
+    - action: switch.toggle
+      target: *id006
+    - action: switch.toggle
+      target: *id006
+    - action: switch.toggle
+      target: *id006
+steps:
+- id: discover_in_fail
+  mqtt:
+    topic: homeassistant/binary_sensor/in_fail/config
+    payload:
+      name: In fail
+      unique_id: in_fail
+      state_topic: in/fail
+- id: discover_after_failure
+  mqtt:
+    topic: homeassistant/switch/after_failure/config
+    payload:
+      name: After Failure
+      unique_id: after_failure
+      command_topic: cmd/after_failure
+- id: discover_bad_number
+  mqtt:
+    topic: homeassistant/number/bad/config
+    payload:
+      name: Bad
+      unique_id: bad
+      command_topic: cmd/bad
+      command_template: '{{ value + ''x'' }}'
+- id: discover_in_cross
+  mqtt:
+    topic: homeassistant/binary_sensor/in_cross/config
+    payload:
+      name: In cross
+      unique_id: in_cross
+      state_topic: in/cross
+- id: discover_x
+  mqtt:
+    topic: homeassistant/switch/x/config
+    payload:
+      name: X
+      unique_id: x
+      command_topic: cmd/x
+- id: discover_y
+  mqtt:
+    topic: homeassistant/switch/y/config
+    payload:
+      name: Y
+      unique_id: y
+      command_topic: cmd/y
+- id: discover_in_chain
+  mqtt:
+    topic: homeassistant/binary_sensor/in_chain/config
+    payload:
+      name: In chain
+      unique_id: in_chain
+      state_topic: in/chain
+- id: discover_link
+  mqtt:
+    topic: homeassistant/switch/link/config
+    payload:
+      name: Link
+      unique_id: link
+      command_topic: cmd/link
+- id: discover_target
+  mqtt:
+    topic: homeassistant/switch/target/config
+    payload:
+      name: Target
+      unique_id: target
+      command_topic: cmd/target
+- id: discover_in_pair
+  mqtt:
+    topic: homeassistant/binary_sensor/in_pair/config
+    payload:
+      name: In pair
+      unique_id: in_pair
+      state_topic: in/pair
+- id: discover_p
+  mqtt:
+    topic: homeassistant/switch/p/config
+    payload:
+      name: P
+      unique_id: p
+      command_topic: cmd/p
+- id: discover_q
+  mqtt:
+    topic: homeassistant/switch/q/config
+    payload:
+      name: Q
+      unique_id: q
+      command_topic: cmd/q
+- id: discover_in_lamp
+  mqtt:
+    topic: homeassistant/binary_sensor/in_lamp/config
+    payload:
+      name: In lamp
+      unique_id: in_lamp
+      state_topic: in/lamp
+- id: discover_lamp
+  mqtt:
+    topic: homeassistant/light/lamp/config
+    payload:
+      name: Lamp
+      unique_id: lamp
+      command_topic: cmd/lamp
+      brightness_command_topic: cmd/lamp/brightness
+- id: discover_in_restart
+  mqtt:
+    topic: homeassistant/binary_sensor/in_restart/config
+    payload:
+      name: In restart
+      unique_id: in_restart
+      state_topic: in/restart
+- id: discover_r
+  mqtt:
+    topic: homeassistant/switch/r/config
+    payload:
+      name: R
+      unique_id: r
+      command_topic: cmd/r
+- id: discover_in_gather
+  mqtt:
+    topic: homeassistant/binary_sensor/in_gather/config
+    payload:
+      name: In gather
+      unique_id: in_gather
+      state_topic: in/gather
+- id: discover_ga
+  mqtt:
+    topic: homeassistant/switch/ga/config
+    payload:
+      name: Ga
+      unique_id: ga
+      command_topic: cmd/ga
+- id: discover_gb
+  mqtt:
+    topic: homeassistant/switch/gb/config
+    payload:
+      name: Gb
+      unique_id: gb
+      command_topic: cmd/gb
+- id: discover_gc
+  mqtt:
+    topic: homeassistant/switch/gc/config
+    payload:
+      name: Gc
+      unique_id: gc
+      command_topic: cmd/gc
+- id: discover_gd
+  mqtt:
+    topic: homeassistant/switch/gd/config
+    payload:
+      name: Gd
+      unique_id: gd
+      command_topic: cmd/gd
+- id: discover_in_reassert
+  mqtt:
+    topic: homeassistant/binary_sensor/in_reassert/config
+    payload:
+      name: In reassert
+      unique_id: in_reassert
+      state_topic: in/reassert
+- id: discover_held
+  mqtt:
+    topic: homeassistant/switch/held/config
+    payload:
+      name: Held
+      unique_id: held
+      command_topic: cmd/held
+- id: discover_in_queue
+  mqtt:
+    topic: homeassistant/binary_sensor/in_queue/config
+    payload:
+      name: In queue
+      unique_id: in_queue
+      state_topic: in/queue
+- id: discover_qx
+  mqtt:
+    topic: homeassistant/switch/qx/config
+    payload:
+      name: Qx
+      unique_id: qx
+      command_topic: cmd/qx
+- id: fail_on
+  mqtt:
+    topic: in/fail
+    payload: 'ON'
+- id: fail_off
+  mqtt:
+    topic: in/fail
+    payload: 'OFF'
+- id: cross_on
+  mqtt:
+    topic: in/cross
+    payload: 'ON'
+- id: cross_off
+  mqtt:
+    topic: in/cross
+    payload: 'OFF'
+- id: chain_on
+  mqtt:
+    topic: in/chain
+    payload: 'ON'
+- id: chain_off
+  mqtt:
+    topic: in/chain
+    payload: 'OFF'
+- id: pair_on
+  mqtt:
+    topic: in/pair
+    payload: 'ON'
+- id: pair_off
+  mqtt:
+    topic: in/pair
+    payload: 'OFF'
+- id: lamp_on
+  mqtt:
+    topic: in/lamp
+    payload: 'ON'
+- id: lamp_off
+  mqtt:
+    topic: in/lamp
+    payload: 'OFF'
+- id: restart_on
+  mqtt:
+    topic: in/restart
+    payload: 'ON'
+- id: restart_off
+  mqtt:
+    topic: in/restart
+    payload: 'OFF'
+- id: restart_on_again
+  mqtt:
+    topic: in/restart
+    payload: 'ON'
+- id: gather_on
+  mqtt:
+    topic: in/gather
+    payload: 'ON'
+- id: gather_off
+  mqtt:
+    topic: in/gather
+    payload: 'OFF'
+- id: reassert_on
+  mqtt:
+    topic: in/reassert
+    payload: 'ON'
+- id: reassert_off
+  mqtt:
+    topic: in/reassert
+    payload: 'OFF'
+- id: queue_on
+  mqtt:
+    topic: in/queue
+    payload: 'ON'
+- id: queue_off
+  mqtt:
+    topic: in/queue
+    payload: 'OFF'

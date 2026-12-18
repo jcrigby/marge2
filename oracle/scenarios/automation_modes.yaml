@@ -1,0 +1,267 @@
+# Each automation has two triggers that match the same event (three for the max: 2
+# ones), so one message starts several runs at once. Each run toggles an optimistic
+# switch twice, so how the runs interleave shows in the commands sent.
+description: Automation modes when one event starts two runs at once
+config:
+  automations:
+  - id: m_single
+    alias: Mode single
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id: binary_sensor.in_single
+    - trigger: state
+      entity_id: binary_sensor.in_single
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_single
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_single
+  - id: m_parallel
+    alias: Mode parallel
+    mode: parallel
+    triggers:
+    - trigger: state
+      entity_id: binary_sensor.in_parallel
+    - trigger: state
+      entity_id: binary_sensor.in_parallel
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_parallel
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_parallel
+  - id: m_queued
+    alias: Mode queued
+    mode: queued
+    triggers:
+    - trigger: state
+      entity_id: binary_sensor.in_queued
+    - trigger: state
+      entity_id: binary_sensor.in_queued
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_queued
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_queued
+  - id: m_restart
+    alias: Mode restart
+    mode: restart
+    triggers:
+    - trigger: state
+      entity_id: binary_sensor.in_restart
+    - trigger: state
+      entity_id: binary_sensor.in_restart
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_restart
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_restart
+  - id: m_parallel_max
+    alias: Mode parallel_max
+    mode: parallel
+    max: 2
+    triggers:
+    - trigger: state
+      entity_id: binary_sensor.in_parallel_max
+    - trigger: state
+      entity_id: binary_sensor.in_parallel_max
+      to: 'on'
+    - trigger: state
+      entity_id: binary_sensor.in_parallel_max
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_parallel_max
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_parallel_max
+  - id: m_queued_max
+    alias: Mode queued_max
+    mode: queued
+    max: 2
+    triggers:
+    - trigger: state
+      entity_id: binary_sensor.in_queued_max
+    - trigger: state
+      entity_id: binary_sensor.in_queued_max
+      to: 'on'
+    - trigger: state
+      entity_id: binary_sensor.in_queued_max
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_queued_max
+    - action: switch.toggle
+      target:
+        entity_id: switch.out_queued_max
+steps:
+- id: discover_in_single
+  mqtt:
+    topic: homeassistant/binary_sensor/in_single/config
+    payload:
+      name: In single
+      unique_id: in_single
+      state_topic: in/single
+- id: discover_out_single
+  mqtt:
+    topic: homeassistant/switch/out_single/config
+    payload:
+      name: Out single
+      unique_id: out_single
+      command_topic: out/single
+- id: discover_in_parallel
+  mqtt:
+    topic: homeassistant/binary_sensor/in_parallel/config
+    payload:
+      name: In parallel
+      unique_id: in_parallel
+      state_topic: in/parallel
+- id: discover_out_parallel
+  mqtt:
+    topic: homeassistant/switch/out_parallel/config
+    payload:
+      name: Out parallel
+      unique_id: out_parallel
+      command_topic: out/parallel
+- id: discover_in_queued
+  mqtt:
+    topic: homeassistant/binary_sensor/in_queued/config
+    payload:
+      name: In queued
+      unique_id: in_queued
+      state_topic: in/queued
+- id: discover_out_queued
+  mqtt:
+    topic: homeassistant/switch/out_queued/config
+    payload:
+      name: Out queued
+      unique_id: out_queued
+      command_topic: out/queued
+- id: discover_in_restart
+  mqtt:
+    topic: homeassistant/binary_sensor/in_restart/config
+    payload:
+      name: In restart
+      unique_id: in_restart
+      state_topic: in/restart
+- id: discover_out_restart
+  mqtt:
+    topic: homeassistant/switch/out_restart/config
+    payload:
+      name: Out restart
+      unique_id: out_restart
+      command_topic: out/restart
+- id: discover_in_parallel_max
+  mqtt:
+    topic: homeassistant/binary_sensor/in_parallel_max/config
+    payload:
+      name: In parallel_max
+      unique_id: in_parallel_max
+      state_topic: in/parallel_max
+- id: discover_out_parallel_max
+  mqtt:
+    topic: homeassistant/switch/out_parallel_max/config
+    payload:
+      name: Out parallel_max
+      unique_id: out_parallel_max
+      command_topic: out/parallel_max
+- id: discover_in_queued_max
+  mqtt:
+    topic: homeassistant/binary_sensor/in_queued_max/config
+    payload:
+      name: In queued_max
+      unique_id: in_queued_max
+      state_topic: in/queued_max
+- id: discover_out_queued_max
+  mqtt:
+    topic: homeassistant/switch/out_queued_max/config
+    payload:
+      name: Out queued_max
+      unique_id: out_queued_max
+      command_topic: out/queued_max
+- id: single_on
+  mqtt:
+    topic: in/single
+    payload: 'ON'
+- id: single_off
+  mqtt:
+    topic: in/single
+    payload: 'OFF'
+- id: single_on_again
+  mqtt:
+    topic: in/single
+    payload: 'ON'
+- id: parallel_on
+  mqtt:
+    topic: in/parallel
+    payload: 'ON'
+- id: parallel_off
+  mqtt:
+    topic: in/parallel
+    payload: 'OFF'
+- id: parallel_on_again
+  mqtt:
+    topic: in/parallel
+    payload: 'ON'
+- id: queued_on
+  mqtt:
+    topic: in/queued
+    payload: 'ON'
+- id: queued_off
+  mqtt:
+    topic: in/queued
+    payload: 'OFF'
+- id: queued_on_again
+  mqtt:
+    topic: in/queued
+    payload: 'ON'
+- id: restart_on
+  mqtt:
+    topic: in/restart
+    payload: 'ON'
+- id: restart_off
+  mqtt:
+    topic: in/restart
+    payload: 'OFF'
+- id: restart_on_again
+  mqtt:
+    topic: in/restart
+    payload: 'ON'
+- id: parallel_max_on
+  mqtt:
+    topic: in/parallel_max
+    payload: 'ON'
+- id: parallel_max_off
+  mqtt:
+    topic: in/parallel_max
+    payload: 'OFF'
+- id: parallel_max_on_again
+  mqtt:
+    topic: in/parallel_max
+    payload: 'ON'
+- id: queued_max_on
+  mqtt:
+    topic: in/queued_max
+    payload: 'ON'
+- id: queued_max_off
+  mqtt:
+    topic: in/queued_max
+    payload: 'OFF'
+- id: queued_max_on_again
+  mqtt:
+    topic: in/queued_max
+    payload: 'ON'
