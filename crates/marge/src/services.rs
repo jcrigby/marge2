@@ -47,6 +47,23 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Pa
     }
 }
 
+/// Whether an automation may call `domain.service` with `data`: the service
+/// exists, the data passes its checks, and Marge can carry it out from an
+/// automation. The text says why not.
+pub fn check_for_automation(domain: &str, service: &str, data: &Map<String, Value>) -> Result<(), String> {
+    if !exists(domain, service) {
+        return Err(format!("action {domain}.{service}: no such service"));
+    }
+    if domain == "automation" {
+        // It would have to re-enter the automation task.
+        return Err(format!("action {domain}.{service}: calling automation services from an action is not implemented"));
+    }
+    validate(domain, service, data).map(|_| ()).map_err(|e| match e {
+        ServiceError::Invalid(m) | ServiceError::Unimplemented(m) => format!("action {domain}.{service}: {m}"),
+        other => format!("action {domain}.{service}: {other:?}"),
+    })
+}
+
 fn exists(domain: &str, service: &str) -> bool {
     match domain {
         "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
@@ -73,6 +90,11 @@ pub async fn call(
         _ => return Err(ServiceError::NoTarget),
     };
     let params = validate(domain, service, &data)?;
+    if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
+        // As on an oracle install with no devices, areas, floors or labels:
+        // the target names nothing. Marge has none of them to name.
+        eprintln!("service {domain}.{service}: target `{k}` ignored: Marge has no {k} registry");
+    }
     hub.fire(Event {
         event_type: "call_service".into(),
         data: EventData::Custom(json!({"domain": domain, "service": service, "service_data": &data})),

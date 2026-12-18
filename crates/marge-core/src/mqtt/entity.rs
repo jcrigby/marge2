@@ -10,7 +10,7 @@ use super::names::{BINARY_SENSOR_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
 use crate::light::Params;
 use super::{slugify, topic_matches};
 use crate::number::{py_float, py_format_15, py_repr_float};
-use crate::template::Templates;
+use crate::template::{self, Templates};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
@@ -140,11 +140,13 @@ fn unit_rule(device_class: &str, unit: Option<&str>) -> Result<Option<(&'static 
         ("temperature", None | Some("°C" | "K")) | ("distance", Some("km" | "m")) | ("pressure", Some("hPa" | "kPa")) => {
             Ok(None)
         }
-        (class, unit) if UNIT_SYSTEM_CLASSES.contains(&class) => Err(format!(
-            "device_class {class} with unit {} has not been verified against the oracle",
-            unit.unwrap_or("(none)")
+        // Classes the unit system does not touch, shown as sent.
+        ("power", Some("W")) | ("humidity" | "battery", None | Some("%")) | ("pm25", None) => Ok(None),
+        (class, unit) => Err(format!(
+            "device_class {class} with unit {} has not been verified against the oracle{}",
+            unit.unwrap_or("(none)"),
+            if UNIT_SYSTEM_CLASSES.contains(&class) { " (its unit depends on the unit system)" } else { "" }
         )),
-        _ => Ok(None),
     }
 }
 
@@ -291,6 +293,25 @@ fn normalise(payload: &Value) -> Result<Map<String, Value>, String> {
         }
     }
     Ok(obj)
+}
+
+/// The variables a template under discovery key `key` is given: value
+/// templates see the payload, command templates the value to send, the
+/// entity, and the parts of a colour.
+fn template_variables(key: &str) -> Vec<&'static str> {
+    if !key.ends_with("_command_template") {
+        return vec!["value", "value_json"];
+    }
+    let mut vars = vec!["value", "entity_id", "name"];
+    vars.extend_from_slice(match key {
+        "rgb_command_template" => &["red", "green", "blue"][..],
+        "rgbw_command_template" => &["red", "green", "blue", "white"],
+        "rgbww_command_template" => &["red", "green", "blue", "cold_white", "warm_white"],
+        "hs_command_template" => &["hue", "sat"],
+        "xy_command_template" => &["x", "y"],
+        _ => &[],
+    });
+    vars
 }
 
 /// Text fields accept any scalar; it reads the way Python would print it.
@@ -536,27 +557,43 @@ impl Config {
             return Err("json_attributes_template without json_attributes_topic".into());
         }
 
+        let qos = match obj.get("qos") {
+            None => 0,
+            Some(q) => match q.as_u64() {
+                Some(q @ 0..=2) => q as u8,
+                _ => return Err(format!("qos {q} is not 0, 1 or 2")),
+            },
+        };
         let mut capabilities = Map::new();
         let mut fixed = Map::new();
         let mut light = None;
         let mut light_templates = std::collections::BTreeMap::new();
-        if schema.as_deref() == Some("basic") {
-            for (k, v) in &obj {
-                if k.ends_with("_template") {
-                    let source = scalar_text(v).ok_or_else(|| format!("{k} is not text"))?;
-                    // The oracle gives templates `this`, the entity's own
-                    // state object, which Marge does not provide; value
-                    // templates also get `entity_id` and `name`, which only
-                    // Marge's command templates get.
-                    let missing: &[&str] =
-                        if k.ends_with("_value_template") { &["this", "entity_id", "name"] } else { &["this"] };
-                    let used = Templates::default().variables(&source).unwrap_or_default();
-                    if let Some(v) = missing.iter().find(|v| used.contains(**v)) {
-                        return Err(format!("{k} uses `{v}`, which is not implemented"));
-                    }
-                    light_templates.insert(k.clone(), source);
+        // Every template must keep to what has been checked against the
+        // oracle; `vet` names what it refuses.
+        let mut sources: Vec<(String, String)> = Vec::new();
+        for k in ["value_template", "availability_template", "json_attributes_template"] {
+            if let Some(t) = f.text(k)? {
+                sources.push((k.to_string(), t));
+            }
+        }
+        if let Some(Value::Array(entries)) = obj.get("availability") {
+            for e in entries {
+                if let Some(t) = e.get("value_template").and_then(scalar_text) {
+                    sources.push(("availability value_template".into(), t));
                 }
             }
+        }
+        if schema.as_deref() == Some("basic") {
+            for (k, v) in &obj {
+                if k.ends_with("_template") && k != "value_template" && k != "availability_template" {
+                    let source = scalar_text(v).ok_or_else(|| format!("{k} is not text"))?;
+                    light_templates.insert(k.clone(), source.clone());
+                    sources.push((k.clone(), source));
+                }
+            }
+        }
+        for (k, source) in &sources {
+            template::vet(source, &template_variables(k)).map_err(|e| format!("{k}: {e}"))?;
         }
         if kind == Kind::Light {
             let (config, caps, fix) =
@@ -576,6 +613,11 @@ impl Config {
             if let Some(u) = &unit {
                 fixed.insert("unit_of_measurement".into(), json!(u));
             }
+            if let Some(c) = &state_class
+                && !["measurement", "measurement_angle", "total", "total_increasing"].contains(&c.as_str())
+            {
+                return Err(format!("state_class {c} is not one of measurement, measurement_angle, total, total_increasing"));
+            }
             if let Some(c) = &state_class {
                 capabilities.insert("state_class".into(), json!(c));
             }
@@ -587,6 +629,9 @@ impl Config {
                 Some("timestamp") => Reading::Timestamp,
                 Some("enum") => {
                     let options = obj.get("options").and_then(Value::as_array).ok_or("enum sensor has no options")?;
+                    if options.is_empty() || !options.iter().all(Value::is_string) {
+                        return Err("enum options other than a non-empty list of text are not implemented".into());
+                    }
                     capabilities.insert("options".into(), json!(options));
                     Reading::Enum(options.iter().filter_map(Value::as_str).map(str::to_string).collect())
                 }
@@ -632,7 +677,7 @@ impl Config {
             payload_off,
             optimistic,
             retain: f.flag("retain", false)?,
-            qos: obj.get("qos").and_then(Value::as_u64).filter(|q| *q <= 2).unwrap_or(0) as u8,
+            qos,
             light,
             light_templates,
             reading,
@@ -1244,6 +1289,18 @@ mod tests {
             (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a"}], "payload_available": "up"}), "beside"),
             (json!({"name": "S", "state_topic": "s", "json_attributes_template": "{{ value }}"}), "json_attributes_topic"),
             (json!({"name": "S", "state_topic": "s", "options": ["a"]}), "options"),
+            (json!({"name": "S", "state_topic": "s", "qos": 3}), "qos"),
+            (json!({"name": "S", "state_topic": "s", "qos": "1"}), "qos"),
+            (json!({"name": "S", "state_topic": "s", "device_class": "enum", "options": []}), "non-empty"),
+            (json!({"name": "S", "state_topic": "s", "device_class": "enum", "options": ["a", 1]}), "non-empty"),
+            (json!({"name": "S", "state_topic": "s", "state_class": "sometimes"}), "state_class"),
+            (json!({"name": "S", "state_topic": "s", "device_class": "energy", "unit_of_measurement": "kWh"}), "verified"),
+            (json!({"name": "S", "state_topic": "s", "device_class": "power", "unit_of_measurement": "kW"}), "verified"),
+            (json!({"name": "S", "state_topic": "s", "value_template": "{{ this.state }}"}), "`this`"),
+            (json!({"name": "S", "state_topic": "s", "value_template": "{{ entity_id }}"}), "`entity_id`"),
+            (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | float }}"}), "`float`"),
+            (json!({"name": "S", "state_topic": "s", "value_template": "{{ value "}), "value_template"),
+            (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "value_template": "{{ now() }}"}]}), "calls"),
             (json!({"name": "S", "state_topic": "s", "stat_t": "t"}), "twice"),
             (json!({"name": "!!!", "state_topic": "s"}), "entity id"),
             (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": dev, "icon": "nocolon"}), "icon"),
@@ -1427,7 +1484,7 @@ mod tests {
     #[test]
     fn a_failing_command_template_fails_the_call_part_way() {
         let (mut e, t) = basic_light(json!({"name": "B", "command_topic": "b/set", "on_command_type": "first",
-            "brightness_command_topic": "b/bri", "brightness_command_template": "{{ no_such_function(value) }}"}));
+            "brightness_command_topic": "b/bri", "brightness_command_template": "{{ value.no.such.attribute }}"}));
         let p = crate::light::parse_turn_on(&json!({"brightness": 10}).as_object().unwrap().clone()).unwrap();
         let cmd = e.command_with("turn_on", &p, &t, "k", "light.b").unwrap().unwrap();
         assert_eq!(cmd.messages, vec![("b/set".into(), "ON".into())]);

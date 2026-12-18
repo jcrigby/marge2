@@ -202,8 +202,10 @@ impl Platform {
 
     async fn on_publish(&mut self, topic: &str, payload: &[u8], retain: bool) {
         if let Some(key) = parse_config_topic(DISCOVERY_PREFIX, topic) {
-            if let Some(kind) = Kind::from_component(&key.component) {
-                self.on_discovery(&key.id(), kind, payload).await;
+            match Kind::from_component(&key.component) {
+                Some(kind) => self.on_discovery(&key.id(), kind, payload).await,
+                None if payload.is_empty() => {}
+                None => eprintln!("mqtt discovery {}: ignored: the {} component is not implemented", key.id(), key.component),
             }
             return;
         }
@@ -289,7 +291,11 @@ impl Platform {
 
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {
         if self.disabled.contains_key(id) {
-            eprintln!("mqtt discovery {id}: ignored: the entity is disabled, and enabling one is not implemented");
+            if payload.is_empty() {
+                eprintln!("mqtt discovery {id}: ignored: removing a disabled entity is not implemented");
+            } else {
+                eprintln!("mqtt discovery {id}: ignored: the entity is disabled, and enabling one is not implemented");
+            }
             return;
         }
         if payload.is_empty() {

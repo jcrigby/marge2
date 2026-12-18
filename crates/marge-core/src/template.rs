@@ -11,6 +11,68 @@ use minijinja::{Environment, context};
 
 use crate::number::py_repr_float;
 
+/// Filters whose results have been checked against the oracle.
+const VERIFIED_FILTERS: &[&str] = &["int", "join", "tojson"];
+
+/// Check that a template uses only what has been checked against the
+/// oracle: output of expressions built from `variables`, constants,
+/// attribute access, `+ - * /`, conditional expressions and the filters in
+/// [`VERIFIED_FILTERS`]. Anything else is refused with a message naming it,
+/// rather than rendered in a way that might differ from the oracle.
+pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
+    use minijinja::machinery::{WhitespaceConfig, ast, parse};
+    let tree = parse(source, "<template>", Default::default(), WhitespaceConfig::default()).map_err(|e| e.to_string())?;
+
+    fn expr(e: &ast::Expr, vars: &[&str]) -> Result<(), String> {
+        use ast::Expr::*;
+        match e {
+            Var(v) if vars.contains(&v.id) => Ok(()),
+            Var(v) => Err(format!("the variable `{}` is not implemented", v.id)),
+            Const(_) => Ok(()),
+            GetAttr(a) => expr(&a.expr, vars),
+            BinOp(b) => match b.op {
+                ast::BinOpKind::Add | ast::BinOpKind::Sub | ast::BinOpKind::Mul | ast::BinOpKind::Div => {
+                    expr(&b.left, vars)?;
+                    expr(&b.right, vars)
+                }
+                op => Err(format!("the operator {op:?} is not implemented")),
+            },
+            IfExpr(i) => {
+                expr(&i.test_expr, vars)?;
+                expr(&i.true_expr, vars)?;
+                i.false_expr.as_ref().map_or(Ok(()), |f| expr(f, vars))
+            }
+            Filter(f) if VERIFIED_FILTERS.contains(&f.name) => {
+                if let Some(e) = &f.expr {
+                    expr(e, vars)?;
+                }
+                for a in &f.args {
+                    match a {
+                        ast::CallArg::Pos(e) => expr(e, vars)?,
+                        _ => return Err(format!("keyword or spread arguments to `{}` are not implemented", f.name)),
+                    }
+                }
+                Ok(())
+            }
+            Filter(f) => Err(format!("the filter `{}` is not implemented", f.name)),
+            Test(t) => Err(format!("the test `{}` is not implemented", t.name)),
+            Call(_) => Err("function and method calls are not implemented".into()),
+            GetItem(_) => Err("indexing with [] is not implemented".into()),
+            _ => Err("this kind of expression is not implemented".into()),
+        }
+    }
+
+    let ast::Stmt::Template(t) = &tree else { return Err("not a template".into()) };
+    for stmt in &t.children {
+        match stmt {
+            ast::Stmt::EmitRaw(_) => {}
+            ast::Stmt::EmitExpr(e) => expr(&e.expr, variables)?,
+            _ => return Err("template statements ({% ... %}) are not implemented".into()),
+        }
+    }
+    Ok(())
+}
+
 /// Compiled templates, keyed by the entity that owns them, so a message
 /// costs a render and never a parse.
 pub struct Templates {
@@ -110,11 +172,6 @@ impl Templates {
         self.env.template_from_str(source).map(|_| ()).map_err(|e| e.to_string())
     }
 
-    /// The variables `source` reads that it does not set itself.
-    pub fn variables(&self, source: &str) -> Result<std::collections::HashSet<String>, String> {
-        Ok(self.env.template_from_str(source).map_err(|e| e.to_string())?.undeclared_variables(false))
-    }
-
     /// Render a command template: `value` is what would be sent without
     /// the template, and `vars` the call's other variables, such as the
     /// entity id or a colour's channels. The result is stripped of
@@ -181,6 +238,26 @@ mod tests {
             (r#"{"k": "v", "n": null, "list": [1.0]}"#, "{'k': 'v', 'n': None, 'list': [1.0]}"),
         ] {
             assert_eq!(render("{{ value_json.v }}", &format!("{{\"v\": {json}}}")).unwrap(), want, "{json}");
+        }
+    }
+
+    #[test]
+    fn only_verified_constructs_are_accepted() {
+        let vars = &["value", "value_json"];
+        for ok in ["{{ value }}", "{{ value_json.a.b }}", "{{ value | int + 1 }}", "{{ value_json.c | join(',') }}",
+                   "{{ (value / 2) | int }}", "{{ 'ON' if value_json.on else 'OFF' }}", "K{{ value }}x",
+                   "{{ value_json.meta | tojson }}", "{{ value_json.level * 2 - 1 }}"] {
+            assert!(vet(ok, vars).is_ok(), "{ok}: {:?}", vet(ok, vars));
+        }
+        for (bad, why) in [
+            ("{{ value | regex_replace('a', 'b') }}", "regex_replace"), ("{{ this.state }}", "this"),
+            ("{{ entity_id }}", "entity_id"), ("{{ states('sensor.x') }}", "calls"), ("{{ value_json['a'] }}", "[]"),
+            ("{% if value %}x{% endif %}", "statements"), ("{{ value is defined }}", "defined"),
+            ("{{ value ~ 'x' }}", "operator"), ("{{ value | round(1) }}", "round"), ("{{ value ", ""),
+            ("{{ value | int(default=0) }}", "keyword"),
+        ] {
+            let err = vet(bad, vars).unwrap_err();
+            assert!(err.contains(why), "{bad}: {err}");
         }
     }
 

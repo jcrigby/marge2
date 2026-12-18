@@ -58,15 +58,35 @@ payload rather than approximate, so each is a candidate for a later rung:
 - Any discovery field Marge does not act on, such as `expire_after`,
   `force_update` or `encoding`. Home Assistant ignores fields it does not
   know; Marge cannot tell an unknown field from one it has not implemented.
-- Enabling an entity that was announced with `enabled_by_default: false`.
+- Enabling an entity that was announced with `enabled_by_default: false`,
+  and removing one (an empty discovery payload).
+- Components other than sensor, binary sensor, switch and light. Each
+  payload is logged by its discovery id.
+- Templates that use anything not yet checked against the oracle. A
+  template may only print expressions built from its own variables,
+  constants, attribute access, `+ - * /`, `a if b else c`, and the filters
+  `int`, `join` and `tojson`. Everything else is refused at discovery with
+  the reason: statements (`{% %}`), tests (`is defined`), calls (`now()`,
+  `states(...)`), indexing (`value_json['a']`), comparisons, `~`, other
+  filters (`float`, `round`, `default`, ...) and filter keyword arguments.
+  Value templates see `value` and `value_json`; the oracle also gives them
+  `this`, `entity_id` and `name`. Command templates see `value`,
+  `entity_id`, `name` and their colour's channels; the oracle also gives
+  them `this`. The list widens as each construct is checked against the
+  oracle.
+- Sensors with a `device_class` and unit pair not yet observed on the
+  oracle. Verified: temperature, distance and pressure in the units listed
+  in `unit_rule`, power in W, humidity and battery in % or none, pm25 with
+  none.
+- `qos` other than 0, 1 or 2, and enum `options` that are empty or not all
+  text. The oracle refuses the first; the second is untested.
 
 Two things are approximated and not yet measured:
 
-- Templates run on MiniJinja. Values print the way Python prints them, which
-  the scenarios check, but text built inside an expression (`value ~ 'x'`)
-  and filters that exist only in Home Assistant are not checked. Arithmetic
-  differs in places: `value / 0` is `inf` in MiniJinja and an error in
-  Python's Jinja.
+- Templates run on MiniJinja, limited to the constructs above. Values print
+  the way Python prints them, which the scenarios check. Arithmetic differs
+  in places: `value / 0` is `inf` in MiniJinja and an error in Python's
+  Jinja.
 - Entity ids are remembered by unique id only while Marge runs. Home
   Assistant keeps them across restarts.
 
@@ -91,8 +111,6 @@ Marge refuses these or has not yet checked them against the oracle:
   before the failure, writes no state, and answers 400 over REST and
   `service_validation_error` over WebSocket. The message is Marge's own:
   the oracle's quotes the Python exception, which Marge cannot reproduce.
-- Templates that use `this`, and value templates that use `entity_id` or
-  `name`, are refused at discovery. The oracle provides those variables.
 - A colour report with the wrong number of channels (`1,2` on an RGB
   topic) is logged and ignored. The oracle stores it, and writing the
   state then fails until a good report arrives.
@@ -102,6 +120,19 @@ Marge refuses these or has not yet checked them against the oracle:
   refused; the oracle converts them to whole numbers.
 - After a restart, the oracle restores an optimistic light's last
   attributes. Marge keeps no state across restarts yet.
+
+## Automations that Marge refuses for now
+
+Each is logged with the reason and the automation is not loaded, where the
+oracle would load it:
+
+- Actions whose `data` or `target` holds a template.
+- Actions that target by `area_id`, `device_id`, `floor_id` or `label_id`.
+  Service calls over REST and WebSocket accept these, as the oracle does on
+  an install with none of them, and log that they were ignored.
+- Actions calling a service Marge does not have, calling an automation
+  service, or with data the service would refuse. The oracle loads these
+  and fails when the action runs.
 
 ## Runtime robustness: what remains
 

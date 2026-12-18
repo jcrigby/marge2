@@ -164,11 +164,24 @@ fn parse_condition(v: &Value) -> Result<Condition, String> {
     }
 }
 
+/// Whether any text in `v` would be read as a template.
+fn has_template(v: &Value) -> bool {
+    match v {
+        Value::String(s) => s.contains("{{") || s.contains("{%") || s.contains("{#"),
+        Value::Array(a) => a.iter().any(has_template),
+        Value::Object(m) => m.values().any(has_template),
+        _ => false,
+    }
+}
+
 fn parse_action(v: &Value) -> Result<ServiceAction, String> {
     let obj = v.as_object().ok_or("action is not a mapping")?;
     only_keys(obj, &["action", "target", "data"], "action")?;
     let name = obj.get("action").and_then(Value::as_str).ok_or("action has no `action` key")?;
     let (domain, service) = name.split_once('.').ok_or(format!("action `{name}` is not domain.service"))?;
+    if let Some(at) = ["data", "target"].iter().find(|k| obj.get(**k).is_some_and(has_template)) {
+        return Err(format!("action `{at}` with a template in it is not implemented"));
+    }
     let mut data = match obj.get("data") {
         None | Some(Value::Null) => Map::new(),
         Some(Value::Object(m)) => m.clone(),
@@ -177,6 +190,9 @@ fn parse_action(v: &Value) -> Result<ServiceAction, String> {
     if let Some(target) = obj.get("target") {
         let target = target.as_object().ok_or("action `target` must be a mapping")?;
         for (k, v) in target {
+            if k != "entity_id" {
+                return Err(format!("action target `{k}` is not implemented"));
+            }
             data.insert(k.clone(), if v.is_string() { json!([v]) } else { v.clone() });
         }
     }
@@ -205,6 +221,11 @@ mod tests {
             json!({"alias": "A", "mode": "sometimes"}),
             json!({"alias": "A", "mode": 1}),
             json!({"alias": "A", "mode": "queued", "max": 3}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"area_id": "kitchen"}}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"device_id": ["d"]}}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"entity_id": "{{ x }}"}}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"brightness": "{{ 3 }}"}}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"a": ["{% if 1 %}"]}}]}),
         ] {
             assert!(Automation::parse(&bad).is_err(), "{bad}");
         }

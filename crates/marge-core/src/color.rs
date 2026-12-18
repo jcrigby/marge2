@@ -107,7 +107,9 @@ pub fn rgb_to_xy(r: f64, g: f64, b: f64) -> (f64, f64) {
     (py_round_to(x / (x + y + z), 3), py_round_to(y / (x + y + z), 3))
 }
 
-/// `color_xy_to_RGB`, at full brightness.
+/// `color_xy_to_RGB`, at full brightness. The arithmetic follows the
+/// oracle's step for step, `255 / 255` included.
+#[allow(clippy::eq_op)]
 pub fn xy_to_rgb(vx: f64, vy: f64) -> [i64; 3] {
     let y = 255.0 / 255.0;
     let vy = vy.max(1e-11);
@@ -137,7 +139,8 @@ pub fn rgb_to_hs(r: f64, g: f64, b: f64) -> (f64, f64) {
     (h, s)
 }
 
-/// `color_hs_to_RGB`.
+/// `color_hs_to_RGB`, with the oracle's `100 / 100` for the value.
+#[allow(clippy::eq_op)]
 pub fn hs_to_rgb(h: f64, s: f64) -> [i64; 3] {
     let (r, g, b) = colorsys_hsv_to_rgb(h / 360.0, s / 100.0, 100.0 / 100.0);
     [py_round(r * 255.0), py_round(g * 255.0), py_round(b * 255.0)]

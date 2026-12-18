@@ -35,7 +35,14 @@ struct Runtime {
 /// anything unimplemented are reported and left out.
 pub fn load(config_dir: &Path) -> Vec<Automation> {
     let path = config_dir.join("automations.yaml");
-    let Ok(text) = std::fs::read_to_string(&path) else { return Vec::new() };
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
+        Err(e) => {
+            eprintln!("{}: cannot be read, so no automations are loaded: {e}", path.display());
+            return Vec::new();
+        }
+    };
     let entries = match serde_yaml_ng::from_str::<Value>(&text) {
         Ok(Value::Array(a)) => a,
         Ok(Value::Null) => Vec::new(),
@@ -50,7 +57,12 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
     };
     entries
         .iter()
-        .filter_map(|v| match Automation::parse(v) {
+        .filter_map(|v| match Automation::parse(v).and_then(|a| {
+            for action in &a.actions {
+                services::check_for_automation(&action.domain, &action.service, &action.data)?;
+            }
+            Ok(a)
+        }) {
             Ok(a) => Some(a),
             Err(e) => {
                 eprintln!("{}: automation not loaded: {e}", path.display());
@@ -153,11 +165,7 @@ impl Engine {
         let actions = rt.automation.actions.clone();
         self.write_state(i, context.clone());
         for action in actions {
-            if action.domain == "automation" {
-                // Would have to re-enter this task. No scenario covers it yet.
-                eprintln!("automation: calling automation.{} from an action is not implemented", action.service);
-                continue;
-            }
+            // `load` refused automation services, which would re-enter this task.
             let _ = services::call(&self.hub, &action.domain, &action.service, action.data, context.clone()).await;
         }
         self.runtimes[i].current -= 1;
