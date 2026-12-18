@@ -66,11 +66,19 @@ pub fn parse_config_topic(prefix: &str, topic: &str) -> Option<DiscoveryKey> {
     })
 }
 
-/// Turn a display name into an object id: lowercase ASCII letters and
-/// digits, with every other run of characters collapsed to one underscore.
+/// Turn a display name into an object id the way the oracle's slugify does
+/// for text that [`slug_refusal`] accepts: lowercase ASCII letters and
+/// digits, a comma between two digits dropped, and every other run of
+/// characters collapsed to one underscore. Where the oracle gives
+/// `unknown` for text with no letters or digits, this gives "".
 pub fn slugify(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
-    for c in name.chars() {
+    let bytes = name.as_bytes();
+    for (i, c) in name.char_indices() {
+        let digit_at = |j: Option<usize>| j.and_then(|j| bytes.get(j)).is_some_and(u8::is_ascii_digit);
+        if c == ',' && digit_at(i.checked_sub(1)) && digit_at(Some(i + 1)) {
+            continue;
+        }
         if c.is_ascii_alphanumeric() {
             out.push(c.to_ascii_lowercase());
         } else if !out.is_empty() && !out.ends_with('_') {
@@ -83,9 +91,55 @@ pub fn slugify(name: &str) -> String {
     out
 }
 
+/// Why the oracle's slugify of `text` is beyond [`slugify`]: it
+/// transliterates text outside ASCII and decodes HTML entities such as
+/// `&amp;` and `&#65;`. Any `&...;` of letters, digits or `#` is refused.
+pub fn slug_refusal(text: &str) -> Result<(), String> {
+    if !text.is_ascii() {
+        return Err(format!("{text:?} is not ASCII, and transliteration is not implemented"));
+    }
+    let entity = text.match_indices('&').any(|(i, _)| {
+        let rest = &text[i + 1..];
+        rest.find(';').is_some_and(|end| end > 0 && rest[..end].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'#'))
+    });
+    if entity {
+        return Err(format!("{text:?} holds an HTML entity, and decoding it is not implemented"));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every vector computed by the oracle's slugify agrees, where Marge
+    /// accepts the text.
+    #[test]
+    fn slugify_as_on_the_oracle() {
+        let v: serde_json::Value = serde_json::from_str(include_str!("../../tests/data/slug_vectors.json")).unwrap();
+        assert_eq!(v["home_assistant"], crate::HA_VERSION, "vectors are from another release; regenerate them");
+        let (mut checked, mut wrong) = (0, Vec::new());
+        for row in v["slugify"].as_array().unwrap() {
+            let (text, want) = (row[0].as_str().unwrap(), row[1].as_str().unwrap());
+            if slug_refusal(text).is_err() {
+                continue;
+            }
+            checked += 1;
+            let got = slugify(text);
+            let got = if got.is_empty() && !text.is_empty() { "unknown".to_string() } else { got };
+            if got != want {
+                wrong.push(format!("{text:?}: oracle {want:?}, Marge {got:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{} of {checked} differ:\n{}", wrong.len(), wrong.join("\n"));
+        assert!(checked > 3000, "only {checked} checked");
+        for refused in ["&amp;", "a&#65;b", "&#x41;", "x&a;", "caf\u{e9}"] {
+            assert!(slug_refusal(refused).is_err(), "{refused}");
+        }
+        for accepted in ["Tom & Jerry", "&", "&;", "a;b&", "100%"] {
+            assert!(slug_refusal(accepted).is_ok(), "{accepted}");
+        }
+    }
     use proptest::prelude::*;
 
     #[test]

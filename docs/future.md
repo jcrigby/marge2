@@ -47,12 +47,8 @@ existing scenario before its recordings could be trusted.
 ## Zigbee2MQTT: what real devices need next
 
 Of 334 discovery payloads for implemented domains in the Zigbee2MQTT corpus,
-Marge accepts 273. The refusals, by count:
+Marge accepts 323. The refusals, by count:
 
-- 28: `default_entity_id` with upper case or hyphens
-  (`light.gl-s-007zs`, `sensor.0x..._deviceBindNumber`).
-- 10 energy in kWh, 6 voltage in mV, 4 atmospheric pressure in hPa, 1
-  duration in s, 1 illuminance in lx: unit pairs not yet verified.
 - 6 lights and 3 switches: the `group` field.
 - 2 value templates on the bridge's own entities: `now().strftime(...)` and
   `lower`.
@@ -66,6 +62,9 @@ literals and `.get(...)`.
 Home Assistant accepts each of these. Marge logs the reason and ignores the
 payload rather than approximate, so each is a candidate for a later rung:
 
+- Names and `default_entity_id` values holding an HTML entity such as
+  `&amp;` or `&#65;`, which Home Assistant's slugify decodes. Marge refuses
+  any `&...;` of letters, digits and `#`.
 - Names that are not ASCII. Home Assistant transliterates them into entity
   ids (`Küche` becomes `kuche`).
 - A device with `suggested_area` (the area becomes part of the entity id),

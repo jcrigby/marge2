@@ -9,7 +9,7 @@ use super::json_light::{Crash, LightConfig, LightState, Schema};
 use super::names::{BINARY_SENSOR_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
 use super::onoff::{self, Commands, Switch, Words};
 use super::sensor::{Read, Sensor};
-use super::{slugify, topic_matches};
+use super::{slug_refusal, slugify, topic_matches};
 use crate::light::Params;
 use crate::template::{self, Templates};
 
@@ -362,15 +362,23 @@ impl Config {
         if name.is_none() && device.is_none() {
             return Err("an entity with no name and no device is not implemented".into());
         }
-        if let Some(n) = name.iter().chain(device.iter().map(|d| &d.name)).find(|n| !n.is_ascii()) {
-            return Err(format!("the name {n:?} is not ASCII, and transliteration is not implemented"));
+        for n in name.iter().chain(device.iter().map(|d| &d.name)) {
+            slug_refusal(n).map_err(|e| format!("the name {e}"))?;
         }
-        let default_object_id = match f.text("default_entity_id")? {
+        // As the oracle: the part after the first dot, whatever the domain,
+        // lowercased and slugified; with nothing after a dot, the name of an
+        // unnamed device.
+        let default_object_id = match f.text("default_entity_id")?.filter(|e| !e.is_empty()) {
             None => None,
-            Some(e) => match e.split_once('.') {
-                Some((_, object)) if !object.is_empty() && slugify(object) == object => Some(object.to_string()),
-                _ => return Err(format!("default_entity_id {e:?} is not of a form that was verified")),
-            },
+            Some(e) => {
+                let object = e.split_once('.').map_or("", |(_, o)| o);
+                slug_refusal(object).map_err(|why| format!("default_entity_id {why}"))?;
+                Some(match slugify(object) {
+                    _ if object.is_empty() => "unnamed_device".to_string(),
+                    s if s.is_empty() => "unknown".to_string(),
+                    s => s,
+                })
+            }
         };
         match f.text("entity_category")?.as_deref() {
             None | Some("diagnostic") => {}
@@ -1075,6 +1083,11 @@ mod tests {
             (Kind::Sensor, json!({"name": "Wind", "state_topic": "s", "unique_id": "u", "device": dev,
                                   "default_entity_id": "sensor.custom_wind"}), "Garden Station Wind", "custom_wind"),
             (Kind::Sensor, json!({"name": "Rain", "state_topic": "s", "default_entity_id": "light.custom_rain"}), "Rain", "custom_rain"),
+            (Kind::Sensor, json!({"name": "Hail", "state_topic": "s", "default_entity_id": "sensor.GL-S-007ZS_1,000"}), "Hail", "gl_s_007zs_1000"),
+            (Kind::Sensor, json!({"name": "Mist", "state_topic": "s", "default_entity_id": "no_domain"}), "Mist", "unnamed_device"),
+            (Kind::Sensor, json!({"name": "Snow", "state_topic": "s", "default_entity_id": "sensor.---"}), "Snow", "unknown"),
+            (Kind::Sensor, json!({"name": "Sleet", "state_topic": "s", "default_entity_id": "switch.a.b"}), "Sleet", "a_b"),
+            (Kind::Sensor, json!({"name": "Dew", "state_topic": "s", "default_entity_id": ""}), "Dew", "dew"),
             (Kind::Sensor, json!({"name": "Fog", "state_topic": "s", "unique_id": "u", "object_id": "custom_fog"}), "Fog", "fog"),
         ] {
             let c = parse(kind, cfg.clone()).unwrap_or_else(|e| panic!("{cfg}: {e}"));
@@ -1111,8 +1124,9 @@ mod tests {
             (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"identifiers": ["a", "b"], "name": "D"}}), "several identifiers"),
             (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"ids": ["d"], "name": "D", "sa": "Kitchen"}}), "suggested_area"),
             (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"cns": [["mac", "x"]], "name": "D"}}), "connections"),
-            (json!({"name": "S", "state_topic": "s", "default_entity_id": "no_domain"}), "default_entity_id"),
-            (json!({"name": "S", "state_topic": "s", "default_entity_id": "sensor.Not A Slug"}), "default_entity_id"),
+            (json!({"name": "S", "state_topic": "s", "default_entity_id": "sensor.a&amp;b"}), "HTML entity"),
+            (json!({"name": "S", "state_topic": "s", "default_entity_id": "sensor.k\u{fc}che"}), "not ASCII"),
+            (json!({"name": "Tom &amp; Jerry", "state_topic": "s"}), "HTML entity"),
             (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "encoding": "x"}]}), "encoding"),
             (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a"}], "payload_available": "up"}), "beside"),
             (json!({"name": "S", "state_topic": "s", "json_attributes_template": "{{ value }}"}), "json_attributes_topic"),
@@ -1122,7 +1136,7 @@ mod tests {
             (json!({"name": "S", "state_topic": "s", "device_class": "enum", "options": []}), "non-empty"),
             (json!({"name": "S", "state_topic": "s", "device_class": "enum", "options": ["a", 1]}), "non-empty"),
             (json!({"name": "S", "state_topic": "s", "state_class": "sometimes"}), "state_class"),
-            (json!({"name": "S", "state_topic": "s", "device_class": "energy", "unit_of_measurement": "kWh"}), "verified"),
+            (json!({"name": "S", "state_topic": "s", "device_class": "energy", "unit_of_measurement": "MWh"}), "verified"),
             (json!({"name": "S", "state_topic": "s", "device_class": "power", "unit_of_measurement": "kW"}), "verified"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ this.state }}"}), "`this`"),
             (json!({"name": "S", "state_topic": "s", "value_template": "{{ entity_id }}"}), "`entity_id`"),
@@ -1312,7 +1326,7 @@ mod tests {
     }
 
     /// Zigbee2MQTT payloads accepted when the corpus was last measured.
-    const Z2M_ACCEPTED: usize = 273;
+    const Z2M_ACCEPTED: usize = 323;
 
     /// Mireds win over kelvin when both are given; the kelvin fields are
     /// still accepted, as they were before the fields were read one by one.

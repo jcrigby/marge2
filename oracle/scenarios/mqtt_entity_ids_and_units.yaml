@@ -1,0 +1,74 @@
+description: default_entity_id forms Zigbee2MQTT sends (hyphens, upper case) and the oracle's edge cases, and the sensor unit pairs in the Zigbee2MQTT corpus
+steps:
+  - id: discover_hyphens
+    mqtt:
+      topic: homeassistant/sensor/z1/config
+      payload: {name: Linkquality, unique_id: z1, state_topic: z/1, default_entity_id: sensor.gl-s-007zs_linkquality}
+  - id: discover_upper_case
+    mqtt:
+      topic: homeassistant/sensor/z2/config
+      payload: {name: Bind, unique_id: z2, state_topic: z/2, default_entity_id: sensor.0xb43a31fffe2f1f6a_deviceBindNumber}
+  - id: discover_commas_and_spaces
+    mqtt:
+      topic: homeassistant/sensor/z3/config
+      payload: {name: Count, state_topic: z/3, default_entity_id: "sensor.Living Room 1,000 it's"}
+  - id: discover_nothing_after_dot
+    mqtt:
+      topic: homeassistant/sensor/z4/config
+      payload: {name: Empty, unique_id: z4, state_topic: z/4, default_entity_id: "sensor."}
+  - id: discover_no_dot
+    mqtt:
+      topic: homeassistant/sensor/z5/config
+      payload: {name: Nodot, unique_id: z5, state_topic: z/5, default_entity_id: nodot}
+  - id: discover_punctuation_only
+    mqtt:
+      topic: homeassistant/sensor/z6/config
+      payload: {name: Dashes, unique_id: z6, state_topic: z/6, default_entity_id: "sensor.---"}
+  - id: discover_two_dots
+    mqtt:
+      topic: homeassistant/switch/z7/config
+      payload: {name: Dots, unique_id: z7, state_topic: z/7, command_topic: z/7/set, default_entity_id: switch.a.b}
+  - id: discover_same_default
+    mqtt:
+      topic: homeassistant/sensor/z8/config
+      payload: {name: Again, unique_id: z8, state_topic: z/8, default_entity_id: sensor.GL-S-007ZS_linkquality}
+  - id: discover_energy_kwh
+    mqtt:
+      topic: homeassistant/sensor/u1/config
+      payload: {name: Energy, unique_id: u1, state_topic: u/1, device_class: energy, unit_of_measurement: kWh, state_class: total_increasing}
+  - id: discover_voltage_mv
+    mqtt:
+      topic: homeassistant/sensor/u2/config
+      payload: {name: Voltage, unique_id: u2, state_topic: u/2, device_class: voltage, unit_of_measurement: mV, state_class: measurement}
+  - id: discover_pressure_hpa
+    mqtt:
+      topic: homeassistant/sensor/u3/config
+      payload: {name: Pressure, unique_id: u3, state_topic: u/3, device_class: atmospheric_pressure, unit_of_measurement: hPa, state_class: measurement}
+  - id: discover_duration_s
+    mqtt:
+      topic: homeassistant/sensor/u4/config
+      payload: {name: Duration, unique_id: u4, state_topic: u/4, device_class: duration, unit_of_measurement: s}
+  - id: discover_illuminance_lx
+    mqtt:
+      topic: homeassistant/sensor/u5/config
+      payload: {name: Illuminance, unique_id: u5, state_topic: u/5, device_class: illuminance, unit_of_measurement: lx, state_class: measurement}
+  - id: readings_ids
+    mqtt: {topic: z/1, payload: "120"}
+  - id: readings_ids_2
+    mqtt: {topic: z/8, payload: "7"}
+  - id: energy
+    mqtt: {topic: u/1, payload: "1.2345"}
+  - id: voltage
+    mqtt: {topic: u/2, payload: "3012"}
+  - id: pressure
+    mqtt: {topic: u/3, payload: "1013.25"}
+  - id: duration
+    mqtt: {topic: u/4, payload: "12.5"}
+  - id: illuminance
+    mqtt: {topic: u/5, payload: "150"}
+  - id: energy_not_a_number
+    mqtt: {topic: u/1, payload: "n/a"}
+  - id: voltage_integer_text
+    mqtt: {topic: u/2, payload: "003000"}
+  - id: duration_negative
+    mqtt: {topic: u/4, payload: "-1"}

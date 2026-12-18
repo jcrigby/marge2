@@ -1,0 +1,1336 @@
+{
+ "metrics": {
+  "boot_s": 3.522,
+  "cpu_s": 4.5,
+  "idle_rss_mb": 307.3,
+  "peak_rss_mb": 310.8,
+  "step_max_ms": 10.26,
+  "step_median_ms": 4.33
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "a9586ddf7de524b3",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Bind"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.0xb43a31fffe2f1f6a_devicebindnumber",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "duration",
+     "friendly_name": "Duration",
+     "unit_of_measurement": "s"
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.duration",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "-1"
+   },
+   {
+    "attributes": {
+     "device_class": "energy",
+     "friendly_name": "Energy",
+     "state_class": "total_increasing",
+     "unit_of_measurement": "kWh"
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.energy",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "1.2345"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Linkquality"
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.gl_s_007zs_linkquality",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "120"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Again"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.gl_s_007zs_linkquality_2",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "7"
+   },
+   {
+    "attributes": {
+     "device_class": "illuminance",
+     "friendly_name": "Illuminance",
+     "state_class": "measurement",
+     "unit_of_measurement": "lx"
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.illuminance",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "150"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Count"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.living_room_1000_it_s",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "atmospheric_pressure",
+     "friendly_name": "Pressure",
+     "state_class": "measurement",
+     "unit_of_measurement": "hPa"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.pressure",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "1013.25"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Dashes"
+    },
+    "context": {
+     "id": "ctx5",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.unknown",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Empty"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.unnamed_device",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Nodot"
+    },
+    "context": {
+     "id": "ctx4",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.unnamed_device_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "voltage",
+     "friendly_name": "Voltage",
+     "state_class": "measurement",
+     "unit_of_measurement": "mV"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.voltage",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "003000"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Dots"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.a_b",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.gl-s-007zs_linkquality",
+       "name": "Linkquality",
+       "state_topic": "z/1",
+       "unique_id": "z1"
+      },
+      "topic": "homeassistant/sensor/z1/config"
+     }
+    },
+    "events": [],
+    "id": "discover_hyphens",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.gl_s_007zs_linkquality",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Linkquality"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gl_s_007zs_linkquality",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.0xb43a31fffe2f1f6a_deviceBindNumber",
+       "name": "Bind",
+       "state_topic": "z/2",
+       "unique_id": "z2"
+      },
+      "topic": "homeassistant/sensor/z2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_upper_case",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.0xb43a31fffe2f1f6a_devicebindnumber",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Bind"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.0xb43a31fffe2f1f6a_devicebindnumber",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.Living Room 1,000 it's",
+       "name": "Count",
+       "state_topic": "z/3"
+      },
+      "topic": "homeassistant/sensor/z3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_commas_and_spaces",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.living_room_1000_it_s",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Count"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.living_room_1000_it_s",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.",
+       "name": "Empty",
+       "state_topic": "z/4",
+       "unique_id": "z4"
+      },
+      "topic": "homeassistant/sensor/z4/config"
+     }
+    },
+    "events": [],
+    "id": "discover_nothing_after_dot",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.unnamed_device",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Empty"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.unnamed_device",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "nodot",
+       "name": "Nodot",
+       "state_topic": "z/5",
+       "unique_id": "z5"
+      },
+      "topic": "homeassistant/sensor/z5/config"
+     }
+    },
+    "events": [],
+    "id": "discover_no_dot",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.unnamed_device_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Nodot"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.unnamed_device_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.---",
+       "name": "Dashes",
+       "state_topic": "z/6",
+       "unique_id": "z6"
+      },
+      "topic": "homeassistant/sensor/z6/config"
+     }
+    },
+    "events": [],
+    "id": "discover_punctuation_only",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.unknown",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Dashes"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.unknown",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "z/7/set",
+       "default_entity_id": "switch.a.b",
+       "name": "Dots",
+       "state_topic": "z/7",
+       "unique_id": "z7"
+      },
+      "topic": "homeassistant/switch/z7/config"
+     }
+    },
+    "events": [],
+    "id": "discover_two_dots",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.a_b",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Dots"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.a_b",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "default_entity_id": "sensor.GL-S-007ZS_linkquality",
+       "name": "Again",
+       "state_topic": "z/8",
+       "unique_id": "z8"
+      },
+      "topic": "homeassistant/sensor/z8/config"
+     }
+    },
+    "events": [],
+    "id": "discover_same_default",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.gl_s_007zs_linkquality_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Again"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gl_s_007zs_linkquality_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "energy",
+       "name": "Energy",
+       "state_class": "total_increasing",
+       "state_topic": "u/1",
+       "unique_id": "u1",
+       "unit_of_measurement": "kWh"
+      },
+      "topic": "homeassistant/sensor/u1/config"
+     }
+    },
+    "events": [],
+    "id": "discover_energy_kwh",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.energy",
+      "new_state": {
+       "attributes": {
+        "device_class": "energy",
+        "friendly_name": "Energy",
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.energy",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "voltage",
+       "name": "Voltage",
+       "state_class": "measurement",
+       "state_topic": "u/2",
+       "unique_id": "u2",
+       "unit_of_measurement": "mV"
+      },
+      "topic": "homeassistant/sensor/u2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_voltage_mv",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.voltage",
+      "new_state": {
+       "attributes": {
+        "device_class": "voltage",
+        "friendly_name": "Voltage",
+        "state_class": "measurement",
+        "unit_of_measurement": "mV"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.voltage",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "atmospheric_pressure",
+       "name": "Pressure",
+       "state_class": "measurement",
+       "state_topic": "u/3",
+       "unique_id": "u3",
+       "unit_of_measurement": "hPa"
+      },
+      "topic": "homeassistant/sensor/u3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_pressure_hpa",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "atmospheric_pressure",
+        "friendly_name": "Pressure",
+        "state_class": "measurement",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "duration",
+       "name": "Duration",
+       "state_topic": "u/4",
+       "unique_id": "u4",
+       "unit_of_measurement": "s"
+      },
+      "topic": "homeassistant/sensor/u4/config"
+     }
+    },
+    "events": [],
+    "id": "discover_duration_s",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.duration",
+      "new_state": {
+       "attributes": {
+        "device_class": "duration",
+        "friendly_name": "Duration",
+        "unit_of_measurement": "s"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.duration",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "illuminance",
+       "name": "Illuminance",
+       "state_class": "measurement",
+       "state_topic": "u/5",
+       "unique_id": "u5",
+       "unit_of_measurement": "lx"
+      },
+      "topic": "homeassistant/sensor/u5/config"
+     }
+    },
+    "events": [],
+    "id": "discover_illuminance_lx",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.illuminance",
+      "new_state": {
+       "attributes": {
+        "device_class": "illuminance",
+        "friendly_name": "Illuminance",
+        "state_class": "measurement",
+        "unit_of_measurement": "lx"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.illuminance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "120",
+      "topic": "z/1"
+     }
+    },
+    "events": [],
+    "id": "readings_ids",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.gl_s_007zs_linkquality",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Linkquality"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gl_s_007zs_linkquality",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "120"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Linkquality"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gl_s_007zs_linkquality",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "7",
+      "topic": "z/8"
+     }
+    },
+    "events": [],
+    "id": "readings_ids_2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.gl_s_007zs_linkquality_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Again"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gl_s_007zs_linkquality_2",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Again"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.gl_s_007zs_linkquality_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1.2345",
+      "topic": "u/1"
+     }
+    },
+    "events": [],
+    "id": "energy",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.energy",
+      "new_state": {
+       "attributes": {
+        "device_class": "energy",
+        "friendly_name": "Energy",
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.energy",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.2345"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "energy",
+        "friendly_name": "Energy",
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.energy",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "3012",
+      "topic": "u/2"
+     }
+    },
+    "events": [],
+    "id": "voltage",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.voltage",
+      "new_state": {
+       "attributes": {
+        "device_class": "voltage",
+        "friendly_name": "Voltage",
+        "state_class": "measurement",
+        "unit_of_measurement": "mV"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.voltage",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "3012"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "voltage",
+        "friendly_name": "Voltage",
+        "state_class": "measurement",
+        "unit_of_measurement": "mV"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.voltage",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1013.25",
+      "topic": "u/3"
+     }
+    },
+    "events": [],
+    "id": "pressure",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.pressure",
+      "new_state": {
+       "attributes": {
+        "device_class": "atmospheric_pressure",
+        "friendly_name": "Pressure",
+        "state_class": "measurement",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pressure",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1013.25"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "atmospheric_pressure",
+        "friendly_name": "Pressure",
+        "state_class": "measurement",
+        "unit_of_measurement": "hPa"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.pressure",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "12.5",
+      "topic": "u/4"
+     }
+    },
+    "events": [],
+    "id": "duration",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.duration",
+      "new_state": {
+       "attributes": {
+        "device_class": "duration",
+        "friendly_name": "Duration",
+        "unit_of_measurement": "s"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.duration",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "12.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "duration",
+        "friendly_name": "Duration",
+        "unit_of_measurement": "s"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.duration",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "150",
+      "topic": "u/5"
+     }
+    },
+    "events": [],
+    "id": "illuminance",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.illuminance",
+      "new_state": {
+       "attributes": {
+        "device_class": "illuminance",
+        "friendly_name": "Illuminance",
+        "state_class": "measurement",
+        "unit_of_measurement": "lx"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.illuminance",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "150"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "illuminance",
+        "friendly_name": "Illuminance",
+        "state_class": "measurement",
+        "unit_of_measurement": "lx"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.illuminance",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "n/a",
+      "topic": "u/1"
+     }
+    },
+    "events": [],
+    "id": "energy_not_a_number",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "003000",
+      "topic": "u/2"
+     }
+    },
+    "events": [],
+    "id": "voltage_integer_text",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.voltage",
+      "new_state": {
+       "attributes": {
+        "device_class": "voltage",
+        "friendly_name": "Voltage",
+        "state_class": "measurement",
+        "unit_of_measurement": "mV"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.voltage",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "003000"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "voltage",
+        "friendly_name": "Voltage",
+        "state_class": "measurement",
+        "unit_of_measurement": "mV"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.voltage",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "3012"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "-1",
+      "topic": "u/4"
+     }
+    },
+    "events": [],
+    "id": "duration_negative",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.duration",
+      "new_state": {
+       "attributes": {
+        "device_class": "duration",
+        "friendly_name": "Duration",
+        "unit_of_measurement": "s"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.duration",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-1"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "duration",
+        "friendly_name": "Duration",
+        "unit_of_measurement": "s"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.duration",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "12.5"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

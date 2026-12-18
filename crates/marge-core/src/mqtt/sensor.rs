@@ -40,6 +40,9 @@ fn unit_rule(device_class: &str, unit: Option<&str>) -> Result<Option<(&'static 
         }
         // Classes the unit system does not touch, shown as sent.
         ("power", Some("W")) | ("humidity" | "battery", None | Some("%")) | ("pm25", None) => Ok(None),
+        ("energy", Some("kWh")) | ("voltage", Some("mV")) | ("duration", Some("s")) | ("illuminance", Some("lx")) => Ok(None),
+        // The metric system keeps atmospheric pressure in hPa.
+        ("atmospheric_pressure", Some("hPa")) => Ok(None),
         (class, unit) => Err(format!(
             "device_class {class} with unit {} has not been verified against the oracle{}",
             unit.unwrap_or("(none)"),
