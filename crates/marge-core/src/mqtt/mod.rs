@@ -6,6 +6,8 @@ pub mod basic_light;
 pub mod json_light;
 mod names;
 pub mod onoff;
+pub mod number_entity;
+pub mod select;
 pub mod sensor;
 
 pub use entity::{AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, Light, MqttEntity};

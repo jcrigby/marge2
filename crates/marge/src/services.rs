@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
+use marge_core::number::{py_float, py_repr_float};
 use marge_core::{Context, Event, EventData, State};
 use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
@@ -39,11 +40,55 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Pa
     match (domain, service) {
         ("light", "turn_off") => light::parse_turn_off(data).map_err(refused),
         ("light", _) => light::parse_turn_on(data).map_err(refused),
-        ("switch", _) => match data.keys().find(|k| !TARGET_FIELDS.contains(&k.as_str())) {
-            Some(k) => Err(ServiceError::Invalid(format!("not a valid option at '{k}'"))),
-            None => Ok(Params::default()),
-        },
+        ("switch", _) => only(data, &[]).map(|_| Params::default()),
+        ("number", "set_value") => {
+            only(data, &["value"])?;
+            // The oracle's `vol.Coerce(float)`.
+            let value = match data.get("value") {
+                None => return Err(ServiceError::Invalid("required key not provided @ data['value']".into())),
+                Some(Value::Bool(b)) => Some(*b as i64 as f64),
+                Some(Value::Number(n)) => n.as_f64(),
+                Some(Value::String(s)) => py_float(s),
+                Some(_) => None,
+            };
+            let value = value.ok_or_else(|| ServiceError::Invalid("expected float for dictionary value @ data['value']".into()))?;
+            if !value.is_finite() {
+                return Err(ServiceError::Unimplemented(format!("number.set_value with value {}", py_repr_float(value))));
+            }
+            Ok(Params { value: Some(value), ..Params::default() })
+        }
+        ("select", "select_option") => {
+            only(data, &["option"])?;
+            // The oracle's `cv.string`: text, or a number or boolean as Python writes it.
+            let option = match data.get("option") {
+                None => return Err(ServiceError::Invalid("required key not provided @ data['option']".into())),
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Bool(b)) => if *b { "True" } else { "False" }.into(),
+                Some(Value::Number(n)) if n.is_f64() => py_repr_float(n.as_f64().unwrap_or_default()),
+                Some(Value::Number(n)) => n.to_string(),
+                Some(_) => return Err(ServiceError::Invalid("string value is None for dictionary value @ data['option']".into())),
+            };
+            Ok(Params { option: Some(option), ..Params::default() })
+        }
+        ("select", "select_next" | "select_previous") => {
+            only(data, &["cycle"])?;
+            let cycle = match data.get("cycle") {
+                None => true,
+                Some(Value::Bool(b)) => *b,
+                Some(_) => return Err(ServiceError::Invalid("expected bool for dictionary value @ data['cycle']".into())),
+            };
+            Ok(Params { cycle: Some(cycle), ..Params::default() })
+        }
+        ("select", _) => only(data, &[]).map(|_| Params::default()),
         _ => Ok(Params::default()),
+    }
+}
+
+/// Refuse keys other than the target and `allowed`.
+fn only(data: &Map<String, Value>, allowed: &[&str]) -> Result<(), ServiceError> {
+    match data.keys().find(|k| !TARGET_FIELDS.contains(&k.as_str()) && !allowed.contains(&k.as_str())) {
+        Some(k) => Err(ServiceError::Invalid(format!("not a valid option at '{k}'"))),
+        None => Ok(()),
     }
 }
 
@@ -67,6 +112,8 @@ pub fn check_for_automation(domain: &str, service: &str, data: &Map<String, Valu
 fn exists(domain: &str, service: &str) -> bool {
     match domain {
         "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
+        "number" => service == "set_value",
+        "select" => matches!(service, "select_option" | "select_first" | "select_last" | "select_next" | "select_previous"),
         "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle"),
         _ => false,
     }

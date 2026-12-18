@@ -99,4 +99,31 @@ pub(super) const BINARY_SENSOR_CLASSES: &[(&str, Option<&str>)] = &[
 ];
 
 /// Switch classes are accepted but never name the entity.
+/// Read from the oracle's own `NumberDeviceClass` and its English
+/// translations; the scenarios confirm a sample.
+pub(super) const NUMBER_CLASSES: &[(&str, Option<&str>)] = &[
+    ("absolute_humidity", Some("Absolute humidity")), ("apparent_power", Some("Apparent power")),
+    ("aqi", Some("Air quality index")), ("area", Some("Area")), ("atmospheric_pressure", Some("Atmospheric pressure")),
+    ("battery", Some("Battery")), ("blood_glucose_concentration", Some("Blood glucose concentration")),
+    ("carbon_monoxide", Some("Carbon monoxide")), ("carbon_dioxide", Some("Carbon dioxide")),
+    ("conductivity", Some("Conductivity")), ("current", Some("Current")), ("data_rate", Some("Data rate")),
+    ("data_size", Some("Data size")), ("distance", Some("Distance")), ("duration", Some("Duration")),
+    ("energy", Some("Energy")), ("energy_distance", Some("Energy per distance")),
+    ("energy_storage", Some("Stored energy")), ("frequency", Some("Frequency")), ("gas", Some("Gas")),
+    ("humidity", Some("Humidity")), ("illuminance", Some("Illuminance")), ("irradiance", Some("Irradiance")),
+    ("moisture", Some("Moisture")), ("monetary", Some("Monetary balance")), ("nitrogen_dioxide", Some("Nitrogen dioxide")),
+    ("nitrogen_monoxide", Some("Nitrogen monoxide")), ("nitrous_oxide", Some("Nitrous oxide")), ("ozone", Some("Ozone")),
+    ("ph", Some("pH")), ("pm1", Some("PM1")), ("pm10", Some("PM10")), ("pm25", Some("PM2.5")), ("pm4", Some("PM4")),
+    ("power_factor", Some("Power factor")), ("power", Some("Power")), ("precipitation", Some("Precipitation")),
+    ("precipitation_intensity", Some("Precipitation intensity")), ("pressure", Some("Pressure")),
+    ("radon", Some("Radon")), ("reactive_energy", Some("Reactive energy")), ("reactive_power", Some("Reactive power")),
+    ("signal_strength", Some("Signal strength")), ("sound_pressure", Some("Sound pressure")), ("speed", Some("Speed")),
+    ("sulphur_dioxide", Some("Sulphur dioxide")), ("temperature", Some("Temperature")),
+    ("temperature_delta", Some("Temperature delta")), ("volatile_organic_compounds", Some("Volatile organic compounds")),
+    ("volatile_organic_compounds_parts", Some("Volatile organic compounds parts")), ("voltage", Some("Voltage")),
+    ("volume", Some("Volume")), ("volume_storage", Some("Stored volume")), ("volume_flow_rate", Some("Volume flow rate")),
+    ("water", Some("Water")), ("weight", Some("Weight")), ("wind_direction", Some("Wind direction")),
+    ("wind_speed", Some("Wind speed")),
+];
+
 pub(super) const SWITCH_CLASSES: &[(&str, Option<&str>)] = &[("outlet", None), ("switch", None)];

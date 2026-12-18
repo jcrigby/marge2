@@ -6,8 +6,10 @@ use serde_json::{Map, Value, json};
 use super::basic_light::{self, Part};
 use super::fields::{Fields, scalar_text};
 use super::json_light::{Crash, LightConfig, LightState, Schema};
-use super::names::{BINARY_SENSOR_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
+use super::names::{BINARY_SENSOR_CLASSES, NUMBER_CLASSES, SENSOR_CLASSES, SWITCH_CLASSES};
+use super::number_entity::Number;
 use super::onoff::{self, Commands, Switch, Words};
+use super::select::Select;
 use super::sensor::{Read, Sensor};
 use super::{slug_refusal, slugify, topic_matches};
 use crate::light::Params;
@@ -19,6 +21,8 @@ pub enum Kind {
     BinarySensor,
     Switch,
     Light,
+    Number,
+    Select,
 }
 
 /// JSON attributes a device may not set, whatever the entity. Read off the
@@ -36,6 +40,8 @@ impl Kind {
             "binary_sensor" => Some(Kind::BinarySensor),
             "switch" => Some(Kind::Switch),
             "light" => Some(Kind::Light),
+            "number" => Some(Kind::Number),
+            "select" => Some(Kind::Select),
             _ => None,
         }
     }
@@ -46,6 +52,8 @@ impl Kind {
             Kind::BinarySensor => "binary_sensor",
             Kind::Switch => "switch",
             Kind::Light => "light",
+            Kind::Number => "number",
+            Kind::Select => "select",
         }
     }
 
@@ -55,7 +63,8 @@ impl Kind {
             Kind::Sensor => SENSOR_CLASSES,
             Kind::BinarySensor => BINARY_SENSOR_CLASSES,
             Kind::Switch => SWITCH_CLASSES,
-            Kind::Light => &[],
+            Kind::Number => NUMBER_CLASSES,
+            Kind::Light | Kind::Select => &[],
         }
     }
 
@@ -66,6 +75,8 @@ impl Kind {
             Kind::BinarySensor => "MQTT Binary sensor",
             Kind::Switch => "MQTT Switch",
             Kind::Light => "MQTT JSON Light",
+            Kind::Number => "MQTT Number",
+            Kind::Select => "MQTT Select",
         }
     }
 
@@ -74,6 +85,8 @@ impl Kind {
         match self {
             Kind::Sensor => &["last_reset", "state_class"],
             Kind::BinarySensor | Kind::Switch => &[],
+            Kind::Number => &["max", "min", "step"],
+            Kind::Select => &["options"],
             Kind::Light => &[
                 "brightness", "color_mode", "color_temp_kelvin", "effect", "effect_list", "hs_color",
                 "max_color_temp_kelvin", "min_color_temp_kelvin", "rgb_color", "rgbw_color", "rgbww_color",
@@ -83,7 +96,7 @@ impl Kind {
     }
 
     fn takes_commands(self) -> bool {
-        matches!(self, Kind::Switch | Kind::Light)
+        matches!(self, Kind::Switch | Kind::Light | Kind::Number | Kind::Select)
     }
 }
 
@@ -194,7 +207,7 @@ fn normalise(payload: &Value) -> Result<Map<String, Value>, String> {
 /// templates see the payload, command templates the value to send, the
 /// entity, and the parts of a colour.
 fn template_variables(key: &str) -> Vec<&'static str> {
-    if !key.ends_with("_command_template") {
+    if key != "command_template" && !key.ends_with("_command_template") {
         return vec!["value", "value_json"];
     }
     let mut vars = vec!["value", "entity_id", "name"];
@@ -269,6 +282,8 @@ pub enum Domain {
     BinarySensor(Words),
     Switch(Switch),
     Light(Box<Light>),
+    Number(Number),
+    Select(Select),
 }
 
 /// A light's own configuration.
@@ -284,6 +299,8 @@ fn domain_commands(domain: &Domain) -> Option<&Commands> {
     match domain {
         Domain::Switch(s) => Some(&s.commands),
         Domain::Light(l) => Some(&l.commands),
+        Domain::Number(n) => Some(&n.commands),
+        Domain::Select(s) => Some(&s.commands),
         Domain::Sensor(_) | Domain::BinarySensor(_) => None,
     }
 }
@@ -337,7 +354,8 @@ impl Config {
             return Err("discovery payload has no state_topic".into());
         }
 
-        let device_class = f.text("device_class")?;
+        // A number's device class is lowercased, as on the oracle.
+        let device_class = f.text("device_class")?.map(|c| if kind == Kind::Number { c.to_lowercase() } else { c });
         let class_name = match &device_class {
             None => None,
             Some(class) => match kind.classes().iter().find(|(name, _)| name == class) {
@@ -448,6 +466,14 @@ impl Config {
             Kind::Sensor => Domain::Sensor(Sensor::parse(&f, device_class.as_deref(), &mut capabilities, &mut fixed)?),
             Kind::BinarySensor => Domain::BinarySensor(onoff::binary_sensor(&f)?),
             Kind::Switch => Domain::Switch(Switch::parse(&f, state_topic.as_deref())?),
+            Kind::Number => Domain::Number(Number::parse(
+                &f,
+                device_class.as_deref(),
+                state_topic.as_deref(),
+                &mut capabilities,
+                &mut fixed,
+            )?),
+            Kind::Select => Domain::Select(Select::parse(&f, state_topic.as_deref(), &mut capabilities)?),
             Kind::Light => {
                 let commands = Commands::parse(&f, state_topic.as_deref())?;
                 let (config, caps, fix) =
@@ -489,6 +515,11 @@ impl Config {
             | Domain::BinarySensor(Words { value_template: Some(t), .. })
             | Domain::Switch(Switch { state: Words { value_template: Some(t), .. }, .. }) => {
                 sources.push(("value_template".into(), t.clone()));
+            }
+            Domain::Number(Number { value_template, command_template, .. })
+            | Domain::Select(Select { value_template, command_template, .. }) => {
+                sources.extend(value_template.clone().map(|t| ("value_template".to_string(), t)));
+                sources.extend(command_template.clone().map(|t| ("command_template".to_string(), t)));
             }
             Domain::Light(l) => sources.extend(l.templates.iter().map(|(k, t)| (k.clone(), t.clone()))),
             _ => {}
@@ -573,6 +604,9 @@ impl Config {
         if let Some(t) = &self.json_attributes_template {
             out.push((ATTRIBUTES_SUFFIX.to_string(), t.as_str()));
         }
+        if let Some(t) = self.command_template() {
+            out.push((COMMAND_SUFFIX.to_string(), t));
+        }
         if let (Some(basic), Domain::Light(l)) = (self.basic(), &self.domain) {
             for (suffix, key) in basic.template_keys() {
                 if let Some(t) = l.templates.get(&key) {
@@ -588,7 +622,18 @@ impl Config {
         match &self.domain {
             Domain::Sensor(s) => s.value_template.as_deref(),
             Domain::BinarySensor(w) | Domain::Switch(Switch { state: w, .. }) => w.value_template.as_deref(),
+            Domain::Number(n) => n.value_template.as_deref(),
+            Domain::Select(s) => s.value_template.as_deref(),
             Domain::Light(_) => None,
+        }
+    }
+
+    /// The template for a number's or a select's commands.
+    fn command_template(&self) -> Option<&str> {
+        match &self.domain {
+            Domain::Number(n) => n.command_template.as_deref(),
+            Domain::Select(s) => s.command_template.as_deref(),
+            _ => None,
         }
     }
 
@@ -615,6 +660,7 @@ impl Config {
 }
 
 const ATTRIBUTES_SUFFIX: &str = "\u{1}attributes";
+const COMMAND_SUFFIX: &str = "\u{1}command";
 
 fn availability_suffix(index: usize) -> String {
     format!("\u{1}availability{index}")
@@ -632,6 +678,9 @@ pub struct Command {
     /// The call failed after sending the messages before the failure, as a
     /// failing command template makes it on the oracle. The text says why.
     pub error: Option<String>,
+    /// The entity refused the call before sending anything, as the oracle's
+    /// service checks do; the text is the oracle's message.
+    pub refused: Option<String>,
 }
 
 /// One discovered entity: its configuration plus what the device last said.
@@ -728,7 +777,11 @@ impl MqttEntity {
         if !self.available() {
             "unavailable"
         } else {
-            self.value.as_deref().unwrap_or("unknown")
+            match (&self.config.domain, self.value.as_deref()) {
+                // An option no longer offered shows as unknown.
+                (Domain::Select(s), Some(v)) if !s.options.iter().any(|o| o == v) => "unknown",
+                (_, v) => v.unwrap_or("unknown"),
+            }
         }
     }
 
@@ -819,6 +872,32 @@ impl MqttEntity {
     }
 
     fn on_value(&mut self, payload: &str, templates: &Templates, template_key: &str) -> bool {
+        // Numbers and selects render without a default: a template that
+        // fails leaves the payload as it came.
+        let read = match &self.config.domain {
+            Domain::Number(_) | Domain::Select(_) => {
+                let value: Cow<str> = match self.config.value_template() {
+                    Some(_) => templates.render_value(template_key, payload).map_or(Cow::Borrowed(payload), Cow::Owned),
+                    None => Cow::Borrowed(payload),
+                };
+                match &self.config.domain {
+                    Domain::Number(n) => n.read(&value),
+                    Domain::Select(s) => s.read(&value),
+                    _ => None,
+                }
+            }
+            _ => return self.on_word_or_reading(payload, templates, template_key),
+        };
+        match read {
+            Some(v) => {
+                self.value = v;
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn on_word_or_reading(&mut self, payload: &str, templates: &Templates, template_key: &str) -> bool {
         let value: Cow<str> = if self.config.value_template().is_some() {
             match templates.render_value(template_key, payload) {
                 Ok(v) => Cow::Owned(v),
@@ -849,7 +928,7 @@ impl MqttEntity {
                 return true;
             }
             Domain::BinarySensor(words) | Domain::Switch(Switch { state: words, .. }) => words,
-            Domain::Light(_) => return false,
+            Domain::Light(_) | Domain::Number(_) | Domain::Select(_) => return false,
         };
         match words.read(&value) {
             Some(word) => {
@@ -916,7 +995,7 @@ impl MqttEntity {
             return Ok(None);
         }
         let command = |commands: &Commands, messages: Vec<(String, String)>, write_state: bool, error: Option<String>| {
-            Command { messages, qos: self.config.qos, retain: commands.retain, write_state, error }
+            Command { messages, qos: self.config.qos, retain: commands.retain, write_state, error, refused: None }
         };
         let is_on = self.is_on();
         let sent = match (&self.config.domain, &mut self.light) {
@@ -970,8 +1049,60 @@ impl MqttEntity {
                 }
             }
             (Domain::Light(_), None) => return Ok(None),
+            (Domain::Number(n), _) => {
+                let (Some(value), "set_value") = (params.value, service) else { return Ok(None) };
+                let value = match n.set_value(value, entity_id) {
+                    Ok(v) => v,
+                    Err(message) => return Ok(Some(Command { refused: Some(message), ..command(&n.commands, vec![], false, None) })),
+                };
+                let payload = match &n.command_template {
+                    Some(_) => self.render_command(templates, template_key, entity_id, value.json()),
+                    None => Ok(value.payload()),
+                };
+                let optimistic = n.commands.optimistic;
+                match payload {
+                    Err(e) => command(&n.commands, vec![], false, Some(e)),
+                    Ok(p) => {
+                        if optimistic {
+                            self.value = Some(value.state());
+                        }
+                        command(&n.commands, vec![(n.commands.topic.clone(), p)], optimistic, None)
+                    }
+                }
+            }
+            (Domain::Select(s), _) => {
+                if !service.starts_with("select_") {
+                    return Ok(None);
+                }
+                let option = match s.choose(service, self.value.as_deref(), params.option.as_deref(), params.cycle.unwrap_or(true), entity_id) {
+                    Ok(o) => o,
+                    Err(message) => return Ok(Some(Command { refused: Some(message), ..command(&s.commands, vec![], false, None) })),
+                };
+                let payload = match &s.command_template {
+                    Some(_) => self.render_command(templates, template_key, entity_id, json!(option)),
+                    None => Ok(option.clone()),
+                };
+                let optimistic = s.commands.optimistic;
+                match payload {
+                    Err(e) => command(&s.commands, vec![], false, Some(e)),
+                    Ok(p) => {
+                        if optimistic {
+                            self.value = Some(option);
+                        }
+                        command(&s.commands, vec![(s.commands.topic.clone(), p)], optimistic, None)
+                    }
+                }
+            }
         };
         Ok(Some(sent))
+    }
+
+    /// Render a number's or a select's command template with `value`.
+    fn render_command(&self, templates: &Templates, template_key: &str, entity_id: &str, value: Value) -> Result<String, String> {
+        let mut vars = Map::new();
+        vars.insert("entity_id".into(), json!(entity_id));
+        vars.insert("name".into(), json!(self.config.name));
+        templates.render_command(&format!("{template_key}{COMMAND_SUFFIX}"), value, vars)
     }
 }
 
@@ -1179,6 +1310,11 @@ mod tests {
         const SWITCH: &[&str] = &[
             "value_template", "command_topic", "payload_on", "payload_off", "state_on", "state_off", "optimistic", "retain",
         ];
+        const NUMBER: &[&str] = &[
+            "value_template", "command_topic", "command_template", "optimistic", "retain", "min", "max", "step", "mode",
+            "payload_reset", "unit_of_measurement",
+        ];
+        const SELECT: &[&str] = &["value_template", "command_topic", "command_template", "optimistic", "retain", "options"];
         const JSON_LIGHT: &[&str] = &[
             "command_topic", "schema", "supported_color_modes", "brightness", "brightness_scale", "optimistic", "retain",
             "color_temp_kelvin", "min_mireds", "max_mireds", "min_kelvin", "max_kelvin", "effect", "effect_list", "flash",
@@ -1228,6 +1364,10 @@ mod tests {
                 "effect_list" => json!(["a"]),
                 "flash_time_short" | "flash_time_long" => json!(3),
                 "on_command_type" => json!("last"),
+                "min" => json!(0),
+                "max" => json!(10),
+                "step" => json!(0.5),
+                "mode" => json!("box"),
                 f if f.ends_with("_template") => json!("{{ value }}"),
                 f if f.ends_with("topic") => json!(format!("t/{f}")),
                 _ => json!("w"),
@@ -1252,12 +1392,14 @@ mod tests {
             }
             m
         };
-        let kinds: [(Kind, Value, Vec<&str>); 5] = [
+        let kinds: [(Kind, Value, Vec<&str>); 7] = [
             (Kind::Sensor, json!({"state_topic": "s"}), [COMMON, SENSOR].concat()),
             (Kind::BinarySensor, json!({"state_topic": "s"}), [COMMON, BINARY].concat()),
             (Kind::Switch, json!({"command_topic": "c"}), [COMMON, SWITCH].concat()),
             (Kind::Light, json!({"command_topic": "c", "schema": "json"}), [COMMON, JSON_LIGHT].concat()),
             (Kind::Light, json!({"command_topic": "c"}), [COMMON, &basic_light].concat()),
+            (Kind::Number, json!({"command_topic": "c"}), [COMMON, NUMBER].concat()),
+            (Kind::Select, json!({"command_topic": "c", "options": ["a"]}), [COMMON, SELECT].concat()),
         ];
         let all: std::collections::BTreeSet<&str> = kinds.iter().flat_map(|(_, _, f)| f.iter().copied()).collect();
         for (kind, base, accepted) in &kinds {
@@ -1274,7 +1416,9 @@ mod tests {
                         Kind::Sensor => p.insert(field.into(), json!("humidity")),
                         Kind::BinarySensor => p.insert(field.into(), json!("door")),
                         Kind::Switch => p.insert(field.into(), json!("outlet")),
-                        Kind::Light => return None,
+                        Kind::Number => p.insert(field.into(), json!("power")),
+                        // A select has no device classes; Marge refuses the field.
+                        Kind::Light | Kind::Select => return None,
                     };
                 }
                 if field == "schema" && base.get("schema").is_none() {
@@ -1297,6 +1441,80 @@ mod tests {
                 assert!(Config::parse(*kind, &p).is_err(), "{kind:?} should refuse {field}: {p}");
             }
         }
+    }
+
+    /// Readings and calls as the oracle took them in `mqtt_number_select`.
+    #[test]
+    fn numbers_and_selects_as_on_the_oracle() {
+        let t = Templates::default();
+        let mut n = MqttEntity::new(Kind::Number, Config::parse(Kind::Number, &json!({
+            "name": "Level", "state_topic": "n/1", "command_topic": "n/1/set", "min": -10, "max": 10, "step": 0.5,
+        })).unwrap());
+        for (payload, want) in [
+            ("5", Some("5")), ("2.5", Some("2.5")), (" 7 ", Some("7.0")), ("-3", Some("-3.0")), ("11", None),
+            ("abc", None), ("", None), ("None", Some("unknown")), ("nan", Some("nan")), ("\u{663}", Some("3")),
+            ("\u{b2}", None), ("1e1", Some("10.0")), ("007", Some("7")), ("1_0", Some("10.0")), ("-10.5", None),
+        ] {
+            let before = n.state().to_string();
+            let accepted = n.on_message("n/1", payload, &t, "k");
+            assert_eq!(accepted.then(|| n.state()), want, "{payload:?} after {before}");
+        }
+        let set = |n: &mut MqttEntity, v: f64| {
+            let params = Params { value: Some(v), ..Params::default() };
+            n.command_with("set_value", &params, &t, "k", "number.level").unwrap().unwrap()
+        };
+        assert_eq!(set(&mut n, 4.0).messages, vec![("n/1/set".to_string(), "4".to_string())]);
+        assert_eq!(set(&mut n, 2.5).messages, vec![("n/1/set".to_string(), "2.5".to_string())]);
+        assert_eq!(set(&mut n, 20.0).refused.as_deref(), Some("Value 20.0 for number.level is outside valid range -10.0 - 10.0"));
+
+        // The message writes the range as Python's str() of a float.
+        let mut odd = MqttEntity::new(Kind::Number, Config::parse(Kind::Number, &json!({
+            "name": "Odd", "command_topic": "c", "min": 0.30000000000000004, "max": 1})).unwrap());
+        assert_eq!(set(&mut odd, 0.1).refused.as_deref(), Some("Value 0.1 for number.level is outside valid range 0.30000000000000004 - 1.0"));
+
+        let reset = Config::parse(Kind::Number, &json!({"name": "R", "state_topic": "n", "command_topic": "c",
+            "payload_reset": "RESET", "value_template": "{{ value_json.v }}"})).unwrap();
+        let mut templates = Templates::default();
+        templates.set("r", reset.value_template().unwrap()).unwrap();
+        let mut r = MqttEntity::new(Kind::Number, reset);
+        assert!(r.on_message("n", r#"{"v": 3}"#, &templates, "r"));
+        assert_eq!(r.state(), "3");
+        // The template fails on text that is not JSON; the payload passes through.
+        assert!(r.on_message("n", "RESET", &templates, "r"));
+        assert_eq!(r.state(), "unknown");
+        assert!(!r.on_message("n", r#"{"v": "None"}"#, &templates, "r"));
+
+        let cfg = Config::parse(Kind::Number, &json!({"unique_id": "u", "command_topic": "c", "device_class": "TEMPERATURE_DELTA"})).unwrap();
+        assert_eq!((cfg.object_id(None).as_str(), cfg.fixed["device_class"].as_str()), ("temperature_delta", Some("temperature_delta")));
+
+        let mut s = MqttEntity::new(Kind::Select, Config::parse(Kind::Select, &json!({
+            "name": "Speed", "state_topic": "s", "command_topic": "s/set", "options": ["low", "medium", "high"],
+        })).unwrap());
+        for (payload, want) in [("medium", Some("medium")), ("MEDIUM", None), ("NONE", Some("unknown")), ("high", Some("high")), ("  ", None)] {
+            assert_eq!(s.on_message("s", payload, &t, "k").then(|| s.state()), want, "{payload:?}");
+        }
+        let mut m = MqttEntity::new(Kind::Select, Config::parse(Kind::Select, &json!({
+            "name": "Mode", "command_topic": "m/set", "options": ["a", "b", "c"],
+        })).unwrap());
+        for (service, cycle, want) in [
+            ("select_next", None, "a"), ("select_next", None, "b"), ("select_last", None, "c"), ("select_next", None, "a"),
+            ("select_previous", Some(false), "a"), ("select_first", None, "a"), ("select_previous", None, "c"),
+        ] {
+            let params = Params { cycle, ..Params::default() };
+            let cmd = m.command_with(service, &params, &t, "k", "select.mode").unwrap().unwrap();
+            assert_eq!((cmd.messages[0].1.as_str(), m.state()), (want, want), "{service}");
+        }
+        let mut fresh = MqttEntity::new(Kind::Select, Config::parse(Kind::Select, &json!({
+            "name": "Mode", "command_topic": "m/set", "options": ["a", "b", "c"]})).unwrap());
+        let cmd = fresh.command_with("select_previous", &Params::default(), &t, "k", "select.mode").unwrap().unwrap();
+        assert_eq!(cmd.messages[0].1, "c", "previous with no option is the last");
+        let bogus = Params { option: Some("bogus".into()), ..Params::default() };
+        let cmd = s.command_with("select_option", &bogus, &t, "k", "select.speed").unwrap().unwrap();
+        assert_eq!(cmd.refused.as_deref(), Some("Option bogus is not valid for entity select.speed, valid options are: low, medium, high"));
+        // An option the select no longer offers shows as unknown.
+        let narrower = Config::parse(Kind::Select, &json!({"name": "Speed", "state_topic": "s", "command_topic": "s/set", "options": ["low"]})).unwrap();
+        s.reconfigure(narrower);
+        assert_eq!(s.state(), "unknown");
     }
 
     /// Zigbee2MQTT's own discovery payloads for real device definitions:
@@ -1326,7 +1544,7 @@ mod tests {
     }
 
     /// Zigbee2MQTT payloads accepted when the corpus was last measured.
-    const Z2M_ACCEPTED: usize = 323;
+    const Z2M_ACCEPTED: usize = 521;
 
     /// Mireds win over kelvin when both are given; the kelvin fields are
     /// still accepted, as they were before the fields were read one by one.

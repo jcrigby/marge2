@@ -1,0 +1,4218 @@
+{
+ "metrics": {
+  "boot_s": 3.868,
+  "cpu_s": 5.09,
+  "idle_rss_mb": 306.2,
+  "peak_rss_mb": 307.9,
+  "step_max_ms": 14.37,
+  "step_median_ms": 4.17
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "3e7cae944a70f6d9",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "temperature_delta",
+     "friendly_name": "3157100_thermostat Temperature delta",
+     "max": 2.5,
+     "min": -2.5,
+     "mode": "auto",
+     "step": 0.1,
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx43",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Level",
+     "max": 10.0,
+     "min": -10.0,
+     "mode": "auto",
+     "step": 0.5,
+     "unit_of_measurement": "%"
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "number.level",
+    "last_changed": "t12",
+    "last_reported": "t12",
+    "last_updated": "t12",
+    "state": "10.0"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Resettable",
+     "max": 1000000.0,
+     "min": 0.0,
+     "mode": "auto",
+     "step": 1.0
+    },
+    "context": {
+     "id": "ctx28",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "number.resettable",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Target",
+     "max": 100.0,
+     "min": 0.0,
+     "mode": "box",
+     "step": 1.0
+    },
+    "context": {
+     "id": "ctx42",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "number.target",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "7.25"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature_delta",
+     "friendly_name": "Temperature delta",
+     "max": 100.0,
+     "min": 0.0,
+     "mode": "auto",
+     "step": 1.0,
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx24",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "number.temperature_delta",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "1.5"
+   },
+   {
+    "attributes": {
+     "friendly_name": "bulb Power-on behavior",
+     "icon": "mdi:power-settings",
+     "options": [
+      "off",
+      "on",
+      "toggle",
+      "previous"
+     ]
+    },
+    "context": {
+     "id": "ctx55",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "select.bulb_power_on_behavior",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Direction",
+     "options": [
+      "up",
+      "down"
+     ]
+    },
+    "context": {
+     "id": "ctx53",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "select.direction",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "down"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Mode",
+     "options": [
+      "a",
+      "b",
+      "c"
+     ]
+    },
+    "context": {
+     "id": "ctx49",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "select.mode",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "a"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Scene",
+     "options": [
+      "low",
+      "high"
+     ]
+    },
+    "context": {
+     "id": "ctx33",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "select.scene",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "high"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Speed",
+     "options": [
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "context": {
+     "id": "ctx31",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "select.speed",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "high"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "online"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/bridge/state"
+     }
+    },
+    "events": [],
+    "id": "bridge_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "command_topic": "zigbee2mqtt/3157100_thermostat/set/local_temperature_calibration",
+       "default_entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x0017880104e44559"
+        ],
+        "manufacturer": "Centralite",
+        "model": "3-Series pearl touch thermostat",
+        "model_id": "3157100",
+        "name": "3157100_thermostat",
+        "sw_version": "Zigbee2MQTT 2.14.4",
+        "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+       },
+       "device_class": "temperature_delta",
+       "entity_category": "config",
+       "max": 2.5,
+       "min": -2.5,
+       "object_id": "3157100_thermostat_local_temperature_calibration",
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.14.4",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_topic": "zigbee2mqtt/3157100_thermostat",
+       "step": 0.1,
+       "unique_id": "0x0017880104e44559_local_temperature_calibration_zigbee2mqtt",
+       "unit_of_measurement": "°C",
+       "value_template": "{% if \"local_temperature_calibration\" in value_json %}{{ value_json[\"local_temperature_calibration\"] }}{% endif %}"
+      },
+      "retain": true,
+      "topic": "homeassistant/number/0x0017880104e44559/local_temperature_calibration/config"
+     }
+    },
+    "events": [],
+    "id": "discover_corpus_local_temperature_calibration",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "command_topic": "zigbee2mqtt/bulb/set/effect",
+       "default_entity_id": "select.bulb_effect",
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x000b57fffec6a5b2"
+        ],
+        "manufacturer": "IKEA",
+        "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+        "model_id": "LED1545G12",
+        "name": "bulb",
+        "sw_version": "Zigbee2MQTT 2.14.4",
+        "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+       },
+       "enabled_by_default": false,
+       "icon": "mdi:palette",
+       "name": "Effect",
+       "object_id": "bulb_effect",
+       "options": [
+        "blink",
+        "breathe",
+        "okay",
+        "channel_change",
+        "finish_effect",
+        "stop_effect"
+       ],
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.14.4",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "unique_id": "0x000b57fffec6a5b2_effect_zigbee2mqtt"
+      },
+      "retain": true,
+      "topic": "homeassistant/select/0x000b57fffec6a5b2/effect/config"
+     }
+    },
+    "events": [],
+    "id": "discover_corpus_effect",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "zigbee2mqtt/bridge/state",
+         "value_template": "{{ value_json.state }}"
+        }
+       ],
+       "command_topic": "zigbee2mqtt/bulb/set/power_on_behavior",
+       "default_entity_id": "select.bulb_power_on_behavior",
+       "device": {
+        "identifiers": [
+         "zigbee2mqtt_0x000b57fffec6a5b2"
+        ],
+        "manufacturer": "IKEA",
+        "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+        "model_id": "LED1545G12",
+        "name": "bulb",
+        "sw_version": "Zigbee2MQTT 2.14.4",
+        "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+       },
+       "entity_category": "config",
+       "icon": "mdi:power-settings",
+       "name": "Power-on behavior",
+       "object_id": "bulb_power_on_behavior",
+       "options": [
+        "off",
+        "on",
+        "toggle",
+        "previous"
+       ],
+       "origin": {
+        "name": "Zigbee2MQTT",
+        "sw": "2.14.4",
+        "url": "https://www.zigbee2mqtt.io"
+       },
+       "state_topic": "zigbee2mqtt/bulb",
+       "unique_id": "0x000b57fffec6a5b2_power_on_behavior_zigbee2mqtt",
+       "value_template": "{% if \"power_on_behavior\" in value_json %}{{ value_json[\"power_on_behavior\"] }}{% endif %}"
+      },
+      "retain": true,
+      "topic": "homeassistant/select/0x000b57fffec6a5b2/power_on_behavior/config"
+     }
+    },
+    "events": [],
+    "id": "discover_corpus_power_on_behavior",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.bulb_power_on_behavior",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.bulb_power_on_behavior",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "n/1/set",
+       "max": 10,
+       "min": -10,
+       "name": "Level",
+       "state_topic": "n/1",
+       "step": 0.5,
+       "unique_id": "n1",
+       "unit_of_measurement": "%"
+      },
+      "topic": "homeassistant/number/n1/config"
+     }
+    },
+    "events": [],
+    "id": "discover_n1",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_template": "{\"v\": {{ value }}}",
+       "command_topic": "n/2/set",
+       "mode": "box",
+       "name": "Target",
+       "unique_id": "n2"
+      },
+      "topic": "homeassistant/number/n2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_n2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.target",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.target",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "n/3/set",
+       "device_class": "TEMPERATURE_DELTA",
+       "state_topic": "n/3",
+       "unique_id": "n3",
+       "unit_of_measurement": "°C"
+      },
+      "topic": "homeassistant/number/n3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_n3",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.temperature_delta",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "Temperature delta",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.temperature_delta",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "n/4/set",
+       "max": 1000000,
+       "min": 0,
+       "name": "Resettable",
+       "payload_reset": "RESET",
+       "state_topic": "n/4",
+       "value_template": "{{ value_json.v }}"
+      },
+      "topic": "homeassistant/number/n4/config"
+     }
+    },
+    "events": [],
+    "id": "discover_n4",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.resettable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "s/1/set",
+       "name": "Speed",
+       "options": [
+        "low",
+        "medium",
+        "high"
+       ],
+       "state_topic": "s/1",
+       "unique_id": "s1"
+      },
+      "topic": "homeassistant/select/s1/config"
+     }
+    },
+    "events": [],
+    "id": "discover_s1",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.speed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_template": "{\"mode\": \"{{ value }}\", \"by\": \"{{ entity_id }}\"}",
+       "command_topic": "s/2/set",
+       "name": "Mode",
+       "options": [
+        "a",
+        "b",
+        "c"
+       ],
+       "unique_id": "s2"
+      },
+      "topic": "homeassistant/select/s2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_s2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "s/4/set",
+       "name": "Direction",
+       "options": [
+        "up",
+        "down"
+       ],
+       "unique_id": "s4"
+      },
+      "topic": "homeassistant/select/s4/config"
+     }
+    },
+    "events": [],
+    "id": "discover_s4",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.direction",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Direction",
+        "options": [
+         "up",
+         "down"
+        ]
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.direction",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "s/3/set",
+       "name": "Scene",
+       "options": [
+        "low",
+        "high"
+       ],
+       "state_topic": "s/3",
+       "value_template": "{{ value_json.mode }}"
+      },
+      "topic": "homeassistant/select/s3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_s3",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.scene",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Scene",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.scene",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_0",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "2.5",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_1",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": " 7 ",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "7.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "-3",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_3",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "-3.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "7.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "11",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_4",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "abc",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_5",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_6",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_7",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "-3.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "nan",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_8",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "nan"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "٣",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_9",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "3"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "nan"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "²",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_10",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1e1",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_11",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "3"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "007",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_12",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "10.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1_0",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_13",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "7"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "-10",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_14",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "-10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "10.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "10.0",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_15",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.level",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Level",
+        "max": 10.0,
+        "min": -10.0,
+        "mode": "auto",
+        "step": 0.5,
+        "unit_of_measurement": "%"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.level",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "-10.0"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "-10.5",
+      "topic": "n/1"
+     }
+    },
+    "events": [],
+    "id": "n1_16",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "1.5",
+      "topic": "n/3"
+     }
+    },
+    "events": [],
+    "id": "n3_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.temperature_delta",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "Temperature delta",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.temperature_delta",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "1.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "Temperature delta",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.temperature_delta",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": 3
+      },
+      "topic": "n/4"
+     }
+    },
+    "events": [],
+    "id": "n4_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.resettable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "3"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "RESET",
+      "topic": "n/4"
+     }
+    },
+    "events": [],
+    "id": "n4_reset_passes_through",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.resettable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "3"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": "None"
+      },
+      "topic": "n/4"
+     }
+    },
+    "events": [],
+    "id": "n4_none_text",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": 123456
+      },
+      "topic": "n/4"
+     }
+    },
+    "events": [],
+    "id": "n4_big",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.resettable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "123456"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "v": "RESET"
+      },
+      "topic": "n/4"
+     }
+    },
+    "events": [],
+    "id": "n4_reset_from_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.resettable",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Resettable",
+        "max": 1000000.0,
+        "min": 0.0,
+        "mode": "auto",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.resettable",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "123456"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "medium",
+      "topic": "s/1"
+     }
+    },
+    "events": [],
+    "id": "s1_medium",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.speed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "medium"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "MEDIUM",
+      "topic": "s/1"
+     }
+    },
+    "events": [],
+    "id": "s1_upper",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "NONE",
+      "topic": "s/1"
+     }
+    },
+    "events": [],
+    "id": "s1_none",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.speed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "medium"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "high",
+      "topic": "s/1"
+     }
+    },
+    "events": [],
+    "id": "s1_high",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.speed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "high"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Speed",
+        "options": [
+         "low",
+         "medium",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.speed",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "  ",
+      "topic": "s/1"
+     }
+    },
+    "events": [],
+    "id": "s1_blank",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "mode": "low"
+      },
+      "topic": "s/3"
+     }
+    },
+    "events": [],
+    "id": "s3_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.scene",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Scene",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.scene",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "low"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Scene",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.scene",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "high",
+      "topic": "s/3"
+     }
+    },
+    "events": [],
+    "id": "s3_not_json_passes_through",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.scene",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Scene",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.scene",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "high"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Scene",
+        "options": [
+         "low",
+         "high"
+        ]
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.scene",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "low"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "other": 1
+      },
+      "topic": "s/3"
+     }
+    },
+    "events": [],
+    "id": "s3_missing_key",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "power_on_behavior": "previous"
+      },
+      "topic": "zigbee2mqtt/bulb"
+     }
+    },
+    "events": [],
+    "id": "corpus_power_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.bulb_power_on_behavior",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "previous"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "local_temperature_calibration": -1.5
+      },
+      "topic": "zigbee2mqtt/3157100_thermostat"
+     }
+    },
+    "events": [],
+    "id": "corpus_calibration",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-1.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "local_temperature_calibration": 3
+      },
+      "topic": "zigbee2mqtt/3157100_thermostat"
+     }
+    },
+    "events": [],
+    "id": "corpus_calibration_out_of_range",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level",
+       "value": 4
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.level",
+        "value": 4
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n1_int",
+    "mqtt": [
+     {
+      "payload": "4",
+      "qos": 0,
+      "retain": false,
+      "topic": "n/1/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level",
+       "value": 2.5
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.level",
+        "value": 2.5
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n1_float",
+    "mqtt": [
+     {
+      "payload": "2.5",
+      "qos": 0,
+      "retain": false,
+      "topic": "n/1/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level",
+       "value": "3"
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx38",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.level",
+        "value": "3"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n1_text",
+    "mqtt": [
+     {
+      "payload": "3",
+      "qos": 0,
+      "retain": false,
+      "topic": "n/1/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level",
+       "value": true
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.level",
+        "value": true
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n1_bool",
+    "mqtt": [
+     {
+      "payload": "1",
+      "qos": 0,
+      "retain": false,
+      "topic": "n/1/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level",
+       "value": 20
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx40",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.level",
+        "value": 20
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n1_out_of_range",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Value 20.0 for number.level is outside valid range -10.0 - 10.0"
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level"
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [],
+    "id": "set_n1_missing",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.level",
+       "value": "x"
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [],
+    "id": "set_n1_not_a_number",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.target",
+       "value": 7
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.target",
+        "value": 7
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n2_optimistic",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "v": 7
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "n/2/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.target",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.target",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.target",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.target",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.target",
+       "value": 7.25
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx42",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.target",
+        "value": 7.25
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_n2_fraction",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "v": 7.25
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "n/2/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.target",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "7.25"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx42",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.target",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx42",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.target",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "7.25"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Target",
+        "max": 100.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.target",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "value": -0.5
+      },
+      "method": "POST",
+      "path": "/api/services/number/set_value"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "number",
+       "service": "set_value",
+       "service_data": {
+        "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+        "value": -0.5
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_corpus_number",
+    "mqtt": [
+     {
+      "payload": "-0.5",
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/3157100_thermostat/set/local_temperature_calibration"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.speed",
+       "option": "high"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_option"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx44",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_option",
+       "service_data": {
+        "entity_id": "select.speed",
+        "option": "high"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "select_s1",
+    "mqtt": [
+     {
+      "payload": "high",
+      "qos": 0,
+      "retain": false,
+      "topic": "s/1/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.speed",
+       "option": "bogus"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_option"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_option",
+       "service_data": {
+        "entity_id": "select.speed",
+        "option": "bogus"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "select_s1_bogus",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Option bogus is not valid for entity select.speed, valid options are: low, medium, high"
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.speed"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_option"
+     }
+    },
+    "events": [],
+    "id": "select_s1_missing",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_next"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx46",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_next",
+       "service_data": {
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_next_from_none",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "a"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "a"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx46",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "a"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_next"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_next",
+       "service_data": {
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_next",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "b"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "b"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "b"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx46",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "a"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_last"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx48",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_last",
+       "service_data": {
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_last",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "c"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "c"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx48",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "c"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "b"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_next"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_next",
+       "service_data": {
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_next_cycles",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "a"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "a"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "select.mode",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "a"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Mode",
+        "options": [
+         "a",
+         "b",
+         "c"
+        ]
+       },
+       "context": {
+        "id": "ctx48",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.mode",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "c"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "cycle": false,
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_previous"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx50",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_previous",
+       "service_data": {
+        "cycle": false,
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_previous_no_cycle",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "a"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "cycle": false,
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_previous"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_previous",
+       "service_data": {
+        "cycle": false,
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_previous_no_cycle_again",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "a"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_first"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx52",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_first",
+       "service_data": {
+        "entity_id": "select.mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s2_first",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "by": "select.mode",
+        "mode": "a"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "s/2/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.direction"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_previous"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_previous",
+       "service_data": {
+        "entity_id": "select.direction"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "s4_previous_from_none",
+    "mqtt": [
+     {
+      "payload": "down",
+      "qos": 0,
+      "retain": false,
+      "topic": "s/4/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Direction",
+        "options": [
+         "up",
+         "down"
+        ]
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.direction",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "down"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "select.direction",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Direction",
+        "options": [
+         "up",
+         "down"
+        ]
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.direction",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "down"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Direction",
+        "options": [
+         "up",
+         "down"
+        ]
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.direction",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "cycle": "yes",
+       "entity_id": "select.mode"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_next"
+     }
+    },
+    "events": [],
+    "id": "s2_bad_cycle",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.bulb_effect",
+       "option": "blink"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_option"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx54",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_option",
+       "service_data": {
+        "entity_id": "select.bulb_effect",
+        "option": "blink"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "corpus_effect",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "select.bulb_power_on_behavior",
+       "option": "toggle"
+      },
+      "method": "POST",
+      "path": "/api/services/select/select_option"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "select",
+       "service": "select_option",
+       "service_data": {
+        "entity_id": "select.bulb_power_on_behavior",
+        "option": "toggle"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "corpus_power_on_behavior",
+    "mqtt": [
+     {
+      "payload": "toggle",
+      "qos": 0,
+      "retain": false,
+      "topic": "zigbee2mqtt/bulb/set/power_on_behavior"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "state": "offline"
+      },
+      "retain": true,
+      "topic": "zigbee2mqtt/bridge/state"
+     }
+    },
+    "events": [],
+    "id": "bridge_offline",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature_delta",
+        "friendly_name": "3157100_thermostat Temperature delta",
+        "max": 2.5,
+        "min": -2.5,
+        "mode": "auto",
+        "step": 0.1,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "-1.5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "select.bulb_power_on_behavior",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "bulb Power-on behavior",
+        "icon": "mdi:power-settings",
+        "options": [
+         "off",
+         "on",
+         "toggle",
+         "previous"
+        ]
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.bulb_power_on_behavior",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "previous"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

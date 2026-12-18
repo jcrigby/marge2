@@ -18,6 +18,12 @@ const DECIMAL_ZEROS: [u32; 76] = [
     0x1e140, 0x1e2f0, 0x1e4f0, 0x1e5f1, 0x1e950, 0x1fbf0,
 ];
 
+/// Whether `c` is a Unicode decimal digit, as Python's `str.isdecimal()`.
+pub fn py_is_decimal(c: char) -> bool {
+    let n = c as u32;
+    DECIMAL_ZEROS.iter().rev().find(|z| **z <= n).is_some_and(|z| n - z < 10)
+}
+
 /// Python's `str.isspace()`, which `str.strip()` uses.
 pub fn py_is_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)

@@ -1,0 +1,795 @@
+# Generated; the Zigbee2MQTT payloads are verbatim from the corpus.
+{
+ "description": "MQTT numbers and selects: discovery, readings, set_value and the select services, with three of Zigbee2MQTT 2.14.4's own payloads",
+ "steps": [
+  {
+   "id": "bridge_online",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bridge/state",
+    "payload": {
+     "state": "online"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_corpus_local_temperature_calibration",
+   "mqtt": {
+    "topic": "homeassistant/number/0x0017880104e44559/local_temperature_calibration/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "command_topic": "zigbee2mqtt/3157100_thermostat/set/local_temperature_calibration",
+     "default_entity_id": "number.3157100_thermostat_local_temperature_calibration",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x0017880104e44559"
+      ],
+      "manufacturer": "Centralite",
+      "model": "3-Series pearl touch thermostat",
+      "model_id": "3157100",
+      "name": "3157100_thermostat",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "device_class": "temperature_delta",
+     "entity_category": "config",
+     "max": 2.5,
+     "min": -2.5,
+     "object_id": "3157100_thermostat_local_temperature_calibration",
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_topic": "zigbee2mqtt/3157100_thermostat",
+     "step": 0.1,
+     "unique_id": "0x0017880104e44559_local_temperature_calibration_zigbee2mqtt",
+     "unit_of_measurement": "°C",
+     "value_template": "{% if \"local_temperature_calibration\" in value_json %}{{ value_json[\"local_temperature_calibration\"] }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_corpus_effect",
+   "mqtt": {
+    "topic": "homeassistant/select/0x000b57fffec6a5b2/effect/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "command_topic": "zigbee2mqtt/bulb/set/effect",
+     "default_entity_id": "select.bulb_effect",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x000b57fffec6a5b2"
+      ],
+      "manufacturer": "IKEA",
+      "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+      "model_id": "LED1545G12",
+      "name": "bulb",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "enabled_by_default": false,
+     "icon": "mdi:palette",
+     "name": "Effect",
+     "object_id": "bulb_effect",
+     "options": [
+      "blink",
+      "breathe",
+      "okay",
+      "channel_change",
+      "finish_effect",
+      "stop_effect"
+     ],
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "unique_id": "0x000b57fffec6a5b2_effect_zigbee2mqtt"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_corpus_power_on_behavior",
+   "mqtt": {
+    "topic": "homeassistant/select/0x000b57fffec6a5b2/power_on_behavior/config",
+    "payload": {
+     "availability": [
+      {
+       "topic": "zigbee2mqtt/bridge/state",
+       "value_template": "{{ value_json.state }}"
+      }
+     ],
+     "command_topic": "zigbee2mqtt/bulb/set/power_on_behavior",
+     "default_entity_id": "select.bulb_power_on_behavior",
+     "device": {
+      "identifiers": [
+       "zigbee2mqtt_0x000b57fffec6a5b2"
+      ],
+      "manufacturer": "IKEA",
+      "model": "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
+      "model_id": "LED1545G12",
+      "name": "bulb",
+      "sw_version": "Zigbee2MQTT 2.14.4",
+      "via_device": "zigbee2mqtt_bridge_0x00124b00120144ae"
+     },
+     "entity_category": "config",
+     "icon": "mdi:power-settings",
+     "name": "Power-on behavior",
+     "object_id": "bulb_power_on_behavior",
+     "options": [
+      "off",
+      "on",
+      "toggle",
+      "previous"
+     ],
+     "origin": {
+      "name": "Zigbee2MQTT",
+      "sw": "2.14.4",
+      "url": "https://www.zigbee2mqtt.io"
+     },
+     "state_topic": "zigbee2mqtt/bulb",
+     "unique_id": "0x000b57fffec6a5b2_power_on_behavior_zigbee2mqtt",
+     "value_template": "{% if \"power_on_behavior\" in value_json %}{{ value_json[\"power_on_behavior\"] }}{% endif %}"
+    },
+    "retain": true
+   }
+  },
+  {
+   "id": "discover_n1",
+   "mqtt": {
+    "topic": "homeassistant/number/n1/config",
+    "payload": {
+     "name": "Level",
+     "unique_id": "n1",
+     "state_topic": "n/1",
+     "command_topic": "n/1/set",
+     "min": -10,
+     "max": 10,
+     "step": 0.5,
+     "unit_of_measurement": "%"
+    }
+   }
+  },
+  {
+   "id": "discover_n2",
+   "mqtt": {
+    "topic": "homeassistant/number/n2/config",
+    "payload": {
+     "name": "Target",
+     "unique_id": "n2",
+     "command_topic": "n/2/set",
+     "mode": "box",
+     "command_template": "{\"v\": {{ value }}}"
+    }
+   }
+  },
+  {
+   "id": "discover_n3",
+   "mqtt": {
+    "topic": "homeassistant/number/n3/config",
+    "payload": {
+     "unique_id": "n3",
+     "state_topic": "n/3",
+     "command_topic": "n/3/set",
+     "device_class": "TEMPERATURE_DELTA",
+     "unit_of_measurement": "°C"
+    }
+   }
+  },
+  {
+   "id": "discover_n4",
+   "mqtt": {
+    "topic": "homeassistant/number/n4/config",
+    "payload": {
+     "name": "Resettable",
+     "state_topic": "n/4",
+     "command_topic": "n/4/set",
+     "payload_reset": "RESET",
+     "value_template": "{{ value_json.v }}",
+     "min": 0,
+     "max": 1000000
+    }
+   }
+  },
+  {
+   "id": "discover_s1",
+   "mqtt": {
+    "topic": "homeassistant/select/s1/config",
+    "payload": {
+     "name": "Speed",
+     "unique_id": "s1",
+     "state_topic": "s/1",
+     "command_topic": "s/1/set",
+     "options": [
+      "low",
+      "medium",
+      "high"
+     ]
+    }
+   }
+  },
+  {
+   "id": "discover_s2",
+   "mqtt": {
+    "topic": "homeassistant/select/s2/config",
+    "payload": {
+     "name": "Mode",
+     "unique_id": "s2",
+     "command_topic": "s/2/set",
+     "options": [
+      "a",
+      "b",
+      "c"
+     ],
+     "command_template": "{\"mode\": \"{{ value }}\", \"by\": \"{{ entity_id }}\"}"
+    }
+   }
+  },
+  {
+   "id": "discover_s4",
+   "mqtt": {
+    "topic": "homeassistant/select/s4/config",
+    "payload": {
+     "name": "Direction",
+     "unique_id": "s4",
+     "command_topic": "s/4/set",
+     "options": [
+      "up",
+      "down"
+     ]
+    }
+   }
+  },
+  {
+   "id": "discover_s3",
+   "mqtt": {
+    "topic": "homeassistant/select/s3/config",
+    "payload": {
+     "name": "Scene",
+     "state_topic": "s/3",
+     "command_topic": "s/3/set",
+     "options": [
+      "low",
+      "high"
+     ],
+     "value_template": "{{ value_json.mode }}"
+    }
+   }
+  },
+  {
+   "id": "n1_0",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "5"
+   }
+  },
+  {
+   "id": "n1_1",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "2.5"
+   }
+  },
+  {
+   "id": "n1_2",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": " 7 "
+   }
+  },
+  {
+   "id": "n1_3",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "-3"
+   }
+  },
+  {
+   "id": "n1_4",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "11"
+   }
+  },
+  {
+   "id": "n1_5",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "abc"
+   }
+  },
+  {
+   "id": "n1_6",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": ""
+   }
+  },
+  {
+   "id": "n1_7",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "None"
+   }
+  },
+  {
+   "id": "n1_8",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "nan"
+   }
+  },
+  {
+   "id": "n1_9",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "٣"
+   }
+  },
+  {
+   "id": "n1_10",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "²"
+   }
+  },
+  {
+   "id": "n1_11",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "1e1"
+   }
+  },
+  {
+   "id": "n1_12",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "007"
+   }
+  },
+  {
+   "id": "n1_13",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "1_0"
+   }
+  },
+  {
+   "id": "n1_14",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "-10"
+   }
+  },
+  {
+   "id": "n1_15",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "10.0"
+   }
+  },
+  {
+   "id": "n1_16",
+   "mqtt": {
+    "topic": "n/1",
+    "payload": "-10.5"
+   }
+  },
+  {
+   "id": "n3_reading",
+   "mqtt": {
+    "topic": "n/3",
+    "payload": "1.5"
+   }
+  },
+  {
+   "id": "n4_json",
+   "mqtt": {
+    "topic": "n/4",
+    "payload": {
+     "v": 3
+    }
+   }
+  },
+  {
+   "id": "n4_reset_passes_through",
+   "mqtt": {
+    "topic": "n/4",
+    "payload": "RESET"
+   }
+  },
+  {
+   "id": "n4_none_text",
+   "mqtt": {
+    "topic": "n/4",
+    "payload": {
+     "v": "None"
+    }
+   }
+  },
+  {
+   "id": "n4_big",
+   "mqtt": {
+    "topic": "n/4",
+    "payload": {
+     "v": 123456
+    }
+   }
+  },
+  {
+   "id": "n4_reset_from_json",
+   "mqtt": {
+    "topic": "n/4",
+    "payload": {
+     "v": "RESET"
+    }
+   }
+  },
+  {
+   "id": "s1_medium",
+   "mqtt": {
+    "topic": "s/1",
+    "payload": "medium"
+   }
+  },
+  {
+   "id": "s1_upper",
+   "mqtt": {
+    "topic": "s/1",
+    "payload": "MEDIUM"
+   }
+  },
+  {
+   "id": "s1_none",
+   "mqtt": {
+    "topic": "s/1",
+    "payload": "NONE"
+   }
+  },
+  {
+   "id": "s1_high",
+   "mqtt": {
+    "topic": "s/1",
+    "payload": "high"
+   }
+  },
+  {
+   "id": "s1_blank",
+   "mqtt": {
+    "topic": "s/1",
+    "payload": "  "
+   }
+  },
+  {
+   "id": "s3_json",
+   "mqtt": {
+    "topic": "s/3",
+    "payload": {
+     "mode": "low"
+    }
+   }
+  },
+  {
+   "id": "s3_not_json_passes_through",
+   "mqtt": {
+    "topic": "s/3",
+    "payload": "high"
+   }
+  },
+  {
+   "id": "s3_missing_key",
+   "mqtt": {
+    "topic": "s/3",
+    "payload": {
+     "other": 1
+    }
+   }
+  },
+  {
+   "id": "corpus_power_on",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bulb",
+    "payload": {
+     "power_on_behavior": "previous"
+    }
+   }
+  },
+  {
+   "id": "corpus_calibration",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": {
+     "local_temperature_calibration": -1.5
+    }
+   }
+  },
+  {
+   "id": "corpus_calibration_out_of_range",
+   "mqtt": {
+    "topic": "zigbee2mqtt/3157100_thermostat",
+    "payload": {
+     "local_temperature_calibration": 3
+    }
+   }
+  },
+  {
+   "id": "set_n1_int",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level",
+     "value": 4
+    }
+   }
+  },
+  {
+   "id": "set_n1_float",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level",
+     "value": 2.5
+    }
+   }
+  },
+  {
+   "id": "set_n1_text",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level",
+     "value": "3"
+    }
+   }
+  },
+  {
+   "id": "set_n1_bool",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level",
+     "value": true
+    }
+   }
+  },
+  {
+   "id": "set_n1_out_of_range",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level",
+     "value": 20
+    }
+   }
+  },
+  {
+   "id": "set_n1_missing",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level"
+    }
+   }
+  },
+  {
+   "id": "set_n1_not_a_number",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.level",
+     "value": "x"
+    }
+   }
+  },
+  {
+   "id": "set_n2_optimistic",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.target",
+     "value": 7
+    }
+   }
+  },
+  {
+   "id": "set_n2_fraction",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.target",
+     "value": 7.25
+    }
+   }
+  },
+  {
+   "id": "set_corpus_number",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/number/set_value",
+    "body": {
+     "entity_id": "number.3157100_thermostat_local_temperature_calibration",
+     "value": -0.5
+    }
+   }
+  },
+  {
+   "id": "select_s1",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_option",
+    "body": {
+     "entity_id": "select.speed",
+     "option": "high"
+    }
+   }
+  },
+  {
+   "id": "select_s1_bogus",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_option",
+    "body": {
+     "entity_id": "select.speed",
+     "option": "bogus"
+    }
+   }
+  },
+  {
+   "id": "select_s1_missing",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_option",
+    "body": {
+     "entity_id": "select.speed"
+    }
+   }
+  },
+  {
+   "id": "s2_next_from_none",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_next",
+    "body": {
+     "entity_id": "select.mode"
+    }
+   }
+  },
+  {
+   "id": "s2_next",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_next",
+    "body": {
+     "entity_id": "select.mode"
+    }
+   }
+  },
+  {
+   "id": "s2_last",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_last",
+    "body": {
+     "entity_id": "select.mode"
+    }
+   }
+  },
+  {
+   "id": "s2_next_cycles",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_next",
+    "body": {
+     "entity_id": "select.mode"
+    }
+   }
+  },
+  {
+   "id": "s2_previous_no_cycle",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_previous",
+    "body": {
+     "entity_id": "select.mode",
+     "cycle": false
+    }
+   }
+  },
+  {
+   "id": "s2_previous_no_cycle_again",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_previous",
+    "body": {
+     "entity_id": "select.mode",
+     "cycle": false
+    }
+   }
+  },
+  {
+   "id": "s2_first",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_first",
+    "body": {
+     "entity_id": "select.mode"
+    }
+   }
+  },
+  {
+   "id": "s4_previous_from_none",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_previous",
+    "body": {
+     "entity_id": "select.direction"
+    }
+   }
+  },
+  {
+   "id": "s2_bad_cycle",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_next",
+    "body": {
+     "entity_id": "select.mode",
+     "cycle": "yes"
+    }
+   }
+  },
+  {
+   "id": "corpus_effect",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_option",
+    "body": {
+     "entity_id": "select.bulb_effect",
+     "option": "blink"
+    }
+   }
+  },
+  {
+   "id": "corpus_power_on_behavior",
+   "rest": {
+    "method": "POST",
+    "path": "/api/services/select/select_option",
+    "body": {
+     "entity_id": "select.bulb_power_on_behavior",
+     "option": "toggle"
+    }
+   }
+  },
+  {
+   "id": "bridge_offline",
+   "mqtt": {
+    "topic": "zigbee2mqtt/bridge/state",
+    "payload": {
+     "state": "offline"
+    },
+    "retain": true
+   }
+  }
+ ]
+}

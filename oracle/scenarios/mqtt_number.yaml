@@ -1,4 +1,4 @@
-description: An MQTT number (not implemented)
+description: An MQTT number, its reading and set_value
 steps:
   - id: discover
     mqtt:

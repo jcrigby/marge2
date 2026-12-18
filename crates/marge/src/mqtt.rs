@@ -243,6 +243,7 @@ impl Platform {
         let mut changed = Vec::new();
         let mut failed = false;
         let mut refused = None;
+        let mut refused_by_entity = None;
         for (id, slot) in self.slots.iter_mut() {
             if slot.entity.kind.domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
                 continue;
@@ -257,6 +258,11 @@ impl Platform {
                     continue;
                 }
             };
+            if let Some(message) = cmd.refused {
+                eprintln!("{}: {domain}.{service} refused: {message}", slot.entity_id);
+                refused_by_entity.get_or_insert(message);
+                continue;
+            }
             slot.context = Some((context.clone(), Instant::now()));
             let qos = match cmd.qos {
                 0 => QoS::AtMostOnce,
@@ -282,6 +288,8 @@ impl Platform {
         }
         if failed {
             Err(ServiceError::Internal)
+        } else if let Some(message) = refused_by_entity {
+            Err(ServiceError::Failed(message))
         } else if let Some(e) = refused {
             Err(ServiceError::Failed(format!("Error rendering a command template for {}: {e}", entity_ids.join(", "))))
         } else {

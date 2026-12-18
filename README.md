@@ -27,7 +27,10 @@ refuses the rest; the count may only go up. To regenerate: clone
 Koenkk/zigbee2mqtt at the tag, `npx -y pnpm@11.26.0 install --frozen-lockfile
 --ignore-scripts`, copy the dumper into `test/extensions/`, and run
 `CORPUS_OUT=<file> npx vitest run --config ./test/vitest.config.mts
-test/extensions/marge_corpus.test.ts`.
+test/extensions/marge_corpus.test.ts`. The scenarios built from corpus payloads
+are written by `oracle/z2m/corpus_scenario.py` and
+`oracle/z2m/number_select_scenario.py`, each run as
+`python3 -I <script> crates/marge-core/tests/data/z2m_discovery.json <scenario>`.
 
 ## How verification works
 

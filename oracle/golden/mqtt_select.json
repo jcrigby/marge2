@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 3.886,
-  "cpu_s": 4.35,
-  "idle_rss_mb": 307.3,
-  "peak_rss_mb": 310.7,
-  "step_max_ms": 5.45,
-  "step_median_ms": 4.96
+  "boot_s": 4.293,
+  "cpu_s": 5.12,
+  "idle_rss_mb": 308.6,
+  "peak_rss_mb": 312.0,
+  "step_max_ms": 7.88,
+  "step_median_ms": 5.0
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "5ef54ae29c6a4613",
+ "scenario_sha": "2c69b7131a4974f4",
  "trace": {
   "boot_mqtt": [
    {
@@ -21,22 +21,22 @@
   "final_states": [
    {
     "attributes": {
-     "friendly_name": "Level",
-     "max": 100.0,
-     "min": 0.0,
-     "mode": "auto",
-     "step": 1.0
+     "friendly_name": "Mode",
+     "options": [
+      "eco",
+      "boost"
+     ]
     },
     "context": {
      "id": "ctx1",
      "parent_id": null,
      "user_id": null
     },
-    "entity_id": "number.level",
+    "entity_id": "select.mode",
     "last_changed": "t1",
     "last_reported": "t1",
     "last_updated": "t1",
-    "state": "42"
+    "state": "boost"
    }
   ],
   "steps": [
@@ -44,12 +44,16 @@
     "action": {
      "mqtt": {
       "payload": {
-       "command_topic": "lvl/set",
-       "name": "Level",
-       "state_topic": "lvl",
-       "unique_id": "n1"
+       "command_topic": "mode/set",
+       "name": "Mode",
+       "options": [
+        "eco",
+        "boost"
+       ],
+       "state_topic": "mode",
+       "unique_id": "s1"
       },
-      "topic": "homeassistant/number/level/config"
+      "topic": "homeassistant/select/mode/config"
      }
     },
     "events": [],
@@ -63,21 +67,21 @@
        "parent_id": null,
        "user_id": null
       },
-      "entity_id": "number.level",
+      "entity_id": "select.mode",
       "new_state": {
        "attributes": {
-        "friendly_name": "Level",
-        "max": 100.0,
-        "min": 0.0,
-        "mode": "auto",
-        "step": 1.0
+        "friendly_name": "Mode",
+        "options": [
+         "eco",
+         "boost"
+        ]
        },
        "context": {
         "id": "ctx0",
         "parent_id": null,
         "user_id": null
        },
-       "entity_id": "number.level",
+       "entity_id": "select.mode",
        "last_changed": "t0",
        "last_reported": "t0",
        "last_updated": "t0",
@@ -90,8 +94,8 @@
    {
     "action": {
      "mqtt": {
-      "payload": "42",
-      "topic": "lvl"
+      "payload": "boost",
+      "topic": "mode"
      }
     },
     "events": [],
@@ -105,40 +109,40 @@
        "parent_id": null,
        "user_id": null
       },
-      "entity_id": "number.level",
+      "entity_id": "select.mode",
       "new_state": {
        "attributes": {
-        "friendly_name": "Level",
-        "max": 100.0,
-        "min": 0.0,
-        "mode": "auto",
-        "step": 1.0
+        "friendly_name": "Mode",
+        "options": [
+         "eco",
+         "boost"
+        ]
        },
        "context": {
         "id": "ctx1",
         "parent_id": null,
         "user_id": null
        },
-       "entity_id": "number.level",
+       "entity_id": "select.mode",
        "last_changed": "t1",
        "last_reported": "t1",
        "last_updated": "t1",
-       "state": "42"
+       "state": "boost"
       },
       "old_state": {
        "attributes": {
-        "friendly_name": "Level",
-        "max": 100.0,
-        "min": 0.0,
-        "mode": "auto",
-        "step": 1.0
+        "friendly_name": "Mode",
+        "options": [
+         "eco",
+         "boost"
+        ]
        },
        "context": {
         "id": "ctx0",
         "parent_id": null,
         "user_id": null
        },
-       "entity_id": "number.level",
+       "entity_id": "select.mode",
        "last_changed": "t0",
        "last_reported": "t0",
        "last_updated": "t0",
@@ -151,11 +155,11 @@
     "action": {
      "rest": {
       "body": {
-       "entity_id": "number.level",
-       "value": 7
+       "entity_id": "select.mode",
+       "option": "eco"
       },
       "method": "POST",
-      "path": "/api/services/number/set_value"
+      "path": "/api/services/select/select_option"
      }
     },
     "events": [
@@ -166,24 +170,24 @@
        "user_id": "<user>"
       },
       "data": {
-       "domain": "number",
-       "service": "set_value",
+       "domain": "select",
+       "service": "select_option",
        "service_data": {
-        "entity_id": "number.level",
-        "value": 7
+        "entity_id": "select.mode",
+        "option": "eco"
        }
       },
       "event_type": "call_service",
       "origin": "LOCAL"
      }
     ],
-    "id": "set",
+    "id": "select",
     "mqtt": [
      {
-      "payload": "7",
+      "payload": "eco",
       "qos": 0,
       "retain": false,
-      "topic": "lvl/set"
+      "topic": "mode/set"
      }
     ],
     "response": {

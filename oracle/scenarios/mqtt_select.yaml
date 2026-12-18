@@ -1,4 +1,4 @@
-description: An MQTT select (not implemented)
+description: An MQTT select, its reading and select_option
 steps:
   - id: discover
     mqtt:

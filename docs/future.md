@@ -46,16 +46,31 @@ existing scenario before its recordings could be trusted.
 
 ## Zigbee2MQTT: what real devices need next
 
-Of 334 discovery payloads for implemented domains in the Zigbee2MQTT corpus,
-Marge accepts 323. The refusals, by count:
+Of 533 discovery payloads for implemented domains (sensor, binary_sensor,
+switch, light, number, select) in the Zigbee2MQTT corpus, Marge accepts 521.
+The refusals, by count:
 
 - 6 lights and 3 switches: the `group` field.
-- 2 value templates on the bridge's own entities: `now().strftime(...)` and
-  `lower`.
+- 3 value templates on the bridge's own entities: `now().strftime(...)` and
+  `lower` (twice).
 
-The corpus also holds climate, cover, fan, number, select, button and update
-payloads, none of them implemented; their templates use `{% set %}`, dict
-literals and `.get(...)`.
+The corpus also holds climate, cover, fan, button, text, update, scene and
+siren payloads, none of them implemented. Button (19) and text (13) use
+only what Marge already has; climate, cover, fan and update templates use
+`{% set %}`, dict literals and `.get(...)`.
+
+## Numbers and selects: what Marge refuses for now
+
+- A temperature number in a unit other than °C or K, which the oracle
+  converts to the unit system's, and units spelt with the micro sign,
+  which it respells.
+- `min`, `max` or `step` other than JSON numbers (the oracle coerces text),
+  and select options other than a non-empty list of text.
+- A select's `device_class`, which the oracle drops.
+- `number.set_value` with a value that is not finite, and readings of
+  whole numbers beyond 128 bits.
+- Restoring an optimistic number's or select's value after a restart, which
+  the oracle does from its stored state.
 
 ## Discovery that Marge refuses for now
 
