@@ -38,7 +38,8 @@ Assistant release and must produce the same observable behaviour.
 
 ## Running Marge by hand
 
-`MARGE_TOKEN=dev MARGE_HTTP_PORT=8124 cargo run -p marge`
+`MARGE_TOKEN=dev MARGE_HTTP_PORT=8124 cargo run -p marge` (all settings are
+listed in README.md under Running)
 
 Marge connects to an MQTT broker as a client, like Home Assistant does; it
 does not embed one.

@@ -1,0 +1,56 @@
+# One switch per automation, so runs cannot interact. State triggers when the
+# watched entity is removed by an empty discovery payload.
+description: State triggers and entity removal
+config:
+  automations:
+    - id: bare
+      alias: Bare trigger
+      triggers:
+        - trigger: state
+          entity_id: sensor.watched
+      actions:
+        - action: switch.turn_on
+          target: {entity_id: switch.bare_marker}
+    - id: from_value
+      alias: From value trigger
+      triggers:
+        - trigger: state
+          entity_id: sensor.watched
+          from: "5"
+      actions:
+        - action: switch.turn_on
+          target: {entity_id: switch.from_marker}
+    - id: attribute
+      alias: Attribute trigger
+      triggers:
+        - trigger: state
+          entity_id: sensor.watched
+          attribute: friendly_name
+      actions:
+        - action: switch.turn_on
+          target: {entity_id: switch.attribute_marker}
+steps:
+  - id: discover_bare_marker
+    mqtt:
+      topic: homeassistant/switch/m1/config
+      payload: {name: Bare marker, unique_id: m1, command_topic: marker/bare}
+  - id: discover_from_marker
+    mqtt:
+      topic: homeassistant/switch/m2/config
+      payload: {name: From marker, unique_id: m2, command_topic: marker/from}
+  - id: discover_attribute_marker
+    mqtt:
+      topic: homeassistant/switch/m3/config
+      payload: {name: Attribute marker, unique_id: m3, command_topic: marker/attribute}
+  - id: discover_watched
+    mqtt:
+      topic: homeassistant/sensor/watched/config
+      payload: {name: Watched, unique_id: watched, state_topic: watched}
+  - id: reading
+    mqtt: {topic: watched, payload: "5"}
+  - id: remove
+    mqtt: {topic: homeassistant/sensor/watched/config, payload: ""}
+  - id: rediscover
+    mqtt:
+      topic: homeassistant/sensor/watched/config
+      payload: {name: Watched, unique_id: watched, state_topic: watched}

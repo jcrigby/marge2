@@ -37,7 +37,7 @@ async fn require_token(State(hub): S, req: Request, next: Next) -> Response {
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
-        .is_some_and(|t| t == hub.token);
+        .is_some_and(|t| hub.token_ok(t));
     if ok { next.run(req).await } else { (StatusCode::UNAUTHORIZED, "401: Unauthorized").into_response() }
 }
 

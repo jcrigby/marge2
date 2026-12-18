@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -12,8 +13,14 @@ use tokio::sync::broadcast::error::RecvError;
 use crate::hub::Hub;
 use crate::services::{self, ServiceError};
 
+/// The oracle's limits: 4 MiB a message (aiohttp's default), 64 KiB and
+/// ten seconds for the auth message.
+const MAX_MESSAGE: usize = 4 << 20;
+const MAX_AUTH_MESSAGE: usize = 64 << 10;
+const AUTH_TIMEOUT: Duration = Duration::from_secs(10);
+
 pub async fn upgrade(State(hub): State<Arc<Hub>>, ws: WebSocketUpgrade) -> Response {
-    ws.on_upgrade(move |socket| async move {
+    ws.max_message_size(MAX_MESSAGE).max_frame_size(MAX_MESSAGE).on_upgrade(move |socket| async move {
         let _ = session(socket, hub).await;
     })
 }
@@ -25,12 +32,16 @@ async fn send(socket: &mut WebSocket, v: Value) -> Result<(), axum::Error> {
 async fn session(mut socket: WebSocket, hub: Arc<Hub>) -> Result<(), axum::Error> {
     let version = marge_core::HA_VERSION;
     send(&mut socket, json!({"type": "auth_required", "ha_version": version})).await?;
-    let authed = match socket.recv().await {
-        Some(Ok(Message::Text(t))) => serde_json::from_str::<Value>(&t)
-            .ok()
-            .is_some_and(|m| m["type"] == "auth" && m["access_token"] == hub.token.as_str()),
-        _ => false,
+    // As on the oracle, a client that is slow, sends anything but text, or
+    // sends too much or not JSON is dropped without an answer.
+    let Ok(Some(Ok(Message::Text(text)))) = tokio::time::timeout(AUTH_TIMEOUT, socket.recv()).await else {
+        return Ok(());
     };
+    if text.len() > MAX_AUTH_MESSAGE {
+        return Ok(());
+    }
+    let Ok(auth) = serde_json::from_str::<Value>(&text) else { return Ok(()) };
+    let authed = auth["type"] == "auth" && auth["access_token"].as_str().is_some_and(|t| hub.token_ok(t));
     if !authed {
         send(&mut socket, json!({"type": "auth_invalid", "message": "Invalid access token or password"})).await?;
         return Ok(());

@@ -77,6 +77,20 @@ they end in the same state, and prints the comparison.
 Rust 1.88+, [uv](https://docs.astral.sh/uv/), and `mosquitto`. Recording new
 golden traces additionally downloads Home Assistant into `oracle/.cache/`.
 
+## Running
+
+`MARGE_TOKEN=<secret> cargo run -p marge` serves the REST and WebSocket APIs on
+127.0.0.1. Settings, all environment variables:
+
+- `MARGE_TOKEN`: the bearer token every API call must present. Required, and
+  an empty one is refused.
+- `MARGE_HTTP_PORT`: default 8124.
+- `MARGE_MQTT_HOST`, `MARGE_MQTT_PORT` (default 1883): the broker to join as a
+  client. Without a host, MQTT is off.
+- `MARGE_MQTT_CLIENT_ID`: default a random id per run, as Home Assistant
+  makes one, so two hubs on one broker do not disconnect each other.
+- `MARGE_CONFIG_DIR`: where `automations.yaml` is read from.
+
 ## History
 
 Marge began as a one-sitting demo in early 2026

@@ -178,6 +178,13 @@ oracle would load it:
 - Actions calling a service Marge does not have, calling an automation
   service, or with data the service would refuse. The oracle loads these
   and fails when the action runs.
+- State triggers with `attribute` together with `from` or `to`: the oracle
+  matches those against attribute values of any type, not text. A bare
+  `attribute` trigger is implemented.
+
+Runs of different automations triggered by one event overlap on the oracle;
+Marge runs them one after another (gap `gap_automation_concurrent_runs`: a
+`toggle` in one run reads a switch before another run's `turn_on` lands).
 
 ## Runtime robustness: what remains
 
@@ -187,6 +194,23 @@ a feed that never drops events; MQTT commands go out in discovery order;
 while the broker is down entities are unavailable and take no commands, as
 on the oracle (scenario `mqtt_broker_outage`).
 
+Also done:
+- The token is compared in constant time, and an empty one is refused at start.
+- The WebSocket API takes the oracle's limits: 10 seconds and 64 KiB for the
+  auth message, and 4 MiB for any message. A client that breaks them, or
+  sends anything but JSON text to authenticate, is dropped without a reply,
+  as on the oracle.
+- A panic while the state lock is held stops the process rather than serving
+  state that may be half written.
+- The MQTT client id is random per run unless `MARGE_MQTT_CLIENT_ID` is set.
+  Reconnection waits 1, 2, 4 and 8 seconds, then every 10 (the oracle always
+  waits 10).
+- The task mailboxes are bounded at 1024 and senders wait. While the MQTT
+  platform's mailbox is full, the network task stops reading from the broker,
+  so a flood is held back by TCP, not Marge's memory. The automation feed
+  cannot wait, because events are fired under the state lock, so past 65,536
+  unread events Marge stops instead of dropping one.
+
 - A command issued in the moment between the connection dying and Marge
   noticing can still be queued in the MQTT client and sent after the
   reconnect. The oracle would fail it.
@@ -195,4 +219,8 @@ on the oracle (scenario `mqtt_broker_outage`).
   messages within a step by topic.
 - Process exit on a dead core task is not exercised by any test, since no
   task can yet be made to fail on demand.
-- The automation feed and both task mailboxes are unbounded.
+- The MQTT platform's subscribe calls wait while the client's request queue
+  is full, and the network task waits while the platform's mailbox is full.
+  The queue holds 65,536 requests so this cycle cannot close in practice,
+  but nothing proves it.
+- Subscriptions are made at QoS 0 whatever the entity's `qos`.

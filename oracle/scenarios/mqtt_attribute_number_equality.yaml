@@ -1,0 +1,26 @@
+# Attributes that differ only in number type, key order or bool-as-number: does a
+# new report count as a change, and which form is shown afterwards.
+description: Attribute equality across number types and key order
+steps:
+  - id: discover
+    mqtt:
+      topic: homeassistant/sensor/eq/config
+      payload: {name: Equal, unique_id: eq, state_topic: eq, json_attributes_topic: eq/attrs}
+  - id: int
+    mqtt: {topic: eq/attrs, payload: '{"a": 1, "b": {"x": [1, 2]}, "c": 0}'}
+  - id: float
+    mqtt: {topic: eq/attrs, payload: '{"a": 1.0, "b": {"x": [1.0, 2]}, "c": 0}'}
+  - id: bool
+    mqtt: {topic: eq/attrs, payload: '{"a": true, "b": {"x": [true, 2.0]}, "c": false}'}
+  - id: reordered
+    mqtt: {topic: eq/attrs, payload: '{"c": 0.0, "b": {"x": [1, 2]}, "a": 1}'}
+  - id: shown
+    rest: {path: /api/states/sensor.equal}
+  - id: state_with_equal_attributes
+    mqtt: {topic: eq, payload: "7"}
+  - id: float_after_state
+    mqtt: {topic: eq/attrs, payload: '{"a": 1.0, "b": {"x": [1, 2]}, "c": 0}'}
+  - id: real_change
+    mqtt: {topic: eq/attrs, payload: '{"a": 1.5, "b": {"x": [1, 2]}, "c": 0}'}
+  - id: shown_again
+    rest: {path: /api/states/sensor.equal}

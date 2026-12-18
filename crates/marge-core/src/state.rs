@@ -138,10 +138,16 @@ impl StateMachine {
         }
         let old = self.states.get(entity_id).cloned();
         let same_state = old.as_ref().is_some_and(|o| o.state == state);
-        if let Some(o) = &old {
-            if same_state && o.attributes == attributes {
+        // Attributes are compared as the oracle compares its dicts, and
+        // equal ones keep the form they were first written in.
+        let mut attributes = attributes;
+        if let Some(o) = &old
+            && py_eq_map(&o.attributes, &attributes)
+        {
+            if same_state {
                 return Ok(SetOutcome::Unchanged(o.clone()));
             }
+            attributes = o.attributes.clone();
         }
         let new = Arc::new(State {
             entity_id: entity_id.to_string(),
@@ -180,6 +186,57 @@ impl StateMachine {
             time_fired: now,
             context,
         })
+    }
+}
+
+/// Python's `==` on two JSON-decoded values: numbers and booleans compare by
+/// value (`1 == 1.0 == True`), dicts ignore key order, lists compare in order.
+pub fn py_eq(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Null, Value::Null) => true,
+        (Value::String(x), Value::String(y)) => x == y,
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| py_eq(x, y)),
+        (Value::Object(x), Value::Object(y)) => py_eq_map(x, y),
+        _ => match (py_number(a), py_number(b)) {
+            (Some(x), Some(y)) => x.eq(&y),
+            _ => false,
+        },
+    }
+}
+
+pub fn py_eq_map(a: &Map<String, Value>, b: &Map<String, Value>) -> bool {
+    a.len() == b.len() && a.iter().all(|(k, v)| b.get(k).is_some_and(|w| py_eq(v, w)))
+}
+
+#[derive(Clone, Copy)]
+enum PyNumber {
+    Int(i128),
+    Float(f64),
+}
+
+impl PyNumber {
+    /// Exact comparison, as Python compares an int with a float.
+    fn eq(&self, other: &PyNumber) -> bool {
+        match (*self, *other) {
+            (PyNumber::Int(x), PyNumber::Int(y)) => x == y,
+            (PyNumber::Float(x), PyNumber::Float(y)) => x == y,
+            (PyNumber::Int(i), PyNumber::Float(f)) | (PyNumber::Float(f), PyNumber::Int(i)) => {
+                // `as` saturates, beyond the reach of any JSON integer.
+                f.is_finite() && f.fract() == 0.0 && f as i128 == i
+            }
+        }
+    }
+}
+
+fn py_number(v: &Value) -> Option<PyNumber> {
+    match v {
+        Value::Bool(b) => Some(PyNumber::Int(i128::from(*b))),
+        Value::Number(n) => Some(match (n.as_i64(), n.as_u64()) {
+            (Some(i), _) => PyNumber::Int(i128::from(i)),
+            (None, Some(u)) => PyNumber::Int(i128::from(u)),
+            _ => PyNumber::Float(n.as_f64()?),
+        }),
+        _ => None,
     }
 }
 
@@ -274,6 +331,39 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn attributes_compare_as_python_dicts() {
+        use serde_json::json;
+        let same = [
+            (json!(1), json!(1.0)),
+            (json!(true), json!(1)),
+            (json!(false), json!(0.0)),
+            (json!(-0.0), json!(0)),
+            (json!(1_u64 << 63), json!(9223372036854775808.0)),
+            (json!({"a": [1, {"b": 2}], "c": null}), json!({"c": null, "a": [1.0, {"b": 2.0}]})),
+        ];
+        let different = [
+            (json!(1), json!(1.5)),
+            (json!(1.5), json!(1.25)),
+            (json!("1"), json!(1)),
+            (json!(null), json!(false)),
+            (json!(9007199254740993_i64), json!(9007199254740992.0)),
+            (json!(u64::MAX), json!(18446744073709551616.0)),
+            (json!([1, 2]), json!([2, 1])),
+            (json!([1]), json!([1, 1])),
+            (json!({"a": 1}), json!({"a": 1, "b": 1})),
+            (json!({"a": 1}), json!({"b": 1})),
+            (json!([]), json!({})),
+            (json!(""), json!(null)),
+        ];
+        for (a, b) in same {
+            assert!(py_eq(&a, &b) && py_eq(&b, &a), "{a} == {b}");
+        }
+        for (a, b) in different {
+            assert!(!py_eq(&a, &b) && !py_eq(&b, &a), "{a} != {b}");
         }
     }
 }

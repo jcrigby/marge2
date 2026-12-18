@@ -1,0 +1,48 @@
+# Known gap: the oracle runs automations triggered by one event concurrently, so
+# a toggle reads the switch before another run's turn_on lands; Marge runs them in turn.
+description: Two automations triggered by one event act on the same switch
+config:
+  automations:
+    - id: bare
+      alias: Bare trigger
+      triggers:
+        - trigger: state
+          entity_id: sensor.watched
+      actions:
+        - action: switch.turn_on
+          target: {entity_id: switch.marker}
+    - id: from_value
+      alias: From value trigger
+      triggers:
+        - trigger: state
+          entity_id: sensor.watched
+          from: "5"
+      actions:
+        - action: switch.turn_off
+          target: {entity_id: switch.marker}
+    - id: attribute
+      alias: Attribute trigger
+      triggers:
+        - trigger: state
+          entity_id: sensor.watched
+          attribute: friendly_name
+      actions:
+        - action: switch.toggle
+          target: {entity_id: switch.marker}
+steps:
+  - id: discover_marker
+    mqtt:
+      topic: homeassistant/switch/marker/config
+      payload: {name: Marker, unique_id: marker, command_topic: marker/set}
+  - id: discover_watched
+    mqtt:
+      topic: homeassistant/sensor/watched/config
+      payload: {name: Watched, unique_id: watched, state_topic: watched}
+  - id: reading
+    mqtt: {topic: watched, payload: "5"}
+  - id: remove
+    mqtt: {topic: homeassistant/sensor/watched/config, payload: ""}
+  - id: rediscover
+    mqtt:
+      topic: homeassistant/sensor/watched/config
+      payload: {name: Watched, unique_id: watched, state_topic: watched}

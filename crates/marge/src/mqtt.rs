@@ -34,19 +34,45 @@ pub enum Msg {
         service: String,
         entity_ids: Vec<String>,
         /// The call's light arguments, already validated.
-        params: Params,
+        params: Box<Params>,
         context: Context,
         /// Receives the states the call changed.
         reply: oneshot::Sender<Result<Vec<Arc<State>>, ServiceError>>,
     },
 }
 
-pub fn spawn(hub: Arc<Hub>, host: String, port: u16) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
-    let mut opts = MqttOptions::new("marge", host, port);
+/// A client id for this run, as the oracle makes one: 22 base-62 digits of
+/// a random number, so two hubs on one broker do not log each other out.
+fn random_client_id() -> String {
+    const DIGITS: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    let mut n = ulid::Ulid::new().0;
+    (0..22)
+        .map(|_| {
+            let d = DIGITS[(n % 62) as usize];
+            n /= 62;
+            d as char
+        })
+        .collect()
+}
+
+/// Waits between reconnection attempts: doubling from one second up to the
+/// oracle's fixed ten.
+const RECONNECT_FIRST: Duration = Duration::from_secs(1);
+const RECONNECT_MAX: Duration = Duration::from_secs(10);
+
+/// Requests the client may queue for the network task. The platform's own
+/// subscribe and publish calls wait while this is full, and the network task
+/// waits while the platform's mailbox is full, so it is kept far above what
+/// the platform asks at once (a subscription per topic on reconnecting).
+/// Service commands use `try_publish` and fail instead of waiting.
+const CLIENT_REQUESTS: usize = 1 << 16;
+
+pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
+    let mut opts = MqttOptions::new(client_id.unwrap_or_else(random_client_id), host, port);
     opts.set_keep_alive(Duration::from_secs(60));
     opts.set_max_packet_size(1 << 20, 1 << 20);
-    let (client, mut eventloop) = AsyncClient::new(opts, 1024);
-    let (tx, mut rx) = mpsc::unbounded_channel();
+    let (client, mut eventloop) = AsyncClient::new(opts, CLIENT_REQUESTS);
+    let (tx, mut rx) = mpsc::channel(crate::hub::MAILBOX);
     let _ = hub.mqtt.set(tx.clone());
 
     // The network task only moves packets. All handling happens in one
@@ -54,26 +80,33 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16) -> (tokio::task::JoinHandle
     // stalling the connection.
     let network = tokio::spawn(async move {
         let mut connected = false;
+        let mut wait = RECONNECT_FIRST;
+        // A full mailbox makes this task wait, and so stop reading from the
+        // broker: the broker's connection, not Marge's memory, takes the load.
         loop {
-            match eventloop.poll().await {
+            let msg = match eventloop.poll().await {
                 Ok(Event::Incoming(Packet::ConnAck(_))) => {
                     connected = true;
-                    let _ = tx.send(Msg::Connected);
+                    wait = RECONNECT_FIRST;
+                    Msg::Connected
                 }
-                Ok(Event::Incoming(Packet::SubAck(_))) => {
-                    let _ = tx.send(Msg::SubAck);
-                }
+                Ok(Event::Incoming(Packet::SubAck(_))) => Msg::SubAck,
                 Ok(Event::Incoming(Packet::Publish(p))) => {
-                    let _ = tx.send(Msg::Publish { topic: p.topic, payload: p.payload.to_vec(), retain: p.retain });
+                    Msg::Publish { topic: p.topic, payload: p.payload.to_vec(), retain: p.retain }
                 }
-                Ok(_) => {}
+                Ok(_) => continue,
                 Err(e) => {
                     if std::mem::take(&mut connected) {
-                        let _ = tx.send(Msg::Disconnected);
+                        let _ = tx.send(Msg::Disconnected).await;
                     }
-                    eprintln!("mqtt: {e}; reconnecting");
-                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    eprintln!("mqtt: {e}; reconnecting in {}s", wait.as_secs());
+                    tokio::time::sleep(wait).await;
+                    wait = (wait * 2).min(RECONNECT_MAX);
+                    continue;
                 }
+            };
+            if tx.send(msg).await.is_err() {
+                return;
             }
         }
     });
@@ -208,6 +241,11 @@ impl Platform {
                 None => eprintln!("mqtt discovery {}: ignored: the {} component is not implemented", key.id(), key.component),
             }
             return;
+        }
+        if let Some(rest) = topic.strip_prefix(DISCOVERY_PREFIX).and_then(|r| r.strip_prefix('/')).and_then(|r| r.strip_suffix("/config"))
+            && (1..=2).contains(&rest.matches('/').count())
+        {
+            eprintln!("mqtt discovery: ignored {topic:?}: ids may hold only ASCII letters, digits, '_' and '-'");
         }
         let mut listeners: Vec<String> = self.exact.get(topic).cloned().unwrap_or_default();
         for (filter, ids) in &self.wild {
@@ -453,5 +491,20 @@ fn write_state(hub: &Hub, slot: &Slot) -> Option<Arc<State>> {
     match hub.set(&slot.entity_id, slot.entity.state(), slot.entity.attributes(), context) {
         Ok((state, Change::Created | Change::Updated)) => Some(state),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn client_ids_are_random_base62() {
+        let (a, b) = (random_client_id(), random_client_id());
+        assert_ne!(a, b);
+        for id in [a, b] {
+            assert_eq!(id.len(), 22, "{id}");
+            assert!(id.bytes().all(|c| c.is_ascii_alphanumeric()), "{id}");
+        }
     }
 }

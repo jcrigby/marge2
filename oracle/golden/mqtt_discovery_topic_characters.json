@@ -1,0 +1,288 @@
+{
+ "metrics": {
+  "boot_s": 9.889,
+  "cpu_s": 4.05,
+  "idle_rss_mb": 307.5,
+  "peak_rss_mb": 307.6,
+  "step_max_ms": 9.01,
+  "step_median_ms": 4.7
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "41fd09bf9d3eb364",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Hyphen"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.hyphen",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Plain"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.plain",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Plain",
+       "state_topic": "tc/1",
+       "unique_id": "tc1"
+      },
+      "topic": "homeassistant/sensor/ok_1/config"
+     }
+    },
+    "events": [],
+    "id": "plain",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.plain",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Plain"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Hyphen",
+       "state_topic": "tc/2",
+       "unique_id": "tc2"
+      },
+      "topic": "homeassistant/sensor/node-a/ok-2/config"
+     }
+    },
+    "events": [],
+    "id": "hyphen_node",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.hyphen",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Hyphen"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.hyphen",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Dot",
+       "state_topic": "tc/3",
+       "unique_id": "tc3"
+      },
+      "topic": "homeassistant/sensor/bad.3/config"
+     }
+    },
+    "events": [],
+    "id": "dot_object",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Space",
+       "state_topic": "tc/4",
+       "unique_id": "tc4"
+      },
+      "topic": "homeassistant/sensor/bad 4/config"
+     }
+    },
+    "events": [],
+    "id": "space_object",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Colon",
+       "state_topic": "tc/5",
+       "unique_id": "tc5"
+      },
+      "topic": "homeassistant/sensor/0x00:12/obj5/config"
+     }
+    },
+    "events": [],
+    "id": "colon_node",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Percent",
+       "state_topic": "tc/6",
+       "unique_id": "tc6"
+      },
+      "topic": "homeassistant/sensor/caf%C3%A9/config"
+     }
+    },
+    "events": [],
+    "id": "percent_object",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Accent",
+       "state_topic": "tc/7",
+       "unique_id": "tc7"
+      },
+      "topic": "homeassistant/sensor/café/config"
+     }
+    },
+    "events": [],
+    "id": "non_ascii_object",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Bad component",
+       "state_topic": "tc/8",
+       "unique_id": "tc8"
+      },
+      "topic": "homeassistant/binary-sensor/obj8/config"
+     }
+    },
+    "events": [],
+    "id": "hyphen_component",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "friendly_name": "Hyphen"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.hyphen",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Plain"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.plain",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

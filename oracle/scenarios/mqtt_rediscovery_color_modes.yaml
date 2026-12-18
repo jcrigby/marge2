@@ -1,0 +1,58 @@
+# Rediscovering a JSON light with different supported_color_modes: what happens to the
+# colour it last reported, and how the next report and command are read.
+description: Rediscovery of a colour light with changed supported_color_modes
+steps:
+  - id: discover_hs
+    mqtt:
+      topic: homeassistant/light/rc/config
+      payload: {name: Recolour, unique_id: rc, schema: json, command_topic: rc/set, state_topic: rc, brightness: true, supported_color_modes: [hs]}
+  - id: report_hs
+    mqtt: {topic: rc, payload: {state: "ON", brightness: 120, color_mode: hs, color: {h: 30, s: 80}}}
+  - id: rediscover_color_temp
+    mqtt:
+      topic: homeassistant/light/rc/config
+      payload: {name: Recolour, unique_id: rc, schema: json, command_topic: rc/set, state_topic: rc, brightness: true, supported_color_modes: [color_temp]}
+  - id: states_after_color_temp
+    rest: {path: /api/states/light.recolour}
+  - id: report_brightness_only
+    mqtt: {topic: rc, payload: {state: "ON", brightness: 90}}
+  - id: report_color_temp
+    mqtt: {topic: rc, payload: {state: "ON", color_mode: color_temp, color_temp: 300}}
+  - id: rediscover_onoff
+    mqtt:
+      topic: homeassistant/light/rc/config
+      payload: {name: Recolour, unique_id: rc, schema: json, command_topic: rc/set, state_topic: rc, supported_color_modes: [onoff]}
+  - id: states_after_onoff
+    rest: {path: /api/states/light.recolour}
+  - id: turn_on_after_onoff
+    rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.recolour}}
+  - id: report_on
+    mqtt: {topic: rc, payload: {state: "ON"}}
+  - id: rediscover_hs_again
+    mqtt:
+      topic: homeassistant/light/rc/config
+      payload: {name: Recolour, unique_id: rc, schema: json, command_topic: rc/set, state_topic: rc, brightness: true, supported_color_modes: [hs, color_temp]}
+  - id: states_after_hs_again
+    rest: {path: /api/states/light.recolour}
+  - id: discover_effects
+    mqtt:
+      topic: homeassistant/light/fx/config
+      payload: {name: Effects, unique_id: fx, schema: json, command_topic: fx/set, state_topic: fx, effect: true, effect_list: [a, b], flash: false, transition: false}
+  - id: rediscover_without_effects
+    mqtt:
+      topic: homeassistant/light/fx/config
+      payload: {name: Effects, unique_id: fx, schema: json, command_topic: fx/set, state_topic: fx, effect: false, flash: true, transition: false}
+  - id: report_effect
+    mqtt: {topic: fx, payload: {state: "ON", effect: b}}
+  - id: effects_shown
+    rest: {path: /api/states/light.effects}
+  - id: discover_basic_effects
+    mqtt:
+      topic: homeassistant/light/bfx/config
+      payload: {name: Basic Effects, unique_id: bfx, command_topic: bfx/set, state_topic: bfx, effect_command_topic: bfx/effect/set, effect_list: [a, b]}
+  - id: rediscover_basic_without_effects
+    mqtt:
+      topic: homeassistant/light/bfx/config
+      payload: {name: Basic Effects, unique_id: bfx, command_topic: bfx/set, state_topic: bfx}
+  - id: basic_effects_shown
+    rest: {path: /api/states/light.basic_effects}

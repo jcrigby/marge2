@@ -76,7 +76,7 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
 /// when this returns.
 pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHandle<()> {
     let mut bus = hub.take_event_feed().expect("the automation task is started once");
-    let (tx, mut rx) = mpsc::unbounded_channel::<Cmd>();
+    let (tx, mut rx) = mpsc::channel::<Cmd>(crate::hub::MAILBOX);
     let _ = hub.automation.set(tx);
     let mut engine = Engine { hub, runtimes: Vec::new() };
     for automation in automations {

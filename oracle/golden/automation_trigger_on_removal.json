@@ -1,0 +1,1633 @@
+{
+ "metrics": {
+  "boot_s": 3.233,
+  "cpu_s": 4.16,
+  "idle_rss_mb": 307.3,
+  "peak_rss_mb": 310.8,
+  "step_max_ms": 12.77,
+  "step_median_ms": 8.94
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "dc773b0e4b249e26",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Attribute trigger",
+     "id": "attribute",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": "ctx16",
+     "user_id": null
+    },
+    "entity_id": "automation.attribute_trigger",
+    "last_changed": "t0",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Bare trigger",
+     "id": "bare",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": "ctx16",
+     "user_id": null
+    },
+    "entity_id": "automation.bare_trigger",
+    "last_changed": "t0",
+    "last_reported": "t8",
+    "last_updated": "t8",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "From value trigger",
+     "id": "from_value",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx12",
+     "parent_id": "ctx11",
+     "user_id": null
+    },
+    "entity_id": "automation.from_value_trigger",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Watched"
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.watched",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Attribute marker"
+    },
+    "context": {
+     "id": "ctx5",
+     "parent_id": "ctx4",
+     "user_id": null
+    },
+    "entity_id": "switch.attribute_marker",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Bare marker"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": "ctx4",
+     "user_id": null
+    },
+    "entity_id": "switch.bare_marker",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "From marker"
+    },
+    "context": {
+     "id": "ctx12",
+     "parent_id": "ctx11",
+     "user_id": null
+    },
+    "entity_id": "switch.from_marker",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "marker/bare",
+       "name": "Bare marker",
+       "unique_id": "m1"
+      },
+      "topic": "homeassistant/switch/m1/config"
+     }
+    },
+    "events": [],
+    "id": "discover_bare_marker",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.bare_marker",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Bare marker"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.bare_marker",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "marker/from",
+       "name": "From marker",
+       "unique_id": "m2"
+      },
+      "topic": "homeassistant/switch/m2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_from_marker",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.from_marker",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "From marker"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.from_marker",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "marker/attribute",
+       "name": "Attribute marker",
+       "unique_id": "m3"
+      },
+      "topic": "homeassistant/switch/m3/config"
+     }
+    },
+    "events": [],
+    "id": "discover_attribute_marker",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.attribute_marker",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Attribute marker"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.attribute_marker",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Watched",
+       "state_topic": "watched",
+       "unique_id": "watched"
+      },
+      "topic": "homeassistant/sensor/watched/config"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.bare_trigger",
+       "item_id": "bare",
+       "name": "Bare trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.bare_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.attribute_trigger",
+       "item_id": "attribute",
+       "name": "Attribute trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.attribute_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "discover_watched",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/attribute"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/bare"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.attribute_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.attribute_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.watched",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Watched"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.watched",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.attribute_marker",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Attribute marker"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.attribute_marker",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Attribute marker"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.attribute_marker",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.bare_marker",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Bare marker"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.bare_marker",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Bare marker"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.bare_marker",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "watched"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.bare_trigger",
+       "item_id": "bare",
+       "name": "Bare trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.bare_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reading",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/bare"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.watched",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Watched"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.watched",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Watched"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.watched",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "homeassistant/sensor/watched/config"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.bare_trigger",
+       "item_id": "bare",
+       "name": "Bare trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.bare_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.from_value_trigger",
+       "item_id": "from_value",
+       "name": "From value trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.from_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.attribute_trigger",
+       "item_id": "attribute",
+       "name": "Attribute trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.attribute_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "remove",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/attribute"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/bare"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/from"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.attribute_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.attribute_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.from_value_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "From value trigger",
+        "id": "from_value",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.from_value_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "From value trigger",
+        "id": "from_value",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.from_value_trigger",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.from_value_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "From value trigger",
+        "id": "from_value",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.from_value_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "From value trigger",
+        "id": "from_value",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.from_value_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.watched",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Watched"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.watched",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "5"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "switch.from_marker",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "From marker"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "switch.from_marker",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "From marker"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.from_marker",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Watched",
+       "state_topic": "watched",
+       "unique_id": "watched"
+      },
+      "topic": "homeassistant/sensor/watched/config"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.bare_trigger",
+       "item_id": "bare",
+       "name": "Bare trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.bare_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.attribute_trigger",
+       "item_id": "attribute",
+       "name": "Attribute trigger",
+       "run_id": "<run_id>",
+       "source": "state of sensor.watched"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.attribute_marker"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "rediscover",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/attribute"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "marker/bare"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.attribute_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.attribute_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attribute trigger",
+        "id": "attribute",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.attribute_trigger",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.bare_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Bare trigger",
+        "id": "bare",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.bare_trigger",
+       "last_changed": "t0",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.watched",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Watched"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.watched",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   }
+  ]
+ }
+}

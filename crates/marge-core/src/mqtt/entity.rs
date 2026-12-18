@@ -727,7 +727,15 @@ impl MqttEntity {
 
     /// Apply a re-sent discovery payload. The entity keeps its value. What
     /// it knew about availability is only kept if the topics are the same.
-    pub fn reconfigure(&mut self, config: Config) {
+    pub fn reconfigure(&mut self, mut config: Config) {
+        if let (Some(old), Domain::Light(new)) = (self.config.light(), &mut config.domain) {
+            new.config.keep_features(old, &mut config.capabilities, &mut config.fixed);
+        }
+        // As the oracle's setup does: the light's mode becomes its only
+        // mode, or unknown, while the values it last reported are kept.
+        if let (Some(c), Some(l)) = (config.light(), &mut self.light) {
+            l.mode = c.modes.only();
+        }
         if config.availability != self.config.availability {
             self.online = vec![false; config.availability.len()];
             self.latest = false;

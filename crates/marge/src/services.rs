@@ -157,20 +157,20 @@ pub async fn call(
         let cmd = automation::Cmd { service: service.to_string(), entity_ids, data, context, reply };
         match hub.automation.get() {
             None => return Ok(Vec::new()),
-            Some(tx) => tx.send(cmd).is_ok(),
+            Some(tx) => tx.send(cmd).await.is_ok(),
         }
     } else {
         let msg = mqtt::Msg::Service {
             domain: domain.to_string(),
             service: service.to_string(),
             entity_ids,
-            params,
+            params: Box::new(params),
             context,
             reply,
         };
         match hub.mqtt.get() {
             None => return Ok(Vec::new()),
-            Some(tx) => tx.send(msg).is_ok(),
+            Some(tx) => tx.send(msg).await.is_ok(),
         }
     };
     if !sent {
@@ -204,7 +204,7 @@ mod tests {
     #[tokio::test]
     async fn a_task_that_has_stopped_is_a_failure() {
         let hub = Hub::new("t".into());
-        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        let (tx, rx) = tokio::sync::mpsc::channel(1);
         let _ = hub.mqtt.set(tx);
         drop(rx);
         assert!(matches!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await, Err(ServiceError::Internal)));
@@ -214,7 +214,7 @@ mod tests {
     #[tokio::test]
     async fn a_task_that_stops_mid_call_is_a_failure() {
         let hub = Hub::new("t".into());
-        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<mqtt::Msg>();
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<mqtt::Msg>(1);
         let _ = hub.mqtt.set(tx);
         tokio::spawn(async move {
             drop(rx.recv().await);

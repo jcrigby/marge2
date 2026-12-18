@@ -58,7 +58,11 @@ pub fn parse_config_topic(prefix: &str, topic: &str) -> Option<DiscoveryKey> {
         [c, n, o] => (c, Some(n), o),
         _ => return None,
     };
-    if component.is_empty() || object_id.is_empty() || node_id.is_some_and(str::is_empty) {
+    // The oracle's TOPIC_MATCHER: node and object ids are ASCII letters,
+    // digits, underscore and hyphen; the component is a word.
+    let id = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    let word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_');
+    if !word(component) || !id(object_id) || node_id.is_some_and(|n| !id(n)) {
         return None;
     }
     Some(DiscoveryKey {
@@ -165,8 +169,11 @@ mod tests {
         assert_eq!((k.component.as_str(), k.node_id.as_deref(), k.object_id.as_str()), ("sensor", None, "porch"));
         let k = parse_config_topic("homeassistant", "homeassistant/sensor/node1/attic/config").unwrap();
         assert_eq!(k.node_id.as_deref(), Some("node1"));
+        assert!(parse_config_topic("homeassistant", "homeassistant/binary_sensor/node-A_9/obj-Z_0/config").is_some());
         for bad in ["homeassistant/sensor/config", "homeassistant/a/b/c/d/config", "other/sensor/x/config",
-                    "homeassistant/sensor/x/state", "homeassistantx/sensor/x/config", "homeassistant/sensor//config"] {
+                    "homeassistant/sensor/x/state", "homeassistantx/sensor/x/config", "homeassistant/sensor//config",
+                    "homeassistant/sensor/a.b/config", "homeassistant/sensor/a b/config", "homeassistant/sensor/0x:1/x/config",
+                    "homeassistant/sensor/n/caf\u{e9}/config", "homeassistant/sensor/a%2F/config", "homeassistant/binary-sensor/x/config"] {
             assert!(parse_config_topic("homeassistant", bad).is_none(), "{bad}");
         }
     }

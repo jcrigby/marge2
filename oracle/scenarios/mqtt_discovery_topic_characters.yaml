@@ -1,0 +1,22 @@
+# Which discovery topics are accepted: node and object ids are limited to letters, digits,
+# underscore and hyphen, and the component to word characters.
+description: Discovery topic character set
+steps:
+  - id: plain
+    mqtt: {topic: homeassistant/sensor/ok_1/config, payload: {name: Plain, unique_id: tc1, state_topic: tc/1}}
+  - id: hyphen_node
+    mqtt: {topic: homeassistant/sensor/node-a/ok-2/config, payload: {name: Hyphen, unique_id: tc2, state_topic: tc/2}}
+  - id: dot_object
+    mqtt: {topic: homeassistant/sensor/bad.3/config, payload: {name: Dot, unique_id: tc3, state_topic: tc/3}}
+  - id: space_object
+    mqtt: {topic: homeassistant/sensor/bad 4/config, payload: {name: Space, unique_id: tc4, state_topic: tc/4}}
+  - id: colon_node
+    mqtt: {topic: homeassistant/sensor/0x00:12/obj5/config, payload: {name: Colon, unique_id: tc5, state_topic: tc/5}}
+  - id: percent_object
+    mqtt: {topic: homeassistant/sensor/caf%C3%A9/config, payload: {name: Percent, unique_id: tc6, state_topic: tc/6}}
+  - id: non_ascii_object
+    mqtt: {topic: homeassistant/sensor/café/config, payload: {name: Accent, unique_id: tc7, state_topic: tc/7}}
+  - id: hyphen_component
+    mqtt: {topic: homeassistant/binary-sensor/obj8/config, payload: {name: Bad component, unique_id: tc8, state_topic: tc/8}}
+  - id: states
+    rest: {path: /api/states}

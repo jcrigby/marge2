@@ -1,0 +1,414 @@
+{
+ "metrics": {
+  "boot_s": 9.905,
+  "cpu_s": 3.99,
+  "idle_rss_mb": 307.6,
+  "peak_rss_mb": 311.2,
+  "step_max_ms": 8.78,
+  "step_median_ms": 3.22
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "62ddcd97b38af4d1",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "a": 1.5,
+     "b": {
+      "x": [
+       1,
+       2
+      ]
+     },
+     "c": 0,
+     "friendly_name": "Equal"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.equal",
+    "last_changed": "t2",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "7"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_topic": "eq/attrs",
+       "name": "Equal",
+       "state_topic": "eq",
+       "unique_id": "eq"
+      },
+      "topic": "homeassistant/sensor/eq/config"
+     }
+    },
+    "events": [],
+    "id": "discover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.equal",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"a\": 1, \"b\": {\"x\": [1, 2]}, \"c\": 0}",
+      "topic": "eq/attrs"
+     }
+    },
+    "events": [],
+    "id": "int",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.equal",
+      "new_state": {
+       "attributes": {
+        "a": 1,
+        "b": {
+         "x": [
+          1,
+          2
+         ]
+        },
+        "c": 0,
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"a\": 1.0, \"b\": {\"x\": [1.0, 2]}, \"c\": 0}",
+      "topic": "eq/attrs"
+     }
+    },
+    "events": [],
+    "id": "float",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"a\": true, \"b\": {\"x\": [true, 2.0]}, \"c\": false}",
+      "topic": "eq/attrs"
+     }
+    },
+    "events": [],
+    "id": "bool",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"c\": 0.0, \"b\": {\"x\": [1, 2]}, \"a\": 1}",
+      "topic": "eq/attrs"
+     }
+    },
+    "events": [],
+    "id": "reordered",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states/sensor.equal"
+     }
+    },
+    "events": [],
+    "id": "shown",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "a": 1,
+       "b": {
+        "x": [
+         1,
+         2
+        ]
+       },
+       "c": 0,
+       "friendly_name": "Equal"
+      },
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.equal",
+      "last_changed": "t0",
+      "last_reported": "t1",
+      "last_updated": "t1",
+      "state": "unknown"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "7",
+      "topic": "eq"
+     }
+    },
+    "events": [],
+    "id": "state_with_equal_attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.equal",
+      "new_state": {
+       "attributes": {
+        "a": 1,
+        "b": {
+         "x": [
+          1,
+          2
+         ]
+        },
+        "c": 0,
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "a": 1,
+        "b": {
+         "x": [
+          1,
+          2
+         ]
+        },
+        "c": 0,
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"a\": 1.0, \"b\": {\"x\": [1, 2]}, \"c\": 0}",
+      "topic": "eq/attrs"
+     }
+    },
+    "events": [],
+    "id": "float_after_state",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"a\": 1.5, \"b\": {\"x\": [1, 2]}, \"c\": 0}",
+      "topic": "eq/attrs"
+     }
+    },
+    "events": [],
+    "id": "real_change",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.equal",
+      "new_state": {
+       "attributes": {
+        "a": 1.5,
+        "b": {
+         "x": [
+          1,
+          2
+         ]
+        },
+        "c": 0,
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "a": 1,
+        "b": {
+         "x": [
+          1,
+          2
+         ]
+        },
+        "c": 0,
+        "friendly_name": "Equal"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.equal",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "7"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "path": "/api/states/sensor.equal"
+     }
+    },
+    "events": [],
+    "id": "shown_again",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "a": 1.5,
+       "b": {
+        "x": [
+         1,
+         2
+        ]
+       },
+       "c": 0,
+       "friendly_name": "Equal"
+      },
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.equal",
+      "last_changed": "t2",
+      "last_reported": "t3",
+      "last_updated": "t3",
+      "state": "7"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

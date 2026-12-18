@@ -139,6 +139,25 @@ impl LightConfig {
         Ok((config, capabilities, fixed))
     }
 
+    /// Rediscovery of a JSON light ORs the new features into the old ones on
+    /// the oracle, so a feature once offered stays (with a null effect list
+    /// when the new config has none). Updates the shown attributes to match.
+    pub(super) fn keep_features(
+        &mut self,
+        old: &LightConfig,
+        capabilities: &mut Map<String, Value>,
+        fixed: &mut Map<String, Value>,
+    ) {
+        if !(matches!(self.schema, Schema::Json) && matches!(old.schema, Schema::Json)) {
+            return;
+        }
+        self.features |= old.features;
+        if self.features & EFFECT != 0 {
+            capabilities.insert("effect_list".into(), self.effect_list.clone());
+        }
+        fixed.insert("supported_features".into(), json!(self.features));
+    }
+
     pub(super) fn light<'a>(&'a self, state: &LightState, is_on: bool) -> light::Light<'a> {
         light::Light {
             modes: &self.modes,

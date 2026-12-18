@@ -6,12 +6,14 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::state::{Event, EventData};
+use crate::state::{Event, EventData, State, py_eq};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Trigger {
-    /// An entity's state changed. With `from` or `to`, attribute-only changes do not count.
-    State { entity_ids: Vec<String>, from: Option<Vec<String>>, to: Option<Vec<String>> },
+    /// An entity's state, or one attribute of it, changed; removal counts,
+    /// as no state. With `from` or `to`, attribute-only changes do not count.
+    /// An attribute trigger takes neither `from` nor `to` for now.
+    State { entity_ids: Vec<String>, from: Option<Vec<String>>, to: Option<Vec<String>>, attribute: Option<String> },
     Event { event_type: String },
 }
 
@@ -92,20 +94,34 @@ impl Automation {
     /// `automation_triggered` event reports it.
     pub fn triggered_by(&self, event: &Event) -> Option<String> {
         self.triggers.iter().find_map(|t| match (t, &event.data) {
-            (Trigger::State { entity_ids, from, to }, EventData::StateChanged { entity_id, old_state, new_state }) => {
-                let new = new_state.as_ref()?;
+            (Trigger::State { entity_ids, from, to, attribute }, EventData::StateChanged { entity_id, old_state, new_state }) => {
                 if !entity_ids.contains(entity_id) {
                     return None;
                 }
+                if let Some(name) = attribute {
+                    // The oracle's `attributes.get(name)`: absent, null and
+                    // a removed entity are all None.
+                    let value = |s: &Option<std::sync::Arc<State>>| {
+                        s.as_ref().and_then(|s| s.attributes.get(name)).filter(|v| !v.is_null()).cloned()
+                    };
+                    let (old, new) = (value(old_state), value(new_state));
+                    let same = match (&old, &new) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => py_eq(a, b),
+                        _ => false,
+                    };
+                    return (!same).then(|| format!("state of {entity_id}"));
+                }
                 let old = old_state.as_ref().map(|s| s.state.as_str());
+                let new = new_state.as_ref().map(|s| s.state.as_str());
                 if from.is_some() || to.is_some() {
-                    if old == Some(new.state.as_str()) {
+                    if old == new {
                         return None;
                     }
                     if from.as_ref().is_some_and(|f| !old.is_some_and(|o| f.iter().any(|x| x == o))) {
                         return None;
                     }
-                    if to.as_ref().is_some_and(|t| !t.contains(&new.state)) {
+                    if to.as_ref().is_some_and(|t| !new.is_some_and(|n| t.iter().any(|x| x == n))) {
                         return None;
                     }
                 }
@@ -131,13 +147,22 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
     let obj = v.as_object().ok_or("trigger is not a mapping")?;
     match obj.get("trigger").and_then(Value::as_str) {
         Some("state") => {
-            only_keys(obj, &["trigger", "entity_id", "from", "to"], "state trigger")?;
+            only_keys(obj, &["trigger", "entity_id", "from", "to", "attribute"], "state trigger")?;
             let entity_ids = obj.get("entity_id").and_then(strings).ok_or("state trigger has no entity_id")?;
             let opt = |k: &str| match obj.get(k) {
                 None => Ok(None),
                 Some(v) => strings(v).map(Some).ok_or(format!("state trigger `{k}` must be a string or list")),
             };
-            Ok(Trigger::State { entity_ids, from: opt("from")?, to: opt("to")? })
+            let attribute = match obj.get("attribute") {
+                None => None,
+                Some(Value::String(a)) => Some(a.clone()),
+                Some(a) => return Err(format!("state trigger `attribute` {a} is not text")),
+            };
+            let (from, to) = (opt("from")?, opt("to")?);
+            if attribute.is_some() && (from.is_some() || to.is_some()) {
+                return Err("state trigger: `attribute` with `from` or `to` is not implemented".into());
+            }
+            Ok(Trigger::State { entity_ids, from, to, attribute })
         }
         Some("event") => {
             only_keys(obj, &["trigger", "event_type"], "event trigger")?;
@@ -244,6 +269,43 @@ mod tests {
         let a = Automation::parse(&json!({"alias": "A", "actions": [
             {"action": "switch.turn_on", "target": {"entity_id": "switch.x"}, "data": {"n": 1}}]})).unwrap();
         assert_eq!(Value::Object(a.actions[0].data.clone()), json!({"n": 1, "entity_id": ["switch.x"]}));
+    }
+
+    /// Each case: the trigger, the attributes before (None: no entity) and
+    /// after (None: removed), and whether it fires, as on the oracle.
+    #[test]
+    fn removal_and_attribute_triggers() {
+        let t0 = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+        let bare = json!({"trigger": "state", "entity_id": "sensor.x"});
+        let from = json!({"trigger": "state", "entity_id": "sensor.x", "from": "5"});
+        let to = json!({"trigger": "state", "entity_id": "sensor.x", "to": "5"});
+        let attr = json!({"trigger": "state", "entity_id": "sensor.x", "attribute": "a"});
+        let cases = [
+            (&bare, Some(json!({})), None, true),
+            (&from, Some(json!({})), None, true),
+            (&to, Some(json!({})), None, false),
+            (&attr, Some(json!({"a": 1})), None, true),
+            (&attr, Some(json!({"a": null})), None, false),
+            (&attr, Some(json!({})), Some(json!({"a": null})), false),
+            (&attr, Some(json!({"a": 1})), Some(json!({"a": 1.0, "b": 2})), false),
+            (&attr, Some(json!({"a": 1})), Some(json!({"a": 2})), true),
+            (&attr, None, Some(json!({"a": 1})), true),
+            (&attr, None, Some(json!({})), false),
+        ];
+        for (trigger, before, after, fires) in cases {
+            let mut sm = StateMachine::default();
+            let obj = |v: &Value| v.as_object().unwrap().clone();
+            if let Some(b) = &before {
+                sm.set("sensor.x", "5", obj(b), Context::new(None), t0).unwrap();
+            }
+            let event = match &after {
+                Some(a) => sm.set("sensor.x", "6", obj(a), Context::new(None), t0).unwrap().into_event().unwrap(),
+                None => sm.remove("sensor.x", Context::new(None), t0).unwrap(),
+            };
+            assert_eq!(automation(trigger.clone()).triggered_by(&event).is_some(), fires, "{trigger} {before:?} {after:?}");
+        }
+        let both = json!({"trigger": "state", "entity_id": "sensor.x", "attribute": "a", "to": "1"});
+        assert!(Automation::parse(&json!({"alias": "A", "triggers": [both]})).is_err());
     }
 
     proptest! {
