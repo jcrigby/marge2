@@ -6,10 +6,13 @@ license.workspace = true
 version.workspace = true
 
 [dependencies]
-chrono.workspace = true
+# No `clock` feature: the core is given the time and cannot read it.
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true
-ulid = "1"
+# No features: without `std` and the `rand` it brings, the core cannot make
+# an id from the clock or a random source, only from the parts it is given.
+ulid = { version = "1", default-features = false }
 # Exact: template.rs parses with the unstable machinery API and writes the
 # tree back out as source, which a minor release may change.
 minijinja = { version = "=2.24.0", features = ["json", "preserve_order", "unstable_machinery"] }

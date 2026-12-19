@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use chrono::Utc;
 use marge_core::call::Call;
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
 use marge_core::number::{py_float, py_repr_float};
@@ -154,7 +153,7 @@ fn announce(
         event_type: "call_service".into(),
         data: EventData::Custom(json!({"domain": domain, "service": service, "service_data": data})),
         origin: "LOCAL",
-        time_fired: Utc::now(),
+        time_fired: hub.now(),
         context: context.clone(),
     });
     Ok((entity_ids, call))
@@ -279,7 +278,7 @@ mod tests {
     #[tokio::test]
     async fn a_task_never_started_changes_nothing() {
         let hub = Hub::new("t".into());
-        assert_eq!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await.unwrap().len(), 0);
+        assert_eq!(call(&hub, "light", "turn_on", light_call(), hub.context(None)).await.unwrap().len(), 0);
     }
 
     /// A task that was started and has gone must not look like success.
@@ -289,7 +288,7 @@ mod tests {
         let (tx, rx) = tokio::sync::mpsc::channel(1);
         let _ = hub.mqtt.set(tx);
         drop(rx);
-        assert!(matches!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await, Err(ServiceError::Internal)));
+        assert!(matches!(call(&hub, "light", "turn_on", light_call(), hub.context(None)).await, Err(ServiceError::Internal)));
     }
 
     /// Nor must one that takes the call and stops before answering.
@@ -301,6 +300,6 @@ mod tests {
         tokio::spawn(async move {
             drop(rx.recv().await);
         });
-        assert!(matches!(call(&hub, "light", "turn_on", light_call(), Context::new(None)).await, Err(ServiceError::Internal)));
+        assert!(matches!(call(&hub, "light", "turn_on", light_call(), hub.context(None)).await, Err(ServiceError::Internal)));
     }
 }

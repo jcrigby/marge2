@@ -29,7 +29,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use marge_core::automation::Automation;
@@ -60,7 +60,9 @@ struct Runtime {
     runs: Vec<u64>,
     /// The context of the latest trigger or call, and when. The oracle's
     /// entity writes its state in it for a while, whichever run writes.
-    context: Option<(Context, Instant)>,
+    /// The context of the last run or command, and when it was set, by
+    /// the hub's monotonic clock.
+    context: Option<(Context, Duration)>,
 }
 
 /// Iterations a restarting run waits, after the one it started in, for the
@@ -301,10 +303,10 @@ impl Engine {
     /// Start a run, if the automation's mode allows another, the way the
     /// oracle's script does.
     async fn start(&mut self, i: usize, source: Option<String>, cause: &Context, waiter: Option<u64>) {
-        let context = Context { parent_id: Some(cause.id.clone()), ..Context::new(None) };
+        let context = Context { parent_id: Some(cause.id.clone()), ..self.hub.context(None) };
         // Set before the mode is consulted, so even a refused run's context
         // is the one the next write carries.
-        self.runtimes[i].context = Some((context.clone(), Instant::now()));
+        self.runtimes[i].context = Some((context.clone(), self.hub.monotonic()));
         let rt = &self.runtimes[i];
         let busy = !rt.runs.is_empty();
         let mode = rt.automation.mode.clone();
@@ -356,7 +358,7 @@ impl Engine {
     fn announce(&mut self, id: u64, source: Option<String>) {
         let Some(run) = self.runs.get(&id) else { return };
         let (i, context) = (run.rt, run.context.clone());
-        let now = Utc::now();
+        let now = self.hub.now();
         let rt = &mut self.runtimes[i];
         let mut data = Map::new();
         data.insert("name".into(), json!(rt.automation.alias));
@@ -367,7 +369,7 @@ impl Engine {
         if let Some(item) = &rt.automation.id {
             data.insert("item_id".into(), json!(item));
         }
-        data.insert("run_id".into(), json!(format!("{:032x}", ulid::Ulid::new().0)));
+        data.insert("run_id".into(), json!(format!("{:032x}", self.hub.random())));
         self.hub.fire(Event {
             event_type: "automation_triggered".into(),
             data: EventData::Custom(Value::Object(data)),
@@ -534,7 +536,7 @@ impl Engine {
                 }
             }
             self.runtimes[i].enabled = enable;
-            self.runtimes[i].context = Some((cmd.context.clone(), Instant::now()));
+            self.runtimes[i].context = Some((cmd.context.clone(), self.hub.monotonic()));
             if let Some(state) = self.write_state(i) {
                 changed.push(state);
             }
@@ -546,8 +548,8 @@ impl Engine {
     fn write_state(&self, i: usize) -> Option<Arc<State>> {
         let rt = &self.runtimes[i];
         let context = match &rt.context {
-            Some((context, at)) if at.elapsed() < CONTEXT_RECENT => context.clone(),
-            _ => Context::new(None),
+            Some((context, at)) if self.hub.monotonic().saturating_sub(*at) < CONTEXT_RECENT => context.clone(),
+            _ => self.hub.context(None),
         };
         let mut attrs = Map::new();
         if let Some(id) = &rt.automation.id {

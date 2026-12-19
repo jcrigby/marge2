@@ -341,11 +341,11 @@ mod tests {
             let mut sm = StateMachine::default();
             let obj = |v: &Value| v.as_object().unwrap().clone();
             if let Some(b) = &before {
-                sm.set("sensor.x", "5", obj(b), Context::new(None), t0).unwrap();
+                sm.set("sensor.x", "5", obj(b), Context::new("c", None), t0).unwrap();
             }
             let event = match &after {
-                Some(a) => sm.set("sensor.x", "6", obj(a), Context::new(None), t0).unwrap().into_event().unwrap(),
-                None => sm.remove("sensor.x", Context::new(None), t0).unwrap(),
+                Some(a) => sm.set("sensor.x", "6", obj(a), Context::new("c", None), t0).unwrap().into_event().unwrap(),
+                None => sm.remove("sensor.x", Context::new("c", None), t0).unwrap(),
             };
             assert_eq!(automation(trigger.clone()).triggered_by(&event).is_empty(), !fires, "{trigger} {before:?} {after:?}");
         }
@@ -365,11 +365,11 @@ mod tests {
             let mut sm = StateMachine::default();
             let t0 = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
             if let Some(o) = &old {
-                sm.set("sensor.x", o, Map::new(), Context::new(None), t0).unwrap();
+                sm.set("sensor.x", o, Map::new(), Context::new("c", None), t0).unwrap();
             }
             let mut attrs = Map::new();
             attrs.insert("n".into(), json!(attr));
-            let out = sm.set("sensor.x", &new, attrs, Context::new(None), t0).unwrap();
+            let out = sm.set("sensor.x", &new, attrs, Context::new("c", None), t0).unwrap();
             if let Some(event) = out.into_event() {
                 let entered = new == "a" && old.as_deref() != Some("a");
                 let from_ok = !with_from || old.as_deref() == Some("b");

@@ -17,8 +17,10 @@ pub struct Context {
 }
 
 impl Context {
-    pub fn new(user_id: Option<String>) -> Self {
-        Context { id: ulid::Ulid::new().to_string(), parent_id: None, user_id }
+    /// A context with the given id and no parent. Ids for running code come
+    /// from [`crate::clock::ContextIds`]; tests may use any string.
+    pub fn new(id: impl Into<String>, user_id: Option<String>) -> Self {
+        Context { id: id.into(), parent_id: None, user_id }
     }
 }
 
@@ -291,7 +293,7 @@ mod tests {
                         let mut attrs = Map::new();
                         attrs.insert("n".into(), json!(attr));
                         let before = sm.get(id);
-                        let out = sm.set(id, &state, attrs.clone(), Context::new(None), clock).unwrap();
+                        let out = sm.set(id, &state, attrs.clone(), Context::new("c", None), clock).unwrap();
                         let after = sm.get(id).unwrap();
                         prop_assert_eq!(out.state(), &after);
                         let differs = before.as_ref().is_none_or(|b| b.state != state || b.attributes != attrs);
@@ -318,14 +320,14 @@ mod tests {
                             prop_assert_eq!(old_state, before.clone());
                         }
                         clock += chrono::Duration::microseconds(1);
-                        let again = sm.set(id, &state, attrs, Context::new(None), clock).unwrap();
+                        let again = sm.set(id, &state, attrs, Context::new("c", None), clock).unwrap();
                         prop_assert!(matches!(again, SetOutcome::Unchanged(_)));
                         prop_assert_eq!(sm.get(id).unwrap(), after);
                     }
                     Op::Remove { entity } => {
                         let id = ids[entity];
                         let existed = sm.get(id).is_some();
-                        let ev = sm.remove(id, Context::new(None), clock);
+                        let ev = sm.remove(id, Context::new("c", None), clock);
                         prop_assert_eq!(ev.is_some(), existed);
                         prop_assert!(sm.get(id).is_none());
                     }

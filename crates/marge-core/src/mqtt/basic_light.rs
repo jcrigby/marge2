@@ -360,9 +360,9 @@ impl LightState {
                 };
                 let mut c = ints(payload).ok_or(Crash)?;
                 // The original keeps a colour with the wrong number of
-                // channels and fails only when showing it.
+                // channels and fails only when showing it. It logs the
+                // message; the core does no I/O, so Marge does not yet.
                 if c.len() != n {
-                    eprintln!("light: ignoring a {} message of {} values: {payload:?}", mode.name(), c.len());
                     return Ok(());
                 }
                 if follows_mode {
@@ -409,8 +409,8 @@ impl LightState {
                     // A bad hs value is logged and dropped; a bad xy value raises.
                     return if part == Part::Hs { Ok(()) } else { Err(Crash) };
                 };
+                // Logged and dropped by the original.
                 if v.len() != 2 {
-                    eprintln!("light: ignoring a colour message of {} values: {payload:?}", v.len());
                     return Ok(());
                 }
                 if part == Part::Hs {

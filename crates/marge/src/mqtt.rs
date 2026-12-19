@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use marge_core::mqtt::{Assumed, Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
 use marge_core::template::Templates;
@@ -145,9 +145,9 @@ struct Pending {
 
 /// A client id for this run, as the oracle makes one: 22 base-62 digits of
 /// a random number, so two hubs on one broker do not log each other out.
-fn random_client_id() -> String {
+fn random_client_id(hub: &Hub) -> String {
     const DIGITS: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    let mut n = ulid::Ulid::new().0;
+    let mut n = hub.random();
     (0..22)
         .map(|_| {
             let d = DIGITS[(n % 62) as usize];
@@ -170,7 +170,7 @@ const RECONNECT_MAX: Duration = Duration::from_secs(10);
 const CLIENT_REQUESTS: usize = 1 << 16;
 
 pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
-    let mut opts = MqttOptions::new(client_id.unwrap_or_else(random_client_id), host, port);
+    let mut opts = MqttOptions::new(client_id.unwrap_or_else(|| random_client_id(&hub)), host, port);
     opts.set_keep_alive(Duration::from_secs(60));
     opts.set_max_packet_size(1 << 20, 1 << 20);
     let (client, mut eventloop) = AsyncClient::new(opts, CLIENT_REQUESTS);
@@ -237,7 +237,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
         let mut registered: Vec<&Registered> = platform.registry.values().filter(|r| !r.disabled).collect();
         registered.sort_by(|a, b| a.entity_id.cmp(&b.entity_id));
         for r in registered {
-            let _ = platform.hub.set(&r.entity_id, "unavailable", r.attributes.clone(), Context::new(None));
+            let _ = platform.hub.set(&r.entity_id, "unavailable", r.attributes.clone(), platform.hub.context(None));
         }
         let mut flush = tokio::time::interval(REGISTRY_FLUSH);
         loop {
@@ -342,7 +342,9 @@ struct Slot {
     entity_id: String,
     entity: MqttEntity,
     /// The last service call aimed at this entity, and when.
-    context: Option<(Context, Instant)>,
+    /// The context of the last command, and when it was sent, by the
+    /// hub's monotonic clock.
+    context: Option<(Context, Duration)>,
 }
 
 /// One SUBSCRIBE sent to the broker, and who it was sent for.
@@ -588,7 +590,7 @@ impl Platform {
                 outcome.refused_by_entity.get_or_insert(message);
                 continue;
             }
-            slot.context = Some((context.clone(), Instant::now()));
+            slot.context = Some((context.clone(), self.hub.monotonic()));
             let qos = match cmd.qos {
                 0 => QoS::AtMostOnce,
                 1 => QoS::AtLeastOnce,
@@ -665,7 +667,7 @@ impl Platform {
                 for topic in slot.entity.config.topics() {
                     self.unlisten(topic, id).await;
                 }
-                self.hub.remove(&slot.entity_id, Context::new(None));
+                self.hub.remove(&slot.entity_id, self.hub.context(None));
                 self.hub.restore.untrack(&slot.entity_id);
                 if let Some(uid) = &slot.entity.config.unique_id {
                     let key = (slot.entity.kind().domain(), uid.clone());
@@ -849,8 +851,8 @@ fn finish(hub: &Hub, slot: &mut Slot, part: Pending) -> Outcome {
 /// Write the entity's current state. Returns the stored state if this changed it.
 fn write_state(hub: &Hub, slot: &Slot) -> Option<Arc<State>> {
     let context = match &slot.context {
-        Some((ctx, at)) if at.elapsed() < CONTEXT_RECENT => ctx.clone(),
-        _ => Context::new(None),
+        Some((ctx, at)) if hub.monotonic().saturating_sub(*at) < CONTEXT_RECENT => ctx.clone(),
+        _ => hub.context(None),
     };
     match hub.set(&slot.entity_id, slot.entity.state(), slot.entity.attributes(), context) {
         Ok((state, Change::Created | Change::Updated)) => Some(state),
@@ -864,7 +866,8 @@ mod tests {
 
     #[test]
     fn client_ids_are_random_base62() {
-        let (a, b) = (random_client_id(), random_client_id());
+        let hub = Hub::new("t".into());
+        let (a, b) = (random_client_id(&hub), random_client_id(&hub));
         assert_ne!(a, b);
         for id in [a, b] {
             assert_eq!(id.len(), 22, "{id}");

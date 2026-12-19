@@ -47,7 +47,8 @@ async fn main() {
             std::process::exit(2);
         }
     };
-    let hub = Arc::new(hub::Hub::with_storage(token, storage));
+    let ids = marge_core::clock::ContextIds::new(hub::random_seed());
+    let hub = Arc::new(hub::Hub::with(token, storage, Arc::new(hub::SystemClock::new()), ids));
 
     let automations = match std::env::var("MARGE_CONFIG_DIR") {
         Ok(dir) => automation::load(std::path::Path::new(&dir)),

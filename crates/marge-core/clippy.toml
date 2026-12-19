@@ -1,0 +1,14 @@
+# The core does no I/O and reads no clock: time and ids are passed in
+# (src/clock.rs). Crate features already keep chrono's clock and ulid's
+# random source out; these are the ones std always has.
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "the core is given the time: use a clock::Clock" },
+    { path = "std::time::SystemTime::now", reason = "the core is given the time: use a clock::Clock" },
+]
+disallowed-macros = [
+    { path = "std::println", reason = "the core does no I/O" },
+    { path = "std::eprintln", reason = "the core does no I/O" },
+    { path = "std::print", reason = "the core does no I/O" },
+    { path = "std::eprint", reason = "the core does no I/O" },
+    { path = "std::dbg", reason = "the core does no I/O" },
+]

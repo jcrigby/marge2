@@ -13,7 +13,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Duration};
 use marge_core::State;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -191,7 +191,7 @@ impl Restore {
     /// here. With `snapshot`, entities set up from now on take these.
     pub fn save(&self, hub: &Hub, snapshot: bool) {
         let Some(storage) = &self.storage else { return };
-        let now = Utc::now();
+        let now = hub.now();
         let tracked = self.tracked.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let mut out: HashMap<String, Saved> = HashMap::new();
         let mut written = HashMap::new();
@@ -265,12 +265,12 @@ mod tests {
         let hub = Hub::new("t".into());
         let restore = Restore::new(Some(storage.clone()));
         restore.track("switch.a");
-        hub.set("switch.a", "on", Map::new(), marge_core::Context::new(None)).unwrap();
+        hub.set("switch.a", "on", Map::new(), hub.context(None)).unwrap();
         restore.flush(&hub);
         // Written, but not what entities take until a snapshot save.
         assert!(restore.last("switch.a").is_none());
         assert_eq!(Restore::new(Some(storage.clone())).last("switch.a").map(|s| s.state), Some("on".into()));
-        hub.set("switch.a", "off", Map::new(), marge_core::Context::new(None)).unwrap();
+        hub.set("switch.a", "off", Map::new(), hub.context(None)).unwrap();
         restore.save(&hub, true);
         assert_eq!(restore.last("switch.a").map(|s| s.state), Some("off".into()));
         // Gone entities keep what was saved for them.

@@ -2,7 +2,10 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-use chrono::Utc;
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
+use marge_core::clock::{Clock, ContextIds};
 use marge_core::{Context, Event, SetError, SetOutcome, State, StateMachine};
 use serde_json::{Map, Value};
 use tokio::sync::{broadcast, mpsc};
@@ -36,6 +39,40 @@ pub struct Hub {
     pub storage: Option<Arc<Storage>>,
     /// The states entities take back after a restart.
     pub restore: Restore,
+    /// Where time comes from.
+    clock: Arc<dyn Clock>,
+    /// Where context ids, and the other ids the oracle makes at random,
+    /// come from.
+    ids: ContextIds,
+}
+
+/// The real clock: wall time from the system, and a monotonic reading from
+/// when Marge started.
+pub struct SystemClock {
+    start: std::time::Instant,
+}
+
+impl SystemClock {
+    pub fn new() -> Self {
+        SystemClock { start: std::time::Instant::now() }
+    }
+}
+
+impl Clock for SystemClock {
+    fn now(&self) -> DateTime<Utc> {
+        Utc::now()
+    }
+
+    fn monotonic(&self) -> Duration {
+        self.start.elapsed()
+    }
+}
+
+/// A seed for the id stream from the operating system's random source,
+/// which std's hash keys are drawn from.
+pub fn random_seed() -> u64 {
+    use std::hash::BuildHasher;
+    std::collections::hash_map::RandomState::new().hash_one(0u64)
 }
 
 /// Capacity of each task's mailbox. A sender waits while it is full.
@@ -60,15 +97,17 @@ pub fn token_matches(given: &str, expected: &str) -> bool {
 impl Hub {
     #[cfg(test)]
     pub fn new(token: String) -> Self {
-        Hub::with_storage(token, None)
+        Hub::with(token, None, Arc::new(SystemClock::new()), ContextIds::new(random_seed()))
     }
 
-    pub fn with_storage(token: String, storage: Option<Arc<Storage>>) -> Self {
+    pub fn with(token: String, storage: Option<Arc<Storage>>, clock: Arc<dyn Clock>, ids: ContextIds) -> Self {
         Hub {
             restore: Restore::new(storage.clone()),
             storage,
             token,
-            user_id: Context::new(None).id.to_lowercase(),
+            user_id: ids.id(clock.now()).to_lowercase(),
+            clock,
+            ids,
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
             mqtt: OnceLock::new(),
@@ -101,8 +140,27 @@ impl Hub {
         self.automation_events.set(tx).ok().map(|_| rx)
     }
 
+    pub fn now(&self) -> DateTime<Utc> {
+        self.clock.now()
+    }
+
+    /// Time since an arbitrary start, for how long ago something happened.
+    pub fn monotonic(&self) -> Duration {
+        self.clock.monotonic()
+    }
+
+    /// A new context with no parent.
+    pub fn context(&self, user_id: Option<String>) -> Context {
+        self.ids.context(self.now(), user_id)
+    }
+
+    /// 128 bits from the id stream, for ids the oracle makes at random.
+    pub fn random(&self) -> u128 {
+        self.ids.random()
+    }
+
     pub fn user_context(&self) -> Context {
-        Context::new(Some(self.user_id.clone()))
+        self.context(Some(self.user_id.clone()))
     }
 
     pub fn fire(&self, event: Event) {
@@ -134,7 +192,7 @@ impl Hub {
         context: Context,
     ) -> Result<(Arc<State>, Change), SetError> {
         let mut sm = self.machine();
-        let outcome = sm.set(entity_id, state, attributes, context, Utc::now())?;
+        let outcome = sm.set(entity_id, state, attributes, context, self.now())?;
         let change = match &outcome {
             SetOutcome::Created(..) => Change::Created,
             SetOutcome::Updated(..) => Change::Updated,
@@ -149,7 +207,7 @@ impl Hub {
 
     pub fn remove(&self, entity_id: &str, context: Context) -> bool {
         let mut sm = self.machine();
-        match sm.remove(entity_id, context, Utc::now()) {
+        match sm.remove(entity_id, context, self.now()) {
             Some(e) => {
                 self.fire(e);
                 true
@@ -163,6 +221,29 @@ impl Hub {
 mod tests {
     use super::*;
     use marge_core::EventData;
+    use marge_core::clock::ManualClock;
+
+    /// Given the same clock and seed, a hub writes the same states, ids and
+    /// timestamps: nothing it does reads the time or a random source itself.
+    #[test]
+    fn the_same_clock_and_seed_give_the_same_run() {
+        let start = DateTime::from_timestamp_millis(1_766_000_000_000).unwrap();
+        let run = || {
+            let clock = Arc::new(ManualClock::new(start));
+            let hub = Hub::with("t".into(), None, clock.clone(), ContextIds::new(7));
+            let mut states = Vec::new();
+            for i in 0..5 {
+                clock.advance(Duration::from_millis(250));
+                let (s, _) = hub.set("sensor.a", &i.to_string(), Map::new(), hub.context(None)).unwrap();
+                states.push((*s).clone());
+            }
+            (hub.user_id.clone(), hub.random(), states)
+        };
+        let (a, b) = (run(), run());
+        assert_eq!(a, b);
+        assert_eq!(a.2[1].last_changed, start + chrono::Duration::milliseconds(500));
+        assert_ne!(a.2[0].context.id, a.2[1].context.id);
+    }
 
     /// The automation feed keeps every event, in order, however far its
     /// reader falls behind; the bus, past its capacity, does not.
@@ -178,8 +259,8 @@ mod tests {
                 event_type: format!("e{i}"),
                 data: EventData::Custom(serde_json::json!({})),
                 origin: "LOCAL",
-                time_fired: Utc::now(),
-                context: Context::new(None),
+                time_fired: hub.now(),
+                context: hub.context(None),
             });
         }
         for i in 0..n {

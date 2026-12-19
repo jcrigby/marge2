@@ -1,11 +1,15 @@
 //! Marge's core: the state machine and the events it emits.
 //!
-//! Nothing here does I/O or reads the clock; callers pass `now` in. That keeps
-//! the core deterministic, which is what lets the property tests in
-//! `state.rs` generate thousands of operation sequences against it.
+//! Nothing here does I/O, reads the clock or draws random numbers: callers
+//! pass `now` in, and context ids come from a seeded [`clock::ContextIds`].
+//! That keeps the core deterministic, which is what lets the property tests
+//! generate thousands of operation sequences against it. `scripts/verify.sh`
+//! checks it: the crate is built without chrono's clock or ulid's random
+//! source, and `clippy.toml` refuses std's clock and print calls.
 
 pub mod automation;
 pub mod call;
+pub mod clock;
 pub mod light;
 pub mod mqtt;
 pub mod color;

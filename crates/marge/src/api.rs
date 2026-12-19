@@ -9,8 +9,7 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::{Json, Router};
-use chrono::Utc;
-use marge_core::{Context, Event, EventData, SetError};
+use marge_core::{Event, EventData, SetError};
 use serde_json::{Map, Value, json};
 
 use crate::hub::{Change, Hub};
@@ -103,7 +102,7 @@ async fn set_state(State(hub): S, Path(entity_id): Path<String>, body: Bytes) ->
 }
 
 async fn delete_state(State(hub): S, Path(entity_id): Path<String>) -> Response {
-    if hub.remove(&entity_id, Context::new(None)) {
+    if hub.remove(&entity_id, hub.context(None)) {
         message(StatusCode::OK, "Entity removed.")
     } else {
         message(StatusCode::NOT_FOUND, "Entity not found.")
@@ -123,7 +122,7 @@ async fn fire_event(State(hub): S, Path(event_type): Path<String>, body: Bytes) 
         event_type: event_type.clone(),
         data: EventData::Custom(data),
         origin: "REMOTE",
-        time_fired: Utc::now(),
+        time_fired: hub.now(),
         context: hub.user_context(),
     });
     message(StatusCode::OK, &format!("Event {event_type} fired."))

@@ -417,6 +417,7 @@ fn numbers_and_selects_as_on_the_oracle() {
 /// how many of those for implemented domains Marge accepts, and why it
 /// refuses the rest. The count may only go up.
 #[test]
+#[allow(clippy::disallowed_macros)] // the test reports the count it guards
 fn zigbee2mqtt_corpus() {
     let corpus: Value = serde_json::from_str(include_str!("../../tests/data/z2m_discovery.json")).unwrap();
     let (mut accepted, mut total) = (0, 0);

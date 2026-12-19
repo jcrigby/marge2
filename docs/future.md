@@ -273,6 +273,32 @@ Also done:
   The queue holds 65,536 requests so this cycle cannot close in practice,
   but nothing proves it.
 - Subscriptions are made at QoS 0 whatever the entity's `qos`.
+- The core no longer prints, so a basic light's colour message with the
+  wrong number of values is dropped without a word, where the oracle logs
+  it. Structured logging, still open from the review, should carry it back
+  out as a returned outcome rather than a print in the core.
+
+## Time and ids: what is injected, and what is not yet
+
+Done: `marge-core` reads no clock and no random source. The binary
+gives the hub a `Clock` (wall time and a monotonic reading) and a seeded
+`ContextIds`. Every timestamp, context id, automation `run_id`, the MQTT
+client id and the 5-second "recent context" windows come from those.
+`scripts/verify.sh` builds the core alone, without chrono's clock or ulid's
+random source, and runs clippy with `crates/marge-core/clippy.toml`
+refusing std's clock and print calls. The test
+`the_same_clock_and_seed_give_the_same_run` shows a hub replays exactly.
+
+Not yet:
+- Timers still run on tokio: the flush and snapshot intervals, MQTT
+  reconnection waits, the registry flush and the WebSocket auth timeout.
+  Virtual time for `delay`, `for:` and time triggers needs those to become
+  "wake me at T" outputs of a core step function (`blue-sky.md`, rung 1).
+- The seed is not logged or settable, so a live run cannot yet be replayed;
+  only tests use a fixed seed.
+- Context ids are ULIDs from a SplitMix64 stream rather than from a
+  cryptographic source. They are unique within a run and are not secrets,
+  but they are guessable from one another, which Home Assistant's are not.
 
 ## Entity domains: how one is added, and what is not pinned down
 

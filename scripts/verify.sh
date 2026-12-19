@@ -12,6 +12,12 @@ command -v mosquitto >/dev/null || { echo "mosquitto is not installed (apt-get i
 
 echo "== build"
 cargo build --quiet
+echo "== core purity (no clock, no random source, no printing)"
+# Built alone, so the binary's features do not leak in: marge-core gets
+# neither chrono's clock nor ulid's random source, and clippy refuses the
+# clock and print calls std always has (crates/marge-core/clippy.toml).
+cargo check --quiet -p marge-core --lib
+cargo clippy --quiet -p marge-core --lib -- -D clippy::disallowed_methods -D clippy::disallowed_macros
 echo "== rust tests (unit + property)"
 status=0
 out=$(cargo test --quiet 2>&1) || status=$?
