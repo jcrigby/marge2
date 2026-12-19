@@ -40,6 +40,13 @@ async fn main() {
             }
         },
     };
+    let save_states = match storage::SaveStates::parse(std::env::var("MARGE_SAVE_STATES").ok().as_deref()) {
+        Ok(mode) => mode,
+        Err(e) => {
+            eprintln!("marge: {e}");
+            std::process::exit(2);
+        }
+    };
     let hub = Arc::new(hub::Hub::with_storage(token, storage));
 
     let automations = match std::env::var("MARGE_CONFIG_DIR") {
@@ -68,8 +75,9 @@ async fn main() {
         });
     }
 
-    // Saved states reach their file soon after they change, and replace
-    // those entities take back every quarter hour, as on the oracle.
+    // Saved states reach their file soon after they change, unless
+    // MARGE_SAVE_STATES=ha, and replace those entities take back every
+    // quarter hour, as on the oracle.
     {
         let hub = hub.clone();
         tokio::spawn(async move {
@@ -78,7 +86,7 @@ async fn main() {
             snapshot.tick().await;
             loop {
                 tokio::select! {
-                    _ = flush.tick() => hub.restore.flush(&hub),
+                    _ = flush.tick(), if save_states == storage::SaveStates::OnChange => hub.restore.flush(&hub),
                     _ = snapshot.tick() => hub.restore.save(&hub, true),
                 }
             }

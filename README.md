@@ -95,6 +95,11 @@ golden traces additionally downloads Home Assistant into `oracle/.cache/`.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
   says so at start. A directory it cannot open stops it with exit code 2.
+- `MARGE_SAVE_STATES`: when changed states are saved. `on-change`, the
+  default, saves within 2 seconds of a change, so a crash loses little.
+  `ha` saves only every 15 minutes and at a clean stop, as Home Assistant
+  does, so after a crash Marge comes back with the same older states Home
+  Assistant would. Any other value stops Marge at start.
 
 ### Restarts
 
@@ -114,7 +119,8 @@ and the `restart_*` scenarios check that against the oracle:
   free, it gets the id back.
 - On a clean stop (SIGTERM or Ctrl-C) Marge publishes `offline` on
   `homeassistant/status` and saves everything. It saves states every 15
-  minutes, as Home Assistant does, and any changed state within 2 seconds.
+  minutes, as Home Assistant does, and any changed state within 2 seconds
+  unless `MARGE_SAVE_STATES=ha`.
 
 A file that cannot be read is moved aside as `<name>.corrupt`, and Marge
 starts without it.

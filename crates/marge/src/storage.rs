@@ -127,6 +127,28 @@ pub const SNAPSHOT_EVERY: std::time::Duration = std::time::Duration::from_secs(1
 /// How soon a change to a saved entity reaches the file.
 pub const FLUSH_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
 
+/// When saved states reach their file, set by `MARGE_SAVE_STATES`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaveStates {
+    /// `on-change`, the default: also within [`FLUSH_EVERY`] of a saved
+    /// entity changing, so a crash loses at most that much.
+    OnChange,
+    /// `ha`: only every [`SNAPSHOT_EVERY`] and at shutdown, as Home
+    /// Assistant saves them, so after a crash both come back alike.
+    Ha,
+}
+
+impl SaveStates {
+    /// The setting's value; unset or empty means the default.
+    pub fn parse(value: Option<&str>) -> Result<Self, String> {
+        match value.unwrap_or("") {
+            "" | "on-change" => Ok(Self::OnChange),
+            "ha" => Ok(Self::Ha),
+            other => Err(format!("MARGE_SAVE_STATES must be on-change or ha, not {other:?}")),
+        }
+    }
+}
+
 impl Restore {
     pub fn new(storage: Option<Arc<Storage>>) -> Restore {
         let snapshot = storage.as_ref().and_then(|s| s.load(RESTORE_FILE)).unwrap_or_default();
@@ -223,6 +245,17 @@ mod tests {
         assert_eq!(s.load::<Vec<u32>>("x"), None);
         assert!(d.join("x.corrupt").exists() && !d.join("x").exists());
         let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_save_setting_takes_two_values_and_refuses_others() {
+        assert_eq!(SaveStates::parse(None), Ok(SaveStates::OnChange));
+        assert_eq!(SaveStates::parse(Some("")), Ok(SaveStates::OnChange));
+        assert_eq!(SaveStates::parse(Some("on-change")), Ok(SaveStates::OnChange));
+        assert_eq!(SaveStates::parse(Some("ha")), Ok(SaveStates::Ha));
+        for bad in ["HA", "onchange", " ha", "off"] {
+            assert!(SaveStates::parse(Some(bad)).is_err(), "{bad}");
+        }
     }
 
     #[test]
