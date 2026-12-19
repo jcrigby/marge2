@@ -41,6 +41,9 @@ pub struct Automation {
     pub max: u32,
     /// Whether a run refused for `mode` or `max` is logged.
     pub log_refused_runs: bool,
+    /// On or off at start, whatever it was when Marge stopped. None keeps
+    /// what it was, or on.
+    pub initial_state: Option<bool>,
     pub triggers: Vec<Trigger>,
     pub conditions: Vec<Condition>,
     pub actions: Vec<ServiceAction>,
@@ -75,7 +78,7 @@ impl Automation {
         let obj = v.as_object().ok_or("automation is not a mapping")?;
         only_keys(
             obj,
-            &["id", "alias", "description", "mode", "max", "max_exceeded", "triggers", "conditions", "actions"],
+            &["id", "alias", "description", "initial_state", "mode", "max", "max_exceeded", "triggers", "conditions", "actions"],
             "automation",
         )?;
         let alias = obj.get("alias").and_then(Value::as_str).ok_or("automation has no alias")?.to_string();
@@ -109,6 +112,11 @@ impl Automation {
                     _ => return Err(format!("max_exceeded {level} is not a log level or SILENT")),
                 },
                 Some(m) => return Err(format!("max_exceeded {m} is not a log level or SILENT")),
+            },
+            initial_state: match obj.get("initial_state") {
+                None => None,
+                Some(Value::Bool(b)) => Some(*b),
+                Some(v) => return Err(format!("initial_state {v} other than true or false is not implemented")),
             },
             triggers,
             conditions,

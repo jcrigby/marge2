@@ -185,6 +185,12 @@ impl Platform for Switch {
         self.value.as_deref()
     }
 
+    fn restore(&mut self, state: &str, _: &Map<String, Value>) {
+        if self.commands.optimistic {
+            self.value = Some(if state == "on" { "on" } else { "off" }.into());
+        }
+    }
+
     fn command(&mut self, call: &Call, cx: &Cx) -> Result<Option<Command>, Crash> {
         let on = match call {
             Call::TurnOn(_) => true,

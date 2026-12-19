@@ -138,7 +138,18 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHa
         let taken = |c: &str| engine.runtimes.iter().any(|r| r.entity_id == c);
         let entity_id =
             if taken(&base) { (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).unwrap() } else { base };
-        engine.runtimes.push(Runtime { entity_id, automation, enabled: true, last_triggered: None, runs: Vec::new(), context: None });
+        // As on the oracle: on or off as when Marge stopped, unless the
+        // configuration says which, and on by default; the last run's time
+        // is kept either way.
+        let saved = engine.hub.restore.last(&entity_id);
+        let enabled = automation.initial_state.or(saved.as_ref().map(|s| s.state == "on")).unwrap_or(true);
+        let last_triggered = saved
+            .as_ref()
+            .and_then(|s| s.attributes.get("last_triggered")?.as_str().map(str::to_string))
+            .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
+            .map(|t| t.with_timezone(&Utc));
+        engine.hub.restore.track(&entity_id);
+        engine.runtimes.push(Runtime { entity_id, automation, enabled, last_triggered, runs: Vec::new(), context: None });
         engine.write_state(engine.runtimes.len() - 1);
     }
     tokio::spawn(async move {

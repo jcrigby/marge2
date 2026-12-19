@@ -1,0 +1,904 @@
+{
+ "metrics": {
+  "boot_s": 3.005,
+  "cpu_s": 3.73,
+  "idle_rss_mb": 309.3,
+  "peak_rss_mb": 313.4,
+  "step_max_ms": 4.94,
+  "step_median_ms": 3.89
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "08c1043a3837164a",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Forced on",
+     "id": "forced_on",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": "ctx14",
+     "user_id": null
+    },
+    "entity_id": "automation.forced_on",
+    "last_changed": "t2",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Never",
+     "id": "never",
+     "last_triggered": null,
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx9",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.never",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Ran",
+     "id": "ran",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.ran",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Switched off",
+     "id": "switched_off",
+     "last_triggered": null,
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx11",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.switched_off",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Siren"
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": "ctx14",
+     "user_id": null
+    },
+    "entity_id": "switch.siren",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "off"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "siren/set",
+       "name": "Siren",
+       "unique_id": "siren"
+      },
+      "retain": true,
+      "topic": "homeassistant/switch/siren/config"
+     }
+    },
+    "events": [],
+    "id": "discover_siren",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/ran_trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx2",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ran",
+       "item_id": "ran",
+       "name": "Ran",
+       "run_id": "<run_id>",
+       "source": "event 'ran_trigger'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx2",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.siren"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ran_fires",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "siren/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event ran_trigger fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx2",
+       "user_id": null
+      },
+      "entity_id": "automation.ran",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx2",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx2",
+       "user_id": null
+      },
+      "entity_id": "automation.ran",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx2",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx2",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx2",
+       "user_id": null
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx2",
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.switched_off"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "automation.switched_off"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "switched_off_off",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Switched off",
+        "id": "switched_off",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.switched_off",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.switched_off",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Switched off",
+        "id": "switched_off",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.switched_off",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Switched off",
+        "id": "switched_off",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.switched_off",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.forced_on"
+      },
+      "method": "POST",
+      "path": "/api/services/automation/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "automation.forced_on"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "forced_on_off",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.forced_on",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_restart",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Never",
+        "id": "never",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.never",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Switched off",
+        "id": "switched_off",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.switched_off",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/off_trigger"
+     }
+    },
+    "events": [],
+    "id": "switched_off_does_not_fire",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event off_trigger fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/forced_trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.forced_on",
+       "item_id": "forced_on",
+       "name": "Forced on",
+       "run_id": "<run_id>",
+       "source": "event 'forced_trigger'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "switch.siren"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "forced_on_fires",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "siren/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event forced_trigger fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "automation.forced_on",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "automation.forced_on",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t2",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Forced on",
+        "id": "forced_on",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.forced_on",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

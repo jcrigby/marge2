@@ -165,6 +165,11 @@ pub trait Platform: Sized {
         Ok(None)
     }
 
+    /// Take on what the entity showed before a restart, `state` and its
+    /// `attributes` as saved then, where the oracle does: for the parts the
+    /// entity assumes rather than hears from its device.
+    fn restore(&mut self, _state: &str, _attributes: &Map<String, Value>) {}
+
     /// The value a command may assume: on or off, a number, an option.
     fn value_slot(&mut self) -> &mut Option<String>;
 

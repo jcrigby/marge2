@@ -1,0 +1,101 @@
+# What the entity registry shows after a restart for each entity whose
+# discovery is not retained on the broker: unavailable, marked restored,
+# with the attributes the registry kept. A device's entities keep the
+# device's name. Sending discovery again brings each back under its id.
+# An entity removed by an empty discovery payload gives up its id: another
+# entity may take it, and then the removed one gets a new id on its return. An optimistic entity takes the
+# state saved at shutdown whenever its discovery arrives, even again later
+# in the session. One never commanded comes back off.
+description: Registered entities after a restart, before discovery returns
+steps:
+- id: discover_meter_power
+  mqtt:
+    topic: homeassistant/sensor/meter_power/config
+    payload: {name: Power, unique_id: meter_power, state_topic: meter/power, unit_of_measurement: W, device_class: power,
+              state_class: measurement, icon: 'mdi:flash', entity_category: diagnostic,
+              device: {identifiers: [meter], name: Meter}}
+- id: discover_meter_itself
+  mqtt:
+    topic: homeassistant/sensor/meter_main/config
+    payload: {name: null, unique_id: meter_main, state_topic: meter/main, device: {identifiers: [meter], name: Meter}}
+- id: discover_outdoor_fahrenheit
+  mqtt:
+    topic: homeassistant/sensor/outdoor/config
+    payload: {name: Outdoor, unique_id: outdoor, state_topic: outdoor/t, unit_of_measurement: °F, device_class: temperature}
+- id: outdoor_reading
+  mqtt: {topic: outdoor/t, payload: '50'}
+- id: discover_window
+  mqtt:
+    topic: homeassistant/binary_sensor/window/config
+    payload: {name: Window, unique_id: window, state_topic: window/state, device_class: window}
+- id: discover_heater
+  mqtt:
+    topic: homeassistant/switch/heater/config
+    payload: {name: Heater, unique_id: heater, command_topic: heater/set, device_class: outlet}
+- id: heater_on
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.heater}}
+- id: discover_strip_json
+  mqtt:
+    topic: homeassistant/light/strip/config
+    payload: {name: Strip, unique_id: strip, schema: json, command_topic: strip/set, state_topic: strip/state,
+              brightness: true, supported_color_modes: [rgb, color_temp], effect: true, effect_list: [calm], min_kelvin: 2500,
+              max_kelvin: 6000, flash_time_short: 1}
+- id: discover_spot_basic
+  mqtt:
+    topic: homeassistant/light/spot/config
+    payload: {name: Spot, unique_id: spot, command_topic: spot/set, brightness_command_topic: spot/bri/set,
+              color_temp_command_topic: spot/ct/set, effect_command_topic: spot/fx/set, effect_list: [a, b]}
+- id: discover_volume
+  mqtt:
+    topic: homeassistant/number/volume/config
+    payload: {name: Volume, unique_id: volume, command_topic: volume/set, min: 1, max: 11, step: 2, mode: slider,
+              unit_of_measurement: dB, icon: 'mdi:volume-high'}
+- id: discover_preset
+  mqtt:
+    topic: homeassistant/select/preset/config
+    payload: {name: Preset, unique_id: preset, command_topic: preset/set, options: [home, away], entity_category: config}
+- id: discover_brief
+  mqtt:
+    topic: homeassistant/sensor/brief/config
+    payload: {name: Brief, unique_id: brief1, state_topic: brief/state}
+- id: remove_brief
+  mqtt: {topic: homeassistant/sensor/brief/config, payload: ''}
+- id: discover_other_brief
+  mqtt:
+    topic: homeassistant/sensor/brief2/config
+    payload: {name: Brief, unique_id: brief2, state_topic: brief2/state}
+- id: discover_idle_optimistic_retained
+  mqtt:
+    topic: homeassistant/switch/idle/config
+    retain: true
+    payload: {name: Idle, unique_id: idle, command_topic: idle/set}
+- id: restart
+  restart: {}
+- id: states_after_restart
+  rest: {method: GET, path: /api/states}
+- id: meter_power_back
+  mqtt:
+    topic: homeassistant/sensor/meter_power/config
+    payload: {name: Power, unique_id: meter_power, state_topic: meter/power, unit_of_measurement: W, device_class: power,
+              state_class: measurement, icon: 'mdi:flash', entity_category: diagnostic,
+              device: {identifiers: [meter], name: Meter}}
+- id: heater_back_renamed
+  mqtt:
+    topic: homeassistant/switch/heater/config
+    payload: {name: Radiator, unique_id: heater, command_topic: heater/set, device_class: outlet}
+- id: strip_back
+  mqtt:
+    topic: homeassistant/light/strip/config
+    payload: {name: Strip, unique_id: strip, schema: json, command_topic: strip/set, state_topic: strip/state,
+              brightness: true, supported_color_modes: [rgb, color_temp], effect: true, effect_list: [calm], min_kelvin: 2500,
+              max_kelvin: 6000, flash_time_short: 1}
+- id: heater_off
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.heater}}
+- id: heater_discovery_again
+  mqtt:
+    topic: homeassistant/switch/heater/config
+    payload: {name: Radiator, unique_id: heater, command_topic: heater/set, device_class: outlet, icon: 'mdi:radiator'}
+- id: brief_first_again
+  mqtt:
+    topic: homeassistant/sensor/brief/config
+    payload: {name: Brief, unique_id: brief1, state_topic: brief/state}

@@ -1,0 +1,80 @@
+# Lights that were off when Marge stopped, and a disabled entity announced
+# again as enabled. An optimistic light off at shutdown saved nulls for its
+# brightness and colour mode: a JSON light takes the nulls back except for
+# its colour mode, a basic light takes back none of them. Once registered
+# as disabled, an entity stays disabled whatever its discovery says later.
+# A basic light takes back only what it assumes: not the brightness it
+# hears on a topic of its own.
+description: Lights off at shutdown, and a disabled entity, across a restart
+steps:
+- id: discover_lamp_json
+  mqtt:
+    topic: homeassistant/light/lamp/config
+    retain: true
+    payload: {name: Lamp, unique_id: lamp, schema: json, command_topic: lamp/set, brightness: true, supported_color_modes: [rgb]}
+- id: lamp_on
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.lamp, brightness: 80, rgb_color: [0, 255, 0]}}
+- id: lamp_off
+  rest: {method: POST, path: /api/services/light/turn_off, body: {entity_id: light.lamp}}
+- id: discover_glow_json_two_modes
+  mqtt:
+    topic: homeassistant/light/glow/config
+    retain: true
+    payload: {name: Glow, unique_id: glow, schema: json, command_topic: glow/set, brightness: true, supported_color_modes: [rgb, color_temp]}
+- id: glow_on_warm
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.glow, color_temp_kelvin: 3000}}
+- id: glow_off
+  rest: {method: POST, path: /api/services/light/turn_off, body: {entity_id: light.glow}}
+- id: discover_bulb_basic
+  mqtt:
+    topic: homeassistant/light/bulb/config
+    retain: true
+    payload: {name: Bulb, unique_id: bulb, command_topic: bulb/set, brightness_command_topic: bulb/bri/set,
+              color_temp_command_topic: bulb/ct/set, effect_command_topic: bulb/fx/set, effect_list: [a, b]}
+- id: bulb_on
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.bulb, brightness: 40, color_temp_kelvin: 4000, effect: b}}
+- id: bulb_off
+  rest: {method: POST, path: /api/services/light/turn_off, body: {entity_id: light.bulb}}
+- id: discover_dim_basic_state_topic
+  mqtt:
+    topic: homeassistant/light/dim/config
+    retain: true
+    payload: {name: Dim, unique_id: dim, command_topic: dim/set, state_topic: dim/state, brightness_command_topic: dim/bri/set}
+- id: dim_reports_on
+  mqtt: {topic: dim/state, payload: 'ON'}
+- id: dim_bright
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.dim, brightness: 90}}
+- id: discover_lit_basic_brightness_topic
+  mqtt:
+    topic: homeassistant/light/lit/config
+    retain: true
+    payload: {name: Lit, unique_id: lit, command_topic: lit/set, state_topic: lit/state, brightness_command_topic: lit/bri/set,
+              brightness_state_topic: lit/bri}
+- id: lit_reports_on
+  mqtt: {topic: lit/state, payload: 'ON'}
+- id: lit_reports_brightness
+  mqtt: {topic: lit/bri, payload: '120'}
+- id: discover_hidden_disabled
+  mqtt:
+    topic: homeassistant/sensor/hidden/config
+    payload: {name: Hidden, unique_id: hidden, state_topic: hidden/state, enabled_by_default: false}
+- id: restart
+  restart: {}
+- id: states_after_restart
+  rest: {method: GET, path: /api/states}
+- id: lamp_on_again
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.lamp}}
+- id: glow_on_again
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.glow}}
+- id: bulb_on_again
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.bulb}}
+- id: dim_reports_on_again
+  mqtt: {topic: dim/state, payload: 'ON'}
+- id: lit_reports_on_again
+  mqtt: {topic: lit/state, payload: 'ON'}
+- id: hidden_announced_enabled
+  mqtt:
+    topic: homeassistant/sensor/hidden/config
+    payload: {name: Hidden, unique_id: hidden, state_topic: hidden/state}
+- id: hidden_reading
+  mqtt: {topic: hidden/state, payload: '5'}

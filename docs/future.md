@@ -300,3 +300,36 @@ Two things the refactor kept as they were, which no scenario pins down
   then a basic light's other topics. If retained messages on several of an
   entity's topics arrive in subscription order, this order is observable;
   no scenario has retained messages on more than one of them.
+
+## Persistence and restarts: what is not modelled
+
+Done: the entity registry (unique id to entity id, disabled flag, the
+attributes an unavailable entity shows), removed entities' ids, restored
+states for optimistic switches, lights, numbers and selects, automations'
+on/off and `last_triggered`, and `offline` on the birth topic at shutdown.
+Scenarios: `restart_mqtt_entities`, `restart_registry_restored`,
+`restart_automations`, `restart_lights_off`, `restart_deleted_entity_id`.
+The property `a_restored_entity_shows_what_it_showed` checks each domain's
+restore.
+
+What differs, or is not checked:
+- After a crash, Marge restores states saved up to 2 seconds before it.
+  Home Assistant restores only from its last 15-minute or shutdown dump, so
+  it can come back with older states. The oracle is not driven to a crash,
+  so this difference is untested. It is a choice for the owner: keeping the
+  2-second flush is more useful, while dropping it matches the oracle.
+- Automations have no entity registry: an automation's entity id comes
+  from its alias each start, as before.
+- A removed entity's id is kept for ever. Home Assistant forgets removed
+  entities after 30 days. A removed entity's disabled flag is not kept.
+- There is no device registry. A device's name is held per entity, in
+  the attributes the registry keeps.
+- A number that was unavailable at shutdown: Home Assistant restores its
+  last native value, while Marge restores nothing. Not recorded.
+- Sensors and binary sensors restore only with `expire_after`, which Marge
+  refuses at load time.
+- Restored states older than 7 days are dropped, as on the oracle. Nothing
+  runs long enough to check this.
+- Removing a disabled entity by an empty discovery payload is still not
+  implemented.
+

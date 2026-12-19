@@ -16,3 +16,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-18 | basic-schema lights | 500x20 | 6.4 | 13.2 | 14.6 | 0.126 | 0.21 | 2.55 | 316.5 | 0.87 |
 | 2026-12-18 | automation runs interleave as on the oracle; MQTT calls split into begin and resume | 500x20 | 6.5 | 12.8 | 13.9 | 0.132 | 0.38 | 4.8 | 320.9 | 1.47 |
 | 2026-12-18 | per-domain entity types | 500x20 | 6.6 | 12.6 | 13.7 | 0.125 | 0.38 | 3.52 | 317.7 | 1.04 |
+| 2026-12-19 | persistence and restart | 500x20 | 6.8 | 13.4 | 15.2 | 0.124 | 0.27 | 2.93 | 319.5 | 1.01 |

@@ -1,0 +1,40 @@
+# Marge under systemd: started at boot, restarted when it stops on a
+# failure. Marge exits with status 1 when one of its core tasks stops (a
+# panic included) rather than serve calls that quietly do nothing; this
+# unit is what brings it back. On restart it reads its entity registry and
+# saved states from the state directory.
+#
+# Install:
+#   install -D -m 0644 deploy/marge.service /etc/systemd/system/marge.service
+#   install -D -m 0600 /dev/null /etc/marge/marge.env   # then set MARGE_TOKEN=... in it
+#   install -D -m 0755 target/release/marge /usr/local/bin/marge
+#   systemctl daemon-reload && systemctl enable --now marge
+[Unit]
+Description=Marge home automation hub
+Wants=network-online.target
+After=network-online.target mosquitto.service
+# Give up, and leave it to the operator, after five failures in a minute.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/marge
+EnvironmentFile=/etc/marge/marge.env
+Environment=MARGE_CONFIG_DIR=/etc/marge
+Environment=MARGE_STORAGE_DIR=/var/lib/marge
+Environment=MARGE_MQTT_HOST=127.0.0.1
+StateDirectory=marge
+DynamicUser=yes
+# SIGTERM lets Marge say "offline" on the birth topic and save its states.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

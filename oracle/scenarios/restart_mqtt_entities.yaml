@@ -1,0 +1,125 @@
+# Marge is stopped and started again with the same storage. Discovery
+# configurations retained on the broker are read again; those that are not
+# leave behind what the entity registry remembers. Entities that assume
+# their state, having no state topic, come back as they were; the others
+# come back with whatever retained state the broker still has. Entity ids
+# follow the registry, not the order discovery arrives in after the restart.
+description: MQTT entities across a restart
+steps:
+- id: discover_temp_retained
+  mqtt:
+    topic: homeassistant/sensor/temp/config
+    retain: true
+    payload: {name: Temp, unique_id: temp, state_topic: temp/state, unit_of_measurement: °C, device_class: temperature}
+- id: temp_retained_reading
+  mqtt: {topic: temp/state, payload: '21.5', retain: true}
+- id: discover_humidity
+  mqtt:
+    topic: homeassistant/sensor/humidity/config
+    retain: true
+    payload: {name: Humidity, unique_id: humidity, state_topic: humidity/state, unit_of_measurement: '%', device_class: humidity}
+- id: humidity_reading_not_retained
+  mqtt: {topic: humidity/state, payload: '40'}
+- id: discover_door
+  mqtt:
+    topic: homeassistant/binary_sensor/door/config
+    retain: true
+    payload: {name: Door, unique_id: door, state_topic: door/state, device_class: door}
+- id: door_open_not_retained
+  mqtt: {topic: door/state, payload: 'ON'}
+- id: discover_gone_not_retained
+  mqtt:
+    topic: homeassistant/sensor/gone/config
+    payload: {name: Gone, unique_id: gone, state_topic: gone/state, unit_of_measurement: W, device_class: power}
+- id: gone_reading
+  mqtt: {topic: gone/state, payload: '12'}
+- id: discover_loose_without_unique_id
+  mqtt:
+    topic: homeassistant/sensor/loose/config
+    payload: {name: Loose, state_topic: loose/state}
+- id: loose_reading
+  mqtt: {topic: loose/state, payload: x}
+- id: discover_hidden_disabled
+  mqtt:
+    topic: homeassistant/sensor/hidden/config
+    retain: true
+    payload: {name: Hidden, unique_id: hidden, state_topic: hidden/state, enabled_by_default: false}
+- id: discover_dup_second_topic_first
+  mqtt:
+    topic: homeassistant/sensor/zz_dup/config
+    retain: true
+    payload: {name: Dup, unique_id: dup_z, state_topic: dup/z}
+- id: discover_dup_first_topic_second
+  mqtt:
+    topic: homeassistant/sensor/aa_dup/config
+    retain: true
+    payload: {name: Dup, unique_id: dup_a, state_topic: dup/a}
+- id: dup_readings_retained_z
+  mqtt: {topic: dup/z, payload: z, retain: true}
+- id: dup_readings_retained_a
+  mqtt: {topic: dup/a, payload: a, retain: true}
+- id: discover_plug_optimistic
+  mqtt:
+    topic: homeassistant/switch/plug/config
+    retain: true
+    payload: {name: Plug, unique_id: plug, command_topic: plug/set}
+- id: plug_on
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.plug}}
+- id: discover_fan_with_state
+  mqtt:
+    topic: homeassistant/switch/fan/config
+    retain: true
+    payload: {name: Fan, unique_id: fan, state_topic: fan/state, command_topic: fan/set}
+- id: fan_reports_on
+  mqtt: {topic: fan/state, payload: 'ON'}
+- id: discover_lamp_json_optimistic
+  mqtt:
+    topic: homeassistant/light/lamp/config
+    retain: true
+    payload: {name: Lamp, unique_id: lamp, schema: json, command_topic: lamp/set, supported_color_modes: [rgb], effect: true, effect_list: [calm, party]}
+- id: lamp_on
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body: {entity_id: light.lamp, brightness: 100, rgb_color: [255, 0, 10], effect: party}
+- id: discover_bulb_basic_optimistic
+  mqtt:
+    topic: homeassistant/light/bulb/config
+    retain: true
+    payload: {name: Bulb, unique_id: bulb, command_topic: bulb/set, brightness_command_topic: bulb/bri/set}
+- id: bulb_on
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.bulb, brightness: 30}}
+- id: discover_level_optimistic
+  mqtt:
+    topic: homeassistant/number/level/config
+    retain: true
+    payload: {name: Level, unique_id: level, command_topic: level/set, min: 0, max: 10, step: 0.5}
+- id: level_set
+  rest: {method: POST, path: /api/services/number/set_value, body: {entity_id: number.level, value: 7.5}}
+- id: discover_mode_optimistic
+  mqtt:
+    topic: homeassistant/select/mode/config
+    retain: true
+    payload: {name: Mode, unique_id: mode, command_topic: mode/set, options: [eco, boost]}
+- id: mode_set
+  rest: {method: POST, path: /api/services/select/select_option, body: {entity_id: select.mode, option: boost}}
+- id: restart
+  restart: {}
+- id: states_after_restart
+  rest: {method: GET, path: /api/states}
+- id: gone_rediscovered
+  mqtt:
+    topic: homeassistant/sensor/gone/config
+    payload: {name: Gone, unique_id: gone, state_topic: gone/state, unit_of_measurement: W, device_class: power}
+- id: loose_rediscovered
+  mqtt:
+    topic: homeassistant/sensor/loose/config
+    payload: {name: Loose, state_topic: loose/state}
+- id: plug_toggled
+  rest: {method: POST, path: /api/services/switch/toggle, body: {entity_id: switch.plug}}
+- id: lamp_toggled_on_again
+  rest: {method: POST, path: /api/services/light/toggle, body: {entity_id: light.lamp}}
+- id: lamp_turned_on_again
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: light.lamp}}
+- id: mode_next
+  rest: {method: POST, path: /api/services/select/select_next, body: {entity_id: select.mode}}

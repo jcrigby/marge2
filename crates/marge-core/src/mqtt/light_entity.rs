@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use super::basic_light::{self, Part};
 use super::entity::Command;
 use super::fields::Fields;
-use super::json_light::{Crash, LightConfig, LightState, Schema};
+use super::json_light::{Crash, LightConfig, LightState, Schema, truthy};
 use super::onoff::Commands;
 use super::platform::{Cx, Meta, Parsing, Platform, Tpl};
 use super::basic_light::Basic;
@@ -28,6 +28,22 @@ pub struct Light {
     /// Brightness, colour and effect. Remembered while the light is off.
     state: LightState,
 }
+
+/// A basic light's attributes restored after a restart, in the oracle's
+/// order, each with the part whose being assumed allows it.
+const RESTORED_PARTS: [(&str, Part); 11] = [
+    ("brightness", Part::Brightness),
+    ("rgb_color", Part::Rgb),
+    ("hs_color", Part::Rgb),
+    ("rgbw_color", Part::Rgbw),
+    ("rgbww_color", Part::Rgbww),
+    ("color_mode", Part::ColorMode),
+    ("color_temp_kelvin", Part::ColorTemp),
+    ("effect", Part::Effect),
+    ("hs_color", Part::Hs),
+    ("xy_color", Part::Xy),
+    ("hs_color", Part::Xy),
+];
 
 /// The light's schema, as given; None when it is not text.
 fn schema(f: &Fields) -> Result<String, String> {
@@ -168,6 +184,34 @@ impl Platform for Light {
 
     fn attributes(&self, a: &mut Map<String, Value>) {
         self.state.attributes(&self.config, self.is_on(), a);
+    }
+
+    /// A JSON light takes back on or off and every colour attribute it
+    /// showed; a basic light on or off when it has no state topic, and each
+    /// attribute it assumes, when that attribute was set.
+    fn restore(&mut self, state: &str, attributes: &Map<String, Value>) {
+        let on = Some(if state == "on" { "on" } else { "off" }.to_string());
+        let Some(basic) = self.basic() else {
+            if self.commands.optimistic {
+                self.value = on;
+                for (key, v) in attributes {
+                    // A colour mode that was null leaves the light's own.
+                    if key != "color_mode" || !v.is_null() {
+                        self.state.restore(key, v);
+                    }
+                }
+            }
+            return;
+        };
+        let parts: Vec<(&str, Part)> = RESTORED_PARTS.iter().filter(|(_, p)| basic.optimistic(*p)).copied().collect();
+        if self.state_topic.is_none() {
+            self.value = on;
+        }
+        for (key, _) in parts {
+            if let Some(v) = attributes.get(key).filter(|v| truthy(v)) {
+                self.state.restore(key, v);
+            }
+        }
     }
 
     fn command(&mut self, call: &Call, cx: &Cx) -> Result<Option<Command>, Crash> {

@@ -202,7 +202,7 @@ fn py_int_of(v: &Value) -> Option<i64> {
 }
 
 /// Python's truthiness of a JSON value.
-fn truthy(v: &Value) -> bool {
+pub(super) fn truthy(v: &Value) -> bool {
     match v {
         Value::Null => false,
         Value::Bool(b) => *b,
@@ -218,7 +218,43 @@ fn truthy(v: &Value) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Crash;
 
+fn pair(v: &Value) -> Option<(f64, f64)> {
+    match v.as_array()?.as_slice() {
+        [a, b] => Some((a.as_f64()?, b.as_f64()?)),
+        _ => None,
+    }
+}
+
+fn ints<const N: usize>(v: &Value) -> Option<[i64; N]> {
+    let a = v.as_array()?;
+    let mut out = [0; N];
+    if a.len() != N {
+        return None;
+    }
+    for (o, x) in out.iter_mut().zip(a) {
+        *o = x.as_i64()?;
+    }
+    Some(out)
+}
+
 impl LightState {
+    /// Take on one attribute of a state saved before a restart, as the
+    /// oracle sets the attribute it shows from: null clears it.
+    pub(super) fn restore(&mut self, key: &str, v: &Value) {
+        match key {
+            "brightness" => self.brightness = v.as_i64(),
+            "color_mode" => self.mode = v.as_str().and_then(ColorMode::parse),
+            "color_temp_kelvin" => self.kelvin = (!v.is_null()).then(|| v.clone()),
+            "effect" => self.effect = (!v.is_null()).then(|| v.clone()),
+            "hs_color" => self.hs = pair(v),
+            "xy_color" => self.xy = pair(v),
+            "rgb_color" => self.rgb = ints(v),
+            "rgbw_color" => self.rgbw = ints(v),
+            "rgbww_color" => self.rgbww = ints(v),
+            _ => {}
+        }
+    }
+
     pub fn new(config: &LightConfig) -> LightState {
         LightState { mode: config.modes.only(), ..LightState::default() }
     }

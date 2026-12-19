@@ -92,6 +92,36 @@ golden traces additionally downloads Home Assistant into `oracle/.cache/`.
 - `MARGE_MQTT_CLIENT_ID`: default a random id per run, as Home Assistant
   makes one, so two hubs on one broker do not disconnect each other.
 - `MARGE_CONFIG_DIR`: where `automations.yaml` is read from.
+- `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
+  `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
+  says so at start. A directory it cannot open stops it with exit code 2.
+
+### Restarts
+
+Marge keeps two files in its storage directory, each written atomically
+(temporary file, fsync, rename): `entity_registry`, which ties each MQTT
+unique id to its entity id, and `restore_state`, the last states of
+entities that restore. After a restart it shows what Home Assistant shows,
+and the `restart_*` scenarios check that against the oracle:
+
+- An entity whose discovery is not retained shows `unavailable`, with the
+  attributes the registry kept, until its discovery returns. It then comes
+  back under the same entity id. Entities without a unique id are forgotten.
+- Optimistic switches, lights, numbers and selects come back as they were.
+  Automations come back on or off, unless `initial_state` says otherwise,
+  and keep `last_triggered`.
+- A removed entity gives up its id. If it returns while the id is still
+  free, it gets the id back.
+- On a clean stop (SIGTERM or Ctrl-C) Marge publishes `offline` on
+  `homeassistant/status` and saves everything. It saves states every 15
+  minutes, as Home Assistant does, and any changed state within 2 seconds.
+
+A file that cannot be read is moved aside as `<name>.corrupt`, and Marge
+starts without it.
+
+`deploy/marge.service` is a systemd unit. It restarts Marge when it fails,
+up to five times a minute, and keeps storage in `/var/lib/marge`.
+Installation steps are in its comments.
 
 ## History
 

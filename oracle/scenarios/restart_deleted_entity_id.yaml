@@ -1,0 +1,36 @@
+# A removed entity's unique id is remembered with the id it had, across a
+# restart: announced again under another name while that id is still free,
+# it gets the old id back, as a renamed device does. A removed entity whose
+# id was taken while it was gone gets a new one.
+description: A removed entity returning after a restart
+steps:
+- id: discover_porch
+  mqtt:
+    topic: homeassistant/sensor/porch/config
+    payload: {name: Porch, unique_id: porch_temp, state_topic: porch/temp, device: {identifiers: [porch_dev], name: Porch}}
+- id: discover_shed
+  mqtt:
+    topic: homeassistant/sensor/shed/config
+    payload: {name: Shed, unique_id: shed_temp, state_topic: shed/temp}
+- id: remove_porch
+  mqtt: {topic: homeassistant/sensor/porch/config, payload: ''}
+- id: remove_shed
+  mqtt: {topic: homeassistant/sensor/shed/config, payload: ''}
+- id: another_takes_shed
+  mqtt:
+    topic: homeassistant/sensor/shed_new/config
+    payload: {name: Shed, unique_id: shed_other, state_topic: shed/other}
+- id: restart
+  restart: {}
+- id: states_after_restart
+  rest: {method: GET, path: /api/states}
+- id: porch_back_renamed
+  mqtt:
+    topic: homeassistant/sensor/porch/config
+    payload: {name: Porch, unique_id: porch_temp, state_topic: porch/temp, device: {identifiers: [porch_dev], name: Veranda}}
+- id: shed_back
+  mqtt:
+    topic: homeassistant/sensor/shed/config
+    payload: {name: Shed, unique_id: shed_temp, state_topic: shed/temp}
+- id: states_at_end
+  rest: {method: GET, path: /api/states}

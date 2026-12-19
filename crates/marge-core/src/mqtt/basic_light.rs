@@ -145,7 +145,7 @@ impl Basic {
     }
 
     /// An attribute follows what was asked rather than what the device says.
-    fn optimistic(&self, part: Part) -> bool {
+    pub(super) fn optimistic(&self, part: Part) -> bool {
         let none = |p: Part| self.state_topic(p).is_none();
         self.optimistic
             || match part {

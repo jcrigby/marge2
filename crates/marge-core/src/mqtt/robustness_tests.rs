@@ -372,3 +372,41 @@ proptest! {
         }
     }
 }
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 1000, ..ProptestConfig::default() })]
+
+    /// What an optimistic entity shows survives a restart: the same entity
+    /// set up again and given back its saved state and attributes shows the
+    /// same. A light that was on, turned on again, shows what it remembered;
+    /// one that was off saved nothing of it, and forgets, as on the oracle
+    /// (`restart_lights_off`). A switch or light never told anything comes
+    /// back off (`restart_registry_restored`).
+    #[test]
+    fn a_restored_entity_shows_what_it_showed(
+        kind in prop::sample::select(&[Kind::Switch, Kind::Number, Kind::Select, Kind::Light][..]),
+        flavour in 1..3u8,
+        calls in prop::collection::vec(ordinary_call(), 1..6),
+    ) {
+        let mut payload = base(kind, false, flavour);
+        payload.as_object_mut().unwrap().remove("state_topic");
+        let config = Config::parse(kind, &payload).expect("the base payloads parse");
+        let templates = Templates::default();
+        let mut before = MqttEntity::new(config.clone());
+        before.on_message("av", "online", &templates, "k");
+        for call in calls {
+            let _ = before.command_with(&call, &templates, "k", "x.y").expect("ordinary calls work");
+        }
+        let mut after = MqttEntity::new(config);
+        after.on_message("av", "online", &templates, "k");
+        after.restore(before.state(), &before.attributes());
+        let (now, mut then) = (shown(&after), shown(&before));
+        if then.0.0 == "unknown" && matches!(kind, Kind::Switch | Kind::Light) {
+            then.0.0 = "off".into();
+        }
+        prop_assert_eq!(&now.0, &then.0);
+        if before.state() == "on" {
+            prop_assert_eq!(now.1, then.1);
+        }
+    }
+}

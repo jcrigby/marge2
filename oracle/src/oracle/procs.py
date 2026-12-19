@@ -28,11 +28,11 @@ async def wait_port(port: int, timeout: float = 30.0) -> None:
             await asyncio.sleep(0.05)
 
 
-def spawn(cmd: list[str], log: Path, env: dict[str, str] | None = None) -> subprocess.Popen:
+def spawn(cmd: list[str], log: Path, env: dict[str, str] | None = None, append: bool = False) -> subprocess.Popen:
     log.parent.mkdir(parents=True, exist_ok=True)
     return subprocess.Popen(
         cmd,
-        stdout=log.open("wb"),
+        stdout=log.open("ab" if append else "wb"),
         stderr=subprocess.STDOUT,
         env={**os.environ, **(env or {})},
         start_new_session=True,

@@ -8,6 +8,14 @@ driver sends a marker through the same channels the step used (an MQTT
 message to a sentinel sensor, then a bus event) and waits to see both come
 back on the WebSocket, so everything the step caused has been observed.
 
+A `restart` step stops the target with SIGTERM and starts it again with the
+same configuration and storage, as a service manager would. The WebSocket
+is opened afresh once the target reports RUNNING; what it put on the bus
+while booting is not observed, so the step's events and state changes are
+only those after it settled. Its MQTT messages, which the driver sees
+throughout, are kept, and the states it came back with show in later
+steps and in the final snapshot.
+
 A `broker: down` step stops the broker, and `broker: up` starts it again on
 the same port. While it is down only the event barrier runs, and steps that
 need MQTT are refused. Coming back up waits for the target's birth message
@@ -173,7 +181,9 @@ class Session:
 
     # ---- lifecycle ------------------------------------------------------
 
-    async def open(self) -> None:
+    async def open(self, since: int = 0, sync: str = "init") -> None:
+        """Connect to the target and wait until it is ready. `since` is how
+        many MQTT messages seen so far precede the birth message to wait for."""
         self.http = aiohttp.ClientSession(headers={"Authorization": f"Bearer {self.target.token}"})
         self.ws = await self.http.ws_connect(self.target.base_url + "/api/websocket", max_msg_size=0)
         hello = await self.ws.receive_json()
@@ -195,13 +205,13 @@ class Session:
         # every scenario. Waiting for it also keeps it from landing in the
         # middle of a short scenario.
         await self._until(
-            lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen),
+            lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen[since:]),
             f"birth message on {BIRTH_TOPIC}", 15)
         if "mqtt" in self.barriers:
             await self.publish(SYNC_CONFIG_TOPIC, {
                 "name": "oracle sync", "unique_id": "oracle_sync", "state_topic": SYNC_TOPIC})
             try:
-                await self._sync_until_seen("init", 15)
+                await self._sync_until_seen(sync, 15)
             except BarrierTimeout:
                 raise BarrierTimeout(
                     f"{SYNC_ENTITY} never appeared: target must support MQTT discovery of a sensor") from None
@@ -231,6 +241,14 @@ class Session:
         while time.monotonic() - self.last_activity < quiet:
             await asyncio.sleep(0.005)
         return acked
+
+    async def restart_target(self) -> None:
+        await self.close()
+        self.ws, self.http, self.ws_results = None, None, {}
+        since = len(self.mqtt_seen)
+        await self.target.restart()
+        await self.open(since, sync=f"restart{self.sync_n}")
+        self._drain_events()
 
     async def close(self) -> None:
         for t in getattr(self, "_tasks", []):
@@ -262,6 +280,11 @@ class Session:
                 else:
                     raise ValueError(f"step {sid}: broker {step['broker']!r} when it is {'up' if self.broker_up else 'down'}")
                 quiet = 1.0  # the target notices the outage on its own clock
+            elif "restart" in step:
+                if not self.broker_up:
+                    raise ValueError(f"step {sid}: a restart while the broker is down")
+                await self.restart_target()
+                quiet = 1.0
             elif "mqtt" in step:
                 m = step["mqtt"]
                 await self.publish(m["topic"], m.get("payload", ""), m.get("retain", False), m.get("qos", 0))
@@ -278,7 +301,7 @@ class Session:
             else:
                 raise ValueError(f"step {sid}: unknown action {sorted(step)}")
             acked = await self.barrier(quiet)
-            if "wait" not in step and "broker" not in step:
+            if "wait" not in step and "broker" not in step and "restart" not in step:
                 self.latencies.append((acked - started) * 1000)
             steps.append({
                 "id": sid,

@@ -7,6 +7,7 @@ use marge_core::{Context, Event, SetError, SetOutcome, State, StateMachine};
 use serde_json::{Map, Value};
 use tokio::sync::{broadcast, mpsc};
 
+use crate::storage::{Restore, Storage};
 use crate::{automation, mqtt};
 
 /// What a write did to the state machine.
@@ -31,6 +32,10 @@ pub struct Hub {
     /// an event when its reader falls behind: past [`EVENT_FEED_LIMIT`]
     /// unread events Marge stops instead.
     automation_events: OnceLock<mpsc::Sender<Arc<Event>>>,
+    /// Where Marge keeps what it remembers between runs; None keeps nothing.
+    pub storage: Option<Arc<Storage>>,
+    /// The states entities take back after a restart.
+    pub restore: Restore,
 }
 
 /// Capacity of each task's mailbox. A sender waits while it is full.
@@ -53,8 +58,15 @@ pub fn token_matches(given: &str, expected: &str) -> bool {
 }
 
 impl Hub {
+    #[cfg(test)]
     pub fn new(token: String) -> Self {
+        Hub::with_storage(token, None)
+    }
+
+    pub fn with_storage(token: String, storage: Option<Arc<Storage>>) -> Self {
         Hub {
+            restore: Restore::new(storage.clone()),
+            storage,
             token,
             user_id: Context::new(None).id.to_lowercase(),
             states: Mutex::new(StateMachine::default()),

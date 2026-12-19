@@ -13,7 +13,7 @@ import os
 import shutil
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import aiohttp
@@ -39,9 +39,23 @@ class Target:
     proc: subprocess.Popen
     log: Path
     boot_s: float = 0.0  # spawn until /api/config reported RUNNING
+    cmd: list[str] = field(default_factory=list)
+    env: dict[str, str] = field(default_factory=dict)
+    ready_timeout: float = 120.0
 
     async def stop(self) -> None:
-        await procs.stop(self.proc)
+        await procs.stop(self.proc, 60)
+
+    async def restart(self) -> None:
+        """Stop the target as a service manager would, with SIGTERM, and start
+        it again with the same command, configuration and storage."""
+        await self.stop()
+        with self.log.open("ab") as f:
+            f.write(b"\n==== oracle: restart ====\n")
+        t0 = time.monotonic()
+        self.proc = procs.spawn(self.cmd, self.log, env=self.env, append=True)
+        await _wait_running(self, self.ready_timeout)
+        self.boot_s = round(time.monotonic() - t0, 3)
 
 
 def write_scenario_config(cfg_dir: Path, config: dict) -> None:
@@ -230,8 +244,9 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict) -> Target:
     http_path.write_text(json.dumps(http))
     log = workdir / "ha.log"
     t0 = time.monotonic()
-    proc = procs.spawn([str(base / "venv" / "bin" / "hass"), "-c", str(cfg)], log)
-    t = Target("ha", f"http://127.0.0.1:{port}", token, proc, log)
+    cmd = [str(base / "venv" / "bin" / "hass"), "-c", str(cfg)]
+    proc = procs.spawn(cmd, log)
+    t = Target("ha", f"http://127.0.0.1:{port}", token, proc, log, cmd=cmd)
     try:
         await _wait_running(t, 120)
         t.boot_s = round(time.monotonic() - t0, 3)
@@ -261,14 +276,16 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
     port = procs.free_port()
     log = workdir / "marge.log"
     t0 = time.monotonic()
-    proc = procs.spawn([str(binary)], log, env={
+    env = {
         "MARGE_CONFIG_DIR": str(cfg),
         "MARGE_HTTP_PORT": str(port),
         "MARGE_MQTT_HOST": "127.0.0.1",
         "MARGE_MQTT_PORT": str(mqtt_port),
         "MARGE_TOKEN": MARGE_TOKEN,
-    })
-    t = Target("marge", f"http://127.0.0.1:{port}", MARGE_TOKEN, proc, log)
+    }
+    proc = procs.spawn([str(binary)], log, env=env)
+    t = Target("marge", f"http://127.0.0.1:{port}", MARGE_TOKEN, proc, log, cmd=[str(binary)], env=env,
+               ready_timeout=15)
     try:
         await _wait_running(t, 15)
         t.boot_s = round(time.monotonic() - t0, 3)

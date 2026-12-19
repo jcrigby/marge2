@@ -1,0 +1,492 @@
+{
+ "metrics": {
+  "boot_s": 2.867,
+  "cpu_s": 3.58,
+  "idle_rss_mb": 308.0,
+  "peak_rss_mb": 314.4,
+  "step_max_ms": 5.75,
+  "step_median_ms": 4.35
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "0e10ef5acf74585a",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Veranda Porch"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.porch_porch",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Shed",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx5",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.shed",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Shed"
+    },
+    "context": {
+     "id": "ctx7",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.shed_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "porch_dev"
+        ],
+        "name": "Porch"
+       },
+       "name": "Porch",
+       "state_topic": "porch/temp",
+       "unique_id": "porch_temp"
+      },
+      "topic": "homeassistant/sensor/porch/config"
+     }
+    },
+    "events": [],
+    "id": "discover_porch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_porch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Porch Porch"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_porch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Shed",
+       "state_topic": "shed/temp",
+       "unique_id": "shed_temp"
+      },
+      "topic": "homeassistant/sensor/shed/config"
+     }
+    },
+    "events": [],
+    "id": "discover_shed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shed"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "homeassistant/sensor/porch/config"
+     }
+    },
+    "events": [],
+    "id": "remove_porch",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_porch",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Porch Porch"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_porch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "homeassistant/sensor/shed/config"
+     }
+    },
+    "events": [],
+    "id": "remove_shed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Shed"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Shed",
+       "state_topic": "shed/other",
+       "unique_id": "shed_other"
+      },
+      "topic": "homeassistant/sensor/shed_new/config"
+     }
+    },
+    "events": [],
+    "id": "another_takes_shed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shed"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_restart",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "friendly_name": "Shed",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "porch_dev"
+        ],
+        "name": "Veranda"
+       },
+       "name": "Porch",
+       "state_topic": "porch/temp",
+       "unique_id": "porch_temp"
+      },
+      "topic": "homeassistant/sensor/porch/config"
+     }
+    },
+    "events": [],
+    "id": "porch_back_renamed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.porch_porch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Veranda Porch"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Shed",
+       "state_topic": "shed/temp",
+       "unique_id": "shed_temp"
+      },
+      "topic": "homeassistant/sensor/shed/config"
+     }
+    },
+    "events": [],
+    "id": "shed_back",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.shed_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Shed"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_at_end",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "friendly_name": "Veranda Porch"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.porch_porch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Shed",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Shed"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.shed_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

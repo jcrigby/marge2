@@ -338,6 +338,10 @@ impl Domain {
         each!(self, d => d.command(call, cx))
     }
 
+    fn restore(&mut self, state: &str, attributes: &Map<String, Value>) {
+        each!(self, d => d.restore(state, attributes))
+    }
+
     fn value_slot(&mut self) -> &mut Option<String> {
         each!(self, d => d.value_slot())
     }
@@ -857,6 +861,41 @@ impl MqttEntity {
             _ => None,
         };
         Ok(Some((command, Some(Assumed { value: Some(value), light }))))
+    }
+
+    /// Take on what the entity showed before a restart: its state and
+    /// attributes as saved then. Only what the entity assumes, rather than
+    /// hears from its device, is taken; the oracle does this each time the
+    /// entity is set up, from the states saved when it last stopped.
+    pub fn restore(&mut self, state: &str, attributes: &Map<String, Value>) {
+        self.config.domain.restore(state, attributes);
+    }
+
+    /// The domain takes commands, so its state is worth saving.
+    pub fn takes_commands(&self) -> bool {
+        self.kind().meta().takes_commands
+    }
+
+    /// What the entity registry keeps to show for the entity after a
+    /// restart, until its discovery arrives again: unavailable, with these
+    /// attributes.
+    pub fn registry_attributes(&self) -> Map<String, Value> {
+        let mut a = Map::new();
+        a.insert("restored".into(), Value::Bool(true));
+        a.extend(self.config.capabilities.clone());
+        for key in ["device_class", "icon"] {
+            if let Some(v) = self.config.fixed.get(key) {
+                a.insert(key.into(), v.clone());
+            }
+        }
+        if !self.friendly_name.is_empty() {
+            a.insert("friendly_name".into(), Value::String(self.friendly_name.clone()));
+        }
+        a.insert("supported_features".into(), self.config.fixed.get("supported_features").cloned().unwrap_or(json!(0)));
+        if let Some(v) = self.config.fixed.get("unit_of_measurement") {
+            a.insert("unit_of_measurement".into(), v.clone());
+        }
+        a
     }
 
     /// Take on what a command assumed, part by part.

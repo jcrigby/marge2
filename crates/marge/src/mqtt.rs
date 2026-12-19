@@ -14,6 +14,8 @@ use crate::hub::{Change, Hub};
 use crate::services::ServiceError;
 use indexmap::IndexMap;
 use marge_core::call::Call;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 const DISCOVERY_PREFIX: &str = "homeassistant";
 const DISCOVERY_FILTERS: [&str; 2] = ["homeassistant/+/+/config", "homeassistant/+/+/+/config"];
@@ -23,6 +25,9 @@ const BIRTH_TOPIC: &str = "homeassistant/status";
 const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
 pub enum Msg {
+    /// Marge is stopping: say so on the birth topic, keep the registry,
+    /// and leave the broker.
+    Shutdown { reply: oneshot::Sender<()> },
     Connected,
     /// The connection to the broker was lost.
     Disconnected,
@@ -209,13 +214,16 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
     });
 
     let platform = tokio::spawn(async move {
+        let (registry, deleted) = load_registry(&hub);
         let mut platform = Platform {
-            hub,
+            hub: hub.clone(),
             client,
             templates: Templates::default(),
             slots: IndexMap::new(),
             devices: HashMap::new(),
-            registry: HashMap::new(),
+            registry,
+            deleted,
+            registry_dirty: false,
             disabled: HashMap::new(),
             exact: HashMap::new(),
             wild: HashMap::new(),
@@ -224,8 +232,32 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
             pending: HashMap::new(),
             next_token: 0,
         };
-        while let Some(msg) = rx.recv().await {
+        // Until its discovery arrives again, each registered entity shows as
+        // unavailable, with what the registry kept for it, as on the oracle.
+        let mut registered: Vec<&Registered> = platform.registry.values().filter(|r| !r.disabled).collect();
+        registered.sort_by(|a, b| a.entity_id.cmp(&b.entity_id));
+        for r in registered {
+            let _ = platform.hub.set(&r.entity_id, "unavailable", r.attributes.clone(), Context::new(None));
+        }
+        let mut flush = tokio::time::interval(REGISTRY_FLUSH);
+        loop {
+            let msg = tokio::select! {
+                msg = rx.recv() => match msg {
+                    Some(msg) => msg,
+                    None => break,
+                },
+                _ = flush.tick() => {
+                    platform.save_registry();
+                    continue;
+                }
+            };
             match msg {
+                Msg::Shutdown { reply } => {
+                    let _ = platform.client.publish(BIRTH_TOPIC, QoS::AtMostOnce, false, "offline").await;
+                    let _ = platform.client.disconnect().await;
+                    platform.save_registry();
+                    let _ = reply.send(());
+                }
                 Msg::Connected => platform.on_connected().await,
                 Msg::Disconnected => platform.on_disconnected(),
                 Msg::SubAck => platform.answering = platform.asked.pop_front(),
@@ -254,6 +286,58 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
     (network, platform)
 }
 
+/// What the registry keeps for an entity with a unique id.
+#[derive(Clone, Debug, PartialEq)]
+struct Registered {
+    entity_id: String,
+    disabled: bool,
+    /// The attributes it shows after a restart until its discovery returns.
+    attributes: Map<String, Value>,
+}
+
+/// One registry entry as stored.
+#[derive(Deserialize, Serialize)]
+struct StoredEntry {
+    domain: String,
+    unique_id: String,
+    entity_id: String,
+    disabled: bool,
+    attributes: Map<String, Value>,
+    /// Removed: kept only so the unique id gets its entity id back if it
+    /// returns while that id is free.
+    #[serde(default)]
+    deleted: bool,
+}
+
+/// The registry as loaded: live entries, and removed ones by the entity id
+/// they had.
+type Loaded = (HashMap<(&'static str, String), Registered>, HashMap<(&'static str, String), String>);
+
+const REGISTRY_FILE: &str = "entity_registry";
+
+/// How soon a change to the registry reaches its file.
+const REGISTRY_FLUSH: Duration = Duration::from_secs(1);
+
+/// The registry as stored, keyed again. Entries for domains Marge does not
+/// know are left out, and said to be.
+fn load_registry(hub: &Hub) -> Loaded {
+    let Some(storage) = &hub.storage else { return Loaded::default() };
+    let entries: Vec<StoredEntry> = storage.load(REGISTRY_FILE).unwrap_or_default();
+    let (mut out, mut deleted) = Loaded::default();
+    for e in entries {
+        match Kind::from_component(&e.domain) {
+            Some(kind) if e.deleted => {
+                deleted.insert((kind.domain(), e.unique_id), e.entity_id);
+            }
+            Some(kind) => {
+                out.insert((kind.domain(), e.unique_id), Registered { entity_id: e.entity_id, disabled: e.disabled, attributes: e.attributes });
+            }
+            None => eprintln!("storage: registry entry {} of unknown domain {} left out", e.entity_id, e.domain),
+        }
+    }
+    (out, deleted)
+}
+
 struct Slot {
     entity_id: String,
     entity: MqttEntity,
@@ -278,9 +362,15 @@ struct Platform {
     slots: IndexMap<String, Slot>,
     /// Device identifier -> the device's current name.
     devices: HashMap<String, String>,
-    /// (domain, unique id) -> entity id. An entity that is removed and
-    /// announced again gets the id it had. Not kept across restarts yet.
-    registry: HashMap<(&'static str, String), String>,
+    /// The entity registry: (domain, unique id) -> what is kept for the
+    /// entity across restarts. Removing an entity moves its entry to
+    /// `deleted`.
+    registry: HashMap<(&'static str, String), Registered>,
+    /// Removed entities: (domain, unique id) -> the entity id they had,
+    /// which they get back if they return while it is free.
+    deleted: HashMap<(&'static str, String), String>,
+    /// The registry changed since it was last written.
+    registry_dirty: bool,
     /// Discovery ids of entities announced as disabled, with the entity id
     /// each holds on to.
     disabled: HashMap<String, String>,
@@ -300,6 +390,63 @@ struct Platform {
 }
 
 impl Platform {
+    /// Write the registry, if it changed.
+    fn save_registry(&mut self) {
+        let Some(storage) = self.hub.storage.as_ref().filter(|_| self.registry_dirty) else { return };
+        let mut entries: Vec<StoredEntry> = self
+            .registry
+            .iter()
+            .map(|((domain, uid), r)| StoredEntry {
+                domain: domain.to_string(),
+                unique_id: uid.clone(),
+                entity_id: r.entity_id.clone(),
+                disabled: r.disabled,
+                attributes: r.attributes.clone(),
+                deleted: false,
+            })
+            .chain(self.deleted.iter().map(|((domain, uid), entity_id)| StoredEntry {
+                domain: domain.to_string(),
+                unique_id: uid.clone(),
+                entity_id: entity_id.clone(),
+                disabled: false,
+                attributes: Map::new(),
+                deleted: true,
+            }))
+            .collect();
+        entries.sort_by(|a, b| (a.deleted, &a.entity_id, &a.unique_id).cmp(&(b.deleted, &b.entity_id, &b.unique_id)));
+        match storage.save(REGISTRY_FILE, &entries) {
+            Ok(()) => self.registry_dirty = false,
+            Err(e) => eprintln!("{e}"),
+        }
+    }
+
+    /// Keep what the registry shows for a slot's entity after a restart.
+    fn register(&mut self, id: &str) {
+        let slot = &self.slots[id];
+        let Some(uid) = &slot.entity.config.unique_id else { return };
+        let key = (slot.entity.kind().domain(), uid.clone());
+        let attributes = slot.entity.registry_attributes();
+        if let Some(r) = self.registry.get_mut(&key)
+            && r.attributes != attributes
+        {
+            r.attributes = attributes;
+            self.registry_dirty = true;
+        }
+    }
+
+    /// Set a slot's entity up as the oracle does each time: take what it
+    /// assumed before Marge last stopped, and save its state from now on.
+    fn restore(&mut self, id: &str) {
+        let slot = &mut self.slots[id];
+        if !slot.entity.takes_commands() {
+            return;
+        }
+        self.hub.restore.track(&slot.entity_id);
+        if let Some(saved) = self.hub.restore.last(&slot.entity_id) {
+            slot.entity.restore(&saved.state, &saved.attributes);
+        }
+    }
+
     /// Without the broker no entity can be reached: each shows as
     /// unavailable, and takes no commands, until the broker is back.
     fn on_disconnected(&mut self) {
@@ -519,6 +666,14 @@ impl Platform {
                     self.unlisten(topic, id).await;
                 }
                 self.hub.remove(&slot.entity_id, Context::new(None));
+                self.hub.restore.untrack(&slot.entity_id);
+                if let Some(uid) = &slot.entity.config.unique_id {
+                    let key = (slot.entity.kind().domain(), uid.clone());
+                    if let Some(r) = self.registry.remove(&key) {
+                        self.deleted.insert(key, r.entity_id);
+                    }
+                    self.registry_dirty = true;
+                }
             }
             return;
         }
@@ -552,13 +707,18 @@ impl Platform {
         if let Some(device) = &config.device {
             let old = self.devices.insert(device.id.clone(), device.name.clone());
             if old.is_some_and(|o| o != device.name) {
-                for slot in self.slots.values_mut() {
+                let mut renamed = Vec::new();
+                for (sid, slot) in self.slots.iter_mut() {
                     if slot.entity.config.device.as_ref().is_some_and(|d| d.id == device.id) {
                         slot.entity.friendly_name = slot.entity.config.friendly_name(Some(&device.name));
                         if slot.entity.writable() {
                             write_state(&self.hub, slot);
                         }
+                        renamed.push(sid.clone());
                     }
+                }
+                for sid in renamed {
+                    self.register(&sid);
                 }
             }
         }
@@ -577,7 +737,13 @@ impl Platform {
             }
             None => {
                 let entity_id = self.entity_id_for(kind, &config, device_name.as_deref());
-                if !config.enabled_by_default {
+                let key = config.unique_id.as_ref().map(|uid| (kind.domain(), uid.clone()));
+                // The registry decides, once the entity is in it.
+                let disabled = match key.as_ref().and_then(|k| self.registry.get(k)) {
+                    Some(r) => r.disabled,
+                    None => !config.enabled_by_default,
+                };
+                if disabled {
                     eprintln!("mqtt discovery {id}: {entity_id} is disabled by default; it will show no state");
                     self.disabled.insert(id.to_string(), entity_id);
                     return;
@@ -588,6 +754,8 @@ impl Platform {
                 Vec::new()
             }
         };
+        self.restore(id);
+        self.register(id);
         for (suffix, source) in self.slots[id].entity.config.templates() {
             // Checked above, so this cannot fail.
             let _ = self.templates.set(&format!("{id}{suffix}"), source);
@@ -609,8 +777,8 @@ impl Platform {
     /// before, or else the first free one made from its name.
     fn entity_id_for(&mut self, kind: Kind, config: &Config, device_name: Option<&str>) -> String {
         let key = config.unique_id.as_ref().map(|uid| (kind.domain(), uid.clone()));
-        if let Some(id) = key.as_ref().and_then(|k| self.registry.get(k)) {
-            return id.clone();
+        if let Some(r) = key.as_ref().and_then(|k| self.registry.get(k)) {
+            return r.entity_id.clone();
         }
         // `Config::parse` guarantees the object id is a non-empty slug.
         let base = format!("{}.{}", kind.domain(), config.object_id(device_name));
@@ -618,12 +786,19 @@ impl Platform {
             self.hub.get(c).is_some()
                 || self.slots.values().any(|s| s.entity_id == c)
                 || self.disabled.values().any(|e| e == c)
-                || self.registry.values().any(|e| e == c)
+                || self.registry.values().any(|r| r.entity_id == c)
         };
-        let entity_id =
-            if taken(&base) { (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded") } else { base };
+        let before = key.as_ref().and_then(|k| self.deleted.get(k)).filter(|e| !taken(e)).cloned();
+        let entity_id = match before {
+            Some(e) => e,
+            None if taken(&base) => (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded"),
+            None => base,
+        };
         if let Some(key) = key {
-            self.registry.insert(key, entity_id.clone());
+            self.deleted.remove(&key);
+            let disabled = !config.enabled_by_default;
+            self.registry.insert(key, Registered { entity_id: entity_id.clone(), disabled, attributes: Map::new() });
+            self.registry_dirty = true;
         }
         entity_id
     }

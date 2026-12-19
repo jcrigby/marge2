@@ -1,0 +1,1788 @@
+{
+ "metrics": {
+  "boot_s": 2.82,
+  "cpu_s": 3.64,
+  "idle_rss_mb": 309.9,
+  "peak_rss_mb": 312.9,
+  "step_max_ms": 6.56,
+  "step_median_ms": 4.23
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "03f754f342530405",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "device_class": "window",
+     "friendly_name": "Window",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.window",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "effect_list": [
+      "a",
+      "b"
+     ],
+     "friendly_name": "Spot",
+     "max_color_temp_kelvin": 6535,
+     "min_color_temp_kelvin": 2000,
+     "restored": true,
+     "supported_color_modes": [
+      "color_temp"
+     ],
+     "supported_features": 4
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.spot",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "brightness": null,
+     "color_mode": null,
+     "color_temp_kelvin": null,
+     "effect": null,
+     "effect_list": [
+      "calm"
+     ],
+     "friendly_name": "Strip",
+     "hs_color": null,
+     "max_color_temp_kelvin": 6000,
+     "min_color_temp_kelvin": 2500,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "color_temp",
+      "rgb"
+     ],
+     "supported_features": 44,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx28",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.strip",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Volume",
+     "icon": "mdi:volume-high",
+     "max": 11.0,
+     "min": 1.0,
+     "mode": "slider",
+     "restored": true,
+     "step": 2.0,
+     "supported_features": 0,
+     "unit_of_measurement": "dB"
+    },
+    "context": {
+     "id": "ctx18",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "number.volume",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Preset",
+     "options": [
+      "home",
+      "away"
+     ],
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "select.preset",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Brief",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.brief",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Brief"
+    },
+    "context": {
+     "id": "ctx30",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.brief_2",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Meter",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.meter",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "device_class": "power",
+     "friendly_name": "Meter Power",
+     "icon": "mdi:flash",
+     "state_class": "measurement",
+     "unit_of_measurement": "W"
+    },
+    "context": {
+     "id": "ctx26",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.meter_power",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Outdoor",
+     "restored": true,
+     "supported_features": 0,
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.outdoor",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "device_class": "outlet",
+     "friendly_name": "Radiator",
+     "icon": "mdi:radiator"
+    },
+    "context": {
+     "id": "ctx29",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "switch.heater",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Idle"
+    },
+    "context": {
+     "id": "ctx25",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.idle",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "off"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "meter"
+        ],
+        "name": "Meter"
+       },
+       "device_class": "power",
+       "entity_category": "diagnostic",
+       "icon": "mdi:flash",
+       "name": "Power",
+       "state_class": "measurement",
+       "state_topic": "meter/power",
+       "unique_id": "meter_power",
+       "unit_of_measurement": "W"
+      },
+      "topic": "homeassistant/sensor/meter_power/config"
+     }
+    },
+    "events": [],
+    "id": "discover_meter_power",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Meter Power",
+        "icon": "mdi:flash",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter_power",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "meter"
+        ],
+        "name": "Meter"
+       },
+       "name": null,
+       "state_topic": "meter/main",
+       "unique_id": "meter_main"
+      },
+      "topic": "homeassistant/sensor/meter_main/config"
+     }
+    },
+    "events": [],
+    "id": "discover_meter_itself",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Meter"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Outdoor",
+       "state_topic": "outdoor/t",
+       "unique_id": "outdoor",
+       "unit_of_measurement": "°F"
+      },
+      "topic": "homeassistant/sensor/outdoor/config"
+     }
+    },
+    "events": [],
+    "id": "discover_outdoor_fahrenheit",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.outdoor",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Outdoor",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.outdoor",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "50",
+      "topic": "outdoor/t"
+     }
+    },
+    "events": [],
+    "id": "outdoor_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.outdoor",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Outdoor",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.outdoor",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "10.0"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Outdoor",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.outdoor",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "window",
+       "name": "Window",
+       "state_topic": "window/state",
+       "unique_id": "window"
+      },
+      "topic": "homeassistant/binary_sensor/window/config"
+     }
+    },
+    "events": [],
+    "id": "discover_window",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.window",
+      "new_state": {
+       "attributes": {
+        "device_class": "window",
+        "friendly_name": "Window"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.window",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "heater/set",
+       "device_class": "outlet",
+       "name": "Heater",
+       "unique_id": "heater"
+      },
+      "topic": "homeassistant/switch/heater/config"
+     }
+    },
+    "events": [],
+    "id": "discover_heater",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.heater",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Heater"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.heater"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.heater"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "heater_on",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "heater/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Heater"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.heater",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Heater"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Heater"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "strip/set",
+       "effect": true,
+       "effect_list": [
+        "calm"
+       ],
+       "flash_time_short": 1,
+       "max_kelvin": 6000,
+       "min_kelvin": 2500,
+       "name": "Strip",
+       "schema": "json",
+       "state_topic": "strip/state",
+       "supported_color_modes": [
+        "rgb",
+        "color_temp"
+       ],
+       "unique_id": "strip"
+      },
+      "topic": "homeassistant/light/strip/config"
+     }
+    },
+    "events": [],
+    "id": "discover_strip_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.strip",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "calm"
+        ],
+        "friendly_name": "Strip",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6000,
+        "min_color_temp_kelvin": 2500,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 44,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_command_topic": "spot/bri/set",
+       "color_temp_command_topic": "spot/ct/set",
+       "command_topic": "spot/set",
+       "effect_command_topic": "spot/fx/set",
+       "effect_list": [
+        "a",
+        "b"
+       ],
+       "name": "Spot",
+       "unique_id": "spot"
+      },
+      "topic": "homeassistant/light/spot/config"
+     }
+    },
+    "events": [],
+    "id": "discover_spot_basic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.spot",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Spot",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.spot",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "volume/set",
+       "icon": "mdi:volume-high",
+       "max": 11,
+       "min": 1,
+       "mode": "slider",
+       "name": "Volume",
+       "step": 2,
+       "unique_id": "volume",
+       "unit_of_measurement": "dB"
+      },
+      "topic": "homeassistant/number/volume/config"
+     }
+    },
+    "events": [],
+    "id": "discover_volume",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "number.volume",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Volume",
+        "icon": "mdi:volume-high",
+        "max": 11.0,
+        "min": 1.0,
+        "mode": "slider",
+        "step": 2.0,
+        "unit_of_measurement": "dB"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.volume",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "preset/set",
+       "entity_category": "config",
+       "name": "Preset",
+       "options": [
+        "home",
+        "away"
+       ],
+       "unique_id": "preset"
+      },
+      "topic": "homeassistant/select/preset/config"
+     }
+    },
+    "events": [],
+    "id": "discover_preset",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "select.preset",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Preset",
+        "options": [
+         "home",
+         "away"
+        ]
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.preset",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Brief",
+       "state_topic": "brief/state",
+       "unique_id": "brief1"
+      },
+      "topic": "homeassistant/sensor/brief/config"
+     }
+    },
+    "events": [],
+    "id": "discover_brief",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.brief",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Brief"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.brief",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "homeassistant/sensor/brief/config"
+     }
+    },
+    "events": [],
+    "id": "remove_brief",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.brief",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Brief"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.brief",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Brief",
+       "state_topic": "brief2/state",
+       "unique_id": "brief2"
+      },
+      "topic": "homeassistant/sensor/brief2/config"
+     }
+    },
+    "events": [],
+    "id": "discover_other_brief",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.brief",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Brief"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.brief",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "idle/set",
+       "name": "Idle",
+       "unique_id": "idle"
+      },
+      "retain": true,
+      "topic": "homeassistant/switch/idle/config"
+     }
+    },
+    "events": [],
+    "id": "discover_idle_optimistic_retained",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.idle",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Idle"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.idle",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_restart",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "device_class": "window",
+        "friendly_name": "Window",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.window",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Spot",
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "restored": true,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.spot",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "effect_list": [
+         "calm"
+        ],
+        "friendly_name": "Strip",
+        "max_color_temp_kelvin": 6000,
+        "min_color_temp_kelvin": 2500,
+        "restored": true,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 44
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Volume",
+        "icon": "mdi:volume-high",
+        "max": 11.0,
+        "min": 1.0,
+        "mode": "slider",
+        "restored": true,
+        "step": 2.0,
+        "supported_features": 0,
+        "unit_of_measurement": "dB"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "number.volume",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Preset",
+        "options": [
+         "home",
+         "away"
+        ],
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "select.preset",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Brief",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.brief",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Meter",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Meter Power",
+        "icon": "mdi:flash",
+        "restored": true,
+        "state_class": "measurement",
+        "supported_features": 0,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter_power",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Outdoor",
+        "restored": true,
+        "supported_features": 0,
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.outdoor",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "device_class": "outlet",
+        "friendly_name": "Heater",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Idle"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.idle",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device": {
+        "identifiers": [
+         "meter"
+        ],
+        "name": "Meter"
+       },
+       "device_class": "power",
+       "entity_category": "diagnostic",
+       "icon": "mdi:flash",
+       "name": "Power",
+       "state_class": "measurement",
+       "state_topic": "meter/power",
+       "unique_id": "meter_power",
+       "unit_of_measurement": "W"
+      },
+      "topic": "homeassistant/sensor/meter_power/config"
+     }
+    },
+    "events": [],
+    "id": "meter_power_back",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.meter_power",
+      "new_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Meter Power",
+        "icon": "mdi:flash",
+        "state_class": "measurement",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter_power",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "power",
+        "friendly_name": "Meter Power",
+        "icon": "mdi:flash",
+        "restored": true,
+        "state_class": "measurement",
+        "supported_features": 0,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.meter_power",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "heater/set",
+       "device_class": "outlet",
+       "name": "Radiator",
+       "unique_id": "heater"
+      },
+      "topic": "homeassistant/switch/heater/config"
+     }
+    },
+    "events": [],
+    "id": "heater_back_renamed",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.heater",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Radiator"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "outlet",
+        "friendly_name": "Heater",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "strip/set",
+       "effect": true,
+       "effect_list": [
+        "calm"
+       ],
+       "flash_time_short": 1,
+       "max_kelvin": 6000,
+       "min_kelvin": 2500,
+       "name": "Strip",
+       "schema": "json",
+       "state_topic": "strip/state",
+       "supported_color_modes": [
+        "rgb",
+        "color_temp"
+       ],
+       "unique_id": "strip"
+      },
+      "topic": "homeassistant/light/strip/config"
+     }
+    },
+    "events": [],
+    "id": "strip_back",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.strip",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "calm"
+        ],
+        "friendly_name": "Strip",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6000,
+        "min_color_temp_kelvin": 2500,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 44,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "effect_list": [
+         "calm"
+        ],
+        "friendly_name": "Strip",
+        "max_color_temp_kelvin": 6000,
+        "min_color_temp_kelvin": 2500,
+        "restored": true,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 44
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.strip",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.heater"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "switch.heater"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "heater_off",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "heater/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Radiator"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.heater",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Radiator"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Radiator"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "heater/set",
+       "device_class": "outlet",
+       "icon": "mdi:radiator",
+       "name": "Radiator",
+       "unique_id": "heater"
+      },
+      "topic": "homeassistant/switch/heater/config"
+     }
+    },
+    "events": [],
+    "id": "heater_discovery_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.heater",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Radiator",
+        "icon": "mdi:radiator"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "device_class": "outlet",
+        "friendly_name": "Radiator"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.heater",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Brief",
+       "state_topic": "brief/state",
+       "unique_id": "brief1"
+      },
+      "topic": "homeassistant/sensor/brief/config"
+     }
+    },
+    "events": [],
+    "id": "brief_first_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.brief_2",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Brief"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.brief_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   }
+  ]
+ }
+}

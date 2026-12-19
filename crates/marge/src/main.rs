@@ -3,6 +3,7 @@ mod automation;
 mod hub;
 mod mqtt;
 mod services;
+mod storage;
 mod ws;
 
 use std::sync::Arc;
@@ -19,7 +20,27 @@ async fn main() {
         eprintln!("marge: MARGE_TOKEN is empty; set it to a secret bearer token");
         std::process::exit(2);
     }
-    let hub = Arc::new(hub::Hub::new(token));
+    // What Marge remembers between runs: MARGE_STORAGE_DIR, or `.storage`
+    // in the config directory, as Home Assistant keeps it.
+    let storage_dir = std::env::var("MARGE_STORAGE_DIR")
+        .ok()
+        .filter(|d| !d.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var("MARGE_CONFIG_DIR").ok().map(|d| std::path::Path::new(&d).join(".storage")));
+    let storage = match storage_dir {
+        None => {
+            eprintln!("marge: neither MARGE_STORAGE_DIR nor MARGE_CONFIG_DIR is set; nothing is kept between runs");
+            None
+        }
+        Some(dir) => match storage::Storage::open(dir) {
+            Ok(s) => Some(Arc::new(s)),
+            Err(e) => {
+                eprintln!("marge: storage {e}; exiting rather than forget everything at the next restart");
+                std::process::exit(2);
+            }
+        },
+    };
+    let hub = Arc::new(hub::Hub::with_storage(token, storage));
 
     let automations = match std::env::var("MARGE_CONFIG_DIR") {
         Ok(dir) => automation::load(std::path::Path::new(&dir)),
@@ -47,13 +68,44 @@ async fn main() {
         });
     }
 
+    // Saved states reach their file soon after they change, and replace
+    // those entities take back every quarter hour, as on the oracle.
+    {
+        let hub = hub.clone();
+        tokio::spawn(async move {
+            let mut flush = tokio::time::interval(storage::FLUSH_EVERY);
+            let mut snapshot = tokio::time::interval(storage::SNAPSHOT_EVERY);
+            snapshot.tick().await;
+            loop {
+                tokio::select! {
+                    _ = flush.tick() => hub.restore.flush(&hub),
+                    _ = snapshot.tick() => hub.restore.save(&hub, true),
+                }
+            }
+        });
+    }
+
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("cannot bind HTTP port");
     eprintln!("marge listening on 127.0.0.1:{port}");
-    axum::serve(listener, api::router(hub))
+    axum::serve(listener, api::router(hub.clone()))
         .with_graceful_shutdown(async {
             let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).unwrap();
             tokio::select! { _ = term.recv() => {}, _ = tokio::signal::ctrl_c() => {} }
         })
         .await
         .unwrap();
+    shutdown(&hub).await;
+}
+
+/// Stop as the oracle does: say so on the birth topic and leave the
+/// broker, then save the states entities take back at the next start.
+async fn shutdown(hub: &hub::Hub) {
+    if let Some(tx) = hub.mqtt.get() {
+        let (reply, done) = tokio::sync::oneshot::channel();
+        if tx.send(mqtt::Msg::Shutdown { reply }).await.is_ok() {
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(5), done).await;
+        }
+    }
+    hub.restore.save(hub, true);
+    eprintln!("marge: stopped");
 }

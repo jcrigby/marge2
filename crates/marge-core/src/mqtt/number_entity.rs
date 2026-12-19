@@ -174,6 +174,14 @@ impl Platform for Number {
         self.value.as_deref()
     }
 
+    /// The value the oracle saved beside the state; Marge keeps the state,
+    /// which shows the same value, or none.
+    fn restore(&mut self, state: &str, _: &Map<String, Value>) {
+        if self.commands.optimistic {
+            self.value = Some(state.to_string()).filter(|s| s != "unknown" && s != "unavailable");
+        }
+    }
+
     fn command(&mut self, call: &Call, cx: &Cx) -> Result<Option<Command>, Crash> {
         let Call::SetValue(value) = call else { return Ok(None) };
         let value = match self.set_value(*value, cx.entity_id) {

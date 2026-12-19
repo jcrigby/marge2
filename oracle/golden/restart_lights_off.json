@@ -1,0 +1,2527 @@
+{
+ "metrics": {
+  "boot_s": 2.666,
+  "cpu_s": 3.48,
+  "idle_rss_mb": 308.1,
+  "peak_rss_mb": 316.4,
+  "step_max_ms": 43.09,
+  "step_median_ms": 3.43
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "8962cf7c03b59039",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": null,
+     "color_mode": "color_temp",
+     "color_temp_kelvin": null,
+     "effect": null,
+     "effect_list": [
+      "a",
+      "b"
+     ],
+     "friendly_name": "Bulb",
+     "hs_color": null,
+     "max_color_temp_kelvin": 6535,
+     "min_color_temp_kelvin": 2000,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "color_temp"
+     ],
+     "supported_features": 4,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.bulb",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "brightness": 90,
+     "color_mode": "brightness",
+     "friendly_name": "Dim",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.dim",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": null,
+     "color_mode": "unknown",
+     "color_temp_kelvin": null,
+     "friendly_name": "Glow",
+     "hs_color": null,
+     "max_color_temp_kelvin": 6535,
+     "min_color_temp_kelvin": 2000,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "color_temp",
+      "rgb"
+     ],
+     "supported_features": 40,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.glow",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": null,
+     "color_mode": "rgb",
+     "friendly_name": "Lamp",
+     "hs_color": null,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "rgb"
+     ],
+     "supported_features": 40,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.lamp",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "brightness": null,
+     "color_mode": "brightness",
+     "friendly_name": "Lit",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx24",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.lit",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "lamp/set",
+       "name": "Lamp",
+       "schema": "json",
+       "supported_color_modes": [
+        "rgb"
+       ],
+       "unique_id": "lamp"
+      },
+      "retain": true,
+      "topic": "homeassistant/light/lamp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_lamp_json",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 80,
+       "entity_id": "light.lamp",
+       "rgb_color": [
+        0,
+        255,
+        0
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 80,
+        "entity_id": "light.lamp",
+        "rgb_color": [
+         0,
+         255,
+         0
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_on",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 80,
+        "color": {
+         "b": 0,
+         "g": 255,
+         "r": 0
+        },
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lamp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 80,
+        "color_mode": "rgb",
+        "friendly_name": "Lamp",
+        "hs_color": [
+         120.0,
+         100.0
+        ],
+        "rgb_color": [
+         0,
+         255,
+         0
+        ],
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.172,
+         0.747
+        ]
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 80,
+        "color_mode": "rgb",
+        "friendly_name": "Lamp",
+        "hs_color": [
+         120.0,
+         100.0
+        ],
+        "rgb_color": [
+         0,
+         255,
+         0
+        ],
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.172,
+         0.747
+        ]
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lamp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 80,
+        "color_mode": "rgb",
+        "friendly_name": "Lamp",
+        "hs_color": [
+         120.0,
+         100.0
+        ],
+        "rgb_color": [
+         0,
+         255,
+         0
+        ],
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.172,
+         0.747
+        ]
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "glow/set",
+       "name": "Glow",
+       "schema": "json",
+       "supported_color_modes": [
+        "rgb",
+        "color_temp"
+       ],
+       "unique_id": "glow"
+      },
+      "retain": true,
+      "topic": "homeassistant/light/glow/config"
+     }
+    },
+    "events": [],
+    "id": "discover_glow_json_two_modes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.glow",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp_kelvin": 3000,
+       "entity_id": "light.glow"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "color_temp_kelvin": 3000,
+        "entity_id": "light.glow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "glow_on_warm",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "color_temp": 333,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "glow/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 3000,
+        "friendly_name": "Glow",
+        "hs_color": [
+         27.825,
+         56.895
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         177,
+         110
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.496,
+         0.383
+        ]
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.glow",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 3000,
+        "friendly_name": "Glow",
+        "hs_color": [
+         27.825,
+         56.895
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         177,
+         110
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.496,
+         0.383
+        ]
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.glow"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.glow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "glow_off",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "glow/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.glow",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 3000,
+        "friendly_name": "Glow",
+        "hs_color": [
+         27.825,
+         56.895
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         177,
+         110
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.496,
+         0.383
+        ]
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_command_topic": "bulb/bri/set",
+       "color_temp_command_topic": "bulb/ct/set",
+       "command_topic": "bulb/set",
+       "effect_command_topic": "bulb/fx/set",
+       "effect_list": [
+        "a",
+        "b"
+       ],
+       "name": "Bulb",
+       "unique_id": "bulb"
+      },
+      "retain": true,
+      "topic": "homeassistant/light/bulb/config"
+     }
+    },
+    "events": [],
+    "id": "discover_bulb_basic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 40,
+       "color_temp_kelvin": 4000,
+       "effect": "b",
+       "entity_id": "light.bulb"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 40,
+        "color_temp_kelvin": 4000,
+        "effect": "b",
+        "entity_id": "light.bulb"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "bulb_on",
+    "mqtt": [
+     {
+      "payload": "40",
+      "qos": 0,
+      "retain": false,
+      "topic": "bulb/bri/set"
+     },
+     {
+      "payload": "250",
+      "qos": 0,
+      "retain": false,
+      "topic": "bulb/ct/set"
+     },
+     {
+      "payload": "b",
+      "qos": 0,
+      "retain": false,
+      "topic": "bulb/fx/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "bulb/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 40,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 4000,
+        "effect": "b",
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": [
+         26.812,
+         34.87
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         206,
+         166
+        ],
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": [
+         0.42,
+         0.365
+        ]
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 40,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 4000,
+        "effect": "b",
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": [
+         26.812,
+         34.87
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         206,
+         166
+        ],
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": [
+         0.42,
+         0.365
+        ]
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.bulb"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.bulb"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "bulb_off",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "bulb/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 40,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 4000,
+        "effect": "b",
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": [
+         26.812,
+         34.87
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         206,
+         166
+        ],
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": [
+         0.42,
+         0.365
+        ]
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_command_topic": "dim/bri/set",
+       "command_topic": "dim/set",
+       "name": "Dim",
+       "state_topic": "dim/state",
+       "unique_id": "dim"
+      },
+      "retain": true,
+      "topic": "homeassistant/light/dim/config"
+     }
+    },
+    "events": [],
+    "id": "discover_dim_basic_state_topic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.dim",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "dim/state"
+     }
+    },
+    "events": [],
+    "id": "dim_reports_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.dim",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 90,
+       "entity_id": "light.dim"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 90,
+        "entity_id": "light.dim"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "dim_bright",
+    "mqtt": [
+     {
+      "payload": "90",
+      "qos": 0,
+      "retain": false,
+      "topic": "dim/bri/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "dim/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "brightness": 90,
+        "color_mode": "brightness",
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.dim",
+      "new_state": {
+       "attributes": {
+        "brightness": 90,
+        "color_mode": "brightness",
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_command_topic": "lit/bri/set",
+       "brightness_state_topic": "lit/bri",
+       "command_topic": "lit/set",
+       "name": "Lit",
+       "state_topic": "lit/state",
+       "unique_id": "lit"
+      },
+      "retain": true,
+      "topic": "homeassistant/light/lit/config"
+     }
+    },
+    "events": [],
+    "id": "discover_lit_basic_brightness_topic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lit",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "lit/state"
+     }
+    },
+    "events": [],
+    "id": "lit_reports_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lit",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "120",
+      "topic": "lit/bri"
+     }
+    },
+    "events": [],
+    "id": "lit_reports_brightness",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lit",
+      "new_state": {
+       "attributes": {
+        "brightness": 120,
+        "color_mode": "brightness",
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "enabled_by_default": false,
+       "name": "Hidden",
+       "state_topic": "hidden/state",
+       "unique_id": "hidden"
+      },
+      "topic": "homeassistant/sensor/hidden/config"
+     }
+    },
+    "events": [],
+    "id": "discover_hidden_disabled",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_restart",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "lamp_on_again",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "lamp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "rgb",
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "rgb",
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lamp",
+        "hs_color": null,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.glow"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.glow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "glow_on_again",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "glow/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "unknown",
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.glow",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "unknown",
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Glow",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.glow",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.bulb"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "light.bulb"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "bulb_on_again",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "bulb/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "a",
+         "b"
+        ],
+        "friendly_name": "Bulb",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 4,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "dim/state"
+     }
+    },
+    "events": [],
+    "id": "dim_reports_on_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.dim",
+      "new_state": {
+       "attributes": {
+        "brightness": 90,
+        "color_mode": "brightness",
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Dim",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.dim",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "lit/state"
+     }
+    },
+    "events": [],
+    "id": "lit_reports_on_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.lit",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Lit",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.lit",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Hidden",
+       "state_topic": "hidden/state",
+       "unique_id": "hidden"
+      },
+      "topic": "homeassistant/sensor/hidden/config"
+     }
+    },
+    "events": [],
+    "id": "hidden_announced_enabled",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "hidden/state"
+     }
+    },
+    "events": [],
+    "id": "hidden_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   }
+  ]
+ }
+}

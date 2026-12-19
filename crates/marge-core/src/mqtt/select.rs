@@ -91,6 +91,14 @@ impl Platform for Select {
         self.value.as_deref().filter(|v| self.options.iter().any(|o| o == v))
     }
 
+    /// Whatever the state was, even unknown: an option not offered shows
+    /// as unknown.
+    fn restore(&mut self, state: &str, _: &Map<String, Value>) {
+        if self.commands.optimistic {
+            self.value = Some(state.to_string());
+        }
+    }
+
     fn command(&mut self, call: &Call, cx: &Cx) -> Result<Option<Command>, Crash> {
         let option = match self.choose(call, self.value.as_deref(), cx.entity_id) {
             None => return Ok(None),
