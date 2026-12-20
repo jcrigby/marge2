@@ -22,3 +22,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-20 | automation engine in the core | 500x20 | 6.8 | 13.5 | 15.5 | 0.092 | 0.42 | 3.82 | 318.6 | 0.92 |
 | 2026-12-20 | MQTT login, TLS (rustls), last will | 500x20 | 7.5 | 14.1 | 15.2 | 0.136 | 0.33 | 2.8 | 318.1 | 1.04 |
 | 2026-12-20 | TCP_NODELAY; registry saved as HA does | 500x20 | 7.5 | 14.0 | 15.5 | 0.046 | 0.28 | 2.96 | 319.9 | 1.11 |
+| 2026-12-20 | Platform::Assumed in place of the two slots | 500x20 | 7.3 | 14.1 | 15.1 | 0.045 | 0.25 | 2.62 | 317.5 | 1.06 |

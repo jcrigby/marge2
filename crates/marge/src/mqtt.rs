@@ -795,7 +795,7 @@ impl Platform {
             if let Some(assumed) = part.assumed.as_mut()
                 && let Some(slot) = self.slots.get_mut(&part.id)
             {
-                slot.entity.assume(assumed.take_light());
+                slot.entity.assume_sent(assumed);
             }
             publish(&self.client, &topic, part.qos, part.retain, payload);
             return Step::More;

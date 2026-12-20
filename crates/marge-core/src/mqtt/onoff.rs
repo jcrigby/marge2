@@ -122,9 +122,11 @@ impl Platform for BinarySensor {
         self.value.as_deref()
     }
 
-    fn value_slot(&mut self) -> &mut Option<String> {
-        &mut self.value
-    }
+    type Assumed = ();
+
+    fn assumed(&self) {}
+
+    fn set_assumed(&mut self, _: ()) {}
 }
 
 /// A switch: on or off, and told to turn on or off.
@@ -206,7 +208,13 @@ impl Platform for Switch {
         Ok(Some(cx.send(&self.commands, vec![(self.commands.topic.clone(), payload.clone())], optimistic, None)))
     }
 
-    fn value_slot(&mut self) -> &mut Option<String> {
-        &mut self.value
+    type Assumed = Option<String>;
+
+    fn assumed(&self) -> Option<String> {
+        self.value.clone()
+    }
+
+    fn set_assumed(&mut self, assumed: Option<String>) {
+        self.value = assumed;
     }
 }

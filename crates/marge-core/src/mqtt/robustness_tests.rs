@@ -328,7 +328,7 @@ proptest! {
                     prop_assert_eq!(assumed.is_some(), command.write_state);
                     if let Some(mut assumed) = assumed {
                         prop_assert_eq!(&(held.state().to_string(), held.attributes()), &before);
-                        held.assume(assumed.take_light());
+                        held.assume_sent(&mut assumed);
                         held.assume(assumed);
                     }
                     prop_assert_eq!((held.state().to_string(), held.attributes()), after);
@@ -409,7 +409,7 @@ proptest! {
                 prop_assert_eq!(assumed.is_some(), command.write_state);
                 prop_assert_eq!(&shown(&held), &before);
                 if let Some(mut assumed) = assumed {
-                    held.assume(assumed.take_light());
+                    held.assume_sent(&mut assumed);
                     held.assume(assumed);
                 }
             }

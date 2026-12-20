@@ -121,8 +121,14 @@ impl Platform for Select {
         }))
     }
 
-    fn value_slot(&mut self) -> &mut Option<String> {
-        &mut self.value
+    type Assumed = Option<String>;
+
+    fn assumed(&self) -> Option<String> {
+        self.value.clone()
+    }
+
+    fn set_assumed(&mut self, assumed: Option<String>) {
+        self.value = assumed;
     }
 }
 

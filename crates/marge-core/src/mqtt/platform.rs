@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::entity::Command;
 use super::fields::Fields;
-use super::json_light::{Crash, LightState};
+use super::json_light::Crash;
 use super::onoff::Commands;
 use crate::call::Call;
 use crate::template::Templates;
@@ -114,9 +114,26 @@ impl Cx<'_> {
     }
 }
 
+/// When a part of what an optimistic command assumed is taken on. The
+/// oracle writes the state only once all the command's messages are out,
+/// but a basic light takes on its brightness and colour sooner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Moment {
+    /// As the command's first message goes out, or once all are when it
+    /// sends none.
+    FirstSent,
+    /// Once all its messages are out, after [`FirstSent`](Self::FirstSent).
+    AllSent,
+}
+
 /// A domain's configuration and state.
 pub trait Platform: Sized {
     const META: Meta;
+
+    /// The part of the state a command may assume without hearing from the
+    /// device: on or off, a value, a light's brightness and colour. `()`
+    /// for a domain that takes no commands.
+    type Assumed: Clone + std::fmt::Debug + Send + Sync + 'static;
 
     /// The name of an unnamed entity, which may depend on its payload.
     fn default_name(_f: &Fields) -> Result<&'static str, String> {
@@ -170,11 +187,19 @@ pub trait Platform: Sized {
     /// entity assumes rather than hears from its device.
     fn restore(&mut self, _state: &str, _attributes: &Map<String, Value>) {}
 
-    /// The value a command may assume: on or off, a number, an option.
-    fn value_slot(&mut self) -> &mut Option<String>;
+    /// The part of the state a command may assume, as it is now.
+    fn assumed(&self) -> Self::Assumed;
 
-    /// A light's brightness, colour and effect, which a command may assume.
-    fn light_slot(&mut self) -> Option<&mut LightState> {
-        None
+    /// Set the part of the state a command may assume, all of it.
+    fn set_assumed(&mut self, assumed: Self::Assumed);
+
+    /// Take on what a command assumed, `now`, as far as the domain does at
+    /// `moment`; `was` is what the entity had before the command. By
+    /// default all of it once the messages are out, even what did not
+    /// change, so that it overrides a command that landed in between.
+    fn assume(&mut self, now: &Self::Assumed, _was: &Self::Assumed, moment: Moment) {
+        if moment == Moment::AllSent {
+            self.set_assumed(now.clone());
+        }
     }
 }

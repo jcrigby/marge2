@@ -618,6 +618,26 @@ fn basic_lights_read_their_topics_as_the_oracle_does() {
     assert_eq!(e.attributes()["color_mode"], json!("color_temp"));
 }
 
+/// A basic light takes on brightness as that message goes out, and on or
+/// off once all are out, as the oracle's does: a call that lands between
+/// another's messages keeps the brightness it set when the first finishes.
+#[test]
+fn a_call_between_anothers_messages_keeps_its_brightness() {
+    let (mut e, t) = basic_light(json!({"name": "B", "command_topic": "b/set", "brightness_command_topic": "b/bri"}));
+    let on = |b: u8| Call::TurnOn(crate::light::parse_turn_on(&json!({"brightness": b}).as_object().unwrap().clone()).unwrap());
+    let (cmd, a) = e.command_held(&on(100), &t, "k", "light.b").unwrap().unwrap();
+    assert_eq!(cmd.messages.len(), 2);
+    let mut a = a.expect("an optimistic light assumes");
+    assert_eq!(e.state(), "unknown", "nothing is taken on before a message is out");
+    e.assume_sent(&mut a);
+    let (_, b) = e.command_held(&on(200), &t, "k", "light.b").unwrap().unwrap();
+    let mut b = b.unwrap();
+    e.assume_sent(&mut b);
+    e.assume(b);
+    e.assume(a);
+    assert_eq!((e.state(), &e.attributes()["brightness"]), ("on", &json!(200)));
+}
+
 /// A command template that fails stops the call where it fails: what
 /// went before is sent, the state is not written, and the call fails.
 /// The oracle does the same (seen with `{{ value / 0 }}`, which MiniJinja

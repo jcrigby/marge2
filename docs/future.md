@@ -342,9 +342,18 @@ values (a cover's position and tilt, a climate's modes and temperatures)
 keeps them in its own fields rather than in a value shared by all domains.
 `MqttEntity` keeps only what every domain has: names, availability, the
 device's JSON attributes. Adding cover, climate or fan means a new type, a
-`Kind` variant, a `Domain` variant, one line in each of the `by_kind!` and
-`each!` macros and in `Domain::kind`, `Domain::parse` and
-`Domain::carry_over`, and new `Call` variants for its services.
+`Kind` variant, a `Domain` variant, one line in each of the `by_kind!`,
+`each!` and `assumed_parts!` macros and in `Domain::kind`, `Domain::parse`
+and `Domain::carry_over`, and new `Call` variants for its services.
+
+What an optimistic command may assume is the domain's own type too,
+`Platform::Assumed`: `Option<String>` for on or off or a value, on or off
+with a `LightState` for a light, `()` for a sensor. A cover would assume
+its state, position and tilt in one type of its own. The domain also says
+when each part is taken on (`Platform::assume`): by default all of it once
+the command's messages are out; a basic light takes brightness and colour
+as the first goes out. `a_call_between_anothers_messages_keeps_its_brightness`
+pins that down; no scenario interleaves two calls to one light.
 
 Two things the refactor kept as they were, which no scenario pins down
 (a mutation of either passes every test and scenario):

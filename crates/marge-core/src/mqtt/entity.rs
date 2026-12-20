@@ -3,11 +3,11 @@ use std::borrow::Cow;
 use serde_json::{Map, Value, json};
 
 use super::fields::{Fields, scalar_text};
-use super::json_light::{Crash, LightState};
+use super::json_light::Crash;
 use super::light_entity::Light;
 use super::number_entity::Number;
 use super::onoff::{BinarySensor, Commands, Switch};
-use super::platform::{Cx, Meta, Parsing, Platform, Tpl};
+use super::platform::{Cx, Meta, Moment, Parsing, Platform, Tpl};
 use super::select::Select;
 use super::sensor::Sensor;
 use super::{slug_refusal, slugify, topic_matches};
@@ -342,14 +342,51 @@ impl Domain {
         each!(self, d => d.restore(state, attributes))
     }
 
-    fn value_slot(&mut self) -> &mut Option<String> {
-        each!(self, d => d.value_slot())
-    }
-
-    fn light_slot(&mut self) -> Option<&mut LightState> {
-        each!(self, d => d.light_slot())
-    }
 }
+
+/// What a command may assume of each domain, and how it is held and taken
+/// on, from one list: a domain missing from it does not compile.
+macro_rules! assumed_parts {
+    ($($v:ident: $t:ty),* $(,)?) => {
+        /// The part of an entity's state a command may assume, for any domain.
+        #[derive(Clone, Debug)]
+        enum Held {
+            $($v(<$t as Platform>::Assumed),)*
+        }
+
+        impl Domain {
+            fn held(&self) -> Held {
+                match self {
+                    $(Domain::$v(d) => Held::$v(d.assumed()),)*
+                }
+            }
+
+            fn put_held(&mut self, held: Held) {
+                match (self, held) {
+                    $((Domain::$v(d), Held::$v(h)) => d.set_assumed(h),)*
+                    // An entity's domain never changes: its discovery id names it.
+                    _ => {}
+                }
+            }
+
+            fn take_held(&mut self, now: &Held, was: &Held, moment: Moment) {
+                match (self, now, was) {
+                    $((Domain::$v(d), Held::$v(n), Held::$v(w)) => d.assume(n, w, moment),)*
+                    _ => {}
+                }
+            }
+        }
+    };
+}
+
+assumed_parts!(
+    Sensor: Sensor,
+    BinarySensor: BinarySensor,
+    Switch: Switch,
+    Light: Light,
+    Number: Number,
+    Select: Select,
+);
 
 /// A validated discovery payload: what every entity has, then its domain's
 /// configuration. Once the entity runs, the domain also holds its state.
@@ -636,26 +673,15 @@ pub struct Command {
     pub refused: Option<String>,
 }
 
-/// What an optimistic command assumed, held until its messages are out:
-/// the parts of the entity's state it sets, each None when it sets none.
+/// What an optimistic command assumed, held until its messages are out,
+/// with what the entity had before it. Each domain says which parts it
+/// takes on when (see [`Platform::assume`]).
 #[derive(Clone, Debug)]
 pub struct Assumed {
-    /// On or off, or a number's or select's value: always set, even to
-    /// what it was, so it overrides a command that landed in between.
-    value: Option<Option<String>>,
-    /// A light's brightness, colour and effect, when the command changed
-    /// them. One that sets them to what they were is not told apart from
-    /// one that leaves them alone.
-    light: Option<LightState>,
-}
-
-impl Assumed {
-    /// Split off the light's brightness, colour and effect. The oracle's
-    /// basic light sets those as their messages go out, and on or off only
-    /// once all have.
-    pub fn take_light(&mut self) -> Assumed {
-        Assumed { value: None, light: self.light.take() }
-    }
+    now: Held,
+    was: Held,
+    /// The parts taken as the first message goes out have been.
+    first_taken: bool,
 }
 
 /// One discovered entity: its configuration and state, plus what every
@@ -846,21 +872,16 @@ impl MqttEntity {
         template_key: &str,
         entity_id: &str,
     ) -> Result<Option<(Command, Option<Assumed>)>, Crash> {
-        let domain = &mut self.config.domain;
-        let before = (domain.value_slot().clone(), domain.light_slot().map(|l| l.clone()));
+        let was = self.config.domain.held();
         let Some(command) = self.command_with(call, templates, template_key, entity_id)? else {
             return Ok(None);
         };
         if !command.write_state {
             return Ok(Some((command, None)));
         }
-        let domain = &mut self.config.domain;
-        let value = std::mem::replace(domain.value_slot(), before.0);
-        let light = match (domain.light_slot(), before.1) {
-            (Some(slot), Some(was)) => Some(std::mem::replace(slot, was)).filter(|now| now != slot),
-            _ => None,
-        };
-        Ok(Some((command, Some(Assumed { value: Some(value), light }))))
+        let now = self.config.domain.held();
+        self.config.domain.put_held(was.clone());
+        Ok(Some((command, Some(Assumed { now, was, first_taken: false }))))
     }
 
     /// Take on what the entity showed before a restart: its state and
@@ -898,15 +919,18 @@ impl MqttEntity {
         a
     }
 
-    /// Take on what a command assumed, part by part.
-    pub fn assume(&mut self, assumed: Assumed) {
-        let domain = &mut self.config.domain;
-        if let Some(value) = assumed.value {
-            *domain.value_slot() = value;
+    /// Take on what a command assumed as its first message goes out. Only
+    /// the first call does anything.
+    pub fn assume_sent(&mut self, assumed: &mut Assumed) {
+        if !std::mem::replace(&mut assumed.first_taken, true) {
+            self.config.domain.take_held(&assumed.now, &assumed.was, Moment::FirstSent);
         }
-        if let (Some(light), Some(slot)) = (assumed.light, domain.light_slot()) {
-            *slot = light;
-        }
+    }
+
+    /// Take on what a command assumed, once all its messages are out.
+    pub fn assume(&mut self, mut assumed: Assumed) {
+        self.assume_sent(&mut assumed);
+        self.config.domain.take_held(&assumed.now, &assumed.was, Moment::AllSent);
     }
 }
 

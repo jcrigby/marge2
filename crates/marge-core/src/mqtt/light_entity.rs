@@ -10,7 +10,7 @@ use super::entity::Command;
 use super::fields::Fields;
 use super::json_light::{Crash, LightConfig, LightState, Schema, truthy};
 use super::onoff::Commands;
-use super::platform::{Cx, Meta, Parsing, Platform, Tpl};
+use super::platform::{Cx, Meta, Moment, Parsing, Platform, Tpl};
 use super::basic_light::Basic;
 use super::topic_matches;
 use crate::call::Call;
@@ -245,11 +245,27 @@ impl Platform for Light {
         }))
     }
 
-    fn value_slot(&mut self) -> &mut Option<String> {
-        &mut self.value
+    /// On or off, and brightness, colour and effect; boxed, being large.
+    type Assumed = Box<(Option<String>, LightState)>;
+
+    fn assumed(&self) -> Self::Assumed {
+        Box::new((self.value.clone(), self.state.clone()))
     }
 
-    fn light_slot(&mut self) -> Option<&mut LightState> {
-        Some(&mut self.state)
+    fn set_assumed(&mut self, assumed: Self::Assumed) {
+        (self.value, self.state) = *assumed;
+    }
+
+    /// Brightness, colour and effect as the first message goes out, and
+    /// only when the command changed them: one that sets them to what they
+    /// were is not told apart from one that leaves them alone. On or off
+    /// once all are out, as the oracle's basic light does.
+    fn assume(&mut self, now: &Self::Assumed, was: &Self::Assumed, moment: Moment) {
+        let ((value, state), (_, was)) = (&**now, &**was);
+        match moment {
+            Moment::FirstSent if state != was => self.state = state.clone(),
+            Moment::FirstSent => {}
+            Moment::AllSent => self.value = value.clone(),
+        }
     }
 }

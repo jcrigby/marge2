@@ -191,9 +191,11 @@ impl Platform for Sensor {
         !self.invalid
     }
 
-    fn value_slot(&mut self) -> &mut Option<String> {
-        &mut self.value
-    }
+    type Assumed = ();
+
+    fn assumed(&self) {}
+
+    fn set_assumed(&mut self, _: ()) {}
 }
 
 impl Sensor {
