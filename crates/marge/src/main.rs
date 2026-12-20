@@ -11,8 +11,30 @@ use std::sync::Arc;
 /// A setting that cannot be used: say so and stop, with the status that
 /// tells a service manager not to try again.
 fn unusable(message: impl std::fmt::Display) -> ! {
-    eprintln!("marge: {message}");
+    tracing::error!("{message}");
     std::process::exit(2);
+}
+
+/// Log to standard error: `MARGE_LOG` chooses what (as `RUST_LOG` would:
+/// `info` by default, `debug`, `marge::mqtt=debug,info`), and
+/// `MARGE_LOG_FORMAT` how: `text` by default, or `json`, one object a line.
+fn start_logging() {
+    use std::io::IsTerminal;
+    let refuse = |message: String| -> ! {
+        eprintln!("marge: {message}");
+        std::process::exit(2);
+    };
+    let filter = match std::env::var("MARGE_LOG") {
+        Ok(v) if !v.is_empty() => tracing_subscriber::EnvFilter::try_new(&v)
+            .unwrap_or_else(|e| refuse(format!("MARGE_LOG must be a log filter such as info or marge::mqtt=debug, not {v:?}: {e}"))),
+        _ => tracing_subscriber::EnvFilter::new("info"),
+    };
+    let fmt = tracing_subscriber::fmt().with_env_filter(filter).with_writer(std::io::stderr);
+    match std::env::var("MARGE_LOG_FORMAT").unwrap_or_default().as_str() {
+        "" | "text" => fmt.with_ansi(std::io::stderr().is_terminal()).init(),
+        "json" => fmt.json().with_ansi(false).init(),
+        other => refuse(format!("MARGE_LOG_FORMAT must be text or json, not {other:?}")),
+    }
 }
 
 /// A setting read with `parse`, or `default` when it is unset or empty.
@@ -25,6 +47,7 @@ fn setting<T: std::str::FromStr>(name: &str, default: T, what: &str) -> T {
 
 #[tokio::main]
 async fn main() {
+    start_logging();
     let port: u16 = setting("MARGE_HTTP_PORT", 8124, "a port number");
     let address: std::net::IpAddr =
         setting("MARGE_HTTP_HOST", std::net::Ipv4Addr::LOCALHOST.into(), "an IP address, such as 0.0.0.0 or ::");
@@ -41,7 +64,7 @@ async fn main() {
         .or_else(|| std::env::var("MARGE_CONFIG_DIR").ok().map(|d| std::path::Path::new(&d).join(".storage")));
     let storage = match storage_dir {
         None => {
-            eprintln!("marge: neither MARGE_STORAGE_DIR nor MARGE_CONFIG_DIR is set; nothing is kept between runs");
+            tracing::warn!("neither MARGE_STORAGE_DIR nor MARGE_CONFIG_DIR is set; nothing is kept between runs");
             None
         }
         Some(dir) => match storage::Storage::open(dir) {
@@ -90,8 +113,8 @@ async fn main() {
                 return;
             }
             match result {
-                Err(e) if e.is_panic() => eprintln!("marge: the {name} task panicked; exiting"),
-                _ => eprintln!("marge: the {name} task stopped; exiting"),
+                Err(e) if e.is_panic() => tracing::error!(task = name, "a core task panicked; exiting"),
+                _ => tracing::error!(task = name, "a core task stopped; exiting"),
             }
             let saver = hub.clone();
             let _ = tokio::task::spawn_blocking(move || saver.restore.save(&saver, true)).await;
@@ -127,10 +150,10 @@ async fn main() {
     // The port may still be held by a Marge that is stopping: worth a retry
     // by the service manager, so not exit status 2.
     let listener = tokio::net::TcpListener::bind(bind).await.unwrap_or_else(|e| {
-        eprintln!("marge: cannot listen on {bind}: {e}");
+        tracing::error!(address = %bind, error = %e, "cannot listen");
         std::process::exit(1);
     });
-    eprintln!("marge listening on {bind}");
+    tracing::info!(address = %bind, version = env!("CARGO_PKG_VERSION"), "listening");
     let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
         .unwrap_or_else(|e| unusable(format!("cannot watch for SIGTERM: {e}")));
     let signalled = Arc::new(tokio::sync::Notify::new());
@@ -147,13 +170,13 @@ async fn main() {
     tokio::select! {
         served = std::future::IntoFuture::into_future(server) => {
             if let Err(e) = served {
-                eprintln!("marge: the HTTP server failed: {e}");
+                tracing::error!(error = %e, "the HTTP server failed");
             }
         }
         _ = async {
             signalled.notified().await;
             tokio::time::sleep(DRAIN).await;
-        } => eprintln!("marge: requests still open {}s after the stop began; stopping without them", DRAIN.as_secs()),
+        } => tracing::warn!(after_s = DRAIN.as_secs(), "requests still open; stopping without them"),
     }
     shutdown(&hub).await;
 }
@@ -185,5 +208,5 @@ async fn shutdown(hub: &hub::Hub) {
         }
     }
     hub.restore.save(hub, true);
-    eprintln!("marge: stopped");
+    tracing::info!("stopped");
 }

@@ -134,7 +134,7 @@ impl Hub {
     /// written, so then Marge stops rather than serve it.
     fn machine(&self) -> MutexGuard<'_, StateMachine> {
         self.states.lock().unwrap_or_else(|_| {
-            eprintln!("marge: a task panicked while writing state; exiting");
+            tracing::error!("a task panicked while writing state; exiting");
             std::process::exit(1)
         })
     }
@@ -178,7 +178,7 @@ impl Hub {
         if let Some(feed) = self.automation_events.get()
             && let Err(mpsc::error::TrySendError::Full(_)) = feed.try_send(event.clone())
         {
-            eprintln!("marge: automations are {EVENT_FEED_LIMIT} events behind; exiting");
+            tracing::error!(behind = EVENT_FEED_LIMIT, "automations are too far behind; exiting");
             std::process::exit(1);
         }
         let _ = self.bus.send(event);

@@ -143,7 +143,7 @@ async fn call_service(State(hub): S, Path((domain, service)): Path<(String, Stri
         Ok(changed) => Json(changed).into_response(),
         Err(ServiceError::NotFound | ServiceError::NoTarget | ServiceError::Invalid(_)) => bad_request(),
         Err(ServiceError::Unimplemented(what)) => {
-            eprintln!("service call refused: {what} is not implemented");
+            tracing::warn!(service = %what, "service call refused: not implemented");
             bad_request()
         }
         // The oracle's status and shape; the message is Marge's own wording.

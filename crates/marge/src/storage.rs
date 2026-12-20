@@ -79,10 +79,11 @@ impl Storage {
         let corrupt = |e: String| {
             let aside = self.dir.join(format!("{name}.corrupt"));
             let moved = fs::rename(&path, &aside).is_ok();
-            eprintln!(
-                "storage {}: cannot be read ({e}); starting without it{}",
-                path.display(),
-                if moved { format!(", and it is kept as {}", aside.display()) } else { String::new() }
+            tracing::error!(
+                path = %path.display(),
+                error = %e,
+                kept_as = moved.then(|| aside.display().to_string()),
+                "storage file cannot be read; starting without it"
             );
             Ok(None)
         };
@@ -131,11 +132,11 @@ impl Storage {
             Ok(()) => {
                 written.insert(w.name, w.seq);
                 if self.failing.swap(false, Ordering::SeqCst) {
-                    eprintln!("storage {}: writes succeed again", self.dir.display());
+                    tracing::info!(dir = %self.dir.display(), "storage writes succeed again");
                 }
             }
             Err(e) if !self.failing.swap(true, Ordering::SeqCst) => {
-                eprintln!("{e}; further failures are not logged until a write succeeds");
+                tracing::error!(error = %e, "storage write failed; further failures are not logged until a write succeeds");
             }
             Err(_) => {}
         }

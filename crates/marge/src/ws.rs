@@ -68,7 +68,7 @@ async fn session(mut socket: WebSocket, hub: Arc<Hub>) -> Result<(), axum::Error
                 // with a wrong picture and no way to know, so it is dropped
                 // and must reconnect and resync.
                 Err(RecvError::Lagged(n)) => {
-                    eprintln!("websocket: client fell {n} events behind; disconnecting it");
+                    tracing::warn!(behind = n, "websocket client fell behind; disconnecting it");
                     return Ok(());
                 }
                 Err(RecvError::Closed) => return Ok(()),

@@ -147,7 +147,7 @@ fn announce(
     if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
         // As on an oracle install with no devices, areas, floors or labels:
         // the target names nothing. Marge has none of them to name.
-        eprintln!("service {domain}.{service}: target `{k}` ignored: Marge has no {k} registry");
+        tracing::warn!(service = %format_args!("{domain}.{service}"), target_kind = %k, "target ignored: Marge has no such registry");
     }
     hub.fire(Event {
         event_type: "call_service".into(),
@@ -195,11 +195,11 @@ pub async fn call(
         }
     };
     if !sent {
-        eprintln!("service {domain}.{service}: the task that carries it out has stopped");
+        tracing::error!(service = %format_args!("{domain}.{service}"), "the task that carries out the call has stopped");
         return Err(ServiceError::Internal);
     }
     changed.await.unwrap_or_else(|_| {
-        eprintln!("service {domain}.{service}: the task that carries it out stopped mid-call");
+        tracing::error!(service = %format_args!("{domain}.{service}"), "the task that carries out the call stopped mid-call");
         Err(ServiceError::Internal)
     })
 }
@@ -239,7 +239,7 @@ pub async fn begin(hub: &Hub, call: &Prepared, hold_several: bool) -> Result<mqt
         reply,
     };
     if tx.send(msg).await.is_err() {
-        eprintln!("service {what}: the task that carries it out has stopped");
+        tracing::error!(service = %what, "the task that carries out the call has stopped");
         return Err(ServiceError::Internal);
     }
     begun.await.unwrap_or(Err(ServiceError::Internal))

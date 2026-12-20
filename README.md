@@ -112,6 +112,10 @@ used stops Marge at start with exit code 2:
 - Marge leaves "offline" as its last will on `homeassistant/status`, as Home
   Assistant does, so the broker announces it if Marge dies without a clean
   stop; it says "online" there when it connects. Keepalive is 60 seconds.
+- `MARGE_LOG`: what is logged, to standard error: `info` by default, or a
+  filter as `RUST_LOG` takes one (`debug`, `warn`, `marge::mqtt=debug,info`).
+  `MARGE_LOG_FORMAT`: `text` (the default) or `json`, one object a line
+  with the message and its fields (entity id, topic, error, ...).
 - `MARGE_CONFIG_DIR`: where `automations.yaml` is read from.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge

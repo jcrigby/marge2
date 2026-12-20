@@ -44,7 +44,7 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
         Err(e) => {
-            eprintln!("{}: cannot be read, so no automations are loaded: {e}", path.display());
+            tracing::error!(path = %path.display(), error = %e, "cannot be read, so no automations are loaded");
             return Vec::new();
         }
     };
@@ -52,11 +52,11 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
         Ok(Value::Array(a)) => a,
         Ok(Value::Null) => Vec::new(),
         Ok(_) => {
-            eprintln!("{}: expected a list of automations", path.display());
+            tracing::error!(path = %path.display(), "expected a list of automations; none are loaded");
             Vec::new()
         }
         Err(e) => {
-            eprintln!("{}: {e}", path.display());
+            tracing::error!(path = %path.display(), error = %e, "not valid YAML; no automations are loaded");
             Vec::new()
         }
     };
@@ -70,7 +70,7 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
         }) {
             Ok(a) => Some(a),
             Err(e) => {
-                eprintln!("{}: automation not loaded: {e}", path.display());
+                tracing::warn!(path = %path.display(), error = %e, "automation not loaded");
                 None
             }
         })
@@ -124,7 +124,7 @@ impl Host for HubHost {
     }
 
     fn log(&mut self, message: String) {
-        eprintln!("{message}");
+        tracing::warn!(target: "marge::automation", "{message}");
     }
 
     fn saved(&self, entity_id: &str) -> Option<(String, Map<String, Value>)> {

@@ -315,7 +315,7 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
                     if std::mem::take(&mut connected) {
                         let _ = tx.send(Msg::Disconnected).await;
                     }
-                    eprintln!("mqtt: {e}; reconnecting in {}s", wait.as_secs());
+                    tracing::warn!(error = %e, retry_s = wait.as_secs(), "mqtt connection failed; reconnecting");
                     tokio::time::sleep(wait).await;
                     wait = (wait * 2).min(RECONNECT_MAX);
                     continue;
@@ -468,7 +468,7 @@ pub(crate) fn load_registry(storage: &Storage) -> Result<Loaded, String> {
             Some(kind) => {
                 out.insert((kind.domain(), e.unique_id), Registered { entity_id: e.entity_id, disabled: e.disabled, attributes: e.attributes });
             }
-            None => eprintln!("storage: registry entry {} of unknown domain {} left out", e.entity_id, e.domain),
+            None => tracing::warn!(entity_id = %e.entity_id, domain = %e.domain, "registry entry of an unknown domain left out"),
         }
     }
     Ok((out, deleted))
@@ -576,7 +576,7 @@ impl Platform {
         let write = match storage.prepare(REGISTRY_FILE, &entries) {
             Ok(write) => write,
             Err(e) => {
-                eprintln!("storage: the registry cannot be encoded: {e}");
+                tracing::error!(error = %e, "the entity registry cannot be encoded");
                 return None;
             }
         };
@@ -669,14 +669,14 @@ impl Platform {
             match Kind::from_component(&key.component) {
                 Some(kind) => self.on_discovery(&key.id(), kind, payload).await,
                 None if payload.is_empty() => {}
-                None => eprintln!("mqtt discovery {}: ignored: the {} component is not implemented", key.id(), key.component),
+                None => tracing::warn!(discovery = %key.id(), component = %key.component, "discovery ignored: component not implemented"),
             }
             return;
         }
         if let Some(rest) = topic.strip_prefix(DISCOVERY_PREFIX).and_then(|r| r.strip_prefix('/')).and_then(|r| r.strip_suffix("/config"))
             && (1..=2).contains(&rest.matches('/').count())
         {
-            eprintln!("mqtt discovery: ignored {topic:?}: ids may hold only ASCII letters, digits, '_' and '-'");
+            tracing::warn!(topic, "discovery ignored: ids may hold only ASCII letters, digits, '_' and '-'");
         }
         let mut listeners: Vec<String> = self.exact.get(topic).cloned().unwrap_or_default();
         for (filter, ids) in &self.wild {
@@ -746,13 +746,13 @@ impl Platform {
                 Ok(Some(held)) => held,
                 Ok(None) => continue,
                 Err(_) => {
-                    eprintln!("light {}: {domain}.{service} fails as it does on the oracle", slot.entity_id);
+                    tracing::warn!(entity_id = %slot.entity_id, service = %format_args!("{domain}.{service}"), "call fails, as it does on the oracle");
                     outcome.failed = true;
                     continue;
                 }
             };
             if let Some(message) = cmd.refused {
-                eprintln!("{}: {domain}.{service} refused: {message}", slot.entity_id);
+                tracing::warn!(entity_id = %slot.entity_id, service = %format_args!("{domain}.{service}"), reason = %message, "call refused");
                 outcome.refused_by_entity.get_or_insert(message);
                 continue;
             }
@@ -763,7 +763,7 @@ impl Platform {
                 _ => QoS::ExactlyOnce,
             };
             if let Some(e) = &cmd.error {
-                eprintln!("{}: {domain}.{service}: {e}", slot.entity_id);
+                tracing::warn!(entity_id = %slot.entity_id, service = %format_args!("{domain}.{service}"), error = %e, "call failed");
             }
             let mut part = Pending {
                 id: id.clone(),
@@ -819,9 +819,9 @@ impl Platform {
         }
         if self.disabled.contains_key(id) {
             if payload.is_empty() {
-                eprintln!("mqtt discovery {id}: ignored: removing a disabled entity is not implemented");
+                tracing::warn!(discovery = %id, "discovery ignored: removing a disabled entity is not implemented");
             } else {
-                eprintln!("mqtt discovery {id}: ignored: the entity is disabled, and enabling one is not implemented");
+                tracing::warn!(discovery = %id, "discovery ignored: the entity is disabled, and enabling one is not implemented");
             }
             return;
         }
@@ -850,13 +850,13 @@ impl Platform {
         {
             Ok(c) => c,
             Err(e) => {
-                eprintln!("mqtt discovery {id}: ignored: {e}");
+                tracing::warn!(discovery = %id, error = %e, "discovery ignored");
                 return;
             }
         };
         for (_, source) in config.templates() {
             if let Err(e) = self.templates.check(source) {
-                eprintln!("mqtt discovery {id}: ignored: bad template: {e}");
+                tracing::warn!(discovery = %id, error = %e, "discovery ignored: bad template");
                 return;
             }
         }
@@ -864,7 +864,7 @@ impl Platform {
         if let (false, Some(uid)) = (known, &config.unique_id) {
             let clash = |s: &Slot| s.entity.kind() == kind && s.entity.config.unique_id.as_ref() == Some(uid);
             if self.slots.values().any(clash) {
-                eprintln!("mqtt discovery {id}: ignored: unique_id {uid} is already in use");
+                tracing::warn!(discovery = %id, unique_id = %uid, "discovery ignored: unique_id already in use");
                 return;
             }
         }
@@ -912,7 +912,7 @@ impl Platform {
                     None => !config.enabled_by_default,
                 };
                 if disabled {
-                    eprintln!("mqtt discovery {id}: {entity_id} is disabled by default; it will show no state");
+                    tracing::info!(discovery = %id, entity_id = %entity_id, "disabled by default; it will show no state");
                     self.disabled.insert(id.to_string(), entity_id);
                     return;
                 }
@@ -995,7 +995,7 @@ impl Platform {
 /// every entity. A command that does not fit is dropped.
 fn publish(client: &AsyncClient, topic: &str, qos: QoS, retain: bool, payload: String) {
     if let Err(e) = client.try_publish(topic, qos, retain, payload) {
-        eprintln!("mqtt: command to {topic} dropped: {e}");
+        tracing::error!(topic, error = %e, "mqtt command dropped");
     }
 }
 
