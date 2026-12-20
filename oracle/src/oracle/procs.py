@@ -50,6 +50,13 @@ async def stop(proc: subprocess.Popen, timeout: float = 20.0) -> None:
         await asyncio.to_thread(proc.wait)
 
 
+async def kill(proc: subprocess.Popen) -> None:
+    """End the process with SIGKILL: no chance to save or say goodbye."""
+    if proc.poll() is None:
+        proc.kill()
+    await asyncio.to_thread(proc.wait)
+
+
 def log_tail(log: Path, lines: int = 25) -> str:
     if not log.exists():
         return "(no log)"
@@ -63,8 +70,11 @@ async def start_broker(workdir: Path, port: int | None = None) -> tuple[subproce
     keeps nothing, so retained messages from before the outage are gone.
     """
     port = port or free_port()
+    # set_tcp_nodelay: without it every barrier's round trip waited on a
+    # delayed acknowledgement, adding about 40 ms to each step on both sides
+    # and hiding the latencies being compared.
     conf = workdir / "mosquitto.conf"
-    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
+    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\nset_tcp_nodelay true\n")
     proc = spawn(["mosquitto", "-c", str(conf)], workdir / "mosquitto.log")
     await wait_port(port)
     return proc, port

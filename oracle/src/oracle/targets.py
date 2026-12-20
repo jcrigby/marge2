@@ -46,12 +46,16 @@ class Target:
     async def stop(self) -> None:
         await procs.stop(self.proc, 60)
 
-    async def restart(self) -> None:
-        """Stop the target as a service manager would, with SIGTERM, and start
-        it again with the same command, configuration and storage."""
-        await self.stop()
+    async def restart(self, kill: bool = False) -> None:
+        """Stop the target as a service manager would, with SIGTERM, or end it
+        at once with SIGKILL, as a crash or a power cut would; then start it
+        again with the same command, configuration and storage."""
+        if kill:
+            await procs.kill(self.proc)
+        else:
+            await self.stop()
         with self.log.open("ab") as f:
-            f.write(b"\n==== oracle: restart ====\n")
+            f.write(b"\n==== oracle: restart (killed) ====\n" if kill else b"\n==== oracle: restart ====\n")
         t0 = time.monotonic()
         self.proc = procs.spawn(self.cmd, self.log, env=self.env, append=True)
         await _wait_running(self, self.ready_timeout)

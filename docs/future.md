@@ -279,9 +279,9 @@ Also done:
   The oracle's "auto" CA (the certifi bundle) and its `tls_insecure` switch
   are not offered: a CA file is required for TLS, and certificate names are
   always checked. The settings, and TLS files down to whether the key fits
-  the certificate, are checked at start; the last will is checked by hand
-  (SIGKILL against mosquitto), not by a recorded scenario, until the
-  harness can kill a hub (see "Persistence and restarts" below).
+  the certificate, are checked at start; the last will is recorded in
+  `restart_killed`. TLS and the login are checked by hand against
+  mosquitto; the harness broker has neither.
   Reconnection waits 1, 2, 4 and 8 seconds, then every 10 (the oracle always
   waits 10).
 - The task mailboxes are bounded at 1024 and senders wait. While the MQTT
@@ -364,16 +364,22 @@ attributes an unavailable entity shows), removed entities' ids, restored
 states for optimistic switches, lights, numbers and selects, automations'
 on/off and `last_triggered`, and `offline` on the birth topic at shutdown.
 Scenarios: `restart_mqtt_entities`, `restart_registry_restored`,
-`restart_automations`, `restart_lights_off`, `restart_deleted_entity_id`.
+`restart_automations`, `restart_lights_off`, `restart_deleted_entity_id`,
+`restart_killed` (SIGKILL: the last will, and only what was saved comes
+back) and `restart_broker_down` (started while the broker is down).
 The property `a_restored_entity_shows_what_it_showed` checks each domain's
 restore.
 
 What differs, or is not checked:
-- By default Marge saves states as Home Assistant does: every 15 minutes
-  and at a stop, so after a crash both come back alike.
-  `MARGE_SAVE_STATES=on-change` also saves within 2 seconds of a change.
-  The oracle is never crashed, so neither mode is compared with it; a
-  SIGKILL smoke test showed each mode doing what it says.
+- By default Marge saves as Home Assistant does: states every 15 minutes,
+  the registry once it has gone 10 seconds without changing, and both at a
+  stop. `restart_killed` kills both hubs soon after discovery, when neither
+  has written the registry, and again after a wait, when both have. The
+  oracle writes the registry 180 seconds after a change while it is still
+  starting; Marge has no such phase and always waits 10.
+  `MARGE_SAVE_STATES=on-change` saves states within 2 seconds and the
+  registry within 1; it is not compared with the oracle, and a SIGKILL
+  smoke test showed it doing what it says.
 - A failing write is only logged. Nothing reports it through the API, so a
   full disk leaves Marge reporting RUNNING while nothing is kept.
 - Automations have no entity registry: an automation's entity id comes

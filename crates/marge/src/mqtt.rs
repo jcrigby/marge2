@@ -16,7 +16,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::hub::{Change, Hub};
 use crate::services::ServiceError;
-use crate::storage::Storage;
+use crate::storage::{SaveStates, Storage};
 use indexmap::IndexMap;
 use marge_core::call::Call;
 use serde::{Deserialize, Serialize};
@@ -262,7 +262,7 @@ impl Settings {
     }
 }
 
-pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
+pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStates) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
     let Settings { host, port, client_id, credentials, tls } = settings;
     let mut opts = MqttOptions::new(client_id.unwrap_or_else(|| random_client_id(&hub)), host, port);
     opts.set_keep_alive(Duration::from_secs(60));
@@ -277,6 +277,12 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded) -> (tokio::tas
         opts.set_transport(Transport::Tls(TlsConfiguration::Rustls(config)));
     }
     let (client, mut eventloop) = AsyncClient::new(opts, CLIENT_REQUESTS);
+    // Messages are small and often several leave at once (an automation's
+    // calls, a state and its attributes): without this, the second waits for
+    // the broker's delayed acknowledgement of the first, about 40 ms.
+    let mut network = eventloop.network_options();
+    network.set_tcp_nodelay(true);
+    eventloop.set_network_options(network);
     let (tx, mut rx) = mpsc::channel(crate::hub::MAILBOX);
     let _ = hub.mqtt.set(tx.clone());
 
@@ -327,6 +333,8 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded) -> (tokio::tas
             registry,
             deleted,
             registry_dirty: false,
+            registry_due: None,
+            save,
             registry_retry: Arc::default(),
             disabled: HashMap::new(),
             exact: HashMap::new(),
@@ -343,15 +351,23 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded) -> (tokio::tas
         for r in registered {
             let _ = platform.hub.set(&r.entity_id, "unavailable", r.attributes.clone(), platform.hub.context(None));
         }
-        let mut flush = tokio::time::interval(REGISTRY_FLUSH);
+        let mut retry = tokio::time::interval(REGISTRY_FLUSH);
         loop {
+            let due = platform.registry_due;
             let msg = tokio::select! {
                 msg = rx.recv() => match msg {
                     Some(msg) => msg,
                     None => break,
                 },
-                _ = flush.tick() => {
+                _ = tokio::time::sleep_until(due.unwrap_or_else(tokio::time::Instant::now)), if due.is_some() => {
+                    platform.registry_due = None;
                     platform.save_registry();
+                    continue;
+                }
+                _ = retry.tick() => {
+                    if platform.registry_retry.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                        platform.registry_changed();
+                    }
                     continue;
                 }
             };
@@ -426,7 +442,12 @@ pub(crate) type Loaded = (HashMap<(&'static str, String), Registered>, HashMap<(
 
 const REGISTRY_FILE: &str = "entity_registry";
 
-/// How soon a change to the registry reaches its file.
+/// How soon a change to the registry reaches its file. With
+/// `MARGE_SAVE_STATES=ha` it is written once it has gone this long without
+/// changing, as the oracle writes it; a crash before then loses the change
+/// there too.
+const REGISTRY_SETTLE: Duration = Duration::from_secs(10);
+/// With `MARGE_SAVE_STATES=on-change`, at most this long after any change.
 const REGISTRY_FLUSH: Duration = Duration::from_secs(1);
 
 /// The registry as stored, keyed again. Entries for domains Marge does not
@@ -483,6 +504,9 @@ struct Platform {
     deleted: HashMap<(&'static str, String), String>,
     /// The registry changed since it was last written.
     registry_dirty: bool,
+    /// When the registry is next written.
+    registry_due: Option<tokio::time::Instant>,
+    save: SaveStates,
     /// The last write of the registry failed.
     registry_retry: Arc<std::sync::atomic::AtomicBool>,
     /// Discovery ids of entities announced as disabled, with the entity id
@@ -504,9 +528,19 @@ struct Platform {
 }
 
 impl Platform {
+    /// Note a change to the registry and when it is to be written.
+    fn registry_changed(&mut self) {
+        self.registry_dirty = true;
+        let now = tokio::time::Instant::now();
+        self.registry_due = match self.save {
+            SaveStates::Ha => Some(now + REGISTRY_SETTLE),
+            SaveStates::OnChange => Some(self.registry_due.unwrap_or(now + REGISTRY_FLUSH)),
+        };
+    }
+
     /// Write the registry, if it changed, on a thread that may block on the
     /// disk; this task carries every message and call. A failed write is
-    /// tried again at the next tick.
+    /// tried again soon after.
     fn save_registry(&mut self) -> Option<tokio::task::JoinHandle<()>> {
         if self.registry_retry.swap(false, std::sync::atomic::Ordering::SeqCst) {
             self.registry_dirty = true;
@@ -559,7 +593,7 @@ impl Platform {
             && r.attributes != attributes
         {
             r.attributes = attributes;
-            self.registry_dirty = true;
+            self.registry_changed();
         }
     }
 
@@ -801,7 +835,7 @@ impl Platform {
                     if let Some(r) = self.registry.remove(&key) {
                         self.deleted.insert(key, r.entity_id);
                     }
-                    self.registry_dirty = true;
+                    self.registry_changed();
                 }
             }
             return;
@@ -927,7 +961,7 @@ impl Platform {
             self.deleted.remove(&key);
             let disabled = !config.enabled_by_default;
             self.registry.insert(key, Registered { entity_id: entity_id.clone(), disabled, attributes: Map::new() });
-            self.registry_dirty = true;
+            self.registry_changed();
         }
         entity_id
     }

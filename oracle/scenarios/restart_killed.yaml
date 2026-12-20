@@ -1,0 +1,49 @@
+# The hub is killed (SIGKILL, as a crash or a power cut) and started again
+# with the same storage. The broker announces the hub's last will. Only what
+# was saved before the kill comes back: discovery retained on the broker is
+# read again, and an optimistic switch and an automation that ran show
+# whatever the hub had saved of them. The first kill comes soon after
+# discovery; the second after a wait long enough for a delayed save.
+description: Hub killed and started again
+config:
+  automations:
+  - id: ran
+    alias: Ran
+    triggers:
+    - trigger: event
+      event_type: ran_trigger
+    actions:
+    - action: switch.turn_on
+      target: {entity_id: switch.siren}
+steps:
+- id: discover_siren_not_retained
+  mqtt:
+    topic: homeassistant/switch/siren/config
+    payload: {name: Siren, unique_id: siren, command_topic: siren/set}
+- id: discover_temp_retained
+  mqtt:
+    topic: homeassistant/sensor/temp/config
+    retain: true
+    payload: {name: Temp, unique_id: temp, state_topic: temp/state, unit_of_measurement: °C, device_class: temperature}
+- id: temp_reading_retained
+  mqtt: {topic: temp/state, payload: '21.5', retain: true}
+- id: ran_fires
+  rest: {method: POST, path: /api/events/ran_trigger}
+- id: kill_soon
+  restart: {kill: true}
+- id: states_after_first_kill
+  rest: {method: GET, path: /api/states}
+- id: rediscover_siren
+  mqtt:
+    topic: homeassistant/switch/siren/config
+    payload: {name: Siren, unique_id: siren, command_topic: siren/set}
+- id: siren_on
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.siren}}
+- id: ran_fires_again
+  rest: {method: POST, path: /api/events/ran_trigger}
+- id: wait_for_delayed_saves
+  wait: 12
+- id: kill_later
+  restart: {kill: true}
+- id: states_after_second_kill
+  rest: {method: GET, path: /api/states}

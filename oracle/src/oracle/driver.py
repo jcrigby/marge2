@@ -12,7 +12,8 @@ the broker: that command leaves the target by the same queue as any
 message the step caused, so those have reached the observer too.
 
 A `restart` step stops the target with SIGTERM and starts it again with the
-same configuration and storage, as a service manager would. The WebSocket
+same configuration and storage, as a service manager would; `restart:
+{kill: true}` ends it with SIGKILL instead, as a crash would. The WebSocket
 is opened afresh once the target reports RUNNING; what it put on the bus
 while booting is not observed, so the step's events and state changes are
 only those after it settled. Its MQTT messages, which the driver sees
@@ -22,7 +23,9 @@ steps and in the final snapshot.
 A `broker: down` step stops the broker, and `broker: up` starts it again on
 the same port. While it is down only the event barrier runs, and steps that
 need MQTT are refused. Coming back up waits for the target's birth message
-and for the sync sensor to answer again, as when the session opened.
+and for the sync sensor to answer again, as when the session opened. A
+restart while the broker is down waits only for RUNNING; the birth message
+and the sync entities' discovery wait until the broker is back.
 """
 from __future__ import annotations
 
@@ -63,6 +66,7 @@ class Session:
         self.workdir = workdir
         self.broker = None             # the broker process, while this session owns it
         self.broker_up = True
+        self.mqtt_ready = True         # birth seen and sync entities discovered since the last start
         self._pump: asyncio.Task | None = None
         self.scenario = scenario
         self.barriers = scenario.get("barriers", ["mqtt", "event"])
@@ -151,6 +155,10 @@ class Session:
         self.broker, _ = await procs.start_broker(self.workdir, self.mqtt_port)
         self.broker_up = True
         await self.connect_observer()
+        if not self.mqtt_ready:
+            # Restarted while the broker was down: as when the session opened.
+            await self._mqtt_ready(len(self.mqtt_seen), f"up{self.sync_n}", 30)
+            return
         await self._until(
             lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen),
             f"birth message on {BIRTH_TOPIC} after the broker came back", 30)
@@ -210,12 +218,20 @@ class Session:
         if not self.ws_results[1].get("success"):
             raise RuntimeError(f"subscribe_events refused: {self.ws_results[1]}")
 
+        if self.broker_up:
+            await self._mqtt_ready(since, sync, 15)
+        else:
+            self.mqtt_ready = False
+        await self.barrier(quiet=0.3)
+
+    async def _mqtt_ready(self, since: int, sync: str, timeout: float) -> None:
+        """Wait for the target's birth message, then discover the sync entities."""
         # Devices rely on the birth message, so it is part of readiness for
         # every scenario. Waiting for it also keeps it from landing in the
         # middle of a short scenario.
         await self._until(
             lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen[since:]),
-            f"birth message on {BIRTH_TOPIC}", 15)
+            f"birth message on {BIRTH_TOPIC}", timeout)
         if "mqtt" in self.barriers:
             since_events = len(self.events)
             await self.publish(SYNC_OUT_CONFIG_TOPIC, {
@@ -224,15 +240,15 @@ class Session:
                 lambda: any(e.get("event_type") == "state_changed" and e["data"].get("entity_id") == SYNC_OUT_ENTITY
                             and (e["data"].get("new_state") or {}).get("state") not in (None, "unavailable")
                             for e in self.events[since_events:]),
-                f"{SYNC_OUT_ENTITY}: target must support MQTT discovery of a switch", 15)
+                f"{SYNC_OUT_ENTITY}: target must support MQTT discovery of a switch", timeout)
             await self.publish(SYNC_CONFIG_TOPIC, {
                 "name": "oracle sync", "unique_id": "oracle_sync", "state_topic": SYNC_TOPIC})
             try:
-                await self._sync_until_seen(sync, 15)
+                await self._sync_until_seen(sync, timeout)
             except BarrierTimeout:
                 raise BarrierTimeout(
                     f"{SYNC_ENTITY} never appeared: target must support MQTT discovery of a sensor") from None
-        await self.barrier(quiet=0.3)
+        self.mqtt_ready = True
 
     def _sync_state_seen(self, value: str) -> bool:
         return any(
@@ -269,11 +285,11 @@ class Session:
             await asyncio.sleep(0.005)
         return acked
 
-    async def restart_target(self) -> None:
+    async def restart_target(self, kill: bool) -> None:
         await self.close()
         self.ws, self.http, self.ws_results = None, None, {}
         since = len(self.mqtt_seen)
-        await self.target.restart()
+        await self.target.restart(kill=kill)
         await self.open(since, sync=f"restart{self.sync_n}")
         self._drain_events()
 
@@ -308,9 +324,10 @@ class Session:
                     raise ValueError(f"step {sid}: broker {step['broker']!r} when it is {'up' if self.broker_up else 'down'}")
                 quiet = 1.0  # the target notices the outage on its own clock
             elif "restart" in step:
-                if not self.broker_up:
-                    raise ValueError(f"step {sid}: a restart while the broker is down")
-                await self.restart_target()
+                how = step["restart"] or {}
+                if not isinstance(how, dict) or set(how) - {"kill"} or not isinstance(how.get("kill", False), bool):
+                    raise ValueError(f"step {sid}: restart takes only {{kill: true|false}}, not {how!r}")
+                await self.restart_target(how.get("kill", False))
                 quiet = 1.0
             elif "mqtt" in step:
                 m = step["mqtt"]

@@ -1,0 +1,899 @@
+{
+ "metrics": {
+  "boot_s": 3.024,
+  "cpu_s": 3.91,
+  "idle_rss_mb": 308.1,
+  "peak_rss_mb": 314.3,
+  "step_max_ms": 9.18,
+  "step_median_ms": 6.84
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "0e82b7c6119b9695",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Ran",
+     "id": "ran",
+     "last_triggered": null,
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx12",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.ran",
+    "last_changed": "t6",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "device_class": "temperature",
+     "friendly_name": "Temp",
+     "unit_of_measurement": "°C"
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.temp",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "21.5"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Siren",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.siren",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "unavailable"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "siren/set",
+       "name": "Siren",
+       "unique_id": "siren"
+      },
+      "topic": "homeassistant/switch/siren/config"
+     }
+    },
+    "events": [],
+    "id": "discover_siren_not_retained",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "temperature",
+       "name": "Temp",
+       "state_topic": "temp/state",
+       "unique_id": "temp",
+       "unit_of_measurement": "°C"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/temp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_temp_retained",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21.5",
+      "retain": true,
+      "topic": "temp/state"
+     }
+    },
+    "events": [],
+    "id": "temp_reading_retained",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/ran_trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ran",
+       "item_id": "ran",
+       "name": "Ran",
+       "run_id": "<run_id>",
+       "source": "event 'ran_trigger'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.siren"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ran_fires",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "siren/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event ran_trigger fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.ran",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.ran",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {
+      "kill": true
+     }
+    },
+    "events": [],
+    "id": "kill_soon",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_first_kill",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.5"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "siren/set",
+       "name": "Siren",
+       "unique_id": "siren"
+      },
+      "topic": "homeassistant/switch/siren/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_siren",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.siren"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.siren"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "siren_on",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "siren/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.siren",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Siren"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/ran_trigger"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ran",
+       "item_id": "ran",
+       "name": "Ran",
+       "run_id": "<run_id>",
+       "source": "event 'ran_trigger'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.siren"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ran_fires_again",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "siren/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event ran_trigger fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.ran",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.ran",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t3",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "wait": 12
+    },
+    "events": [],
+    "id": "wait_for_delayed_saves",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "restart": {
+      "kill": true
+     }
+    },
+    "events": [],
+    "id": "kill_later",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_second_kill",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ran",
+        "id": "ran",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ran",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "device_class": "temperature",
+        "friendly_name": "Temp",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21.5"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Siren",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.siren",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unavailable"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

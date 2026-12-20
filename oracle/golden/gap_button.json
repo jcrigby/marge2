@@ -1,11 +1,11 @@
 {
  "metrics": {
-  "boot_s": 3.92,
-  "cpu_s": 4.98,
-  "idle_rss_mb": 307.5,
-  "peak_rss_mb": 307.7,
-  "step_max_ms": 4.62,
-  "step_median_ms": 4.62
+  "boot_s": 3.377,
+  "cpu_s": 4.22,
+  "idle_rss_mb": 309.6,
+  "peak_rss_mb": 313.0,
+  "step_max_ms": 7.94,
+  "step_median_ms": 7.94
  },
  "oracle": "homeassistant==2026.12.2",
  "scenario_sha": "faff35d5b03e623b",

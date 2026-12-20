@@ -76,7 +76,7 @@ async fn main() {
     let mut core = vec![("automation", automation::spawn(hub.clone(), automations))];
 
     if let Some(settings) = mqtt_settings {
-        let (network, platform) = mqtt::spawn(hub.clone(), settings, registry);
+        let (network, platform) = mqtt::spawn(hub.clone(), settings, registry, save_states);
         core.push(("mqtt network", network));
         core.push(("mqtt platform", platform));
     }

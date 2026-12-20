@@ -21,3 +21,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-20 | storage off the message path; outbound barrier | 500x20 | 6.9 | 13.6 | 15.6 | 0.135 | 0.35 | 4.02 | 318.3 | 1.5 |
 | 2026-12-20 | automation engine in the core | 500x20 | 6.8 | 13.5 | 15.5 | 0.092 | 0.42 | 3.82 | 318.6 | 0.92 |
 | 2026-12-20 | MQTT login, TLS (rustls), last will | 500x20 | 7.5 | 14.1 | 15.2 | 0.136 | 0.33 | 2.8 | 318.1 | 1.04 |
+| 2026-12-20 | TCP_NODELAY; registry saved as HA does | 500x20 | 7.5 | 14.0 | 15.5 | 0.046 | 0.28 | 2.96 | 319.9 | 1.11 |

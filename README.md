@@ -43,8 +43,10 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
 - Steps are separated by barriers, not sleeps: a marker is sent through the
   same channels as the step and the harness waits to see it come back.
 - A step publishes to MQTT (`mqtt`), calls the REST API (`rest`) or the
-  WebSocket API (`ws`), waits (`wait`, only to outlast a timer), or stops and
-  restarts the broker (`broker: down`, `broker: up`) to test outages.
+  WebSocket API (`ws`), waits (`wait`, only to outlast a timer), stops and
+  restarts the broker (`broker: down`, `broker: up`) to test outages, or
+  restarts the target (`restart: {}` with SIGTERM, `restart: {kill: true}`
+  with SIGKILL), with the broker up or down.
 - Traces are normalised so that only behaviour is compared: timestamps become
   per-entity ranks, context ids become first-appearance tokens.
 - Golden traces are recorded once and replayed several times to prove they
@@ -109,12 +111,14 @@ golden traces additionally downloads Home Assistant into `oracle/.cache/`.
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
   says so at start. A directory it cannot open, or one another Marge is
   using, stops it with exit code 2.
-- `MARGE_SAVE_STATES`: when changed states are saved. `ha`, the default,
-  saves every 15 minutes, at a clean stop and when Marge ends itself after
-  a fault, as Home Assistant does, so after a crash Marge comes back with
-  the same states Home Assistant would. `on-change` also saves within 2
-  seconds of a change, so a crash loses little, at the cost of rewriting
-  the file that often. Any other value stops Marge at start.
+- `MARGE_SAVE_STATES`: when changed states and the entity registry are
+  saved. `ha`, the default, saves states every 15 minutes, and the registry
+  once it has gone 10 seconds without changing; both at a clean stop and
+  when Marge ends itself after a fault. That is how Home Assistant saves
+  them, so after a crash Marge comes back as Home Assistant would.
+  `on-change` saves a changed state within 2 seconds and the registry
+  within 1, so a crash loses little, at the cost of rewriting the files
+  that often. Any other value stops Marge at start.
 
 ### Restarts
 
@@ -133,9 +137,12 @@ and the `restart_*` scenarios check that against the oracle:
 - A removed entity gives up its id. If it returns while the id is still
   free, it gets the id back.
 - On a clean stop (SIGTERM or Ctrl-C) Marge publishes `offline` on
-  `homeassistant/status` and saves everything. It saves states every 15
-  minutes, as Home Assistant does, and with `MARGE_SAVE_STATES=on-change`
-  any changed state within 2 seconds.
+  `homeassistant/status` and saves everything. Killed, it leaves the broker
+  to publish that as its last will, and comes back with what it had saved
+  (see `MARGE_SAVE_STATES`): `restart_killed` checks both.
+- Started while the broker is down, it runs without it, keeps trying, and
+  shows its MQTT entities as unavailable until the broker returns
+  (`restart_broker_down`).
 
 A file that is not valid JSON is moved aside as `<name>.corrupt`, and Marge
 starts without it. A file from another version of Marge, or one that cannot

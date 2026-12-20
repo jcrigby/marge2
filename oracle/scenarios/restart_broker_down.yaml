@@ -1,0 +1,36 @@
+# The hub is restarted while the broker is down, and the broker comes back
+# afterwards with nothing retained. The hub starts without it, keeps trying,
+# and says it is online when the broker returns. Its MQTT entities come back
+# from the registry as unavailable and stay so, since their discovery is
+# gone with the broker: a reading on the sensor's topic is not taken in, and
+# a call to the switch sends nothing.
+description: Hub restarted while the broker is down
+steps:
+- id: discover_switch
+  mqtt:
+    topic: homeassistant/switch/fan/config
+    retain: true
+    payload: {name: Fan, unique_id: fan, command_topic: fan/set}
+- id: discover_sensor
+  mqtt:
+    topic: homeassistant/sensor/temp/config
+    retain: true
+    payload: {name: Temp, unique_id: temp, state_topic: temp/state, unit_of_measurement: °C, device_class: temperature}
+- id: temp_reading
+  mqtt: {topic: temp/state, payload: '21.5'}
+- id: fan_on
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.fan}}
+- id: broker_down
+  broker: down
+- id: restart_without_broker
+  restart: {}
+- id: states_without_broker
+  rest: {method: GET, path: /api/states}
+- id: broker_up
+  broker: up
+- id: states_with_broker_back
+  rest: {method: GET, path: /api/states}
+- id: temp_reports_again
+  mqtt: {topic: temp/state, payload: '22'}
+- id: fan_off
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.fan}}
