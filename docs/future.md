@@ -196,6 +196,28 @@ oracle would load it:
   matches those against attribute values of any type, not text. A bare
   `attribute` trigger is implemented.
 
+## Reloading automations: what is not modelled
+
+`automation.reload` is matched against the oracle in `automation_reload`:
+automations matched by id or, without one, by alias and whole
+configuration; the unchanged left running; the others removed (with an id
+shown as unavailable, as the oracle's entity registry keeps them) and
+created again with their on or off and last run; an id's entity id kept
+from other automations and given back when the id returns;
+`automation_reloaded` in the call's context. Not modelled:
+
+- `automation.reload` with `id`, which reloads one automation, is refused.
+- Marge keeps no entity registry for automations across a restart. After
+  a restart, an automation removed with an id no longer shows as
+  unavailable, and an automation whose alias changed takes the entity id
+  of its new alias, where the oracle keeps the old one. No scenario
+  changes an alias.
+- An automation that cannot be loaded is left out, here as at a start;
+  the oracle shows it as an unavailable entity (read in its source, not
+  recorded).
+- An unusable `automations.yaml` fails the call and leaves the automations
+  as they were. What the oracle answers has not been recorded.
+
 ## Automation runs: what is modelled, and what is not
 
 Runs overlap as on the oracle, where each is a task on one asyncio event

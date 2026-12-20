@@ -47,6 +47,10 @@ pub struct Automation {
     pub triggers: Vec<Trigger>,
     pub conditions: Vec<Condition>,
     pub actions: Vec<ServiceAction>,
+    /// The configuration as written. An automation without an id is told
+    /// apart from others at a reload by its alias and this, as the oracle
+    /// tells them apart.
+    pub raw: Value,
 }
 
 /// A string or a list of strings.
@@ -86,6 +90,7 @@ impl Automation {
         let conditions = list(obj, "conditions")?.iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
         let actions = list(obj, "actions")?.iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
         Ok(Automation {
+            raw: v.clone(),
             id: obj.get("id").and_then(Value::as_str).map(str::to_string),
             alias,
             mode: match obj.get("mode") {

@@ -20,6 +20,10 @@ only those after it settled. Its MQTT messages, which the driver sees
 throughout, are kept, and the states it came back with show in later
 steps and in the final snapshot.
 
+A `config` step rewrites the named configuration files (`automations`,
+`scripts`, `scenes`) in the target's configuration directory, as a user
+editing them would; nothing reads them until a reload or a restart.
+
 A `broker: down` step stops the broker, and `broker: up` starts it again on
 the same port. While it is down only the event barrier runs, and steps that
 need MQTT are refused. Coming back up waits for the target's birth message
@@ -41,7 +45,7 @@ import aiohttp
 import aiomqtt
 
 from . import procs
-from .targets import STARTERS, Target
+from .targets import STARTERS, Target, rewrite_config
 
 SYNC_ENTITY = "sensor.oracle_sync"
 SYNC_EVENT = "oracle_sync"
@@ -342,10 +346,12 @@ class Session:
                 response = {k: v for k, v in res.items() if k not in ("id", "type")}
             elif "wait" in step:
                 await asyncio.sleep(float(step["wait"]))
+            elif "config" in step:
+                rewrite_config(self.target.config_dir, step["config"])
             else:
                 raise ValueError(f"step {sid}: unknown action {sorted(step)}")
             acked = await self.barrier(quiet)
-            if "wait" not in step and "broker" not in step and "restart" not in step:
+            if not {"wait", "broker", "restart", "config"} & set(step):
                 self.latencies.append((acked - started) * 1000)
             steps.append({
                 "id": sid,

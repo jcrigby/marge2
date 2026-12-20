@@ -116,7 +116,11 @@ used stops Marge at start with exit code 2:
   filter as `RUST_LOG` takes one (`debug`, `warn`, `marge::mqtt=debug,info`).
   `MARGE_LOG_FORMAT`: `text` (the default) or `json`, one object a line
   with the message and its fields (entity id, topic, error, ...).
-- `MARGE_CONFIG_DIR`: where `automations.yaml` is read from.
+- `MARGE_CONFIG_DIR`: where `automations.yaml` is read from, at start and
+  when `automation.reload` is called. A reload leaves automations whose
+  configuration is unchanged as they are, and replaces the rest, as Home
+  Assistant does (`automation_reload`); if the file cannot be read or is
+  not a list, the call fails and nothing changes.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
   says so at start. A directory it cannot open, or one another Marge is

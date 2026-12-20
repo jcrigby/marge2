@@ -36,31 +36,32 @@ pub enum Msg {
     Stop(oneshot::Sender<()>),
 }
 
-/// Read `automations.yaml` from the config directory. Entries that use
-/// anything unimplemented are reported and left out.
+/// Read `automations.yaml` from the config directory, as at a start: a
+/// file that cannot be used is reported, and nothing is loaded.
 pub fn load(config_dir: &Path) -> Vec<Automation> {
+    read(config_dir).unwrap_or_else(|e| {
+        tracing::error!("{e}; no automations are loaded");
+        Vec::new()
+    })
+}
+
+/// Read `automations.yaml` from the config directory. No file is no
+/// automations; one that cannot be read, or is not a list, is an error.
+/// Entries that use anything unimplemented are reported and left out.
+pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
     let path = config_dir.join("automations.yaml");
     let text = match std::fs::read_to_string(&path) {
         Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
-        Err(e) => {
-            tracing::error!(path = %path.display(), error = %e, "cannot be read, so no automations are loaded");
-            return Vec::new();
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: cannot be read: {e}", path.display())),
     };
     let entries = match serde_yaml_ng::from_str::<Value>(&text) {
         Ok(Value::Array(a)) => a,
         Ok(Value::Null) => Vec::new(),
-        Ok(_) => {
-            tracing::error!(path = %path.display(), "expected a list of automations; none are loaded");
-            Vec::new()
-        }
-        Err(e) => {
-            tracing::error!(path = %path.display(), error = %e, "not valid YAML; no automations are loaded");
-            Vec::new()
-        }
+        Ok(_) => return Err(format!("{}: expected a list of automations", path.display())),
+        Err(e) => return Err(format!("{}: not valid YAML: {e}", path.display())),
     };
-    entries
+    Ok(entries
         .iter()
         .filter_map(|v| match Automation::parse(v).and_then(|a| {
             for action in &a.actions {
@@ -74,7 +75,32 @@ pub fn load(config_dir: &Path) -> Vec<Automation> {
                 None
             }
         })
-        .collect()
+        .collect())
+}
+
+/// Carry out an `automation.*` call. A reload reads the configuration
+/// again first; if the file cannot be used the call fails and the
+/// automations stay as they were.
+async fn command(engine: &mut Engine<HubHost>, cmd: Cmd, config_dir: Option<&Path>) {
+    if cmd.service != "reload" {
+        return engine.command(cmd).await;
+    }
+    let Some(dir) = config_dir.map(Path::to_path_buf) else {
+        let _ = cmd.reply.send(Err(ServiceError::Failed("MARGE_CONFIG_DIR is not set, so there is nothing to reload".into())));
+        return;
+    };
+    // Reading blocks on the disk; the engine waits for it, as the oracle's
+    // automations wait for their configuration.
+    match tokio::task::spawn_blocking(move || read(&dir)).await {
+        Ok(Ok(automations)) => engine.reload(automations, cmd.context, cmd.reply).await,
+        Ok(Err(e)) => {
+            tracing::error!("{e}; automations not reloaded");
+            let _ = cmd.reply.send(Err(ServiceError::Failed(e)));
+        }
+        Err(_) => {
+            let _ = cmd.reply.send(Err(ServiceError::Internal));
+        }
+    }
 }
 
 /// The engine's way to the hub.
@@ -135,6 +161,14 @@ impl Host for HubHost {
         self.hub.restore.track(entity_id);
     }
 
+    fn untrack(&mut self, entity_id: &str) {
+        self.hub.restore.untrack(entity_id);
+    }
+
+    fn remove(&mut self, entity_id: &str, context: Context) {
+        self.hub.remove(entity_id, context);
+    }
+
     fn answer(&mut self, reply: Reply, changed: Result<Vec<Arc<State>>, String>) {
         let _ = reply.send(changed.map_err(ServiceError::Failed));
     }
@@ -162,7 +196,7 @@ impl Host for HubHost {
 
 /// Create the automation entities, then start reacting. The entities exist
 /// when this returns.
-pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHandle<()> {
+pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>, config_dir: Option<std::path::PathBuf>) -> tokio::task::JoinHandle<()> {
     let feed = hub.take_event_feed().expect("the automation task is started once");
     let (tx, mut rx) = mpsc::channel::<Msg>(crate::hub::MAILBOX);
     let _ = hub.automation.set(tx);
@@ -186,7 +220,7 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHa
                     None
                 }
                 Next::Msg(Msg::Call(cmd)) => {
-                    engine.command(cmd).await;
+                    command(&mut engine, cmd, config_dir.as_deref()).await;
                     None
                 }
                 Next::Msg(Msg::Stop(done)) => Some(done),
@@ -194,7 +228,7 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHa
             while stop.is_none() && engine.iterate().await {
                 while let Ok(msg) = rx.try_recv() {
                     match msg {
-                        Msg::Call(cmd) => engine.command(cmd).await,
+                        Msg::Call(cmd) => command(&mut engine, cmd, config_dir.as_deref()).await,
                         Msg::Stop(done) => {
                             stop = Some(done);
                             break;

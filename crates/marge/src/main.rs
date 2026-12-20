@@ -90,11 +90,9 @@ async fn main() {
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
     let hub = Arc::new(hub::Hub::with(token, storage, restore, Arc::new(hub::SystemClock::new()), ids));
 
-    let automations = match std::env::var("MARGE_CONFIG_DIR") {
-        Ok(dir) => automation::load(std::path::Path::new(&dir)),
-        Err(_) => Vec::new(),
-    };
-    let mut core = vec![("automation", automation::spawn(hub.clone(), automations))];
+    let config_dir = std::env::var("MARGE_CONFIG_DIR").ok().filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
+    let automations = config_dir.as_deref().map(automation::load).unwrap_or_default();
+    let mut core = vec![("automation", automation::spawn(hub.clone(), automations, config_dir))];
 
     if let Some(settings) = mqtt_settings {
         let (network, platform) = mqtt::spawn(hub.clone(), settings, registry, save_states);

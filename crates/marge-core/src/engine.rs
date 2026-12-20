@@ -97,6 +97,10 @@ pub trait Host: Send {
     fn saved(&self, entity_id: &str) -> Option<(String, Map<String, Value>)>;
     /// Save this entity's state from now on.
     fn track(&mut self, entity_id: &str);
+    /// Stop saving this entity's state.
+    fn untrack(&mut self, entity_id: &str);
+    /// Remove a state.
+    fn remove(&mut self, entity_id: &str, context: Context);
     fn answer(&mut self, reply: Self::Reply, changed: Result<Vec<Arc<State>>, String>);
 
     /// The first half of a call: check it and fire `call_service`.
@@ -143,6 +147,11 @@ struct Runtime {
     /// monotonic clock. The oracle's entity writes its state in it for a
     /// while, whichever run writes.
     context: Option<(Context, Duration)>,
+    /// Removed by a reload. It stays in place, so that the indices runs
+    /// hold stay valid, and remembers what an automation created in its
+    /// place takes back: on or off and its last run, and, with an id, its
+    /// entity id, as the oracle's entity registry keeps it.
+    gone: bool,
 }
 
 struct Run<C, O> {
@@ -203,40 +212,151 @@ impl<H: Host> Engine<H> {
     /// unless the configuration says which, and on by default; the last
     /// run's time is kept either way. An alias that yields no entity id is
     /// reported and left out.
-    pub fn new(mut host: H, automations: Vec<Automation>) -> Self {
-        let mut runtimes: Vec<Runtime> = Vec::new();
-        for automation in automations {
-            let base = format!("automation.{}", crate::mqtt::slugify(&automation.alias));
-            if !valid_entity_id(&base) {
-                host.log(format!("automation `{}`: alias yields no entity id; not loaded", automation.alias));
-                continue;
-            }
-            let taken = |c: &str| runtimes.iter().any(|r| r.entity_id == c);
-            let entity_id =
-                if taken(&base) { (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded") } else { base };
-            let saved = host.saved(&entity_id);
-            let enabled = automation.initial_state.or(saved.as_ref().map(|(s, _)| s == "on")).unwrap_or(true);
-            let last_triggered = saved
-                .as_ref()
-                .and_then(|(_, attrs)| attrs.get("last_triggered")?.as_str().map(str::to_string))
-                .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
-                .map(|t| t.with_timezone(&Utc));
-            host.track(&entity_id);
-            runtimes.push(Runtime { entity_id, automation, enabled, last_triggered, runs: Vec::new(), context: None });
-        }
+    pub fn new(host: H, automations: Vec<Automation>) -> Self {
         let mut engine = Engine {
             host,
-            runtimes,
+            runtimes: Vec::new(),
             runs: HashMap::new(),
             next_id: 0,
             next: VecDeque::new(),
             unwritten: Vec::new(),
             waiters: HashMap::new(),
         };
+        for automation in automations {
+            engine.add(automation);
+        }
         for i in 0..engine.runtimes.len() {
             engine.write_state(i);
         }
         engine
+    }
+
+    /// Give an automation its entity id and its runtime, without writing
+    /// its state. None when its alias yields no entity id.
+    fn add(&mut self, automation: Automation) -> Option<usize> {
+        let base = format!("automation.{}", crate::mqtt::slugify(&automation.alias));
+        if !valid_entity_id(&base) {
+            self.host.log(format!("automation `{}`: alias yields no entity id; not loaded", automation.alias));
+            return None;
+        }
+        let runtimes = &self.runtimes;
+        // One removed by a reload gets its entity id back if it has an id,
+        // and keeps it from others meanwhile, as the registry does.
+        let returning = automation.id.as_ref().and_then(|id| {
+            runtimes.iter().rev().find(|r| r.gone && r.automation.id.as_ref() == Some(id)).map(|r| r.entity_id.clone())
+        });
+        let taken = |c: &str| runtimes.iter().any(|r| r.entity_id == c && (!r.gone || r.automation.id.is_some()));
+        let entity_id = match returning {
+            Some(entity_id) => entity_id,
+            None if taken(&base) => (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded"),
+            None => base,
+        };
+        // What the entity showed when a reload removed it, or else when
+        // Marge last stopped.
+        let before = runtimes.iter().rev().find(|r| r.gone && r.entity_id == entity_id);
+        let (was_on, last_triggered) = match before {
+            Some(r) => (Some(r.enabled), r.last_triggered),
+            None => {
+                let saved = self.host.saved(&entity_id);
+                let last_triggered = saved
+                    .as_ref()
+                    .and_then(|(_, attrs)| attrs.get("last_triggered")?.as_str().map(str::to_string))
+                    .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
+                    .map(|t| t.with_timezone(&Utc));
+                (saved.map(|(s, _)| s == "on"), last_triggered)
+            }
+        };
+        let enabled = automation.initial_state.or(was_on).unwrap_or(true);
+        self.host.track(&entity_id);
+        self.runtimes.push(Runtime {
+            entity_id,
+            automation,
+            enabled,
+            last_triggered,
+            runs: Vec::new(),
+            context: None,
+            gone: false,
+        });
+        Some(self.runtimes.len() - 1)
+    }
+
+    /// `automation.reload`: take `automations` as the configuration. As on
+    /// the oracle, each automation is matched by its id, or, without one,
+    /// by its alias and whole configuration. One that matches is left as it
+    /// is, runs and all. The others are removed (their runs stopped; with
+    /// an id, the entity shows as unavailable, as the registry keeps it;
+    /// without, its state goes) and those configured are created afresh.
+    /// Then `automation_reloaded` is fired in the call's context. Every
+    /// write has a context of its own, so the call reports no change.
+    pub async fn reload(&mut self, automations: Vec<Automation>, context: Context, reply: H::Reply) {
+        let mut by_id: HashMap<String, usize> = HashMap::new();
+        let mut without_id: Vec<usize> = Vec::new();
+        for (c, a) in automations.iter().enumerate() {
+            match &a.id {
+                // A later automation with the same id takes the earlier's place.
+                Some(id) => {
+                    by_id.insert(id.clone(), c);
+                }
+                None => without_id.push(c),
+            }
+        }
+        let same = |a: &Automation, b: &Automation| a.alias == b.alias && a.raw == b.raw;
+        let mut matched = vec![false; automations.len()];
+        let mut removed = Vec::new();
+        for i in 0..self.runtimes.len() {
+            let rt = &self.runtimes[i];
+            if rt.gone {
+                continue;
+            }
+            let found = match &rt.automation.id {
+                Some(id) => by_id.remove(id).filter(|&c| same(&rt.automation, &automations[c])),
+                None => without_id.iter().copied().find(|&c| !matched[c] && same(&rt.automation, &automations[c])),
+            };
+            match found {
+                Some(c) => matched[c] = true,
+                None => removed.push(i),
+            }
+        }
+        for i in removed {
+            self.remove(i).await;
+        }
+        for (automation, matched) in automations.into_iter().zip(matched) {
+            if !matched && let Some(i) = self.add(automation) {
+                self.write_state(i);
+            }
+        }
+        let now = self.host.now();
+        self.host.fire(Event {
+            event_type: "automation_reloaded".into(),
+            data: EventData::Custom(Value::Object(Map::new())),
+            origin: "LOCAL",
+            time_fired: now,
+            context,
+        });
+        self.host.answer(reply, Ok(Vec::new()));
+    }
+
+    /// Take an automation out at a reload: see [`reload`](Self::reload).
+    async fn remove(&mut self, i: usize) {
+        for id in self.runtimes[i].runs.clone() {
+            self.stop(id).await;
+        }
+        let context = self.host.context();
+        let rt = &mut self.runtimes[i];
+        rt.gone = true;
+        let entity_id = rt.entity_id.clone();
+        self.host.untrack(&entity_id);
+        match rt.automation.id.clone() {
+            Some(id) => {
+                let mut attrs = Map::new();
+                attrs.insert("friendly_name".into(), json!(rt.automation.alias));
+                attrs.insert("id".into(), json!(id));
+                attrs.insert("restored".into(), json!(true));
+                attrs.insert("supported_features".into(), json!(0));
+                self.host.write(&entity_id, "unavailable", attrs, context);
+            }
+            None => self.host.remove(&entity_id, context),
+        }
     }
 
     pub fn host(&self) -> &H {
@@ -265,7 +385,7 @@ impl<H: Host> Engine<H> {
             return;
         }
         for i in 0..self.runtimes.len() {
-            if !self.runtimes[i].enabled {
+            if self.runtimes[i].gone || !self.runtimes[i].enabled {
                 continue;
             }
             for source in self.runtimes[i].automation.triggered_by(event) {
@@ -407,7 +527,9 @@ impl<H: Host> Engine<H> {
         let Some(run) = self.runs.get(&id) else { return };
         let (i, context) = (run.rt, run.context.clone());
         let now = self.host.now();
-        let run_id = format!("{:032x}", self.host.random());
+        // The oracle keeps traces by an automation's id, and only a run
+        // with a trace has a run id.
+        let run_id = self.runtimes[i].automation.id.is_some().then(|| format!("{:032x}", self.host.random()));
         let rt = &mut self.runtimes[i];
         let mut data = Map::new();
         data.insert("name".into(), json!(rt.automation.alias));
@@ -418,7 +540,9 @@ impl<H: Host> Engine<H> {
         if let Some(item) = &rt.automation.id {
             data.insert("item_id".into(), json!(item));
         }
-        data.insert("run_id".into(), json!(run_id));
+        if let Some(run_id) = run_id {
+            data.insert("run_id".into(), json!(run_id));
+        }
         rt.last_triggered = Some(now);
         self.host.fire(Event {
             event_type: "automation_triggered".into(),
@@ -570,7 +694,9 @@ impl<H: Host> Engine<H> {
     pub async fn command(&mut self, cmd: Command<H::Reply>) {
         let all = cmd.entity_ids.iter().any(|e| e == "all");
         let targets: Vec<usize> =
-            (0..self.runtimes.len()).filter(|&i| all || cmd.entity_ids.contains(&self.runtimes[i].entity_id)).collect();
+            (0..self.runtimes.len())
+                .filter(|&i| !self.runtimes[i].gone && (all || cmd.entity_ids.contains(&self.runtimes[i].entity_id)))
+                .collect();
         if cmd.service == "trigger" {
             // A manual trigger runs even when the automation is off, and
             // skips the conditions unless told otherwise. The call returns
@@ -753,6 +879,12 @@ mod tests {
             None
         }
         fn track(&mut self, _: &str) {}
+        fn untrack(&mut self, _: &str) {}
+        fn remove(&mut self, entity_id: &str, context: Context) {
+            if let Some(e) = self.states.remove(entity_id, context, at()) {
+                self.events.push_back(Arc::new(e));
+            }
+        }
         fn answer(&mut self, reply: u32, changed: Result<Vec<Arc<State>>, String>) {
             self.answers.push((reply, changed.map_or(0, |c| c.len())));
         }
@@ -963,6 +1095,118 @@ mod tests {
         assert_eq!(answers, vec![(4, 0), (5, 0)], "both trigger calls are answered");
         assert!(engine.host().parts.keys().all(|t| engine.host().cancelled.contains(t)), "every part in flight is cancelled");
         assert_eq!(engine.host().states.get("switch.x").map(|s| s.state.clone()), x, "nothing is written");
+    }
+
+    fn with_id(id: &str, alias: &str, on: &str, target: &str) -> Automation {
+        Automation::parse(&json!({
+            "id": id, "alias": alias,
+            "triggers": [{"trigger": "state", "entity_id": on}],
+            "actions": toggle(target),
+        }))
+        .unwrap()
+    }
+
+    fn reload(engine: &mut Engine<Fake>, automations: Vec<Automation>, reply: u32) {
+        let context = engine.host().context();
+        block_on(engine.reload(automations, context, reply));
+    }
+
+    fn shown(engine: &Engine<Fake>, id: &str) -> Option<String> {
+        engine.host().states.get(id).map(|s| s.state.clone())
+    }
+
+    /// As recorded in `automation_reload`.
+    #[test]
+    fn a_reload_keeps_what_is_unchanged_and_replaces_the_rest() {
+        let mut engine = Engine::new(Fake::new(), vec![
+            with_id("keep", "Keep", "switch.k", "switch.x"),
+            with_id("change", "Change", "switch.c", "switch.x"),
+            with_id("drop", "Drop", "switch.d", "switch.x"),
+            automation("Loose", "single", "switch.l", toggle("switch.x")),
+        ]);
+        poke(&mut engine, "switch.c", "on");
+        block_on(engine.settle());
+        let context = engine.host().context();
+        let entity_ids = vec!["automation.keep".into(), "automation.change".into()];
+        block_on(engine.command(Command { service: "turn_off".into(), entity_ids, data: Map::new(), context, reply: 1 }));
+        let before = engine.host().fired.len();
+        reload(&mut engine, vec![
+            with_id("keep", "Keep", "switch.k", "switch.x"),
+            with_id("change", "Change", "switch.c", "switch.y"),
+            with_id("added", "Added", "switch.a", "switch.y"),
+        ], 2);
+        assert_eq!(engine.host().answers.last(), Some(&(2, 0)), "the call reports no change");
+        let fired: Vec<&str> = engine.host().fired[before..].iter().map(|e| e.event_type.as_str()).collect();
+        assert_eq!(fired, ["automation_reloaded"]);
+        assert_eq!(shown(&engine, "automation.keep").as_deref(), Some("off"), "unchanged, so untouched");
+        assert_eq!(shown(&engine, "automation.change").as_deref(), Some("off"), "created again as it was");
+        let change = engine.host().states.get("automation.change").unwrap();
+        assert!(!change.attributes["last_triggered"].is_null(), "and keeps its last run");
+        assert_eq!(shown(&engine, "automation.drop").as_deref(), Some("unavailable"), "the registry keeps it");
+        assert_eq!(shown(&engine, "automation.loose"), None, "without an id it is gone");
+        assert_eq!(shown(&engine, "automation.added").as_deref(), Some("on"));
+
+        // The removed automation no longer runs; the changed one runs its new actions.
+        command(&mut engine, "turn_on", 3);
+        poke(&mut engine, "switch.d", "on");
+        poke(&mut engine, "switch.c", "off");
+        block_on(engine.settle());
+        assert_eq!(shown(&engine, "switch.y").as_deref(), Some("on"));
+        assert_eq!(engine.host().triggered(), 2, "Change before and after the reload; Drop never");
+
+        // An automation with another id may not take the entity id the
+        // registry keeps for Drop; Drop's own id gets it back, as it was.
+        reload(&mut engine, vec![
+            with_id("keep", "Keep", "switch.k", "switch.x"),
+            with_id("change", "Change", "switch.c", "switch.y"),
+            with_id("added", "Added", "switch.a", "switch.y"),
+            with_id("other", "Drop", "switch.d", "switch.x"),
+        ], 4);
+        assert_eq!(shown(&engine, "automation.drop_2").as_deref(), Some("on"));
+        reload(&mut engine, vec![with_id("drop", "Drop", "switch.d", "switch.x")], 5);
+        assert_eq!(shown(&engine, "automation.drop").as_deref(), Some("on"), "on, as when it was removed");
+    }
+
+    proptest::proptest! {
+        /// Reloading the configuration Marge runs changes nothing: no state
+        /// is written, no run is stopped, only `automation_reloaded` fires.
+        #[test]
+        fn reloading_an_unchanged_configuration_changes_nothing(
+            picks in proptest::collection::vec((0..4usize, proptest::option::of(0..3usize), 0..3usize), 0..6),
+            pokes in proptest::collection::vec(0..3usize, 0..6),
+        ) {
+            let make = || -> Vec<Automation> {
+                picks.iter().map(|&(alias, id, on)| {
+                    let alias = ["A", "B", "A b", "a_b"][alias];
+                    let mut v = json!({
+                        "alias": alias,
+                        "mode": "parallel",
+                        "triggers": [{"trigger": "state", "entity_id": format!("switch.s{on}")}],
+                        "actions": toggle("switch.out"),
+                    });
+                    if let Some(id) = id {
+                        v["id"] = json!(format!("id{id}"));
+                    }
+                    Automation::parse(&v).unwrap()
+                }).collect()
+            };
+            let mut engine = Engine::new(Fake::new(), make());
+            for (n, on) in pokes.iter().enumerate() {
+                poke(&mut engine, &format!("switch.s{on}"), &format!("v{n}"));
+            }
+            let running = engine.running();
+            let writes = |e: &Engine<Fake>| e.host().events.iter().filter(|e| e.event_type == "state_changed").count();
+            let (events, fired) = (writes(&engine), engine.host().fired.len());
+            reload(&mut engine, make(), 9);
+            // Duplicate ids: the oracle matches only the last, and creates the others afresh.
+            let mut ids: Vec<usize> = picks.iter().filter_map(|p| p.1).collect();
+            ids.sort_unstable();
+            proptest::prop_assume!(ids.windows(2).all(|w| w[0] != w[1]));
+            proptest::prop_assert_eq!(engine.running(), running);
+            proptest::prop_assert_eq!(writes(&engine), events, "no state was written");
+            proptest::prop_assert_eq!(engine.host().fired.len(), fired + 1);
+            proptest::prop_assert_eq!(engine.host().fired.last().unwrap().event_type.as_str(), "automation_reloaded");
+        }
     }
 
     #[test]

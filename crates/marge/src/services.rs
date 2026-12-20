@@ -121,7 +121,7 @@ fn exists(domain: &str, service: &str) -> bool {
         "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
         "number" => service == "set_value",
         "select" => matches!(service, "select_option" | "select_first" | "select_last" | "select_next" | "select_previous"),
-        "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle"),
+        "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle" | "reload"),
         _ => false,
     }
 }
@@ -139,6 +139,16 @@ fn announce(
         return Err(ServiceError::NotFound);
     }
     let entity_ids: Vec<String> = match data.get("entity_id") {
+        // Reloading takes no target, and no data but an `id`.
+        _ if (domain, service) == ("automation", "reload") => {
+            if data.contains_key("id") {
+                return Err(ServiceError::Unimplemented("automation.reload of one automation, by id".into()));
+            }
+            if let Some(k) = data.keys().next() {
+                return Err(ServiceError::Invalid(format!("extra keys not allowed @ data['{k}']")));
+            }
+            Vec::new()
+        }
         Some(Value::String(s)) => vec![s.clone()],
         Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
         _ => return Err(ServiceError::NoTarget),

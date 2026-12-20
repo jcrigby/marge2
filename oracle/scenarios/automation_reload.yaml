@@ -1,0 +1,146 @@
+# automation.reload reads automations.yaml again. An automation whose
+# configuration is unchanged is left as it is, turned off or not; one
+# whose configuration changed is removed and created again, and keeps
+# whether it was on and when it last ran; one no longer configured is
+# removed; a new one is created. Automations are matched by id, or by
+# their whole configuration when they have none. The reload ends with an
+# automation_reloaded event. Aliases are not changed here: the oracle keeps
+# an automation's entity id in its entity registry, which Marge does not
+# model (see docs/future.md). A removed automation with an id keeps its
+# entity id from others, and gets it back when it returns.
+description: Automations reloaded from a changed automations.yaml
+record_events: [automation_reloaded]
+config:
+  automations:
+  - id: keep
+    alias: Keep
+    triggers: [{trigger: event, event_type: keep_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - id: change
+    alias: Change
+    triggers: [{trigger: event, event_type: change_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - id: drop
+    alias: Drop
+    triggers: [{trigger: event, event_type: drop_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - alias: Loose
+    triggers: [{trigger: event, event_type: loose_go}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+  - alias: Loose changed
+    triggers: [{trigger: event, event_type: loose_changed_go}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: change_runs
+  rest: {method: POST, path: /api/events/change_go}
+- id: loose_runs
+  rest: {method: POST, path: /api/events/loose_go}
+- id: keep_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.keep}}
+- id: change_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.change}}
+- id: edit_automations_yaml
+  config:
+    automations:
+    - id: keep
+      alias: Keep
+      triggers: [{trigger: event, event_type: keep_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+    - id: change
+      alias: Change
+      triggers: [{trigger: event, event_type: change_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.b}}]
+    - alias: Loose
+      triggers: [{trigger: event, event_type: loose_go}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - alias: Loose changed
+      triggers: [{trigger: event, event_type: loose_changed_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.b}}]
+    - id: added
+      alias: Added
+      triggers: [{trigger: event, event_type: added_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.a}}]
+- id: nothing_read_before_reload
+  rest: {method: POST, path: /api/events/added_go}
+- id: reload
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: states_after_reload
+  rest: {method: GET, path: /api/states}
+- id: change_turned_on
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.change}}
+- id: change_runs_its_new_actions
+  rest: {method: POST, path: /api/events/change_go}
+- id: drop_is_gone
+  rest: {method: POST, path: /api/events/drop_go}
+- id: added_runs
+  rest: {method: POST, path: /api/events/added_go}
+- id: loose_changed_runs_its_new_actions
+  rest: {method: POST, path: /api/events/loose_changed_go}
+- id: reload_again_unchanged
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: another_id_takes_the_alias_drop
+  config:
+    automations:
+    - id: keep
+      alias: Keep
+      triggers: [{trigger: event, event_type: keep_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+    - id: change
+      alias: Change
+      triggers: [{trigger: event, event_type: change_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.b}}]
+    - alias: Loose
+      triggers: [{trigger: event, event_type: loose_go}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - alias: Loose changed
+      triggers: [{trigger: event, event_type: loose_changed_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.b}}]
+    - id: added
+      alias: Added
+      triggers: [{trigger: event, event_type: added_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.a}}]
+    - id: other
+      alias: Drop
+      triggers: [{trigger: event, event_type: other_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+- id: reload_with_another_drop
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: drop_returns
+  config:
+    automations:
+    - id: keep
+      alias: Keep
+      triggers: [{trigger: event, event_type: keep_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+    - id: change
+      alias: Change
+      triggers: [{trigger: event, event_type: change_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.b}}]
+    - alias: Loose
+      triggers: [{trigger: event, event_type: loose_go}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - alias: Loose changed
+      triggers: [{trigger: event, event_type: loose_changed_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.b}}]
+    - id: added
+      alias: Added
+      triggers: [{trigger: event, event_type: added_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.a}}]
+    - id: other
+      alias: Drop
+      triggers: [{trigger: event, event_type: other_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+    - id: drop
+      alias: Drop
+      triggers: [{trigger: event, event_type: drop_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+- id: reload_with_drop_back
+  rest: {method: POST, path: /api/services/automation/reload}

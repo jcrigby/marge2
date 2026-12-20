@@ -42,6 +42,7 @@ class Target:
     cmd: list[str] = field(default_factory=list)
     env: dict[str, str] = field(default_factory=dict)
     ready_timeout: float = 120.0
+    config_dir: Path | None = None  # where the scenario's YAML files are
 
     async def stop(self) -> None:
         await procs.stop(self.proc, 60)
@@ -65,6 +66,15 @@ class Target:
 def write_scenario_config(cfg_dir: Path, config: dict) -> None:
     for key, fname in CONFIG_FILES.items():
         (cfg_dir / fname).write_text(yaml.safe_dump(config.get(key, EMPTY[key]), sort_keys=False))
+
+
+def rewrite_config(cfg_dir: Path, changes: dict) -> None:
+    """Replace the files a `config` step names, leaving the others."""
+    unknown = set(changes) - set(CONFIG_FILES)
+    if unknown:
+        raise ValueError(f"config step: unknown files {sorted(unknown)}; known: {sorted(CONFIG_FILES)}")
+    for key, value in changes.items():
+        (cfg_dir / CONFIG_FILES[key]).write_text(yaml.safe_dump(value, sort_keys=False))
 
 
 # --------------------------------------------------------------------------
@@ -250,7 +260,7 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict) -> Target:
     t0 = time.monotonic()
     cmd = [str(base / "venv" / "bin" / "hass"), "-c", str(cfg)]
     proc = procs.spawn(cmd, log)
-    t = Target("ha", f"http://127.0.0.1:{port}", token, proc, log, cmd=cmd)
+    t = Target("ha", f"http://127.0.0.1:{port}", token, proc, log, cmd=cmd, config_dir=cfg)
     try:
         await _wait_running(t, 120)
         t.boot_s = round(time.monotonic() - t0, 3)
@@ -289,7 +299,7 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
     }
     proc = procs.spawn([str(binary)], log, env=env)
     t = Target("marge", f"http://127.0.0.1:{port}", MARGE_TOKEN, proc, log, cmd=[str(binary)], env=env,
-               ready_timeout=15)
+               ready_timeout=15, config_dir=cfg)
     try:
         await _wait_running(t, 15)
         t.boot_s = round(time.monotonic() - t0, 3)
