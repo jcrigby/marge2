@@ -225,6 +225,11 @@ fn pair(v: &Value) -> Option<(f64, f64)> {
     }
 }
 
+/// Colour channels as saved: N integers, each 0..=255.
+fn channels<const N: usize>(v: &Value) -> Option<[i64; N]> {
+    ints::<N>(v).filter(|c| c.iter().all(|x| (0..=255).contains(x)))
+}
+
 fn ints<const N: usize>(v: &Value) -> Option<[i64; N]> {
     let a = v.as_array()?;
     let mut out = [0; N];
@@ -239,18 +244,20 @@ fn ints<const N: usize>(v: &Value) -> Option<[i64; N]> {
 
 impl LightState {
     /// Take on one attribute of a state saved before a restart, as the
-    /// oracle sets the attribute it shows from: null clears it.
+    /// oracle sets the attribute it shows from: null clears it. The saved
+    /// file is read back from disk, so a brightness or colour channel
+    /// outside 0..=255, which Marge never saves, is taken as absent.
     pub(super) fn restore(&mut self, key: &str, v: &Value) {
         match key {
-            "brightness" => self.brightness = v.as_i64(),
+            "brightness" => self.brightness = v.as_i64().filter(|b| (0..=255).contains(b)),
             "color_mode" => self.mode = v.as_str().and_then(ColorMode::parse),
             "color_temp_kelvin" => self.kelvin = (!v.is_null()).then(|| v.clone()),
             "effect" => self.effect = (!v.is_null()).then(|| v.clone()),
             "hs_color" => self.hs = pair(v),
             "xy_color" => self.xy = pair(v),
-            "rgb_color" => self.rgb = ints(v),
-            "rgbw_color" => self.rgbw = ints(v),
-            "rgbww_color" => self.rgbww = ints(v),
+            "rgb_color" => self.rgb = channels::<3>(v),
+            "rgbw_color" => self.rgbw = channels::<4>(v),
+            "rgbww_color" => self.rgbww = channels::<5>(v),
             _ => {}
         }
     }

@@ -100,12 +100,18 @@ pub fn token_matches(given: &str, expected: &str) -> bool {
 impl Hub {
     #[cfg(test)]
     pub fn new(token: String) -> Self {
-        Hub::with(token, None, Arc::new(SystemClock::new()), ContextIds::new(random_seed()))
+        Hub::with(token, None, Restore::default(), Arc::new(SystemClock::new()), ContextIds::new(random_seed()))
     }
 
-    pub fn with(token: String, storage: Option<Arc<Storage>>, clock: Arc<dyn Clock>, ids: ContextIds) -> Self {
+    pub fn with(
+        token: String,
+        storage: Option<Arc<Storage>>,
+        restore: Restore,
+        clock: Arc<dyn Clock>,
+        ids: ContextIds,
+    ) -> Self {
         Hub {
-            restore: Restore::new(storage.clone()),
+            restore,
             storage,
             token,
             user_id: ids.id(clock.now()).to_lowercase(),
@@ -234,7 +240,7 @@ mod tests {
         let start = DateTime::from_timestamp_millis(1_766_000_000_000).unwrap();
         let run = || {
             let clock = Arc::new(ManualClock::new(start));
-            let hub = Hub::with("t".into(), None, clock.clone(), ContextIds::new(7));
+            let hub = Hub::with("t".into(), None, Restore::default(), clock.clone(), ContextIds::new(7));
             let mut states = Vec::new();
             for i in 0..5 {
                 clock.advance(Duration::from_millis(250));

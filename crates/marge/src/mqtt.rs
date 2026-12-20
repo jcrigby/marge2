@@ -12,6 +12,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::hub::{Change, Hub};
 use crate::services::ServiceError;
+use crate::storage::Storage;
 use indexmap::IndexMap;
 use marge_core::call::Call;
 use serde::{Deserialize, Serialize};
@@ -169,7 +170,13 @@ const RECONNECT_MAX: Duration = Duration::from_secs(10);
 /// Service commands use `try_publish` and fail instead of waiting.
 const CLIENT_REQUESTS: usize = 1 << 16;
 
-pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
+pub fn spawn(
+    hub: Arc<Hub>,
+    host: String,
+    port: u16,
+    client_id: Option<String>,
+    registry: Loaded,
+) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
     let mut opts = MqttOptions::new(client_id.unwrap_or_else(|| random_client_id(&hub)), host, port);
     opts.set_keep_alive(Duration::from_secs(60));
     opts.set_max_packet_size(1 << 20, 1 << 20);
@@ -214,7 +221,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
     });
 
     let platform = tokio::spawn(async move {
-        let (registry, deleted) = load_registry(&hub);
+        let (registry, deleted) = registry;
         let mut platform = Platform {
             hub: hub.clone(),
             client,
@@ -224,6 +231,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
             registry,
             deleted,
             registry_dirty: false,
+            registry_retry: Arc::default(),
             disabled: HashMap::new(),
             exact: HashMap::new(),
             wild: HashMap::new(),
@@ -255,7 +263,9 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
                 Msg::Shutdown { reply } => {
                     let _ = platform.client.publish(BIRTH_TOPIC, QoS::AtMostOnce, false, "offline").await;
                     let _ = platform.client.disconnect().await;
-                    platform.save_registry();
+                    if let Some(write) = platform.save_registry() {
+                        let _ = write.await;
+                    }
                     let _ = reply.send(());
                     // Nothing after the stop may change a state: the lost
                     // connection would otherwise make every entity
@@ -293,7 +303,7 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
 
 /// What the registry keeps for an entity with a unique id.
 #[derive(Clone, Debug, PartialEq)]
-struct Registered {
+pub(crate) struct Registered {
     entity_id: String,
     disabled: bool,
     /// The attributes it shows after a restart until its discovery returns.
@@ -316,7 +326,7 @@ struct StoredEntry {
 
 /// The registry as loaded: live entries, and removed ones by the entity id
 /// they had.
-type Loaded = (HashMap<(&'static str, String), Registered>, HashMap<(&'static str, String), String>);
+pub(crate) type Loaded = (HashMap<(&'static str, String), Registered>, HashMap<(&'static str, String), String>);
 
 const REGISTRY_FILE: &str = "entity_registry";
 
@@ -325,9 +335,8 @@ const REGISTRY_FLUSH: Duration = Duration::from_secs(1);
 
 /// The registry as stored, keyed again. Entries for domains Marge does not
 /// know are left out, and said to be.
-fn load_registry(hub: &Hub) -> Loaded {
-    let Some(storage) = &hub.storage else { return Loaded::default() };
-    let entries: Vec<StoredEntry> = storage.load(REGISTRY_FILE).unwrap_or_default();
+pub(crate) fn load_registry(storage: &Storage) -> Result<Loaded, String> {
+    let entries: Vec<StoredEntry> = storage.load(REGISTRY_FILE)?.unwrap_or_default();
     let (mut out, mut deleted) = Loaded::default();
     for e in entries {
         match Kind::from_component(&e.domain) {
@@ -340,7 +349,7 @@ fn load_registry(hub: &Hub) -> Loaded {
             None => eprintln!("storage: registry entry {} of unknown domain {} left out", e.entity_id, e.domain),
         }
     }
-    (out, deleted)
+    Ok((out, deleted))
 }
 
 struct Slot {
@@ -378,6 +387,8 @@ struct Platform {
     deleted: HashMap<(&'static str, String), String>,
     /// The registry changed since it was last written.
     registry_dirty: bool,
+    /// The last write of the registry failed.
+    registry_retry: Arc<std::sync::atomic::AtomicBool>,
     /// Discovery ids of entities announced as disabled, with the entity id
     /// each holds on to.
     disabled: HashMap<String, String>,
@@ -397,9 +408,14 @@ struct Platform {
 }
 
 impl Platform {
-    /// Write the registry, if it changed.
-    fn save_registry(&mut self) {
-        let Some(storage) = self.hub.storage.as_ref().filter(|_| self.registry_dirty) else { return };
+    /// Write the registry, if it changed, on a thread that may block on the
+    /// disk; this task carries every message and call. A failed write is
+    /// tried again at the next tick.
+    fn save_registry(&mut self) -> Option<tokio::task::JoinHandle<()>> {
+        if self.registry_retry.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            self.registry_dirty = true;
+        }
+        let storage = self.hub.storage.clone().filter(|_| self.registry_dirty)?;
         let mut entries: Vec<StoredEntry> = self
             .registry
             .iter()
@@ -421,10 +437,20 @@ impl Platform {
             }))
             .collect();
         entries.sort_by(|a, b| (a.deleted, &a.entity_id, &a.unique_id).cmp(&(b.deleted, &b.entity_id, &b.unique_id)));
-        match storage.save(REGISTRY_FILE, &entries) {
-            Ok(()) => self.registry_dirty = false,
-            Err(e) => eprintln!("{e}"),
-        }
+        self.registry_dirty = false;
+        let write = match storage.prepare(REGISTRY_FILE, &entries) {
+            Ok(write) => write,
+            Err(e) => {
+                eprintln!("storage: the registry cannot be encoded: {e}");
+                return None;
+            }
+        };
+        let retry = self.registry_retry.clone();
+        Some(tokio::task::spawn_blocking(move || {
+            if storage.write(write).is_err() {
+                retry.store(true, std::sync::atomic::Ordering::SeqCst); // logged by the storage
+            }
+        }))
     }
 
     /// Keep what the registry shows for a slot's entity after a restart.

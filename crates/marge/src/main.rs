@@ -35,7 +35,7 @@ async fn main() {
         Some(dir) => match storage::Storage::open(dir) {
             Ok(s) => Some(Arc::new(s)),
             Err(e) => {
-                eprintln!("marge: storage {e}; exiting rather than forget everything at the next restart");
+                eprintln!("marge: storage {e}; exiting");
                 std::process::exit(2);
             }
         },
@@ -47,8 +47,19 @@ async fn main() {
             std::process::exit(2);
         }
     };
+    // Both files are read before anything runs: one that is there and
+    // cannot be used stops Marge, rather than be overwritten.
+    let unusable = |e: String| -> ! {
+        eprintln!("marge: storage {e}; exiting rather than overwrite it");
+        std::process::exit(2);
+    };
+    let restore = storage::Restore::new(storage.clone()).unwrap_or_else(|e| unusable(e));
+    let registry = match &storage {
+        Some(s) => mqtt::load_registry(s).unwrap_or_else(|e| unusable(e)),
+        None => Default::default(),
+    };
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
-    let hub = Arc::new(hub::Hub::with(token, storage, Arc::new(hub::SystemClock::new()), ids));
+    let hub = Arc::new(hub::Hub::with(token, storage, restore, Arc::new(hub::SystemClock::new()), ids));
 
     let automations = match std::env::var("MARGE_CONFIG_DIR") {
         Ok(dir) => automation::load(std::path::Path::new(&dir)),
@@ -59,7 +70,7 @@ async fn main() {
     if let Ok(host) = std::env::var("MARGE_MQTT_HOST") {
         let mqtt_port: u16 = env("MARGE_MQTT_PORT", "1883").parse().expect("MARGE_MQTT_PORT must be a port number");
         let client_id = std::env::var("MARGE_MQTT_CLIENT_ID").ok().filter(|c| !c.is_empty());
-        let (network, platform) = mqtt::spawn(hub.clone(), host, mqtt_port, client_id);
+        let (network, platform) = mqtt::spawn(hub.clone(), host, mqtt_port, client_id, registry);
         core.push(("mqtt network", network));
         core.push(("mqtt platform", platform));
     }
@@ -78,7 +89,8 @@ async fn main() {
                 Err(e) if e.is_panic() => eprintln!("marge: the {name} task panicked; exiting"),
                 _ => eprintln!("marge: the {name} task stopped; exiting"),
             }
-            hub.restore.save(&hub, true);
+            let saver = hub.clone();
+            let _ = tokio::task::spawn_blocking(move || saver.restore.save(&saver, true)).await;
             std::process::exit(1);
         });
     }
@@ -92,11 +104,17 @@ async fn main() {
             let mut flush = tokio::time::interval(storage::FLUSH_EVERY);
             let mut snapshot = tokio::time::interval(storage::SNAPSHOT_EVERY);
             snapshot.tick().await;
+            // Writing blocks on the disk, so it is done off the runtime's threads.
             loop {
-                tokio::select! {
-                    _ = flush.tick(), if save_states == storage::SaveStates::OnChange => hub.restore.flush(&hub),
-                    _ = snapshot.tick() => hub.restore.save(&hub, true),
-                }
+                let snapshot_due = tokio::select! {
+                    _ = flush.tick(), if save_states == storage::SaveStates::OnChange => false,
+                    _ = snapshot.tick() => true,
+                };
+                let hub = hub.clone();
+                let _ = tokio::task::spawn_blocking(move || {
+                    if snapshot_due { hub.restore.save(&hub, true) } else { hub.restore.flush(&hub) }
+                })
+                .await;
             }
         });
     }

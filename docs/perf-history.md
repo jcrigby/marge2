@@ -18,3 +18,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-18 | per-domain entity types | 500x20 | 6.6 | 12.6 | 13.7 | 0.125 | 0.38 | 3.52 | 317.7 | 1.04 |
 | 2026-12-19 | persistence and restart | 500x20 | 6.8 | 13.4 | 15.2 | 0.124 | 0.27 | 2.93 | 319.5 | 1.01 |
 | 2026-12-19 | injected clock and context ids | 500x20 | 6.7 | 13.4 | 16.4 | 0.092 | 0.29 | 2.49 | 318.6 | 0.87 |
+| 2026-12-20 | storage off the message path; outbound barrier | 500x20 | 6.9 | 13.6 | 15.6 | 0.135 | 0.35 | 4.02 | 318.3 | 1.5 |

@@ -428,6 +428,32 @@ proptest! {
     /// (`restart_lights_off`). A switch or light never told anything comes
     /// back off (`restart_registry_restored`).
     #[test]
+    fn restoring_any_saved_state_never_panics(
+        kind in prop::sample::select(&[Kind::Switch, Kind::Number, Kind::Select, Kind::Light][..]),
+        flavour in 1..3u8,
+        state in prop_oneof![Just("on".to_string()), Just("off".to_string()), Just("unknown".to_string()), "[ -~]{0,8}"],
+        attributes in prop::collection::vec((prop::sample::select(&[
+            "brightness", "color_mode", "color_temp_kelvin", "effect", "hs_color", "xy_color", "rgb_color",
+            "rgbw_color", "rgbww_color", "friendly_name",
+        ][..]), extreme_json()), 0..8),
+        calls in prop::collection::vec(ordinary_call(), 0..4),
+    ) {
+        let mut payload = base(kind, false, flavour);
+        payload.as_object_mut().unwrap().remove("state_topic");
+        let config = Config::parse(kind, &payload).expect("the base payloads parse");
+        let templates = Templates::default();
+        let mut entity = MqttEntity::new(config);
+        entity.on_message("av", "online", &templates, "k");
+        let attributes: Map<String, Value> = attributes.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        entity.restore(&state, &attributes);
+        let _ = shown(&entity);
+        for call in calls {
+            let _ = entity.command_with(&call, &templates, "k", "x.y");
+            let _ = shown(&entity);
+        }
+    }
+
+    #[test]
     fn a_restored_entity_shows_what_it_showed(
         kind in prop::sample::select(&[Kind::Switch, Kind::Number, Kind::Select, Kind::Light][..]),
         flavour in 1..3u8,

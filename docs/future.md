@@ -345,12 +345,13 @@ The property `a_restored_entity_shows_what_it_showed` checks each domain's
 restore.
 
 What differs, or is not checked:
-- After a crash, Marge by default restores states saved up to 2 seconds
-  before it. Home Assistant restores only from its last 15-minute or
-  shutdown save, so it can come back with older states.
-  `MARGE_SAVE_STATES=ha` makes Marge save as Home Assistant does. The oracle
-  is never crashed, so neither mode is compared with it; a SIGKILL smoke
-  test showed each mode doing what it says.
+- By default Marge saves states as Home Assistant does: every 15 minutes
+  and at a stop, so after a crash both come back alike.
+  `MARGE_SAVE_STATES=on-change` also saves within 2 seconds of a change.
+  The oracle is never crashed, so neither mode is compared with it; a
+  SIGKILL smoke test showed each mode doing what it says.
+- A failing write is only logged. Nothing reports it through the API, so a
+  full disk leaves Marge reporting RUNNING while nothing is kept.
 - Automations have no entity registry: an automation's entity id comes
   from its alias each start, as before.
 - A removed entity's id is kept for ever. Home Assistant forgets removed
