@@ -19,12 +19,19 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           # A change must not be able to rewrite the check that judges it.
-          if ! git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- oracle scripts/verify.sh .github; then
+          # The same paths .claude/hooks/guard-oracle.py guards.
+          layer="oracle scripts/verify.sh .github .claude/hooks .claude/settings.json crates/marge-core/tests/data crates/marge-core/clippy.toml"
+          if ! git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- $layer; then
             echo "::warning::This pull request changes the verification layer. It is judged by the base branch's copy; the changes themselves need the owner's review."
-            git diff --stat "origin/${{ github.base_ref }}...HEAD" -- oracle scripts/verify.sh .github
+            git diff --stat "origin/${{ github.base_ref }}...HEAD" -- $layer
           fi
           if git cat-file -e "origin/${{ github.base_ref }}:oracle/HA_VERSION" 2>/dev/null; then
-            git checkout "origin/${{ github.base_ref }}" -- oracle scripts/verify.sh
+            # Only paths the base branch has: a path new in this change stays as it is.
+            for p in $layer; do
+              if git cat-file -e "origin/${{ github.base_ref }}:$p" 2>/dev/null; then
+                git checkout "origin/${{ github.base_ref }}" -- "$p"
+              fi
+            done
           fi
       - run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto
       - uses: astral-sh/setup-uv@v6

@@ -86,3 +86,19 @@ def test_timestamp_values_are_data_but_clock_fields_are_not():
     b = state("sensor.seen", "2026-01-02T03:04:06+00:00", T(1), T(1), "A", {"last_triggered": T(4)})
     d = diff(normalize(raw([change(None, a)])), normalize(raw([change(None, b)])))
     assert [x["path"].rsplit(".", 1)[-1] for x in d] == ["state"]
+
+
+def test_the_outbound_marker_leaves_no_trace():
+    """The driver's sentinel switch, its service call, its command and its
+    state are dropped; a real switch's are kept, and contexts number the same."""
+    light = state("light.a", "on", T(1), T(1), "L")
+    marker = state("switch.oracle_sync_out", "on", T(2), T(2), "M")
+    call = {"event_type": "call_service", "origin": "LOCAL", "context": marker["context"],
+            "data": {"domain": "switch", "service": "turn_on", "service_data": {"entity_id": "switch.oracle_sync_out"}}}
+    real = {**call, "data": {"domain": "switch", "service": "turn_on", "service_data": {"entity_id": "switch.fan"}}}
+    command = {"topic": "oracle/sync/out", "payload": b"ON", "qos": 0, "retain": False}
+    fan = {"topic": "fan/set", "payload": b"ON", "qos": 0, "retain": False}
+    with_marker = normalize(raw([call, change(None, marker), change(None, light), real], [light, marker], [command, fan]))
+    without = normalize(raw([change(None, light), real], [light], [fan]))
+    assert diff(with_marker, without) == []
+    assert [e["data"]["service_data"]["entity_id"] for e in without["steps"][0]["events"]] == ["switch.fan"]

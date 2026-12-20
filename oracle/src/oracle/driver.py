@@ -6,7 +6,10 @@ messages the target publishes, and the final /api/states snapshot.
 Steps are separated by barriers rather than sleeps. After each step the
 driver sends a marker through the same channels the step used (an MQTT
 message to a sentinel sensor, then a bus event) and waits to see both come
-back on the WebSocket, so everything the step caused has been observed.
+back on the WebSocket, so the target has taken in everything the step sent.
+Then it turns a sentinel switch on or off and waits to see the command on
+the broker: that command leaves the target by the same queue as any
+message the step caused, so those have reached the observer too.
 
 A `restart` step stops the target with SIGTERM and starts it again with the
 same configuration and storage, as a service manager would. The WebSocket
@@ -41,6 +44,11 @@ SYNC_ENTITY = "sensor.oracle_sync"
 SYNC_EVENT = "oracle_sync"
 SYNC_TOPIC = "oracle/sync"
 SYNC_CONFIG_TOPIC = "homeassistant/sensor/oracle_sync/config"
+# The outbound marker: an optimistic switch whose commands go out on a topic
+# under SYNC_TOPIC, so normalisation drops them with the inbound markers.
+SYNC_OUT_ENTITY = "switch.oracle_sync_out"
+SYNC_OUT_TOPIC = SYNC_TOPIC + "/out"
+SYNC_OUT_CONFIG_TOPIC = "homeassistant/switch/oracle_sync_out/config"
 BIRTH_TOPIC = "homeassistant/status"
 
 
@@ -68,6 +76,7 @@ class Session:
         self.latencies: list[float] = []
         self.ws_id = 0
         self.sync_n = 0
+        self.out_on = False  # what the outbound marker was last turned to
         self.http: aiohttp.ClientSession | None = None
         self.ws: aiohttp.ClientWebSocketResponse | None = None
         self.mq: aiomqtt.Client | None = None
@@ -208,6 +217,14 @@ class Session:
             lambda: any(m["topic"] == BIRTH_TOPIC and m["payload"] == b"online" for m in self.mqtt_seen[since:]),
             f"birth message on {BIRTH_TOPIC}", 15)
         if "mqtt" in self.barriers:
+            since_events = len(self.events)
+            await self.publish(SYNC_OUT_CONFIG_TOPIC, {
+                "name": "oracle sync out", "unique_id": "oracle_sync_out", "command_topic": SYNC_OUT_TOPIC})
+            await self._until(
+                lambda: any(e.get("event_type") == "state_changed" and e["data"].get("entity_id") == SYNC_OUT_ENTITY
+                            and (e["data"].get("new_state") or {}).get("state") not in (None, "unavailable")
+                            for e in self.events[since_events:]),
+                f"{SYNC_OUT_ENTITY}: target must support MQTT discovery of a switch", 15)
             await self.publish(SYNC_CONFIG_TOPIC, {
                 "name": "oracle sync", "unique_id": "oracle_sync", "state_topic": SYNC_TOPIC})
             try:
@@ -237,6 +254,16 @@ class Session:
         await self._until(
             lambda: any(e.get("event_type") == SYNC_EVENT and e["data"].get("n") == n for e in self.events),
             f"event barrier {n}")
+        if "mqtt" in self.barriers and self.broker_up:
+            self.out_on = not self.out_on
+            service, expect = ("turn_on", b"ON") if self.out_on else ("turn_off", b"OFF")
+            since = len(self.mqtt_seen)
+            r = await self.rest("POST", f"/api/services/switch/{service}", {"entity_id": SYNC_OUT_ENTITY})
+            if r["status"] != 200:
+                raise RuntimeError(f"POST /api/services/switch/{service} for {SYNC_OUT_ENTITY} returned {r}")
+            await self._until(
+                lambda: any(m["topic"] == SYNC_OUT_TOPIC and m["payload"] == expect for m in self.mqtt_seen[since:]),
+                f"outbound barrier {n}")
         acked = time.monotonic()
         while time.monotonic() - self.last_activity < quiet:
             await asyncio.sleep(0.005)

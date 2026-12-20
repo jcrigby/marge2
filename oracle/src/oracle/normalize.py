@@ -18,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from .driver import SYNC_ENTITY, SYNC_EVENT, SYNC_TOPIC
+from .driver import SYNC_ENTITY, SYNC_EVENT, SYNC_OUT_ENTITY, SYNC_TOPIC
 
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)$")
 STATE_TS = ("last_changed", "last_reported", "last_updated")
@@ -32,7 +32,13 @@ IGNORED = [e["pattern"] for e in (yaml.safe_load(_SCOPE_FILE.read_text()) or {})
 
 
 def in_scope(entity_id: str) -> bool:
-    return entity_id != SYNC_ENTITY and not any(fnmatch.fnmatch(entity_id, p) for p in IGNORED)
+    return entity_id not in (SYNC_ENTITY, SYNC_OUT_ENTITY) and not any(fnmatch.fnmatch(entity_id, p) for p in IGNORED)
+
+
+def _marks_outbound(data: dict) -> bool:
+    """A service call that is the driver's outbound marker."""
+    target = (data.get("service_data") or {}).get("entity_id")
+    return data.get("domain") == "switch" and target in (SYNC_OUT_ENTITY, [SYNC_OUT_ENTITY])
 
 
 def _state_lists(o):
@@ -107,6 +113,8 @@ def normalize(raw: dict, extra_events: set[str] | None = None) -> dict:
                                     "old_state": e["data"].get("old_state"),
                                     "new_state": e["data"].get("new_state"),
                                     "context": e.get("context")})
+            elif et == "call_service" and _marks_outbound(e.get("data") or {}):
+                continue
             elif et in recorded and et != SYNC_EVENT:
                 other.append({"event_type": et, "data": e.get("data"), "origin": e.get("origin"),
                               "context": e.get("context")})

@@ -257,6 +257,11 @@ pub fn spawn(hub: Arc<Hub>, host: String, port: u16, client_id: Option<String>) 
                     let _ = platform.client.disconnect().await;
                     platform.save_registry();
                     let _ = reply.send(());
+                    // Nothing after the stop may change a state: the lost
+                    // connection would otherwise make every entity
+                    // unavailable, and that is what the final save would
+                    // keep for the next start.
+                    break;
                 }
                 Msg::Connected => platform.on_connected().await,
                 Msg::Disconnected => platform.on_disconnected(),
