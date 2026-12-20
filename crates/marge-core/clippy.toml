@@ -1,9 +1,37 @@
-# The core does no I/O and reads no clock: time and ids are passed in
-# (src/clock.rs). Crate features already keep chrono's clock and ulid's
-# random source out; these are the ones std always has.
+# The core does no I/O, reads no clock and draws no random numbers: time and
+# ids are passed in (src/clock.rs), and everything else goes through a host
+# (src/engine.rs). Crate features already keep chrono's clock and ulid's
+# random source out; these are the ones std always has. verify.sh runs
+# clippy with -F, which an #[allow] in the source cannot lift.
 disallowed-methods = [
     { path = "std::time::Instant::now", reason = "the core is given the time: use a clock::Clock" },
     { path = "std::time::SystemTime::now", reason = "the core is given the time: use a clock::Clock" },
+    { path = "std::thread::sleep", reason = "the core does not wait" },
+    { path = "std::thread::spawn", reason = "the core does not start threads" },
+    { path = "std::env::var", reason = "the core is given its settings" },
+    { path = "std::env::var_os", reason = "the core is given its settings" },
+    { path = "std::env::vars", reason = "the core is given its settings" },
+    { path = "std::env::args", reason = "the core is given its settings" },
+    { path = "std::fs::read", reason = "the core does no I/O" },
+    { path = "std::fs::read_to_string", reason = "the core does no I/O" },
+    { path = "std::fs::write", reason = "the core does no I/O" },
+    { path = "std::fs::read_dir", reason = "the core does no I/O" },
+    { path = "std::fs::create_dir_all", reason = "the core does no I/O" },
+    { path = "std::fs::remove_file", reason = "the core does no I/O" },
+    { path = "std::fs::rename", reason = "the core does no I/O" },
+    { path = "std::io::stdin", reason = "the core does no I/O" },
+    { path = "std::io::stdout", reason = "the core does no I/O" },
+    { path = "std::io::stderr", reason = "the core does no I/O" },
+    { path = "std::process::exit", reason = "the core does not end the process" },
+    { path = "std::collections::hash_map::RandomState::new", reason = "the core draws no random numbers" },
+]
+disallowed-types = [
+    { path = "std::fs::File", reason = "the core does no I/O" },
+    { path = "std::fs::OpenOptions", reason = "the core does no I/O" },
+    { path = "std::net::TcpStream", reason = "the core does no I/O" },
+    { path = "std::net::TcpListener", reason = "the core does no I/O" },
+    { path = "std::net::UdpSocket", reason = "the core does no I/O" },
+    { path = "std::collections::hash_map::RandomState", reason = "the core draws no random numbers" },
 ]
 disallowed-macros = [
     { path = "std::println", reason = "the core does no I/O" },

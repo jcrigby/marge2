@@ -201,8 +201,8 @@ oracle would load it:
 ## Automation runs: what is modelled, and what is not
 
 Runs overlap as on the oracle, where each is a task on one asyncio event
-loop. Marge plays the loop's iterations through
-(`crates/marge/src/automation.rs`): when a call's MQTT messages go out, when
+loop. Marge's engine plays the loop's iterations through, one per call to
+`Engine::iterate` (`crates/marge-core/src/engine.rs`): when a call's MQTT messages go out, when
 an optimistic entity writes what it assumed, and how many iterations later
 its run goes on. `mode` (single, restart, queued, parallel), `max` and
 `max_exceeded` behave as on the oracle, a failing call ends its run, and
@@ -210,6 +210,24 @@ its run goes on. `mode` (single, restart, queued, parallel), `max` and
 Scenarios `automation_modes`, `automation_runs_interleaved` and
 `automation_concurrent_runs` (formerly a gap) pin this. Mutation checks
 break each rule in turn; all are caught except the ones below.
+
+The engine is in the core and reaches everything outside through a `Host`
+trait: states, events, time, ids, logging, and the three round trips to the
+MQTT task (`begin`, `resume`, `cancel`), which are its only async methods.
+Unit tests drive it with a fake host whose switches behave as optimistic
+MQTT switches (`engine::tests`). The shell
+(`crates/marge/src/automation.rs`) takes service calls between iterations,
+so automations that trigger each other for ever can be turned off; before,
+the task never read its mailbox while runs were in flight.
+
+It is not yet a pure step function `(input, now) -> (outputs, next wake)`:
+the three round trips are awaited in the middle of a run. Making them
+outputs and inputs would mean rewriting every nested call (an event
+starts a run, which begins a call, within an iteration) as explicit
+continuations; once the MQTT platform is in the core too, those calls are
+plain function calls and that rewrite is not needed. Iterations are still
+counted, not timed: delays, `for:` and time triggers need wake times ordered
+against iterations, which the engine does not have yet.
 
 Not pinned, or approximated:
 - How many iterations a restarting run waits for the runs it stops, and a

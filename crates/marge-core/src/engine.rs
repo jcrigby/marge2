@@ -1,0 +1,933 @@
+//! The automation engine: watches events, checks conditions, runs actions.
+//!
+//! Runs go on alongside each other as they do on the oracle, where each is
+//! a task on one asyncio event loop. The engine plays that loop's
+//! iterations through, one per [`Engine::iterate`], for the steps where its
+//! order shows:
+//!
+//! - A run starts within the iteration its trigger fires in, and goes on
+//!   until a call hands the MQTT client a message.
+//! - The client writes every message handed to it at the end of the next
+//!   iteration. A call waiting on one goes on in the iteration after: it
+//!   hands over its next message, or, once all are out, writes the state it
+//!   assumed. A state written reaches the triggers at once, and a run they
+//!   start runs within that iteration.
+//! - Its run goes on two iterations after the call finished, or four when
+//!   the call reached several entities, which the oracle gathers; their
+//!   parts also start an iteration late.
+//! - A call that hands over nothing does not wait: its run goes straight on.
+//! - A queued run goes on the iteration after the run before it ends.
+//! - A restarting run goes on, and announces itself, only once the runs it
+//!   stops have ended: [`RESTART_WAIT`] iterations later.
+//!
+//! The scenarios `automation_modes` and `automation_runs_interleaved` pin
+//! these rules.
+//!
+//! Everything outside goes through a [`Host`]: states, events, time, ids,
+//! and the calls to entities, which on the oracle and in Marge's shell are
+//! round trips to the MQTT client. The engine does no I/O of its own, so
+//! a fake host drives it in tests. Between iterations the shell may hand
+//! it service calls, so runs that trigger each other for ever can still be
+//! turned off.
+
+use std::collections::{HashMap, VecDeque};
+use std::future::Future;
+use std::sync::Arc;
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
+use serde_json::{Map, Value, json};
+
+use crate::automation::{Automation, ServiceAction};
+use crate::{Context, Event, EventData, State, format_ts, valid_entity_id};
+
+/// What the first half of a call to entities did.
+#[derive(Debug, Default)]
+pub struct Begun<O> {
+    /// Parts in flight, each waiting on a message the client has been
+    /// handed.
+    pub tokens: Vec<u64>,
+    /// How the parts that finished at once went.
+    pub outcome: O,
+    /// The call reaches several entities, which the oracle gathers.
+    pub several: bool,
+    /// Held as asked: nothing was done.
+    pub held: bool,
+}
+
+/// How a part in flight went on after its message was written.
+#[derive(Debug)]
+pub enum Step<O> {
+    /// Another message went out; the part is not finished.
+    More,
+    /// The part is finished; this is how it went.
+    Done(O),
+}
+
+/// How a call's parts went, merged as they finish.
+pub trait Outcome: Default + Send {
+    fn merge(&mut self, part: Self);
+    /// Why the call failed, if it did.
+    fn failure(self) -> Option<String>;
+}
+
+/// Everything the engine reaches outside itself.
+pub trait Host: Send {
+    /// A call checked and announced, ready to begin.
+    type Call: Send;
+    type Outcome: Outcome;
+    /// Where the answer to an `automation.trigger` call goes.
+    type Reply: Send;
+
+    fn now(&self) -> DateTime<Utc>;
+    /// Time since an arbitrary start, for how long ago something happened.
+    fn monotonic(&self) -> Duration;
+    /// A new context with no parent.
+    fn context(&self) -> Context;
+    /// 128 bits for ids the oracle makes at random.
+    fn random(&self) -> u128;
+    fn state_of(&self, entity_id: &str) -> Option<String>;
+    /// Write a state; the stored state if this changed it.
+    fn write(&mut self, entity_id: &str, state: &str, attributes: Map<String, Value>, context: Context) -> Option<Arc<State>>;
+    fn fire(&mut self, event: Event);
+    /// An event fired and not yet seen by the engine, if any.
+    fn next_event(&mut self) -> Option<Arc<Event>>;
+    fn log(&mut self, message: String);
+    /// The state saved for an entity before a restart, with its attributes.
+    fn saved(&self, entity_id: &str) -> Option<(String, Map<String, Value>)>;
+    /// Save this entity's state from now on.
+    fn track(&mut self, entity_id: &str);
+    fn answer(&mut self, reply: Self::Reply, changed: Result<Vec<Arc<State>>, String>);
+
+    /// The first half of a call: check it and fire `call_service`.
+    fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<Self::Call, String>;
+    /// The second half: the entities decide and hand over their first
+    /// messages. With `hold_several`, a call reaching several entities does
+    /// nothing yet and says so; it is begun again an iteration later.
+    fn begin(&mut self, call: &Self::Call, hold_several: bool) -> impl Future<Output = Result<Begun<Self::Outcome>, String>> + Send;
+    /// A part's message was written: it goes on.
+    fn resume(&mut self, token: u64) -> impl Future<Output = Step<Self::Outcome>> + Send;
+    /// A part is abandoned: nothing more is sent, and what it assumed is
+    /// not written.
+    fn cancel(&mut self, token: u64) -> impl Future<Output = ()> + Send;
+}
+
+/// A call to one of the `automation.*` services.
+pub struct Command<R> {
+    pub service: String,
+    pub entity_ids: Vec<String>,
+    pub data: Map<String, Value>,
+    pub context: Context,
+    /// Receives the states the call changed.
+    pub reply: R,
+}
+
+/// Iterations a restarting run waits, after the one it started in, for the
+/// runs it stops: on the oracle the stop signal, the stopped run's waiting,
+/// the cancelling of its call, its end, and three futures in turn before
+/// the restarting run goes on, nine iterations in. Recorded in
+/// `automation_runs_interleaved`, which 8 and 9 both match; 8 is the count.
+pub const RESTART_WAIT: u8 = 8;
+
+/// How long a context stays the one an automation's writes carry.
+const CONTEXT_RECENT: Duration = Duration::from_secs(5);
+
+struct Runtime {
+    entity_id: String,
+    automation: Automation,
+    enabled: bool,
+    last_triggered: Option<DateTime<Utc>>,
+    /// Its runs, oldest first, queued ones included.
+    runs: Vec<u64>,
+    /// The context of the latest trigger or call, and when, by the host's
+    /// monotonic clock. The oracle's entity writes its state in it for a
+    /// while, whichever run writes.
+    context: Option<(Context, Duration)>,
+}
+
+struct Run<C, O> {
+    /// Index of its automation.
+    rt: usize,
+    context: Context,
+    /// The next action to take.
+    next: usize,
+    /// Tokens of the current call's parts still in flight.
+    parts: Vec<u64>,
+    /// The current call reaches several entities, which the oracle gathers.
+    gathered: bool,
+    /// A gathered call announced but not yet sent to its entities.
+    prepared: Option<C>,
+    /// How the current call has gone so far.
+    outcome: Option<O>,
+    /// The `automation.trigger` call waiting for this run.
+    waiter: Option<u64>,
+    /// A `queued` run waiting for the ones before it.
+    queued: bool,
+    /// A restarting run not yet announced, with its trigger's description.
+    unannounced: Option<Option<String>>,
+}
+
+/// One thing an iteration of the oracle's event loop does.
+#[derive(Debug, PartialEq)]
+enum Item {
+    /// The client writes the messages handed to it.
+    Write,
+    /// A call's part saw its message go out, with the run and token.
+    Written(u64, u64),
+    /// The run goes on after this many more iterations.
+    Wake(u64, u8),
+}
+
+/// An `automation.trigger` call, answered once its runs have finished.
+struct Waiter<R> {
+    left: usize,
+    reply: R,
+}
+
+pub struct Engine<H: Host> {
+    host: H,
+    runtimes: Vec<Runtime>,
+    runs: HashMap<u64, Run<H::Call, H::Outcome>>,
+    /// Source of run and waiter ids.
+    next_id: u64,
+    /// What the next iteration of the loop does, in order.
+    next: VecDeque<Item>,
+    /// Calls' parts whose latest message the client has not written yet,
+    /// with their runs, in the order handed over.
+    unwritten: Vec<(u64, u64)>,
+    waiters: HashMap<u64, Waiter<H::Reply>>,
+}
+
+impl<H: Host> Engine<H> {
+    /// Create the automation entities: on or off as when Marge stopped,
+    /// unless the configuration says which, and on by default; the last
+    /// run's time is kept either way. An alias that yields no entity id is
+    /// reported and left out.
+    pub fn new(mut host: H, automations: Vec<Automation>) -> Self {
+        let mut runtimes: Vec<Runtime> = Vec::new();
+        for automation in automations {
+            let base = format!("automation.{}", crate::mqtt::slugify(&automation.alias));
+            if !valid_entity_id(&base) {
+                host.log(format!("automation `{}`: alias yields no entity id; not loaded", automation.alias));
+                continue;
+            }
+            let taken = |c: &str| runtimes.iter().any(|r| r.entity_id == c);
+            let entity_id =
+                if taken(&base) { (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded") } else { base };
+            let saved = host.saved(&entity_id);
+            let enabled = automation.initial_state.or(saved.as_ref().map(|(s, _)| s == "on")).unwrap_or(true);
+            let last_triggered = saved
+                .as_ref()
+                .and_then(|(_, attrs)| attrs.get("last_triggered")?.as_str().map(str::to_string))
+                .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
+                .map(|t| t.with_timezone(&Utc));
+            host.track(&entity_id);
+            runtimes.push(Runtime { entity_id, automation, enabled, last_triggered, runs: Vec::new(), context: None });
+        }
+        let mut engine = Engine {
+            host,
+            runtimes,
+            runs: HashMap::new(),
+            next_id: 0,
+            next: VecDeque::new(),
+            unwritten: Vec::new(),
+            waiters: HashMap::new(),
+        };
+        for i in 0..engine.runtimes.len() {
+            engine.write_state(i);
+        }
+        engine
+    }
+
+    pub fn host(&self) -> &H {
+        &self.host
+    }
+
+    pub fn host_mut(&mut self) -> &mut H {
+        &mut self.host
+    }
+
+    /// Runs in flight, queued ones included.
+    pub fn running(&self) -> usize {
+        self.runs.len()
+    }
+
+    fn new_id(&mut self) -> u64 {
+        self.next_id += 1;
+        self.next_id
+    }
+
+    /// An event reaches the triggers; runs it starts go as far as they can
+    /// within this iteration.
+    pub async fn on_event(&mut self, event: &Event) {
+        // Cheap exit for the common case: our own bookkeeping.
+        if matches!(&event.data, EventData::StateChanged { entity_id, .. } if entity_id.starts_with("automation.")) {
+            return;
+        }
+        for i in 0..self.runtimes.len() {
+            if !self.runtimes[i].enabled {
+                continue;
+            }
+            for source in self.runtimes[i].automation.triggered_by(event) {
+                if self.conditions_hold(i) {
+                    self.start(i, Some(source), &event.context, None).await;
+                }
+            }
+        }
+    }
+
+    /// Play one iteration of the loop. Returns whether another is due:
+    /// false once every run has finished or waits on nothing the engine
+    /// plays.
+    pub async fn iterate(&mut self) -> bool {
+        self.take_events().await;
+        let mut now = std::mem::take(&mut self.next);
+        // The socket is ready for writing; that comes after the work queued.
+        if !self.unwritten.is_empty() {
+            now.push_back(Item::Write);
+        }
+        if now.is_empty() {
+            return false;
+        }
+        for item in now {
+            match item {
+                Item::Write => {
+                    for (id, token) in std::mem::take(&mut self.unwritten) {
+                        self.next.push_back(Item::Written(id, token));
+                    }
+                }
+                Item::Wake(id, 0) => self.advance(id).await,
+                Item::Wake(id, n) => self.next.push_back(Item::Wake(id, n - 1)),
+                Item::Written(id, token) => {
+                    if !self.runs.contains_key(&id) {
+                        continue;
+                    }
+                    match self.host.resume(token).await {
+                        Step::More => self.unwritten.push((id, token)),
+                        Step::Done(part) => {
+                            if let Some(run) = self.runs.get_mut(&id) {
+                                run.parts.retain(|t| *t != token);
+                                run.outcome.get_or_insert_default().merge(part);
+                                if run.parts.is_empty() {
+                                    self.next.push_back(Item::Wake(id, if run.gathered { 3 } else { 1 }));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            self.take_events().await;
+        }
+        true
+    }
+
+    /// Play iterations until every run has finished.
+    pub async fn settle(&mut self) {
+        while self.iterate().await {}
+    }
+
+    /// Events already fired, the states just written among them, reach the
+    /// triggers before anything else goes on.
+    async fn take_events(&mut self) {
+        while let Some(event) = self.host.next_event() {
+            self.on_event(&event).await;
+        }
+    }
+
+    fn conditions_hold(&self, i: usize) -> bool {
+        let host = &self.host;
+        self.runtimes[i].automation.conditions_hold(&|entity_id| host.state_of(entity_id))
+    }
+
+    /// Start a run, if the automation's mode allows another, the way the
+    /// oracle's script does.
+    async fn start(&mut self, i: usize, source: Option<String>, cause: &Context, waiter: Option<u64>) {
+        let context = Context { parent_id: Some(cause.id.clone()), ..self.host.context() };
+        // Set before the mode is consulted, so even a refused run's context
+        // is the one the next write carries.
+        self.runtimes[i].context = Some((context.clone(), self.host.monotonic()));
+        let rt = &self.runtimes[i];
+        let busy = !rt.runs.is_empty();
+        let mode = rt.automation.mode.clone();
+        if busy {
+            let refused = match mode.as_str() {
+                "single" => Some("Already running"),
+                "restart" => None,
+                _ if rt.runs.len() >= rt.automation.max as usize => Some("Maximum number of runs exceeded"),
+                _ => None,
+            };
+            if let Some(why) = refused {
+                if rt.automation.log_refused_runs {
+                    let message = format!("{}: {why}", rt.automation.alias);
+                    self.host.log(message);
+                }
+                self.release(waiter);
+                return;
+            }
+        }
+        let id = self.new_id();
+        let queued = busy && mode == "queued";
+        self.runs.insert(id, Run {
+            rt: i,
+            context,
+            next: 0,
+            parts: Vec::new(),
+            gathered: false,
+            prepared: None,
+            outcome: None,
+            waiter,
+            queued,
+            unannounced: None,
+        });
+        self.runtimes[i].runs.push(id);
+        if busy && mode == "restart" {
+            // The new run is counted first, as on the oracle, so the
+            // automation never shows as idle in between.
+            for other in self.runtimes[i].runs.clone() {
+                if other != id {
+                    self.stop(other).await;
+                }
+            }
+            // A restarting run waits for the others to stop, and only then
+            // announces itself.
+            if let Some(run) = self.runs.get_mut(&id) {
+                run.unannounced = Some(source);
+            }
+            self.next.push_back(Item::Wake(id, RESTART_WAIT));
+            return;
+        }
+        self.announce(id, source);
+        if !queued {
+            self.advance(id).await;
+        }
+    }
+
+    /// Fire `automation_triggered` for the run and show it started.
+    fn announce(&mut self, id: u64, source: Option<String>) {
+        let Some(run) = self.runs.get(&id) else { return };
+        let (i, context) = (run.rt, run.context.clone());
+        let now = self.host.now();
+        let run_id = format!("{:032x}", self.host.random());
+        let rt = &mut self.runtimes[i];
+        let mut data = Map::new();
+        data.insert("name".into(), json!(rt.automation.alias));
+        data.insert("entity_id".into(), json!(rt.entity_id));
+        if let Some(source) = source {
+            data.insert("source".into(), json!(source));
+        }
+        if let Some(item) = &rt.automation.id {
+            data.insert("item_id".into(), json!(item));
+        }
+        data.insert("run_id".into(), json!(run_id));
+        rt.last_triggered = Some(now);
+        self.host.fire(Event {
+            event_type: "automation_triggered".into(),
+            data: EventData::Custom(Value::Object(data)),
+            origin: "LOCAL",
+            time_fired: now,
+            context,
+        });
+        self.write_state(i);
+    }
+
+    /// Take the run's next actions until one sends a message, or finish the
+    /// run. A failed call ends the run.
+    async fn advance(&mut self, id: u64) {
+        while self.step(id).await {}
+    }
+
+    fn failed(&mut self, id: u64, index: usize, why: &str) {
+        if let Some(run) = self.runs.get(&id) {
+            let rt = &self.runtimes[run.rt];
+            let action = &rt.automation.actions[index];
+            let message = format!("{}: action {}.{} failed, so the run ends: {why}", rt.automation.alias, action.domain, action.service);
+            self.host.log(message);
+        }
+        self.finish(id);
+    }
+
+    /// Take the run's next action. Returns whether the run goes straight on,
+    /// as it does after a call that sent nothing.
+    async fn step(&mut self, id: u64) -> bool {
+        let Some(run) = self.runs.get_mut(&id) else { return false };
+        if let Some(source) = run.unannounced.take() {
+            self.announce(id, source);
+        }
+        let Some(run) = self.runs.get_mut(&id) else { return false };
+        let i = run.rt;
+        if let Some(outcome) = run.outcome.take()
+            && let Some(why) = outcome.failure()
+        {
+            let index = run.next - 1;
+            self.failed(id, index, &why);
+            return false;
+        }
+        let (call, held) = match run.prepared.take() {
+            Some(call) => (call, true),
+            None => {
+                let Some(action) = self.runtimes[i].automation.actions.get(run.next).cloned() else {
+                    self.finish(id);
+                    return false;
+                };
+                run.next += 1;
+                let (index, context) = (run.next - 1, run.context.clone());
+                match self.host.prepare(action, context) {
+                    Err(why) => {
+                        self.failed(id, index, &why);
+                        return false;
+                    }
+                    Ok(call) => (call, false),
+                }
+            }
+        };
+        let index = self.runs.get(&id).map_or(0, |r| r.next - 1);
+        match self.host.begin(&call, !held).await {
+            Err(why) => {
+                self.failed(id, index, &why);
+                false
+            }
+            Ok(Begun { held: true, .. }) => {
+                if let Some(run) = self.runs.get_mut(&id) {
+                    run.prepared = Some(call);
+                    self.next.push_back(Item::Wake(id, 0));
+                }
+                false
+            }
+            Ok(Begun { tokens, outcome, several, .. }) => {
+                let Some(run) = self.runs.get_mut(&id) else { return false };
+                run.outcome = Some(outcome);
+                run.gathered = several;
+                // Nothing sent, nothing to wait for: the run goes straight on.
+                let waits = !tokens.is_empty();
+                for token in tokens {
+                    run.parts.push(token);
+                    self.unwritten.push((id, token));
+                }
+                !waits
+            }
+        }
+    }
+
+    /// The run has ended: it no longer counts, and a queued one may go.
+    fn finish(&mut self, id: u64) {
+        let Some(run) = self.runs.remove(&id) else { return };
+        let rt = &mut self.runtimes[run.rt];
+        rt.runs.retain(|r| *r != id);
+        let next = rt.runs.first().copied();
+        self.write_state(run.rt);
+        self.release(run.waiter);
+        if let Some(next) = next
+            && let Some(queued) = self.runs.get_mut(&next)
+            && std::mem::take(&mut queued.queued)
+        {
+            self.next.push_back(Item::Wake(next, 0));
+        }
+    }
+
+    /// End a run where it is: nothing more is sent, and what its calls in
+    /// flight assumed is not written. Writes no state.
+    async fn stop(&mut self, id: u64) {
+        let Some(run) = self.runs.remove(&id) else { return };
+        self.runtimes[run.rt].runs.retain(|r| *r != id);
+        for token in run.parts {
+            self.host.cancel(token).await;
+        }
+        self.release(run.waiter);
+    }
+
+    fn release(&mut self, waiter: Option<u64>) {
+        let Some(w) = waiter else { return };
+        if let Some(entry) = self.waiters.get_mut(&w) {
+            entry.left -= 1;
+            if entry.left == 0
+                && let Some(entry) = self.waiters.remove(&w)
+            {
+                self.host.answer(entry.reply, Ok(Vec::new()));
+            }
+        }
+    }
+
+    /// A call to `automation.turn_on`, `turn_off`, `toggle` or `trigger`.
+    pub async fn command(&mut self, cmd: Command<H::Reply>) {
+        let all = cmd.entity_ids.iter().any(|e| e == "all");
+        let targets: Vec<usize> =
+            (0..self.runtimes.len()).filter(|&i| all || cmd.entity_ids.contains(&self.runtimes[i].entity_id)).collect();
+        if cmd.service == "trigger" {
+            // A manual trigger runs even when the automation is off, and
+            // skips the conditions unless told otherwise. The call returns
+            // once its runs have finished. The waiter counts itself until
+            // every run is started, so none can answer it early.
+            let skip = cmd.data.get("skip_condition").and_then(Value::as_bool).unwrap_or(true);
+            let w = self.new_id();
+            self.waiters.insert(w, Waiter { left: 1, reply: cmd.reply });
+            for i in targets {
+                if skip || self.conditions_hold(i) {
+                    if let Some(entry) = self.waiters.get_mut(&w) {
+                        entry.left += 1;
+                    }
+                    self.start(i, None, &cmd.context, Some(w)).await;
+                }
+            }
+            self.release(Some(w));
+            return;
+        }
+        let mut changed = Vec::new();
+        for i in targets {
+            let enabled = self.runtimes[i].enabled;
+            let enable = match cmd.service.as_str() {
+                "turn_on" => true,
+                "turn_off" => false,
+                "toggle" => !enabled,
+                _ => continue,
+            };
+            if !enable && enabled && cmd.data.get("stop_actions").and_then(Value::as_bool).unwrap_or(true) {
+                for id in self.runtimes[i].runs.clone() {
+                    self.stop(id).await;
+                }
+            }
+            self.runtimes[i].enabled = enable;
+            self.runtimes[i].context = Some((cmd.context.clone(), self.host.monotonic()));
+            if let Some(state) = self.write_state(i) {
+                changed.push(state);
+            }
+        }
+        self.host.answer(cmd.reply, Ok(changed));
+    }
+
+    /// Returns the stored state if this write changed it.
+    fn write_state(&mut self, i: usize) -> Option<Arc<State>> {
+        let rt = &self.runtimes[i];
+        let context = match &rt.context {
+            Some((context, at)) if self.host.monotonic().saturating_sub(*at) < CONTEXT_RECENT => context.clone(),
+            _ => self.host.context(),
+        };
+        let mut attrs = Map::new();
+        if let Some(id) = &rt.automation.id {
+            attrs.insert("id".into(), json!(id));
+        }
+        attrs.insert("last_triggered".into(), json!(rt.last_triggered.as_ref().map(format_ts)));
+        attrs.insert("mode".into(), json!(rt.automation.mode));
+        attrs.insert("current".into(), json!(rt.runs.len()));
+        if matches!(rt.automation.mode.as_str(), "queued" | "parallel") {
+            attrs.insert("max".into(), json!(rt.automation.max));
+        }
+        attrs.insert("friendly_name".into(), json!(rt.automation.alias));
+        let (entity_id, state) = (rt.entity_id.clone(), if rt.enabled { "on" } else { "off" });
+        self.host.write(&entity_id, state, attrs, context)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::StateMachine;
+    use crate::clock::ContextIds;
+    use std::collections::HashSet;
+    use std::pin::pin;
+    use std::task::{Context as TaskContext, Poll, Waker};
+
+    /// The fake host's futures are ready at once, so polling once is enough.
+    fn block_on<F: Future>(f: F) -> F::Output {
+        let mut f = pin!(f);
+        match f.as_mut().poll(&mut TaskContext::from_waker(Waker::noop())) {
+            Poll::Ready(v) => v,
+            Poll::Pending => panic!("the fake host never waits"),
+        }
+    }
+
+    #[derive(Default)]
+    struct Done(Option<String>);
+
+    impl Outcome for Done {
+        fn merge(&mut self, part: Self) {
+            self.0 = self.0.take().or(part.0);
+        }
+        fn failure(self) -> Option<String> {
+            self.0
+        }
+    }
+
+    /// Switches that behave as optimistic MQTT switches: a call hands over
+    /// one message per switch, and once it is written the switch takes the
+    /// state it assumed. Every state change is an event, as on the hub.
+    struct Fake {
+        states: StateMachine,
+        ids: ContextIds,
+        events: VecDeque<Arc<Event>>,
+        fired: Vec<Event>,
+        /// Parts in flight: token -> (switch, state it will take).
+        parts: HashMap<u64, (String, String)>,
+        next_token: u64,
+        cancelled: HashSet<u64>,
+        log: Vec<String>,
+        answers: Vec<(u32, usize)>,
+    }
+
+    fn at() -> DateTime<Utc> {
+        DateTime::from_timestamp_millis(1_766_000_000_000).unwrap()
+    }
+
+    impl Fake {
+        fn new() -> Self {
+            Fake {
+                states: StateMachine::default(),
+                ids: ContextIds::new(1),
+                events: VecDeque::new(),
+                fired: Vec::new(),
+                parts: HashMap::new(),
+                next_token: 0,
+                cancelled: HashSet::new(),
+                log: Vec::new(),
+                answers: Vec::new(),
+            }
+        }
+
+        fn set(&mut self, id: &str, state: &str) {
+            let context = self.context();
+            if let Some(e) = self.states.set(id, state, Map::new(), context, at()).unwrap().into_event() {
+                self.events.push_back(Arc::new(e));
+            }
+        }
+
+        fn triggered(&self) -> usize {
+            self.fired.iter().filter(|e| e.event_type == "automation_triggered").count()
+        }
+    }
+
+    impl Host for Fake {
+        type Call = (String, Vec<String>);
+        type Outcome = Done;
+        type Reply = u32;
+
+        fn now(&self) -> DateTime<Utc> {
+            at()
+        }
+        fn monotonic(&self) -> Duration {
+            Duration::ZERO
+        }
+        fn context(&self) -> Context {
+            self.ids.context(at(), None)
+        }
+        fn random(&self) -> u128 {
+            self.ids.random()
+        }
+        fn state_of(&self, entity_id: &str) -> Option<String> {
+            self.states.get(entity_id).map(|s| s.state.clone())
+        }
+        fn write(&mut self, entity_id: &str, state: &str, attributes: Map<String, Value>, context: Context) -> Option<Arc<State>> {
+            let out = self.states.set(entity_id, state, attributes, context, at()).unwrap();
+            let stored = out.state().clone();
+            let changed = out.into_event().map(|e| self.events.push_back(Arc::new(e))).is_some();
+            changed.then_some(stored)
+        }
+        fn fire(&mut self, event: Event) {
+            self.fired.push(event.clone());
+            self.events.push_back(Arc::new(event));
+        }
+        fn next_event(&mut self) -> Option<Arc<Event>> {
+            self.events.pop_front()
+        }
+        fn log(&mut self, message: String) {
+            self.log.push(message);
+        }
+        fn saved(&self, _: &str) -> Option<(String, Map<String, Value>)> {
+            None
+        }
+        fn track(&mut self, _: &str) {}
+        fn answer(&mut self, reply: u32, changed: Result<Vec<Arc<State>>, String>) {
+            self.answers.push((reply, changed.map_or(0, |c| c.len())));
+        }
+        fn prepare(&mut self, action: ServiceAction, _: Context) -> Result<Self::Call, String> {
+            if action.domain == "fail" {
+                return Err("refused".into());
+            }
+            let targets = action.data.get("entity_id").map(|v| match v {
+                Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+                v => vec![v.as_str().unwrap_or_default().to_string()],
+            });
+            Ok((action.service, targets.unwrap_or_default()))
+        }
+        fn begin(&mut self, call: &Self::Call, hold_several: bool) -> impl Future<Output = Result<Begun<Done>, String>> + Send {
+            let several = call.1.len() > 1;
+            let mut tokens = Vec::new();
+            if !(several && hold_several) {
+                for id in &call.1 {
+                    let to = match call.0.as_str() {
+                        "turn_on" => "on".to_string(),
+                        "turn_off" => "off".to_string(),
+                        _ => if self.state_of(id).as_deref() == Some("on") { "off" } else { "on" }.to_string(),
+                    };
+                    self.next_token += 1;
+                    self.parts.insert(self.next_token, (id.clone(), to));
+                    tokens.push(self.next_token);
+                }
+            }
+            let held = several && hold_several;
+            async move { Ok(Begun { tokens, outcome: Done(None), several, held }) }
+        }
+        fn resume(&mut self, token: u64) -> impl Future<Output = Step<Done>> + Send {
+            if let Some((id, to)) = self.parts.remove(&token) {
+                self.set(&id, &to);
+            }
+            async { Step::Done(Done(None)) }
+        }
+        fn cancel(&mut self, token: u64) -> impl Future<Output = ()> + Send {
+            self.parts.remove(&token);
+            self.cancelled.insert(token);
+            async {}
+        }
+    }
+
+    fn automation(alias: &str, mode: &str, on: &str, actions: Value) -> Automation {
+        Automation::parse(&json!({
+            "alias": alias, "mode": mode, "max": 10,
+            "triggers": [{"trigger": "state", "entity_id": on}],
+            "actions": actions,
+        }))
+        .unwrap()
+    }
+
+    fn toggle(id: &str) -> Value {
+        json!([{"action": "switch.toggle", "target": {"entity_id": id}}])
+    }
+
+    fn poke(engine: &mut Engine<Fake>, id: &str, state: &str) {
+        engine.host_mut().set(id, state);
+        let event = engine.host_mut().events.pop_back().unwrap();
+        block_on(engine.on_event(&event));
+    }
+
+    fn command(engine: &mut Engine<Fake>, service: &str, reply: u32) {
+        let context = engine.host().context();
+        block_on(engine.command(Command { service: service.into(), entity_ids: vec!["all".into()], data: Map::new(), context, reply }));
+    }
+
+    fn current(engine: &Engine<Fake>, id: &str) -> u64 {
+        engine.host().states.get(id).unwrap().attributes["current"].as_u64().unwrap()
+    }
+
+    /// The review at cb543c5 hung the automation task with two automations
+    /// toggling each other's trigger: settling never ended, so the call to
+    /// turn them off was never read. Played an iteration at a time, the
+    /// loop keeps going, and a call between iterations ends it.
+    #[test]
+    fn runs_that_trigger_each_other_can_be_turned_off() {
+        let mut engine = Engine::new(Fake::new(), vec![
+            automation("Ping", "parallel", "switch.a", toggle("switch.b")),
+            automation("Pong", "parallel", "switch.b", toggle("switch.a")),
+        ]);
+        poke(&mut engine, "switch.a", "on");
+        for _ in 0..1000 {
+            assert!(block_on(engine.iterate()), "the two keep each other going");
+        }
+        assert!(engine.host().triggered() > 100);
+        command(&mut engine, "turn_off", 7);
+        assert_eq!(engine.host().answers, vec![(7, 2)]);
+        assert_eq!(engine.running(), 0);
+        let mut left = 0;
+        while block_on(engine.iterate()) {
+            left += 1;
+            assert!(left < 10, "the loop ends once both are off");
+        }
+        assert_eq!(current(&engine, "automation.ping"), 0);
+    }
+
+    /// A run whose call hands over a message waits for it to be written:
+    /// the client writes at the end of the next iteration, the part ends in
+    /// the one after, and the run goes on two iterations after that.
+    #[test]
+    fn a_call_waits_for_its_message_then_the_run_goes_on() {
+        let mut engine = Engine::new(Fake::new(), vec![automation(
+            "Two",
+            "single",
+            "switch.go",
+            json!([
+                {"action": "switch.turn_on", "target": {"entity_id": "switch.x"}},
+                {"action": "switch.turn_on", "target": {"entity_id": "switch.y"}},
+            ]),
+        )]);
+        poke(&mut engine, "switch.go", "on");
+        assert_eq!(current(&engine, "automation.two"), 1);
+        let mut iterations = 0;
+        while engine.host().state_of("switch.y").is_none() {
+            assert!(block_on(engine.iterate()));
+            iterations += 1;
+        }
+        // x: write (1), written (2); wake 1 (3), wake 0 hands y over (4);
+        // write (5), written (6).
+        assert_eq!(iterations, 6);
+        assert_eq!(engine.host().state_of("switch.x").as_deref(), Some("on"));
+        block_on(engine.settle());
+        assert_eq!(current(&engine, "automation.two"), 0);
+    }
+
+    /// Single refuses a run while one is going, queued waits its turn,
+    /// restart stops the running one, cancelling its call in flight, and
+    /// announces itself [`RESTART_WAIT`] iterations later.
+    #[test]
+    fn modes_admit_refuse_queue_and_restart() {
+        let one = |mode| automation("M", mode, "switch.go", toggle("switch.x"));
+        let mut single = Engine::new(Fake::new(), vec![one("single")]);
+        poke(&mut single, "switch.go", "on");
+        poke(&mut single, "switch.go", "off");
+        assert_eq!((single.running(), single.host().triggered()), (1, 1));
+
+        let mut queued = Engine::new(Fake::new(), vec![one("queued")]);
+        poke(&mut queued, "switch.go", "on");
+        poke(&mut queued, "switch.go", "off");
+        assert_eq!((queued.running(), queued.host().triggered()), (2, 2));
+        assert_eq!(current(&queued, "automation.m"), 2);
+        block_on(queued.settle());
+        assert_eq!(queued.host().state_of("switch.x").as_deref(), Some("off"), "toggled twice, one after the other");
+
+        let mut restart = Engine::new(Fake::new(), vec![one("restart")]);
+        poke(&mut restart, "switch.go", "on");
+        poke(&mut restart, "switch.go", "off");
+        assert_eq!(restart.host().cancelled.len(), 1, "the first run's call is abandoned");
+        assert_eq!((restart.running(), restart.host().triggered()), (1, 1));
+        let mut iterations = 0;
+        while restart.host().triggered() == 1 {
+            assert!(block_on(restart.iterate()));
+            iterations += 1;
+        }
+        // Nine iterations in, as recorded; the oracle cannot yet tell this
+        // from ten (see RESTART_WAIT).
+        assert_eq!(iterations, 9);
+
+        // Parallel runs go on side by side, their steps in the same
+        // iterations, and both finish.
+        let mut parallel = Engine::new(Fake::new(), vec![one("parallel")]);
+        poke(&mut parallel, "switch.go", "on");
+        poke(&mut parallel, "switch.go", "off");
+        assert_eq!(current(&parallel, "automation.m"), 2);
+        block_on(parallel.settle());
+        assert_eq!(parallel.running(), 0);
+        assert_eq!(current(&parallel, "automation.m"), 0);
+    }
+
+    /// A failed call ends the run and says why; a call that hands over
+    /// nothing lets the run go straight on.
+    #[test]
+    fn a_failed_call_ends_the_run() {
+        let mut engine = Engine::new(Fake::new(), vec![automation(
+            "F",
+            "single",
+            "switch.go",
+            json!([{"action": "switch.turn_on", "target": {"entity_id": []}}, {"action": "fail.now"}, {"action": "switch.turn_on", "target": {"entity_id": "switch.x"}}]),
+        )]);
+        poke(&mut engine, "switch.go", "on");
+        assert_eq!(engine.running(), 0, "nothing handed over, then a failure: all within the trigger");
+        assert_eq!(engine.host().log, vec!["F: action fail.now failed, so the run ends: refused".to_string()]);
+        assert_eq!(engine.host().state_of("switch.x"), None);
+    }
+
+    /// `automation.trigger` is answered once its runs have finished.
+    #[test]
+    fn a_trigger_call_is_answered_when_its_runs_end() {
+        let mut engine = Engine::new(Fake::new(), vec![automation("T", "single", "switch.go", toggle("switch.x"))]);
+        command(&mut engine, "trigger", 3);
+        assert!(engine.host().answers.is_empty());
+        block_on(engine.settle());
+        assert_eq!(engine.host().answers, vec![(3, 0)]);
+    }
+}

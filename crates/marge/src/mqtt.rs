@@ -67,22 +67,10 @@ pub enum Msg {
 }
 
 /// A call under way: the parts still to finish, and how it has gone so far.
-#[derive(Default)]
-pub struct Begun {
-    pub tokens: Vec<u64>,
-    pub outcome: Outcome,
-    /// The call reaches several entities.
-    pub several: bool,
-    /// Held as asked: nothing was done.
-    pub held: bool,
-}
+pub type Begun = marge_core::engine::Begun<Outcome>;
 
-pub enum Step {
-    /// Another message went out; the part is not finished.
-    More,
-    /// The part is finished; this is how it went.
-    Done(Outcome),
-}
+/// One more step of a call's part.
+pub type Step = marge_core::engine::Step<Outcome>;
 
 /// How a call went, gathered from its entities.
 #[derive(Default)]
@@ -96,6 +84,16 @@ pub struct Outcome {
     template_error: Option<String>,
     /// The entities the call named, for the message.
     targets: String,
+}
+
+impl marge_core::engine::Outcome for Outcome {
+    fn merge(&mut self, part: Self) {
+        Outcome::merge(self, part);
+    }
+
+    fn failure(self) -> Option<String> {
+        self.into_result().err().map(|e| format!("{e:?}"))
+    }
 }
 
 impl Outcome {

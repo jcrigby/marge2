@@ -13,6 +13,7 @@ pub mod clock;
 pub mod light;
 pub mod mqtt;
 pub mod color;
+pub mod engine;
 pub mod number;
 mod state;
 pub mod template;
