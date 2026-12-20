@@ -11,6 +11,12 @@ use minijinja::{Environment, context};
 
 use crate::number::py_repr_float;
 
+/// The longest template accepted. Zigbee2MQTT's longest is under 500 bytes.
+pub const MAX_TEMPLATE_LEN: usize = 4096;
+
+/// The most unary operators accepted in a row.
+const MAX_UNARY_RUN: usize = 8;
+
 /// Check that a template uses only what has been checked against the
 /// oracle, with `variables` as the names it may read. See [`translate`].
 pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
@@ -33,6 +39,25 @@ pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
 /// Jinja's lookups reach Python attributes.
 fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String> {
     use minijinja::machinery::{WhitespaceConfig, ast, parse};
+    // MiniJinja parses a chain of lookups or filters in a loop, into a tree
+    // as deep as the chain, which is then dropped by recursion. Bounding the
+    // source bounds that depth.
+    if source.len() > MAX_TEMPLATE_LEN {
+        return Err(format!("templates longer than {MAX_TEMPLATE_LEN} bytes are not implemented"));
+    }
+    // The parser also recurses once per unary operator (`-`, `+`, `not`)
+    // without the depth guard it keeps for brackets, so a long run of them
+    // would overflow the stack before any check of the tree.
+    let mut run = 0;
+    for token in minijinja::machinery::tokenize(source, false, Default::default(), WhitespaceConfig::default()) {
+        let Ok((token, _)) = token else { break }; // parsing reports the error
+        use minijinja::machinery::Token;
+        let unary = matches!(token, Token::Minus | Token::Plus | Token::Ident("not"));
+        run = if unary { run + 1 } else { 0 };
+        if run > MAX_UNARY_RUN {
+            return Err(format!("more than {MAX_UNARY_RUN} signs or `not`s in a row are not implemented"));
+        }
+    }
     let tree = parse(source, "<template>", Default::default(), WhitespaceConfig::default()).map_err(|e| e.to_string())?;
 
     /// Literals are written the same way in Jinja and MiniJinja only in
@@ -154,7 +179,19 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
         Ok(out)
     }
 
-    fn expr(source: &str, e: &ast::Expr, vars: Option<&[&str]>) -> Result<String, String> {
+    /// How deep translation may recurse: far beyond any real template, and
+    /// shallow enough for any thread's stack.
+    const MAX_DEPTH: usize = 64;
+
+    fn deep_enough(depth: usize) -> Result<(), String> {
+        if depth > MAX_DEPTH {
+            return Err(format!("templates nested deeper than {MAX_DEPTH} are not implemented"));
+        }
+        Ok(())
+    }
+
+    fn expr(source: &str, depth: usize, e: &ast::Expr, vars: Option<&[&str]>) -> Result<String, String> {
+        deep_enough(depth)?;
         use ast::Expr::*;
         Ok(match e {
             Var(v) if vars.is_none_or(|vars| vars.contains(&v.id)) => v.id.to_string(),
@@ -164,7 +201,7 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                 constant(&c.value)?
             }
             GetAttr(a) if a.name.starts_with('_') => return Err(format!("the name `{}` is not implemented", a.name)),
-            GetAttr(a) => format!("(({}) | py_attr({}))", expr(source, &a.expr, vars)?, constant(&Value::from(a.name))?),
+            GetAttr(a) => format!("(({}) | py_attr({}))", expr(source, depth + 1, &a.expr, vars)?, constant(&Value::from(a.name))?),
             GetItem(g) => {
                 let key = match &g.subscript_expr {
                     Const(c) if c.value.as_str().is_some_and(|k| !k.starts_with('_')) || c.value.is_integer() => {
@@ -180,10 +217,10 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                     },
                     _ => return Err("indexing with [] other than by a constant text or whole number is not implemented".into()),
                 };
-                format!("(({}) | py_item({key}))", expr(source, &g.expr, vars)?)
+                format!("(({}) | py_item({key}))", expr(source, depth + 1, &g.expr, vars)?)
             }
             BinOp(b) => {
-                let (l, r) = (expr(source, &b.left, vars)?, expr(source, &b.right, vars)?);
+                let (l, r) = (expr(source, depth + 1, &b.left, vars)?, expr(source, depth + 1, &b.right, vars)?);
                 match b.op {
                     ast::BinOpKind::Add => format!("(({l}) | py_add({r}))"),
                     ast::BinOpKind::Sub => format!("(({l}) | py_sub({r}))"),
@@ -197,16 +234,16 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                 }
             }
             IfExpr(i) => {
-                let (test, yes) = (expr(source, &i.test_expr, vars)?, expr(source, &i.true_expr, vars)?);
+                let (test, yes) = (expr(source, depth + 1, &i.test_expr, vars)?, expr(source, depth + 1, &i.true_expr, vars)?);
                 match &i.false_expr {
-                    Some(no) => format!("(({yes}) if ({test}) else ({}))", expr(source, no, vars)?),
+                    Some(no) => format!("(({yes}) if ({test}) else ({}))", expr(source, depth + 1, no, vars)?),
                     None => format!("(({yes}) if ({test}))"),
                 }
             }
             Filter(f) => {
                 let args = filter_args(source, f.name, &f.args)?;
                 let Some(input) = &f.expr else { return Err("filter blocks are not implemented".into()) };
-                format!("(({}) | {}({}))", expr(source, input, vars)?, f.name, args.join(", "))
+                format!("(({}) | {}({}))", expr(source, depth + 1, input, vars)?, f.name, args.join(", "))
             }
             Test(t) => return Err(format!("the test `{}` is not implemented", t.name)),
             Call(_) => return Err("function and method calls are not implemented".into()),
@@ -215,7 +252,8 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
         })
     }
 
-    fn stmts(source: &str, body: &[ast::Stmt], vars: Option<&[&str]>, out: &mut String) -> Result<(), String> {
+    fn stmts(source: &str, depth: usize, body: &[ast::Stmt], vars: Option<&[&str]>, out: &mut String) -> Result<(), String> {
+        deep_enough(depth)?;
         for stmt in body {
             match stmt {
                 // Raw text that could open a tag, or join the `{` of the tag
@@ -224,13 +262,13 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
                     out.push_str(r.raw)
                 }
                 ast::Stmt::EmitRaw(r) => out.push_str(&format!("{{{{ {} }}}}", constant(&Value::from(r.raw))?)),
-                ast::Stmt::EmitExpr(e) => out.push_str(&format!("{{{{ {} }}}}", expr(source, &e.expr, vars)?)),
+                ast::Stmt::EmitExpr(e) => out.push_str(&format!("{{{{ {} }}}}", expr(source, depth + 1, &e.expr, vars)?)),
                 ast::Stmt::IfCond(i) => {
-                    out.push_str(&format!("{{% if {} %}}", expr(source, &i.expr, vars)?));
-                    stmts(source, &i.true_body, vars, out)?;
+                    out.push_str(&format!("{{% if {} %}}", expr(source, depth + 1, &i.expr, vars)?));
+                    stmts(source, depth + 1, &i.true_body, vars, out)?;
                     if !i.false_body.is_empty() {
                         out.push_str("{% else %}");
-                        stmts(source, &i.false_body, vars, out)?;
+                        stmts(source, depth + 1, &i.false_body, vars, out)?;
                     }
                     out.push_str("{% endif %}");
                 }
@@ -242,7 +280,7 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
 
     let ast::Stmt::Template(t) = &tree else { return Err("not a template".into()) };
     let mut out = String::new();
-    stmts(source, &t.children, variables, &mut out)?;
+    stmts(source, 0, &t.children, variables, &mut out)?;
     Ok(out)
 }
 
@@ -720,13 +758,39 @@ mod py {
             super::refuse_methods(sep)?;
         }
         let sep = sep.as_ref().map(str_of).unwrap_or_default();
-        let items: Vec<String> = match v.kind() {
-            ValueKind::Undefined => Vec::new(),
-            ValueKind::String => v.as_str().unwrap_or_default().chars().map(String::from).collect(),
-            ValueKind::Seq | ValueKind::Map | ValueKind::Iterable => v.try_iter()?.map(|i| str_of(&i)).collect(),
+        // The result is the items plus a separator between each pair: count
+        // it before building it, since a separator multiplies the length.
+        let too_big = || fail(format!("text or lists larger than {MAX_SIZE} are not implemented"));
+        let within = |items: usize, bytes: usize| items.saturating_sub(1).saturating_mul(sep.len()).saturating_add(bytes) <= MAX_SIZE;
+        let mut out = String::new();
+        match v.kind() {
+            ValueKind::Undefined => {}
+            ValueKind::String => {
+                let text = v.as_str().unwrap_or_default();
+                if !within(text.chars().count(), text.len()) {
+                    return Err(too_big());
+                }
+                for (n, ch) in text.chars().enumerate() {
+                    if n > 0 {
+                        out.push_str(&sep);
+                    }
+                    out.push(ch);
+                }
+            }
+            ValueKind::Seq | ValueKind::Map | ValueKind::Iterable => {
+                for (n, item) in v.try_iter()?.enumerate() {
+                    if n > 0 {
+                        out.push_str(&sep);
+                    }
+                    out.push_str(&str_of(&item));
+                    if out.len() > MAX_SIZE {
+                        return Err(too_big());
+                    }
+                }
+            }
             _ => return Err(fail(format!("can only join an iterable, not '{v}'"))),
-        };
-        Ok(Value::from(items.join(&sep)))
+        }
+        Ok(Value::from(out))
     }
 
     /// Jinja's `tojson`: Python's `json.dumps(v, sort_keys=True)`, with
@@ -736,6 +800,11 @@ mod py {
         let mut out = String::new();
         dumps(v, &mut out)?;
         let out = out.replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026").replace('\'', "\\u0027");
+        // Escaping can make the text six times its input, and a chain of
+        // `tojson` compounds that.
+        if out.len() > MAX_SIZE {
+            return Err(fail(format!("text or lists larger than {MAX_SIZE} are not implemented")));
+        }
         Ok(Value::from_safe_string(out))
     }
 
@@ -989,6 +1058,70 @@ mod tests {
         let mut t = Templates::default();
         t.set("k", src)?;
         t.render_value("k", payload)
+    }
+
+    /// The review of 2026-12-18 reproduced an abort from six chained
+    /// `join`s on a 1,000-character message (2.3 GB asked for), and from
+    /// `tojson` compounding. Each is now refused at render.
+    #[test]
+    fn growing_filters_are_held_to_the_size_bound() {
+        let joins = format!("{{{{ value{} }}}}", " | join('aaaaaaaaaaaaaaaaaaaa')".repeat(6));
+        let err = render(&joins, &"x".repeat(1000)).unwrap_err();
+        assert!(err.contains("larger than"), "{err}");
+        let tojsons = format!("{{{{ value{} }}}}", " | tojson".repeat(12));
+        let err = render(&tojsons, &"<".repeat(1000)).unwrap_err();
+        assert!(err.contains("larger than"), "{err}");
+        // One step under the bound still renders.
+        assert_eq!(render("{{ value | join('-') }}", "abc").unwrap(), "a-b-c");
+        assert_eq!(render("{{ value_json | join(', ') }}", "[1, 2]").unwrap(), "1, 2");
+    }
+
+    /// Every way to nest, at the longest template accepted, parses, is
+    /// refused or translated, and is dropped on a 2 MiB stack (a tokio
+    /// worker's), in a debug build. The review reproduced a stack overflow
+    /// from `value_json` and 3,000 `.a`.
+    #[test]
+    fn deep_templates_are_refused_without_overflowing() {
+        let fill = |unit: &str, open: &str, close: &str| {
+            let n = (MAX_TEMPLATE_LEN - 16) / (unit.len() + close.len()).max(1);
+            format!("{{{{ {}{open}{}{} }}}}", unit.repeat(n), "x", close.repeat(n))
+        };
+        let shapes = vec![
+            format!("{{{{ value_json{} }}}}", ".a".repeat((MAX_TEMPLATE_LEN - 20) / 2)),
+            format!("{{{{ value_json{} }}}}", "[0]".repeat((MAX_TEMPLATE_LEN - 20) / 3)),
+            format!("{{{{ value{} }}}}", "|int".repeat((MAX_TEMPLATE_LEN - 20) / 4)),
+            format!("{{{{ value{} }}}}", "+1".repeat((MAX_TEMPLATE_LEN - 20) / 2)),
+            format!("{{{{ 1{} }}}}", " if 1 else 1".repeat((MAX_TEMPLATE_LEN - 20) / 12)),
+            fill("(", "", ")"),
+            fill("-", "", ""),
+            fill("not ", "", ""),
+            format!("{{{{ {}x{} }}}}", "(- - - - - - - - ".repeat(149), ")".repeat(149)),
+            format!("{{{{ {}x{} }}}}", "(not not not not not not not not ".repeat(110), ")".repeat(110)),
+            "{% if 1 %}".repeat((MAX_TEMPLATE_LEN - 10) / 21) + &"{% endif %}".repeat((MAX_TEMPLATE_LEN - 10) / 21),
+        ];
+        let handle = std::thread::Builder::new()
+            .stack_size(2 << 20)
+            .spawn(move || {
+                for src in shapes {
+                    // Each shape is within the bound, so it reaches the parser.
+                    assert!(src.len() <= MAX_TEMPLATE_LEN, "{}", src.len());
+                    let refused = vet(&src, &["value", "value_json"]).is_err();
+                    let mut t = Templates::default();
+                    assert!(refused == t.set("k", &src).is_err(), "{}", &src[..40]);
+                    if !refused {
+                        let _ = t.render_value("k", "1");
+                    }
+                }
+            })
+            .unwrap();
+        handle.join().expect("no stack overflow");
+        let reproduced = format!("{{{{ value_json{} }}}}", ".a".repeat(3000));
+        assert!(vet(&reproduced, &["value_json"]).unwrap_err().contains("longer than"));
+        let long = format!("{{{{ value{} }}}}", " ".repeat(MAX_TEMPLATE_LEN));
+        assert!(vet(&long, &["value"]).unwrap_err().contains("longer than"));
+        let deep = format!("{{{{ value_json{} }}}}", ".a".repeat(100));
+        assert!(vet(&deep, &["value_json"]).unwrap_err().contains("deeper than"));
+        assert!(vet(&format!("{{{{ value_json{} }}}}", ".a".repeat(30)), &["value_json"]).is_ok());
     }
 
     /// How many hand-written vectors `vet` admits, and how many of those

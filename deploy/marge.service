@@ -31,6 +31,9 @@ KillSignal=SIGTERM
 TimeoutStopSec=15
 Restart=on-failure
 RestartSec=2
+# Exit status 2 is a bad configuration (an empty token, an unusable
+# storage directory, a bad setting): restarting will not fix it.
+RestartPreventExitStatus=2
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

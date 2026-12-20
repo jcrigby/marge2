@@ -96,8 +96,52 @@ fn template_expr() -> impl Strategy<Value = String> {
     })
 }
 
+/// Long payloads: what makes a growing filter costly. The review of
+/// 2026-12-18 aborted Marge with six `join`s on 1,000 characters.
+fn long_payload() -> impl Strategy<Value = String> {
+    let len = prop::sample::select(&[1_000usize, 10_000, 100_000, 1 << 20][..]);
+    prop_oneof![
+        (len.clone(), prop::sample::select(&["x", "<", "é", "\\", "\"", "😀"][..])).prop_map(|(n, c)| c.repeat(n / c.len())),
+        len.clone().prop_map(|n| serde_json::to_string(&vec!["<a>"; n / 8]).unwrap()),
+        len.prop_map(|n| format!("{{\"a\": {}}}", serde_json::to_string(&"<".repeat(n / 2)).unwrap())),
+    ]
+}
+
+/// Long chains of the operations that grow or nest, longer than the
+/// recursive grammar reaches: a mix of links, one link a few times (so a
+/// growing filter compounds), or one link far past the length and depth
+/// bounds. The prefix is a run of unary operators, also up to far past its
+/// bound.
+fn chain_template() -> impl Strategy<Value = String> {
+    let link = || {
+        prop::sample::select(
+            &[
+                " | join('aaaaaaaaaaaaaaaaaaaa')", " | join", " | tojson", " | string", ".a", "['a']", "[0]", " * 3",
+                " + value", " | default('d')", " | truncate(5)", " | int(0)",
+            ][..],
+        )
+    };
+    let links = prop_oneof![
+        prop::collection::vec(link(), 1..14).prop_map(|l| l.concat()),
+        (link(), 2usize..14).prop_map(|(l, n)| l.repeat(n)),
+        (link(), prop::sample::select(&[100usize, 2_000, 50_000, 300_000][..])).prop_map(|(l, n)| l.repeat(n)),
+    ];
+    // Runs both under the length bound (bare `-` and `+`) and past it.
+    let unary = prop::sample::select(&["-", "+", "not "][..]);
+    let prefix = prop_oneof![
+        3 => Just(String::new()),
+        1 => Just("(".to_string()),
+        2 => (unary, prop::sample::select(&[1usize, 8, 9, 1_000, 4_000, 300_000][..])).prop_map(|(u, n)| u.repeat(n)),
+    ];
+    (prop::sample::select(&["value", "value_json"][..]), links, prefix).prop_map(|(head, links, prefix)| {
+        let close = if prefix == "(" { ")" } else { "" };
+        format!("{{{{ {prefix}{head}{links}{close} }}}}")
+    })
+}
+
 fn template() -> impl Strategy<Value = String> {
     prop_oneof![
+        chain_template(),
         template_expr().prop_map(|e| format!("{{{{ {e} }}}}")),
         (template_expr(), template_expr()).prop_map(|(t, e)| format!("{{% if {t} %}}{{{{ {e} }}}}{{% else %}}x{{% endif %}}")),
     ]
@@ -205,7 +249,8 @@ proptest! {
 
     /// A vetted template renders or fails on any payload; it never panics.
     #[test]
-    fn vetted_templates_never_panic(src in template(), payloads in prop::collection::vec(extreme_payload(), 1..4),
+    fn vetted_templates_never_panic(src in template(),
+                                    payloads in prop::collection::vec(prop_oneof![4 => extreme_payload(), 1 => long_payload()], 1..4),
                                     values in prop::collection::vec(command_value(), 1..3)) {
         if vet(&src, &["value", "value_json"]).is_ok() {
             let mut t = Templates::default();

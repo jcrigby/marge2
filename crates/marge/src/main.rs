@@ -64,14 +64,21 @@ async fn main() {
         core.push(("mqtt platform", platform));
     }
     // The core tasks run for the life of the process. If one stops, by a
-    // panic or otherwise, Marge stops too rather than serve calls that
-    // quietly do nothing.
+    // panic or otherwise, Marge saves what it can and stops too, rather
+    // than serve calls that quietly do nothing. During a clean stop they
+    // end on purpose.
     for (name, task) in core {
+        let hub = hub.clone();
         tokio::spawn(async move {
-            match task.await {
+            let result = task.await;
+            if hub.stopping.load(std::sync::atomic::Ordering::SeqCst) {
+                return;
+            }
+            match result {
                 Err(e) if e.is_panic() => eprintln!("marge: the {name} task panicked; exiting"),
                 _ => eprintln!("marge: the {name} task stopped; exiting"),
             }
+            hub.restore.save(&hub, true);
             std::process::exit(1);
         });
     }
@@ -109,6 +116,7 @@ async fn main() {
 /// Stop as the oracle does: say so on the birth topic and leave the
 /// broker, then save the states entities take back at the next start.
 async fn shutdown(hub: &hub::Hub) {
+    hub.stopping.store(true, std::sync::atomic::Ordering::SeqCst);
     if let Some(tx) = hub.mqtt.get() {
         let (reply, done) = tokio::sync::oneshot::channel();
         if tx.send(mqtt::Msg::Shutdown { reply }).await.is_ok() {

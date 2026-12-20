@@ -86,6 +86,12 @@ payload rather than approximate, so each is a candidate for a later rung:
   any `&...;` of letters, digits and `#`.
 - Names that are not ASCII. Home Assistant transliterates them into entity
   ids (`Küche` becomes `kuche`).
+- Templates longer than 4,096 bytes, nested deeper than 64, or with more
+  than 8 signs or `not`s in a row. MiniJinja's parser recurses without a
+  bound on these, and Zigbee2MQTT's longest template is under 500 bytes.
+  At render, any text or list over 1 MiB from `+`, `*`, `join` or `tojson`
+  is refused; Python would build it, and Home Assistant would stall or run
+  out of memory.
 - A device with `suggested_area` (the area becomes part of the entity id),
   with `connections`, with several identifiers, or with no name (Home
   Assistant then uses the broker's host name).

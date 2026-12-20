@@ -44,6 +44,9 @@ pub struct Hub {
     /// Where context ids, and the other ids the oracle makes at random,
     /// come from.
     ids: ContextIds,
+    /// Set once Marge has begun a clean stop, during which core tasks end
+    /// on purpose.
+    pub stopping: std::sync::atomic::AtomicBool,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -108,6 +111,7 @@ impl Hub {
             user_id: ids.id(clock.now()).to_lowercase(),
             clock,
             ids,
+            stopping: Default::default(),
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
             mqtt: OnceLock::new(),
