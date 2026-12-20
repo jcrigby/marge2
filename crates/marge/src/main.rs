@@ -8,17 +8,29 @@ mod ws;
 
 use std::sync::Arc;
 
-fn env(name: &str, default: &str) -> String {
-    std::env::var(name).unwrap_or_else(|_| default.to_string())
+/// A setting that cannot be used: say so and stop, with the status that
+/// tells a service manager not to try again.
+fn unusable(message: impl std::fmt::Display) -> ! {
+    eprintln!("marge: {message}");
+    std::process::exit(2);
+}
+
+/// A setting read with `parse`, or `default` when it is unset or empty.
+fn setting<T: std::str::FromStr>(name: &str, default: T, what: &str) -> T {
+    match std::env::var(name) {
+        Ok(v) if !v.is_empty() => v.parse().unwrap_or_else(|_| unusable(format!("{name} must be {what}, not {v:?}"))),
+        _ => default,
+    }
 }
 
 #[tokio::main]
 async fn main() {
-    let port: u16 = env("MARGE_HTTP_PORT", "8124").parse().expect("MARGE_HTTP_PORT must be a port number");
-    let token = std::env::var("MARGE_TOKEN").expect("MARGE_TOKEN must be set (bearer token for the API)");
+    let port: u16 = setting("MARGE_HTTP_PORT", 8124, "a port number");
+    let address: std::net::IpAddr =
+        setting("MARGE_HTTP_HOST", std::net::Ipv4Addr::LOCALHOST.into(), "an IP address, such as 0.0.0.0 or ::");
+    let token = std::env::var("MARGE_TOKEN").unwrap_or_default();
     if token.trim().is_empty() {
-        eprintln!("marge: MARGE_TOKEN is empty; set it to a secret bearer token");
-        std::process::exit(2);
+        unusable("MARGE_TOKEN is unset or empty; set it to a secret bearer token");
     }
     // What Marge remembers between runs: MARGE_STORAGE_DIR, or `.storage`
     // in the config directory, as Home Assistant keeps it.
@@ -34,36 +46,22 @@ async fn main() {
         }
         Some(dir) => match storage::Storage::open(dir) {
             Ok(s) => Some(Arc::new(s)),
-            Err(e) => {
-                eprintln!("marge: storage {e}; exiting");
-                std::process::exit(2);
-            }
+            Err(e) => unusable(format!("storage {e}; exiting")),
         },
     };
     let mqtt_settings = mqtt::Settings::read(
         |name| std::env::var(name).ok(),
         |path| std::fs::read(path).map_err(|e| format!("{path}: {e}")),
     )
-    .unwrap_or_else(|e| {
-        eprintln!("marge: MQTT: {e}");
-        std::process::exit(2);
-    });
-    let save_states = match storage::SaveStates::parse(std::env::var("MARGE_SAVE_STATES").ok().as_deref()) {
-        Ok(mode) => mode,
-        Err(e) => {
-            eprintln!("marge: {e}");
-            std::process::exit(2);
-        }
-    };
+    .unwrap_or_else(|e| unusable(format!("MQTT: {e}")));
+    let save_states =
+        storage::SaveStates::parse(std::env::var("MARGE_SAVE_STATES").ok().as_deref()).unwrap_or_else(|e| unusable(e));
     // Both files are read before anything runs: one that is there and
     // cannot be used stops Marge, rather than be overwritten.
-    let unusable = |e: String| -> ! {
-        eprintln!("marge: storage {e}; exiting rather than overwrite it");
-        std::process::exit(2);
-    };
-    let restore = storage::Restore::new(storage.clone()).unwrap_or_else(|e| unusable(e));
+    let unreadable = |e: String| -> ! { unusable(format!("storage {e}; exiting rather than overwrite it")) };
+    let restore = storage::Restore::new(storage.clone()).unwrap_or_else(|e| unreadable(e));
     let registry = match &storage {
-        Some(s) => mqtt::load_registry(s).unwrap_or_else(|e| unusable(e)),
+        Some(s) => mqtt::load_registry(s).unwrap_or_else(|e| unreadable(e)),
         None => Default::default(),
     };
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
@@ -125,22 +123,61 @@ async fn main() {
         });
     }
 
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("cannot bind HTTP port");
-    eprintln!("marge listening on 127.0.0.1:{port}");
-    axum::serve(listener, api::router(hub.clone()))
-        .with_graceful_shutdown(async {
-            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).unwrap();
+    let bind = std::net::SocketAddr::new(address, port);
+    // The port may still be held by a Marge that is stopping: worth a retry
+    // by the service manager, so not exit status 2.
+    let listener = tokio::net::TcpListener::bind(bind).await.unwrap_or_else(|e| {
+        eprintln!("marge: cannot listen on {bind}: {e}");
+        std::process::exit(1);
+    });
+    eprintln!("marge listening on {bind}");
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .unwrap_or_else(|e| unusable(format!("cannot watch for SIGTERM: {e}")));
+    let signalled = Arc::new(tokio::sync::Notify::new());
+    let server = axum::serve(listener, api::router(hub.clone())).with_graceful_shutdown({
+        let (hub, signalled) = (hub.clone(), signalled.clone());
+        async move {
             tokio::select! { _ = term.recv() => {}, _ = tokio::signal::ctrl_c() => {} }
-        })
-        .await
-        .unwrap();
+            signalled.notify_one();
+            // Runs end first, so that calls waiting on them are answered
+            // and the server can finish the requests it has.
+            stop_automations(&hub).await;
+        }
+    });
+    tokio::select! {
+        served = std::future::IntoFuture::into_future(server) => {
+            if let Err(e) = served {
+                eprintln!("marge: the HTTP server failed: {e}");
+            }
+        }
+        _ = async {
+            signalled.notified().await;
+            tokio::time::sleep(DRAIN).await;
+        } => eprintln!("marge: requests still open {}s after the stop began; stopping without them", DRAIN.as_secs()),
+    }
     shutdown(&hub).await;
+}
+
+/// How long a clean stop waits for open requests, well within the
+/// service unit's TimeoutStopSec, which would end Marge before it saves.
+const DRAIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Stop every automation run and the automation task, as the oracle stops
+/// its automations when it stops.
+async fn stop_automations(hub: &hub::Hub) {
+    hub.stopping.store(true, std::sync::atomic::Ordering::SeqCst);
+    if let Some(tx) = hub.automation.get() {
+        let (done, stopped) = tokio::sync::oneshot::channel();
+        if tx.send(automation::Msg::Stop(done)).await.is_ok() {
+            let _ = stopped.await;
+        }
+    }
 }
 
 /// Stop as the oracle does: say so on the birth topic and leave the
 /// broker, then save the states entities take back at the next start.
 async fn shutdown(hub: &hub::Hub) {
-    hub.stopping.store(true, std::sync::atomic::Ordering::SeqCst);
+    stop_automations(hub).await;
     if let Some(tx) = hub.mqtt.get() {
         let (reply, done) = tokio::sync::oneshot::channel();
         if tx.send(mqtt::Msg::Shutdown { reply }).await.is_ok() {

@@ -289,6 +289,7 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
     // The network task only moves packets. All handling happens in one
     // second task, in arrival order, so it can await client calls without
     // stalling the connection.
+    let stopping = hub.clone();
     let network = tokio::spawn(async move {
         let mut connected = false;
         let mut wait = RECONNECT_FIRST;
@@ -306,6 +307,10 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
                     Msg::Publish { topic: p.topic, payload: p.payload.to_vec(), retain: p.retain }
                 }
                 Ok(_) => continue,
+                Err(_) if stopping.stopping.load(std::sync::atomic::Ordering::SeqCst) => {
+                    // Marge left the broker itself.
+                    return;
+                }
                 Err(e) => {
                     if std::mem::take(&mut connected) {
                         let _ = tx.send(Msg::Disconnected).await;

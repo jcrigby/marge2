@@ -30,7 +30,7 @@ pub struct Hub {
     /// Mailbox of the MQTT task, once MQTT is configured.
     pub mqtt: OnceLock<mpsc::Sender<mqtt::Msg>>,
     /// Mailbox of the automation task.
-    pub automation: OnceLock<mpsc::Sender<automation::Cmd>>,
+    pub automation: OnceLock<mpsc::Sender<automation::Msg>>,
     /// Every event, for the automation task. Unlike the bus it never drops
     /// an event when its reader falls behind: past [`EVENT_FEED_LIMIT`]
     /// unread events Marge stops instead.

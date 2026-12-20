@@ -27,6 +27,15 @@ pub type Reply = oneshot::Sender<Result<Vec<Arc<State>>, ServiceError>>;
 /// A call to one of the `automation.*` services.
 pub type Cmd = Command<Reply>;
 
+/// What the automation task is sent.
+pub enum Msg {
+    /// A call to `automation.turn_on`, `turn_off`, `toggle` or `trigger`.
+    Call(Cmd),
+    /// Marge is stopping: stop every run, answer every call waiting on one,
+    /// and end. The reply says it is done.
+    Stop(oneshot::Sender<()>),
+}
+
 /// Read `automations.yaml` from the config directory. Entries that use
 /// anything unimplemented are reported and left out.
 pub fn load(config_dir: &Path) -> Vec<Automation> {
@@ -155,13 +164,13 @@ impl Host for HubHost {
 /// when this returns.
 pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHandle<()> {
     let feed = hub.take_event_feed().expect("the automation task is started once");
-    let (tx, mut rx) = mpsc::channel::<Cmd>(crate::hub::MAILBOX);
+    let (tx, mut rx) = mpsc::channel::<Msg>(crate::hub::MAILBOX);
     let _ = hub.automation.set(tx);
     let mut engine = Engine::new(HubHost { hub, feed }, automations);
     tokio::spawn(async move {
         enum Next {
             Event(Arc<Event>),
-            Cmd(Cmd),
+            Msg(Msg),
         }
         loop {
             let next = tokio::select! {
@@ -169,16 +178,34 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>) -> tokio::task::JoinHa
                     Some(event) => Next::Event(event),
                     None => return,
                 },
-                Some(cmd) = rx.recv() => Next::Cmd(cmd),
+                Some(msg) = rx.recv() => Next::Msg(msg),
             };
-            match next {
-                Next::Event(event) => engine.on_event(&event).await,
-                Next::Cmd(cmd) => engine.command(cmd).await,
-            }
-            while engine.iterate().await {
-                while let Ok(cmd) = rx.try_recv() {
-                    engine.command(cmd).await;
+            let mut stop = match next {
+                Next::Event(event) => {
+                    engine.on_event(&event).await;
+                    None
                 }
+                Next::Msg(Msg::Call(cmd)) => {
+                    engine.command(cmd).await;
+                    None
+                }
+                Next::Msg(Msg::Stop(done)) => Some(done),
+            };
+            while stop.is_none() && engine.iterate().await {
+                while let Ok(msg) = rx.try_recv() {
+                    match msg {
+                        Msg::Call(cmd) => engine.command(cmd).await,
+                        Msg::Stop(done) => {
+                            stop = Some(done);
+                            break;
+                        }
+                    }
+                }
+            }
+            if let Some(done) = stop {
+                engine.stop_all().await;
+                let _ = done.send(());
+                return;
             }
         }
     })

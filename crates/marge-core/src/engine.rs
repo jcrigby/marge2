@@ -535,6 +535,25 @@ impl<H: Host> Engine<H> {
         self.release(run.waiter);
     }
 
+    /// Stop every run, queued ones included, as Marge stops: nothing more
+    /// is sent, nothing is written, and every call waiting on a run is
+    /// answered. Events that arrive afterwards still start runs; the caller
+    /// stops feeding them.
+    pub async fn stop_all(&mut self) {
+        let mut ids: Vec<u64> = self.runs.keys().copied().collect();
+        ids.sort_unstable();
+        for id in ids {
+            self.stop(id).await;
+        }
+        self.next.clear();
+        self.unwritten.clear();
+        let mut waiters: Vec<(u64, Waiter<H::Reply>)> = self.waiters.drain().collect();
+        waiters.sort_unstable_by_key(|(id, _)| *id);
+        for (_, waiter) in waiters {
+            self.host.answer(waiter.reply, Ok(Vec::new()));
+        }
+    }
+
     fn release(&mut self, waiter: Option<u64>) {
         let Some(w) = waiter else { return };
         if let Some(entry) = self.waiters.get_mut(&w) {
@@ -922,6 +941,30 @@ mod tests {
     }
 
     /// `automation.trigger` is answered once its runs have finished.
+    #[test]
+    fn stopping_ends_every_run_and_answers_its_callers() {
+        let mut engine = Engine::new(Fake::new(), vec![
+            automation("Ping", "parallel", "switch.a", toggle("switch.b")),
+            automation("Pong", "parallel", "switch.b", toggle("switch.a")),
+            automation("Q", "queued", "switch.q", toggle("switch.x")),
+        ]);
+        poke(&mut engine, "switch.a", "on");
+        for _ in 0..50 {
+            assert!(block_on(engine.iterate()));
+        }
+        command(&mut engine, "trigger", 4);
+        command(&mut engine, "trigger", 5);
+        assert!(engine.running() >= 2, "{}", engine.running());
+        let x = engine.host().states.get("switch.x").map(|s| s.state.clone());
+        block_on(engine.stop_all());
+        assert_eq!(engine.running(), 0);
+        let mut answers = engine.host().answers.clone();
+        answers.sort();
+        assert_eq!(answers, vec![(4, 0), (5, 0)], "both trigger calls are answered");
+        assert!(engine.host().parts.keys().all(|t| engine.host().cancelled.contains(t)), "every part in flight is cancelled");
+        assert_eq!(engine.host().states.get("switch.x").map(|s| s.state.clone()), x, "nothing is written");
+    }
+
     #[test]
     fn a_trigger_call_is_answered_when_its_runs_end() {
         let mut engine = Engine::new(Fake::new(), vec![automation("T", "single", "switch.go", toggle("switch.x"))]);

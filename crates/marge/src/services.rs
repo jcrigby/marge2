@@ -177,7 +177,7 @@ pub async fn call(
         let cmd = automation::Cmd { service: service.to_string(), entity_ids, data, context, reply };
         match hub.automation.get() {
             None => return Ok(Vec::new()),
-            Some(tx) => tx.send(cmd).await.is_ok(),
+            Some(tx) => tx.send(automation::Msg::Call(cmd)).await.is_ok(),
         }
     } else {
         let Some(call) = call else { return Err(ServiceError::NotFound) };

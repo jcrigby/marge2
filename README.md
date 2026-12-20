@@ -84,11 +84,17 @@ golden traces additionally downloads Home Assistant into `oracle/.cache/`.
 ## Running
 
 `MARGE_TOKEN=<secret> cargo run -p marge` serves the REST and WebSocket APIs on
-127.0.0.1. Settings, all environment variables:
+127.0.0.1:8124. Settings, all environment variables; one that cannot be
+used stops Marge at start with exit code 2:
 
 - `MARGE_TOKEN`: the bearer token every API call must present. Required, and
   an empty one is refused.
-- `MARGE_HTTP_PORT`: default 8124.
+- `MARGE_HTTP_HOST`: the IP address to listen on, default 127.0.0.1. Use
+  `0.0.0.0` (or `::`) to serve other machines, as Home Assistant does by
+  default. Plain HTTP: put a TLS proxy in front for anything but a trusted
+  network.
+- `MARGE_HTTP_PORT`: default 8124. If it is taken, Marge exits with code 1,
+  so a service manager tries again.
 - `MARGE_MQTT_HOST`, `MARGE_MQTT_PORT` (default 1883): the broker to join as a
   client. Without a host, MQTT is off.
 - `MARGE_MQTT_CLIENT_ID`: default a random id per run, as Home Assistant
@@ -136,8 +142,10 @@ and the `restart_*` scenarios check that against the oracle:
   and keep `last_triggered`.
 - A removed entity gives up its id. If it returns while the id is still
   free, it gets the id back.
-- On a clean stop (SIGTERM or Ctrl-C) Marge publishes `offline` on
-  `homeassistant/status` and saves everything. Killed, it leaves the broker
+- On a clean stop (SIGTERM or Ctrl-C) Marge ends every automation run
+  (answering calls that wait on one), finishes open HTTP requests for up to
+  5 seconds, publishes `offline` on `homeassistant/status`, leaves the
+  broker and saves everything. Killed, it leaves the broker
   to publish that as its last will, and comes back with what it had saved
   (see `MARGE_SAVE_STATES`): `restart_killed` checks both.
 - Started while the broker is down, it runs without it, keeps trying, and
