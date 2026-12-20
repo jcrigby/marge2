@@ -7,7 +7,11 @@ use std::time::Duration;
 use marge_core::mqtt::{Assumed, Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
 use marge_core::template::Templates;
 use marge_core::{Context, State};
-use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
+use rumqttc::tokio_rustls::rustls::pki_types::pem::PemObject;
+use rumqttc::tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use rumqttc::tokio_rustls::rustls::crypto::aws_lc_rs;
+use rumqttc::tokio_rustls::rustls::{ClientConfig, RootCertStore};
+use rumqttc::{AsyncClient, Event, LastWill, MqttOptions, Packet, QoS, TlsConfiguration, Transport};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::hub::{Change, Hub};
@@ -168,16 +172,110 @@ const RECONNECT_MAX: Duration = Duration::from_secs(10);
 /// Service commands use `try_publish` and fail instead of waiting.
 const CLIENT_REQUESTS: usize = 1 << 16;
 
-pub fn spawn(
-    hub: Arc<Hub>,
-    host: String,
-    port: u16,
-    client_id: Option<String>,
-    registry: Loaded,
-) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
+/// How to reach the broker, from the `MARGE_MQTT_*` settings.
+#[derive(Debug)]
+pub struct Settings {
+    pub host: String,
+    pub port: u16,
+    pub client_id: Option<String>,
+    pub credentials: Option<(String, String)>,
+    /// TLS, checked when the settings are read: the certificate authority
+    /// to trust, and a client certificate and key if the broker asks for one.
+    pub tls: Option<Arc<ClientConfig>>,
+}
+
+/// A TLS configuration from PEM files, or why they will not do.
+fn tls_config(ca: &[u8], client: Option<(&[u8], &[u8])>) -> Result<ClientConfig, String> {
+    let mut roots = RootCertStore::empty();
+    for cert in CertificateDer::pem_slice_iter(ca) {
+        let cert = cert.map_err(|e| format!("not PEM certificates: {e}"))?;
+        roots.add(cert).map_err(|e| format!("not a usable certificate: {e}"))?;
+    }
+    if roots.is_empty() {
+        return Err("holds no certificate".into());
+    }
+    let builder = ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| e.to_string())?
+        .with_root_certificates(roots);
+    let Some((cert, key)) = client else { return Ok(builder.with_no_client_auth()) };
+    let chain = CertificateDer::pem_slice_iter(cert)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("client certificate: not PEM certificates: {e}"))?;
+    if chain.is_empty() {
+        return Err("client certificate: holds no certificate".into());
+    }
+    let key = PrivateKeyDer::from_pem_slice(key).map_err(|e| format!("client key: {e}"))?;
+    builder.with_client_auth_cert(chain, key).map_err(|e| format!("client certificate and key: {e}"))
+}
+
+impl Settings {
+    /// None without `MARGE_MQTT_HOST`: MQTT is off. Settings that do not
+    /// fit together, or files that cannot be read, are an error.
+    pub fn read(var: impl Fn(&str) -> Option<String>, file: impl Fn(&str) -> Result<Vec<u8>, String>) -> Result<Option<Settings>, String> {
+        let var = |name: &str| var(name).filter(|v| !v.is_empty());
+        let Some(host) = var("MARGE_MQTT_HOST") else {
+            let set: Vec<&str> = [
+                "MARGE_MQTT_PORT", "MARGE_MQTT_USERNAME", "MARGE_MQTT_PASSWORD", "MARGE_MQTT_PASSWORD_FILE",
+                "MARGE_MQTT_CA_FILE", "MARGE_MQTT_CLIENT_CERT_FILE", "MARGE_MQTT_CLIENT_KEY_FILE",
+            ]
+            .into_iter()
+            .filter(|n| var(n).is_some())
+            .collect();
+            return if set.is_empty() { Ok(None) } else { Err(format!("{} set without MARGE_MQTT_HOST", set.join(", "))) };
+        };
+        let port = match var("MARGE_MQTT_PORT") {
+            None => 1883,
+            Some(p) => p.parse().map_err(|_| format!("MARGE_MQTT_PORT must be a port number, not {p:?}"))?,
+        };
+        let password = match (var("MARGE_MQTT_PASSWORD"), var("MARGE_MQTT_PASSWORD_FILE")) {
+            (Some(_), Some(_)) => return Err("set MARGE_MQTT_PASSWORD or MARGE_MQTT_PASSWORD_FILE, not both".into()),
+            (Some(p), None) => Some(p),
+            (None, Some(path)) => {
+                let bytes = file(&path)?;
+                let text = String::from_utf8(bytes).map_err(|_| format!("{path}: the password is not UTF-8"))?;
+                // A trailing newline is the file's, not the password's.
+                Some(text.strip_suffix('\n').map(|t| t.strip_suffix('\r').unwrap_or(t)).unwrap_or(&text).to_string())
+            }
+            (None, None) => None,
+        };
+        let credentials = match (var("MARGE_MQTT_USERNAME"), password) {
+            (Some(user), password) => Some((user, password.unwrap_or_default())),
+            (None, Some(_)) => return Err("a password is set without MARGE_MQTT_USERNAME".into()),
+            (None, None) => None,
+        };
+        let client = match (var("MARGE_MQTT_CLIENT_CERT_FILE"), var("MARGE_MQTT_CLIENT_KEY_FILE")) {
+            (Some(cert), Some(key)) => Some((file(&cert)?, file(&key)?)),
+            (None, None) => None,
+            _ => return Err("set MARGE_MQTT_CLIENT_CERT_FILE and MARGE_MQTT_CLIENT_KEY_FILE together".into()),
+        };
+        let tls = match (var("MARGE_MQTT_CA_FILE"), client) {
+            (Some(path), client) => {
+                let ca = file(&path)?;
+                let client = client.as_ref().map(|(c, k)| (c.as_slice(), k.as_slice()));
+                Some(Arc::new(tls_config(&ca, client).map_err(|e| format!("TLS from {path}: {e}"))?))
+            }
+            (None, Some(_)) => return Err("a client certificate needs MARGE_MQTT_CA_FILE, which turns TLS on".into()),
+            (None, None) => None,
+        };
+        Ok(Some(Settings { host, port, client_id: var("MARGE_MQTT_CLIENT_ID"), credentials, tls }))
+    }
+}
+
+pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded) -> (tokio::task::JoinHandle<()>, tokio::task::JoinHandle<()>) {
+    let Settings { host, port, client_id, credentials, tls } = settings;
     let mut opts = MqttOptions::new(client_id.unwrap_or_else(|| random_client_id(&hub)), host, port);
     opts.set_keep_alive(Duration::from_secs(60));
     opts.set_max_packet_size(1 << 20, 1 << 20);
+    // As on the oracle: if Marge goes without saying goodbye, the broker
+    // says it for it, so devices know their hub is gone.
+    opts.set_last_will(LastWill::new(BIRTH_TOPIC, "offline", QoS::AtMostOnce, false));
+    if let Some((user, password)) = credentials {
+        opts.set_credentials(user, password);
+    }
+    if let Some(config) = tls {
+        opts.set_transport(Transport::Tls(TlsConfiguration::Rustls(config)));
+    }
     let (client, mut eventloop) = AsyncClient::new(opts, CLIENT_REQUESTS);
     let (tx, mut rx) = mpsc::channel(crate::hub::MAILBOX);
     let _ = hub.mqtt.set(tx.clone());
@@ -892,6 +990,76 @@ fn write_state(hub: &Hub, slot: &Slot) -> Option<Arc<State>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn settings(vars: &[(&str, &str)]) -> Result<Option<Settings>, String> {
+        let vars: std::collections::HashMap<String, String> = vars.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        Settings::read(
+            |n| vars.get(n).cloned(),
+            |path| match path {
+                "/pw" => Ok(b"s3cret\n".to_vec()),
+                "/pw-crlf" => Ok(b"s3cret\r\n".to_vec()),
+                "/ca" => Ok(include_bytes!("testdata/mqtt-tls/ca.pem").to_vec()),
+                "/cert" => Ok(include_bytes!("testdata/mqtt-tls/client.pem").to_vec()),
+                "/key" => Ok(include_bytes!("testdata/mqtt-tls/client.key").to_vec()),
+                "/garbage" => Ok(b"s3cret\n".to_vec()),
+                "/broken" => Ok(b"-----BEGIN CERTIFICATE-----\nnot base64!\n-----END CERTIFICATE-----\n".to_vec()),
+                _ => Err(format!("{path}: not found")),
+            },
+        )
+    }
+
+    #[test]
+    fn broker_settings_are_read_whole_or_refused() {
+        assert!(settings(&[]).unwrap().is_none());
+        let plain = settings(&[("MARGE_MQTT_HOST", "b")]).unwrap().unwrap();
+        assert_eq!((plain.host.as_str(), plain.port), ("b", 1883));
+        assert!(plain.client_id.is_none() && plain.credentials.is_none() && plain.tls.is_none());
+
+        let full = settings(&[
+            ("MARGE_MQTT_HOST", "b"),
+            ("MARGE_MQTT_PORT", "8883"),
+            ("MARGE_MQTT_CLIENT_ID", "marge"),
+            ("MARGE_MQTT_USERNAME", "u"),
+            ("MARGE_MQTT_PASSWORD_FILE", "/pw"),
+            ("MARGE_MQTT_CA_FILE", "/ca"),
+            ("MARGE_MQTT_CLIENT_CERT_FILE", "/cert"),
+            ("MARGE_MQTT_CLIENT_KEY_FILE", "/key"),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(full.port, 8883);
+        assert_eq!(full.client_id.as_deref(), Some("marge"));
+        assert_eq!(full.credentials, Some(("u".into(), "s3cret".into())));
+        assert!(full.tls.unwrap().client_auth_cert_resolver.has_certs());
+        let server_only = settings(&[("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/ca")]).unwrap().unwrap();
+        assert!(!server_only.tls.unwrap().client_auth_cert_resolver.has_certs());
+
+        let crlf = settings(&[("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_USERNAME", "u"), ("MARGE_MQTT_PASSWORD_FILE", "/pw-crlf")]);
+        assert_eq!(crlf.unwrap().unwrap().credentials, Some(("u".into(), "s3cret".into())));
+        let inline = settings(&[("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_USERNAME", "u"), ("MARGE_MQTT_PASSWORD", "p\n")]);
+        assert_eq!(inline.unwrap().unwrap().credentials, Some(("u".into(), "p\n".into())), "only a file's newline is dropped");
+        let user_only = settings(&[("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_USERNAME", "u")]);
+        assert_eq!(user_only.unwrap().unwrap().credentials, Some(("u".into(), String::new())));
+
+        for (bad, says) in [
+            (vec![("MARGE_MQTT_USERNAME", "u")], "without MARGE_MQTT_HOST"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_PORT", "x")], "port number"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_PASSWORD", "p")], "without MARGE_MQTT_USERNAME"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_USERNAME", "u"), ("MARGE_MQTT_PASSWORD", "p"), ("MARGE_MQTT_PASSWORD_FILE", "/pw")], "not both"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_USERNAME", "u"), ("MARGE_MQTT_PASSWORD_FILE", "/nope")], "/nope"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/ca"), ("MARGE_MQTT_CLIENT_CERT_FILE", "/cert")], "together"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CLIENT_CERT_FILE", "/cert"), ("MARGE_MQTT_CLIENT_KEY_FILE", "/key")], "turns TLS on"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/nope")], "/nope"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/garbage")], "no certificate"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/broken")], "not PEM"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/ca"), ("MARGE_MQTT_CLIENT_CERT_FILE", "/garbage"), ("MARGE_MQTT_CLIENT_KEY_FILE", "/key")], "client certificate: holds no"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/ca"), ("MARGE_MQTT_CLIENT_CERT_FILE", "/cert"), ("MARGE_MQTT_CLIENT_KEY_FILE", "/garbage")], "client key"),
+            (vec![("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/ca"), ("MARGE_MQTT_CLIENT_CERT_FILE", "/ca"), ("MARGE_MQTT_CLIENT_KEY_FILE", "/key")], "client certificate and key"),
+        ] {
+            let e = settings(&bad).unwrap_err();
+            assert!(e.contains(says), "{bad:?}: {e}");
+        }
+    }
 
     #[test]
     fn client_ids_are_random_base62() {

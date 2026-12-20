@@ -24,6 +24,14 @@ EnvironmentFile=/etc/marge/marge.env
 Environment=MARGE_CONFIG_DIR=/etc/marge
 Environment=MARGE_STORAGE_DIR=/var/lib/marge
 Environment=MARGE_MQTT_HOST=127.0.0.1
+# A broker login: keep the password out of the unit and the environment
+# file with a credential, readable only by this service.
+#   LoadCredential=mqtt-password:/etc/marge/mqtt-password
+#   Environment=MARGE_MQTT_USERNAME=marge
+#   Environment=MARGE_MQTT_PASSWORD_FILE=%d/mqtt-password
+# TLS: MARGE_MQTT_CA_FILE, and MARGE_MQTT_CLIENT_CERT_FILE with
+# MARGE_MQTT_CLIENT_KEY_FILE for a client certificate (the key also by
+# LoadCredential).
 StateDirectory=marge
 DynamicUser=yes
 # SIGTERM lets Marge say "offline" on the birth topic and save its states.

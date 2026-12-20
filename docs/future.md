@@ -179,8 +179,6 @@ Marge refuses these or has not yet checked them against the oracle:
   `brightness: true` on a basic light. Marge refuses the payload.
 - `brightness_scale` and `white_scale` given as text or as a fraction are
   refused; the oracle converts them to whole numbers.
-- After a restart, the oracle restores an optimistic light's last
-  attributes. Marge keeps no state across restarts yet.
 
 ## Automations that Marge refuses for now
 
@@ -276,6 +274,14 @@ Also done:
 - A panic while the state lock is held stops the process rather than serving
   state that may be half written.
 - The MQTT client id is random per run unless `MARGE_MQTT_CLIENT_ID` is set.
+  The broker login, TLS (a CA file, and a client certificate and key) and a
+  last will of "offline" on `homeassistant/status` are as on the oracle.
+  The oracle's "auto" CA (the certifi bundle) and its `tls_insecure` switch
+  are not offered: a CA file is required for TLS, and certificate names are
+  always checked. The settings, and TLS files down to whether the key fits
+  the certificate, are checked at start; the last will is checked by hand
+  (SIGKILL against mosquitto), not by a recorded scenario, until the
+  harness can kill a hub (see "Persistence and restarts" below).
   Reconnection waits 1, 2, 4 and 8 seconds, then every 10 (the oracle always
   waits 10).
 - The task mailboxes are bounded at 1024 and senders wait. While the MQTT

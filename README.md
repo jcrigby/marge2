@@ -91,6 +91,19 @@ golden traces additionally downloads Home Assistant into `oracle/.cache/`.
   client. Without a host, MQTT is off.
 - `MARGE_MQTT_CLIENT_ID`: default a random id per run, as Home Assistant
   makes one, so two hubs on one broker do not disconnect each other.
+- `MARGE_MQTT_USERNAME`, with `MARGE_MQTT_PASSWORD` or
+  `MARGE_MQTT_PASSWORD_FILE` (one trailing newline in the file is dropped):
+  the broker login. A password without a username is refused.
+- `MARGE_MQTT_CA_FILE`: turns TLS on, trusting the PEM certificate
+  authorities in this file. `MARGE_MQTT_CLIENT_CERT_FILE` and
+  `MARGE_MQTT_CLIENT_KEY_FILE` (PEM, both or neither) answer a broker that
+  asks for a client certificate. Unreadable files, files without a
+  certificate or key, and a key that does not match its certificate stop
+  Marge at start with exit code 2; a broker that the CA does not vouch for
+  is logged and retried, like any failed connection.
+- Marge leaves "offline" as its last will on `homeassistant/status`, as Home
+  Assistant does, so the broker announces it if Marge dies without a clean
+  stop; it says "online" there when it connects. Keepalive is 60 seconds.
 - `MARGE_CONFIG_DIR`: where `automations.yaml` is read from.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge

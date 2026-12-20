@@ -40,6 +40,14 @@ async fn main() {
             }
         },
     };
+    let mqtt_settings = mqtt::Settings::read(
+        |name| std::env::var(name).ok(),
+        |path| std::fs::read(path).map_err(|e| format!("{path}: {e}")),
+    )
+    .unwrap_or_else(|e| {
+        eprintln!("marge: MQTT: {e}");
+        std::process::exit(2);
+    });
     let save_states = match storage::SaveStates::parse(std::env::var("MARGE_SAVE_STATES").ok().as_deref()) {
         Ok(mode) => mode,
         Err(e) => {
@@ -67,10 +75,8 @@ async fn main() {
     };
     let mut core = vec![("automation", automation::spawn(hub.clone(), automations))];
 
-    if let Ok(host) = std::env::var("MARGE_MQTT_HOST") {
-        let mqtt_port: u16 = env("MARGE_MQTT_PORT", "1883").parse().expect("MARGE_MQTT_PORT must be a port number");
-        let client_id = std::env::var("MARGE_MQTT_CLIENT_ID").ok().filter(|c| !c.is_empty());
-        let (network, platform) = mqtt::spawn(hub.clone(), host, mqtt_port, client_id, registry);
+    if let Some(settings) = mqtt_settings {
+        let (network, platform) = mqtt::spawn(hub.clone(), settings, registry);
         core.push(("mqtt network", network));
         core.push(("mqtt platform", platform));
     }
