@@ -8,12 +8,18 @@ against, the core's purity rules, the verify script, CI and this guard are
 the check itself.
 
 Edits through Edit, Write and NotebookEdit are matched by path. A Bash
-command is matched by the guarded paths it names and by whether it looks
-like it writes. That is a tripwire for honest mistakes, not a wall: CI
-judges a pull request with the base branch's copy of these files.
+command is matched by what it writes: the target of a redirection, the
+destination of `cp`, `install` or `ln`, and every argument of the other
+commands that write (`mv`, `rm`, `sed -i`, `tee`, `git checkout` and the
+like). Running or reading a guarded file does not ask. A command that runs
+an interpreter (python, perl, ruby, node) asks whenever it names a guarded
+path at all, since a script can write anything it names. That is a
+tripwire for honest mistakes, not a wall: CI judges a pull request with the
+base branch's copy of these files.
 """
 import json
 import re
+import shlex
 import sys
 
 GUARDED = (
@@ -22,26 +28,72 @@ GUARDED = (
     "scripts/verify.sh", ".github/", ".claude/hooks/", ".claude/settings.json",
 )
 
-# What makes a shell command a write. Redirections to /dev/null and between
-# descriptors are not.
-WRITES = re.compile(
-    r"(?<![0-9&])>(?!\s*/dev/null)(?!&)|\bsed\s+(-[a-zA-Z]*\s+)*-i|\btee\b|\bcp\b|\bmv\b|\brm\b|\btruncate\b|\bdd\b"
-    r"|\binstall\b|\bpatch\b|\bgit\s+(apply|checkout|restore|am|stash)\b|\bln\b|\bpython3?\b|\bperl\b|\bruby\b|\bnode\b"
-    r"|\bchmod\b|\bunlink\b")
+INTERPRETER = re.compile(r"\b(python3?|perl|ruby|node)\b")
+# A redirection's target. Redirections to /dev/null and between descriptors
+# are not writes to a file.
+REDIRECT = re.compile(r"(?<![0-9&<])\d?>>?\|?\s*(?!&)([^\s;&|<>]+)")
+# Commands that write to every argument they are given.
+WRITE_ALL = {"mv", "rm", "tee", "truncate", "dd", "patch", "chmod", "unlink", "rmdir", "touch"}
+# Commands that write only to their last argument.
+WRITE_LAST = {"cp", "install", "ln", "rsync"}
+GIT_WRITES = {"apply", "checkout", "restore", "am", "stash", "rm", "mv"}
 
 
 def guarded_in(text: str) -> list[str]:
     return [g for g in GUARDED if g in text]
 
 
+def words(segment: str) -> list[str]:
+    try:
+        return shlex.split(segment, comments=True)
+    except ValueError:
+        return segment.split()
+
+
+def written_by(segment: str) -> list[str]:
+    """What one simple command writes to, as far as its words show."""
+    targets = [t for t in REDIRECT.findall(segment) if t != "/dev/null"]
+    w = [x for x in words(segment) if not re.match(r"^\d?>", x)]
+    # Skip leading assignments and wrappers that run the next word.
+    while w and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w[0]) or w[0] in {"sudo", "env", "nice", "time", "command"}):
+        w = w[1:]
+    if not w:
+        return targets
+    cmd, args = w[0].rsplit("/", 1)[-1], [a for a in w[1:] if a not in {">", ">>"}]
+    if cmd in WRITE_ALL:
+        targets += args
+    elif cmd in WRITE_LAST and args:
+        targets.append(args[-1])
+    elif cmd == "sed" and any(re.match(r"^-[a-zA-Z]*i", a) or a.startswith("--in-place") for a in args):
+        targets += args
+    elif cmd == "git" and args and args[0] in GIT_WRITES:
+        targets += args
+    return targets
+
+
+def guarded_target(target: str) -> list[str]:
+    """The guarded paths a write to `target` touches: a guarded directory
+    named without its slash counts, as `rm -r oracle/golden` does."""
+    return [g for g in GUARDED if g in target or (g.endswith("/") and (target.rstrip("/") + "/").endswith(g))]
+
+
+def hits_for_bash(command: str) -> list[str]:
+    if INTERPRETER.search(command):
+        return guarded_in(command)
+    hits: list[str] = []
+    for segment in re.split(r"&&|\|\||[;|\n]", command):
+        for target in written_by(segment):
+            for g in guarded_target(target):
+                if g not in hits:
+                    hits.append(g)
+    return hits
+
+
 event = json.load(sys.stdin)
 tool = event.get("tool_name", "")
 tool_input = event.get("tool_input") or {}
-hits: list[str] = []
 if tool == "Bash":
-    command = tool_input.get("command", "")
-    if WRITES.search(command):
-        hits = guarded_in(command)
+    hits = hits_for_bash(tool_input.get("command", ""))
 else:
     hits = guarded_in(tool_input.get("file_path", "") or tool_input.get("notebook_path", ""))
 

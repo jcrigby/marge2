@@ -36,6 +36,13 @@ def test_edits_elsewhere_do_not_ask():
     "python3 - <<'EOF'\nopen('crates/marge-core/tests/data/x.json', 'w')\nEOF",
     "git checkout main -- scripts/verify.sh",
     "cp /tmp/x .claude/settings.json",
+    "mv oracle/golden/a.json /tmp/",
+    "rm -rf oracle/golden",
+    "cat x >> oracle/budgets.yaml",
+    "echo x | tee oracle/HA_VERSION",
+    "dd if=/dev/zero of=oracle/golden/x",
+    "FOO=1 sed -i x .github/workflows/verify.yml",
+    "cd oracle && sed -i s/a/b/ crates/marge/src/x.rs && cp x oracle/src/y",
 ])
 def test_shell_writes_to_the_verification_layer_ask(command):
     assert asks("Bash", command=command)
@@ -47,6 +54,13 @@ def test_shell_writes_to_the_verification_layer_ask(command):
     "git diff oracle/src/",
     "cd oracle && uv run oracle record foo",
     "sed -i s/a/b/ crates/marge/src/mqtt.rs",
+    # Running or reading a guarded file, with output elsewhere (the review at 8b9a3e1).
+    "scripts/verify.sh > /tmp/log 2>&1",
+    "scripts/verify.sh 2>&1 | tee /tmp/verify.log",
+    "bash scripts/verify.sh >log; echo $?",
+    "cp oracle/golden/a.json /tmp/",
+    "cat oracle/HA_VERSION > /tmp/v",
+    "git log -- oracle/golden/",
 ])
 def test_reads_and_other_writes_do_not_ask(command):
     assert not asks("Bash", command=command)
