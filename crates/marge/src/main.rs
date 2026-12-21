@@ -130,6 +130,16 @@ async fn main() {
         });
     }
 
+    // The automations fell too far behind: the event that did not fit is
+    // lost, so Marge saves what it can and stops, as for a dead core task.
+    {
+        let hub = hub.clone();
+        tokio::spawn(async move {
+            hub.overrun.notified().await;
+            save_and_exit(&hub, 1).await;
+        });
+    }
+
     // Saved states reach their file soon after they change, unless
     // MARGE_SAVE_STATES=ha, and replace those entities take back every
     // quarter hour, as on the oracle.

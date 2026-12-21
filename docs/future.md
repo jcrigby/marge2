@@ -361,7 +361,11 @@ Also done:
   platform's mailbox is full, the network task stops reading from the broker,
   so a flood is held back by TCP, not Marge's memory. The automation feed
   cannot wait, because events are fired under the state lock, so past 65,536
-  unread events Marge stops instead of dropping one.
+  unread events Marge stops instead of dropping one. It saves first, as for
+  a dead core task: `fire` raises a signal, since nothing can be saved
+  under the lock, and a task in `main` saves and exits 1 (process test
+  `falling_too_far_behind_saves_and_exits_1`, two automations on
+  `automation_triggered`, which stops in about 2 seconds).
 - A stop has one deadline, 10 seconds from the first signal. Past it, or on
   a second signal, Marge does what a dead core task makes it do: it writes
   the states, and the entity registry as the MQTT task last prepared it,

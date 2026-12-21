@@ -50,6 +50,11 @@ pub struct Hub {
     /// The entity registry as it last stood, prepared and not yet written:
     /// what a stop that cannot wait for the MQTT task writes.
     pub unsaved_registry: Mutex<Option<crate::storage::Prepared>>,
+    /// Raised once when the automation feed overflows. Events are fired
+    /// under the state lock, where nothing can be saved, so the task that
+    /// waits on this saves and exits.
+    pub overrun: tokio::sync::Notify,
+    overran: std::sync::atomic::AtomicBool,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -122,6 +127,8 @@ impl Hub {
             ids,
             stopping: Default::default(),
             unsaved_registry: Mutex::new(None),
+            overrun: tokio::sync::Notify::new(),
+            overran: Default::default(),
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
             mqtt: OnceLock::new(),
@@ -181,9 +188,10 @@ impl Hub {
         let event = Arc::new(event);
         if let Some(feed) = self.automation_events.get()
             && let Err(mpsc::error::TrySendError::Full(_)) = feed.try_send(event.clone())
+            && !self.overran.swap(true, std::sync::atomic::Ordering::SeqCst)
         {
-            tracing::error!(behind = EVENT_FEED_LIMIT, "automations are too far behind; exiting");
-            std::process::exit(1);
+            tracing::error!(behind = EVENT_FEED_LIMIT, "automations are too far behind; saving and exiting");
+            self.overrun.notify_one();
         }
         let _ = self.bus.send(event);
     }
@@ -281,6 +289,26 @@ mod tests {
             assert_eq!(feed.recv().await.unwrap().event_type, format!("e{i}"));
         }
         assert!(matches!(bus.recv().await, Err(broadcast::error::RecvError::Lagged(_))));
+    }
+
+    /// One event past the limit raises `overrun` once, and the process does
+    /// not exit under the state lock.
+    #[tokio::test]
+    async fn an_overflowing_feed_raises_overrun_once() {
+        let hub = Hub::new("t".into());
+        let _feed = hub.take_event_feed().unwrap();
+        let fire = |i: usize| hub.fire(Event {
+            event_type: format!("e{i}"),
+            data: EventData::Custom(serde_json::json!({})),
+            origin: "LOCAL",
+            time_fired: hub.now(),
+            context: hub.context(None),
+        });
+        for i in 0..EVENT_FEED_LIMIT + 3 {
+            fire(i);
+        }
+        tokio::time::timeout(std::time::Duration::from_secs(1), hub.overrun.notified()).await.expect("raised");
+        assert!(tokio::time::timeout(std::time::Duration::from_millis(50), hub.overrun.notified()).await.is_err(), "once");
     }
 
     #[test]

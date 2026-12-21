@@ -206,3 +206,24 @@ fn an_empty_config_dir_is_unset_and_keeps_nothing() {
     assert_eq!(marge.exit(Duration::from_secs(5)).0.code(), Some(0));
     assert!(!cwd.join(".storage").exists());
 }
+
+/// The review at e343bea: two automations on `automation_triggered` double
+/// the backlog until Marge gives up. It now saves before it exits.
+#[test]
+fn falling_too_far_behind_saves_and_exits_1() {
+    let dir = config("backlog");
+    std::fs::write(
+        dir.join("automations.yaml"),
+        "- {id: a, alias: A, mode: parallel, max: 100000, triggers: [{trigger: event, event_type: automation_triggered}, {trigger: event, event_type: go}], actions: []}\n\
+         - {id: b, alias: B, mode: parallel, max: 100000, triggers: [{trigger: event, event_type: automation_triggered}], actions: []}\n",
+    )
+    .unwrap();
+    let mut marge = start(&dir);
+    let _ = std::fs::remove_file(dir.join(".storage/restore_state"));
+    let mut http = std::net::TcpStream::connect(("127.0.0.1", marge.port)).unwrap();
+    write!(http, "POST /api/events/go HTTP/1.1\r\nhost: x\r\nauthorization: Bearer t\r\ncontent-length: 0\r\n\r\n").unwrap();
+    marge.wait_for("automations are too far behind; saving and exiting", Duration::from_secs(30));
+    let (status, _) = marge.exit(Duration::from_secs(5));
+    assert_eq!(status.code(), Some(1));
+    assert!(saved(&dir));
+}
