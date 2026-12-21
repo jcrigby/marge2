@@ -1,0 +1,57 @@
+# automation.reload while two runs wait out a delay: the run of the
+# automation left unchanged goes on; the run of the one whose
+# configuration changed ends with it.
+description: Delayed runs across a reload that changes one automation
+record_events: [automation_reloaded]
+config:
+  automations:
+  - id: kept
+    alias: Kept
+    triggers: [{trigger: event, event_type: kept_go}]
+    actions:
+    - delay: 10
+    - action: switch.turn_on
+      target: {entity_id: switch.a}
+  - id: changed
+    alias: Changed
+    triggers: [{trigger: event, event_type: changed_go}]
+    actions:
+    - delay: 10
+    - action: switch.turn_on
+      target: {entity_id: switch.b}
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: kept_runs
+  rest: {method: POST, path: /api/events/kept_go}
+- id: changed_runs
+  rest: {method: POST, path: /api/events/changed_go}
+- id: edit_automations_yaml
+  config:
+    automations:
+    - id: kept
+      alias: Kept
+      triggers: [{trigger: event, event_type: kept_go}]
+      actions:
+      - delay: 10
+      - action: switch.turn_on
+        target: {entity_id: switch.a}
+    - id: changed
+      alias: Changed
+      triggers: [{trigger: event, event_type: changed_go}]
+      actions:
+      - delay: 20
+      - action: switch.turn_on
+        target: {entity_id: switch.b}
+- id: reload
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: delays_over
+  advance: 11
+- id: much_later
+  advance: 30

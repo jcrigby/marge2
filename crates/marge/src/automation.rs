@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use marge_core::automation::{Automation, ServiceAction};
+use marge_core::automation::{Action, Automation, ServiceAction};
 use marge_core::engine::{Command, Engine, Host, Registered};
 use marge_core::{Context, Event, State};
 use serde_json::{Map, Value};
@@ -76,7 +76,9 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         .iter()
         .filter_map(|v| match Automation::parse(v).and_then(|a| {
             for action in &a.actions {
-                services::check_for_automation(&action.domain, &action.service, &action.data)?;
+                if let Action::Call(call) = action {
+                    services::check_for_automation(&call.domain, &call.service, &call.data)?;
+                }
             }
             Ok(a)
         }) {
@@ -225,16 +227,26 @@ pub fn spawn(
         enum Next {
             Event(Arc<Event>),
             Msg(Msg),
+            Time,
         }
         loop {
+            // A delay ends by the hub's monotonic clock. When the
+            // harness's test clock moves it forward, the task sees that at
+            // its next wake, which the harness's barrier provides.
+            let due = engine.next_due().map(|at| at.saturating_sub(engine.host().hub.monotonic()));
             let next = tokio::select! {
                 event = engine.host_mut().feed.recv() => match event {
                     Some(event) => Next::Event(event),
                     None => return,
                 },
                 Some(msg) = rx.recv() => Next::Msg(msg),
+                _ = tokio::time::sleep(due.unwrap_or_default()), if due.is_some() => Next::Time,
             };
             let mut stop = match next {
+                Next::Time => {
+                    tracing::debug!("woken by the clock: a delay may have ended");
+                    None
+                }
                 Next::Event(event) => {
                     engine.on_event(&event).await;
                     None

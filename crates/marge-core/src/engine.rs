@@ -30,7 +30,8 @@
 //! it service calls, so runs that trigger each other for ever can still be
 //! turned off.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -38,7 +39,7 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::automation::{Automation, ServiceAction};
+use crate::automation::{Action, Automation, ServiceAction};
 use crate::{Context, Event, EventData, State, format_ts, valid_entity_id};
 
 /// What the first half of a call to entities did.
@@ -238,6 +239,10 @@ pub struct Engine<H: Host> {
     /// the triggers yet. On the oracle triggers are attached once every
     /// automation exists, so those creations trigger nothing.
     unheard: HashSet<String>,
+    /// Delays being waited out: when each ends by the host's monotonic
+    /// clock, and its run. A run waits out one delay at a time; one
+    /// stopped meanwhile leaves its timer here, to be dropped.
+    timers: BinaryHeap<Reverse<(Duration, u64)>>,
 }
 
 impl<H: Host> Engine<H> {
@@ -266,6 +271,7 @@ impl<H: Host> Engine<H> {
             budget: EVENTS_PER_ITERATION,
             depth: 0,
             unheard: HashSet::new(),
+            timers: BinaryHeap::new(),
         };
         // Registered automations are where a reload leaves removed ones.
         for r in registered {
@@ -516,6 +522,7 @@ impl<H: Host> Engine<H> {
     /// plays.
     pub async fn iterate(&mut self) -> bool {
         self.budget = EVENTS_PER_ITERATION;
+        self.ring_due_timers();
         self.take_events().await;
         let mut now = std::mem::take(&mut self.next);
         // The socket is ready for writing; that comes after the work queued.
@@ -555,6 +562,32 @@ impl<H: Host> Engine<H> {
             self.take_events().await;
         }
         true
+    }
+
+    /// Wake the runs whose delays have ended. On the oracle the timer's
+    /// callback ends the delay's wait, and the run goes on two turns of
+    /// its loop later, once the wait has seen it.
+    fn ring_due_timers(&mut self) {
+        let now = self.host.monotonic();
+        while let Some(Reverse((due, id))) = self.timers.peek().copied()
+            && due <= now
+        {
+            self.timers.pop();
+            // A run stopped meanwhile is gone, and its wake does nothing.
+            self.next.push_back(Item::Wake(id, 2));
+        }
+    }
+
+    /// When the next delay ends, by the host's monotonic clock, if any run
+    /// is waiting one out: the caller plays an iteration then.
+    pub fn next_due(&mut self) -> Option<Duration> {
+        while let Some(Reverse((due, id))) = self.timers.peek().copied() {
+            if self.runs.contains_key(&id) {
+                return Some(due);
+            }
+            self.timers.pop();
+        }
+        None
     }
 
     /// Play iterations until every run has finished.
@@ -694,8 +727,11 @@ impl<H: Host> Engine<H> {
     fn failed(&mut self, id: u64, index: usize, why: &str) {
         if let Some(run) = self.runs.get(&id) {
             let rt = &self.runtimes[run.rt];
-            let action = &rt.automation.actions[index];
-            let message = format!("{}: action {}.{} failed, so the run ends: {why}", rt.automation.alias, action.domain, action.service);
+            let name = match &rt.automation.actions[index] {
+                Action::Call(c) => format!("{}.{}", c.domain, c.service),
+                Action::Delay(_) => "delay".into(),
+            };
+            let message = format!("{}: action {name} failed, so the run ends: {why}", rt.automation.alias);
             self.host.log(message);
         }
         self.finish(id);
@@ -725,6 +761,15 @@ impl<H: Host> Engine<H> {
                     return false;
                 };
                 run.next += 1;
+                let action = match action {
+                    Action::Call(call) => call,
+                    // An empty delay goes straight on, as on the oracle.
+                    Action::Delay(d) if d.is_zero() => return true,
+                    Action::Delay(d) => {
+                        self.timers.push(Reverse((self.host.monotonic().saturating_add(d), id)));
+                        return false;
+                    }
+                };
                 let (index, context) = (run.next - 1, run.context.clone());
                 match self.host.prepare(action, context) {
                     Err(why) => {
@@ -939,6 +984,8 @@ mod tests {
         answers: Vec<(u32, usize)>,
         /// The entities of calls begun, in order.
         begun: Vec<String>,
+        /// The monotonic clock, which only a test moves.
+        elapsed: Duration,
     }
 
     fn at() -> DateTime<Utc> {
@@ -958,6 +1005,7 @@ mod tests {
                 log: Vec::new(),
                 answers: Vec::new(),
                 begun: Vec::new(),
+                elapsed: Duration::ZERO,
             }
         }
 
@@ -982,7 +1030,7 @@ mod tests {
             at()
         }
         fn monotonic(&self) -> Duration {
-            Duration::ZERO
+            self.elapsed
         }
         fn context(&self) -> Context {
             self.ids.context(at(), None)
@@ -1518,5 +1566,69 @@ mod tests {
         assert!(engine.host().answers.is_empty());
         block_on(engine.settle());
         assert_eq!(engine.host().answers, vec![(3, 0)]);
+    }
+
+    fn delayed(alias: &str, mode: &str, seconds: u64, then: &str) -> Automation {
+        let mut actions = toggle(then);
+        actions.as_array_mut().unwrap().insert(0, json!({"delay": seconds}));
+        automation(alias, mode, "switch.go", actions)
+    }
+
+    /// A delay ends by the host's monotonic clock, and the run goes on two
+    /// iterations after, as the oracle's wait sees its timer end.
+    #[test]
+    fn a_delayed_run_goes_on_once_its_time_has_come() {
+        let mut engine = Engine::new(Fake::new(), vec![delayed("D", "single", 30, "switch.x")]);
+        poke(&mut engine, "switch.go", "on");
+        assert!(!block_on(engine.iterate()), "nothing to do until the delay ends");
+        assert_eq!(engine.next_due(), Some(Duration::from_secs(30)));
+        engine.host_mut().elapsed = Duration::from_secs(29);
+        assert!(!block_on(engine.iterate()));
+        assert!(engine.host().begun.is_empty());
+        engine.host_mut().elapsed = Duration::from_secs(30);
+        let mut iterations = 0;
+        while engine.host().begun.is_empty() {
+            assert!(block_on(engine.iterate()));
+            iterations += 1;
+        }
+        assert_eq!(iterations, 3);
+        assert_eq!(engine.next_due(), None);
+        block_on(engine.settle());
+        assert_eq!(engine.host().state_of("switch.x").as_deref(), Some("on"));
+        assert_eq!(current(&engine, "automation.d"), 0);
+    }
+
+    /// A run that ends while it waits, turned off or restarted, does not
+    /// go on when its delay would have ended.
+    #[test]
+    fn a_run_ended_during_its_delay_stays_ended() {
+        let mut off = Engine::new(Fake::new(), vec![delayed("D", "single", 5, "switch.x")]);
+        poke(&mut off, "switch.go", "on");
+        command(&mut off, "turn_off", 1);
+        assert_eq!(off.next_due(), None);
+        off.host_mut().elapsed = Duration::from_secs(10);
+        block_on(off.settle());
+        assert!(off.host().begun.is_empty());
+
+        let mut restart = Engine::new(Fake::new(), vec![delayed("D", "restart", 10, "switch.x")]);
+        poke(&mut restart, "switch.go", "on");
+        restart.host_mut().elapsed = Duration::from_secs(5);
+        poke(&mut restart, "switch.go", "off");
+        block_on(restart.settle());
+        restart.host_mut().elapsed = Duration::from_secs(11);
+        block_on(restart.settle());
+        assert!(restart.host().begun.is_empty(), "the first run's delay ended, but that run is gone");
+        restart.host_mut().elapsed = Duration::from_secs(15);
+        block_on(restart.settle());
+        assert_eq!(restart.host().begun, ["switch.x"]);
+    }
+
+    /// An empty delay does not wait.
+    #[test]
+    fn an_empty_delay_goes_straight_on() {
+        let mut engine = Engine::new(Fake::new(), vec![delayed("D", "single", 0, "switch.x")]);
+        poke(&mut engine, "switch.go", "on");
+        assert_eq!(engine.host().begun, ["switch.x"]);
+        assert_eq!(engine.next_due(), None);
     }
 }

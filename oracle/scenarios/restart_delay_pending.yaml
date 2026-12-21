@@ -1,26 +1,25 @@
-# An automation whose action waits: delay, then turn a switch on. The
-# harness moves both targets' clocks forward with `advance` rather than
-# waiting; validated once against a real two-second delay and `wait`.
-description: An automation action delayed by 30 seconds
+# A restart while a run waits out a delay: the run is not resumed, so
+# its action never happens. The clock cannot be moved across a restart,
+# so this waits out a short delay.
+description: A restart while a delayed run waits
 config:
   automations:
   - id: later
     alias: Later
     triggers: [{trigger: event, event_type: later_go}]
     actions:
-    - delay: "00:00:30"
+    - delay: 2
     - action: switch.turn_on
       target: {entity_id: switch.a}
 steps:
 - id: discover_a
   mqtt:
     topic: homeassistant/switch/a/config
+    retain: true
     payload: {name: A, unique_id: a, command_topic: a/set}
 - id: later_runs
   rest: {method: POST, path: /api/events/later_go}
-- id: not_yet
-  advance: 29
-- id: due
-  advance: 2
-- id: nothing_more
-  advance: 60
+- id: restart
+  restart: {}
+- id: delay_over
+  wait: 3

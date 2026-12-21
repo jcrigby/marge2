@@ -4,6 +4,8 @@
 //! state. Anything in a config that is not implemented is a parse error, so
 //! an automation either behaves like the oracle's or does not load.
 
+use std::time::Duration;
+
 use serde_json::{Map, Value, json};
 
 use crate::state::{Event, EventData, State, py_eq};
@@ -31,6 +33,14 @@ pub struct ServiceAction {
     pub data: Map<String, Value>,
 }
 
+/// One step of an automation's run.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Action {
+    Call(ServiceAction),
+    /// Wait this long before the next action.
+    Delay(Duration),
+}
+
 #[derive(Clone, Debug)]
 pub struct Automation {
     pub id: Option<String>,
@@ -46,7 +56,7 @@ pub struct Automation {
     pub initial_state: Option<bool>,
     pub triggers: Vec<Trigger>,
     pub conditions: Vec<Condition>,
-    pub actions: Vec<ServiceAction>,
+    pub actions: Vec<Action>,
     /// The configuration as written. An automation without an id is told
     /// apart from others at a reload by its alias and this, as the oracle
     /// tells them apart.
@@ -246,8 +256,70 @@ fn has_template(v: &Value) -> bool {
     }
 }
 
-fn parse_action(v: &Value) -> Result<ServiceAction, String> {
+fn parse_action(v: &Value) -> Result<Action, String> {
     let obj = v.as_object().ok_or("action is not a mapping")?;
+    if let Some(delay) = obj.get("delay") {
+        only_keys(obj, &["delay"], "delay")?;
+        return parse_delay(delay).map(Action::Delay);
+    }
+    parse_call(obj).map(Action::Call)
+}
+
+/// A delay as the oracle reads a fixed one: seconds, `H:M` or `H:M:S`, or
+/// a mapping of days, hours, minutes, seconds and milliseconds; never
+/// negative, and to the microsecond. Templates, and spellings the oracle
+/// would read in ways not checked against it (signs, exponents, numbers
+/// as text inside a mapping, true and false), are refused.
+pub fn parse_delay(v: &Value) -> Result<Duration, String> {
+    let bad = || format!("delay {v} is not implemented: give seconds, H:M:S or a mapping of days to milliseconds");
+    let seconds = match v {
+        Value::Number(n) => n.as_f64().ok_or_else(bad)?,
+        Value::String(s) if has_template(v) => return Err(format!("delay {s:?} with a template in it is not implemented")),
+        Value::String(s) if s.contains(':') => {
+            let parts: Vec<&str> = s.split(':').collect();
+            let whole = |p: &str| (!p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())).then(|| p.parse::<f64>().ok()).flatten();
+            match parts[..] {
+                [h, m] => whole(h).ok_or_else(bad)? * 3600.0 + whole(m).ok_or_else(bad)? * 60.0,
+                [h, m, sec] => whole(h).ok_or_else(bad)? * 3600.0 + whole(m).ok_or_else(bad)? * 60.0 + decimal(sec).ok_or_else(bad)?,
+                _ => return Err(bad()),
+            }
+        }
+        Value::String(s) => decimal(s).ok_or_else(bad)?,
+        Value::Object(m) if !m.is_empty() => {
+            let mut total = 0.0;
+            for (k, n) in m {
+                let unit = match k.as_str() {
+                    "days" => 86400.0,
+                    "hours" => 3600.0,
+                    "minutes" => 60.0,
+                    "seconds" => 1.0,
+                    "milliseconds" => 0.001,
+                    _ => return Err(format!("delay `{k}` is not implemented")),
+                };
+                total += n.as_f64().filter(|_| n.is_number()).ok_or_else(bad)? * unit;
+            }
+            total
+        }
+        _ => return Err(bad()),
+    };
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(format!("delay {v} is negative or not a number"));
+    }
+    let micros = (seconds * 1e6).round_ties_even();
+    if micros > 1e15 {
+        return Err(format!("delay {v} is too long"));
+    }
+    Ok(Duration::from_micros(micros as u64))
+}
+
+/// Digits with an optional fraction, as `12` or `1.5`.
+fn decimal(s: &str) -> Option<f64> {
+    let (whole, fraction) = s.split_once('.').unwrap_or((s, "0"));
+    let digits = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    (digits(whole) && digits(fraction)).then(|| s.parse().ok()).flatten()
+}
+
+fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
     only_keys(obj, &["action", "target", "data"], "action")?;
     let name = obj.get("action").and_then(Value::as_str).ok_or("action has no `action` key")?;
     let (domain, service) = name.split_once('.').ok_or(format!("action `{name}` is not domain.service"))?;
@@ -288,7 +360,15 @@ mod tests {
             json!({"alias": "A", "triggers": [{"trigger": "time", "at": "05:30:00"}]}),
             json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": "00:01:00"}]}),
             json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ true }}"}]}),
-            json!({"alias": "A", "actions": [{"delay": "00:00:05"}]}),
+            json!({"alias": "A", "actions": [{"delay": "{{ 5 }}"}]}),
+            json!({"alias": "A", "actions": [{"delay": "-00:00:05"}]}),
+            json!({"alias": "A", "actions": [{"delay": -5}]}),
+            json!({"alias": "A", "actions": [{"delay": "1e3"}]}),
+            json!({"alias": "A", "actions": [{"delay": true}]}),
+            json!({"alias": "A", "actions": [{"delay": {}}]}),
+            json!({"alias": "A", "actions": [{"delay": {"weeks": 1}}]}),
+            json!({"alias": "A", "actions": [{"delay": {"seconds": "5"}}]}),
+            json!({"alias": "A", "actions": [{"delay": 5, "alias": "wait"}]}),
             json!({"triggers": []}),
             json!({"alias": "A", "mode": "sometimes"}),
             json!({"alias": "A", "mode": 1}),
@@ -325,7 +405,8 @@ mod tests {
     fn target_is_folded_into_data_as_a_list() {
         let a = Automation::parse(&json!({"alias": "A", "actions": [
             {"action": "switch.turn_on", "target": {"entity_id": "switch.x"}, "data": {"n": 1}}]})).unwrap();
-        assert_eq!(Value::Object(a.actions[0].data.clone()), json!({"n": 1, "entity_id": ["switch.x"]}));
+        let Action::Call(call) = &a.actions[0] else { panic!("not a call") };
+        assert_eq!(Value::Object(call.data.clone()), json!({"n": 1, "entity_id": ["switch.x"]}));
     }
 
     /// Each case: the trigger, the attributes before (None: no entity) and
@@ -387,6 +468,34 @@ mod tests {
                 let from_ok = !with_from || old.as_deref() == Some("b");
                 prop_assert_eq!(auto.triggered_by(&event).is_empty(), !(entered && from_ok));
             }
+        }
+    }
+
+    #[test]
+    fn delays_read_as_the_oracle_reads_them() {
+        let read = |v: Value| parse_delay(&v).unwrap();
+        assert_eq!(read(json!("00:00:30")), Duration::from_secs(30));
+        assert_eq!(read(json!("1:02")), Duration::from_secs(3720));
+        assert_eq!(read(json!("0:0:1.5")), Duration::from_millis(1500));
+        assert_eq!(read(json!(10)), Duration::from_secs(10));
+        assert_eq!(read(json!("2.25")), Duration::from_millis(2250));
+        assert_eq!(read(json!(0)), Duration::ZERO);
+        assert_eq!(read(json!({"seconds": 5, "milliseconds": 500})), Duration::from_millis(5500));
+        assert_eq!(read(json!({"days": 1, "minutes": 1})), Duration::from_secs(86460));
+    }
+
+    proptest! {
+        /// The three spellings of one period agree.
+        #[test]
+        fn a_period_spelt_three_ways_is_one_delay(h in 0u32..48, m in 0u32..120, ms in 0u32..60_000) {
+            let seconds = f64::from(ms) / 1000.0;
+            let text = parse_delay(&json!(format!("{h}:{m:02}:{seconds}"))).unwrap();
+            let number = parse_delay(&json!(f64::from(h) * 3600.0 + f64::from(m) * 60.0 + seconds)).unwrap();
+            let mapping = parse_delay(&json!({"hours": h, "minutes": m, "milliseconds": ms})).unwrap();
+            let expected = Duration::from_millis(u64::from(h) * 3_600_000 + u64::from(m) * 60_000 + u64::from(ms));
+            prop_assert_eq!(text, expected);
+            prop_assert_eq!(number, expected);
+            prop_assert_eq!(mapping, expected);
         }
     }
 }

@@ -424,11 +424,28 @@ random source, and runs clippy with `crates/marge-core/clippy.toml`
 refusing std's clock and print calls. The test
 `the_same_clock_and_seed_give_the_same_run` shows a hub replays exactly.
 
+Delays (`automation_delay`, `automation_delay_reload`,
+`restart_delay_pending`): the engine keeps the delays being waited out in
+a timer heap on the host's monotonic clock, rings those due at the start
+of each iteration, and tells its task when the next one ends
+(`next_due`); the task sleeps until then. The harness moves both
+targets' clocks forward with `advance` (README), through the oracle's
+test-only `oracle_clock` integration and Marge's `MARGE_TEST_CLOCK`.
+Marge's task notices a moved clock at its next wake, which the harness's
+barrier event provides; nothing wakes it on the move itself, as no trace
+could tell the difference. A delay with a template, a sign, an exponent
+or numbers as text in its mapping is refused at load. How many turns of
+the loop a run takes to go on after its delay ends (two) is read in the
+oracle's source, not told apart by a recording.
+
 Not yet:
-- Timers still run on tokio: the flush and snapshot intervals, MQTT
+- `for:` on triggers, time triggers, `wait_template` and
+  `wait_for_trigger`, which also need the time model.
+- Other timers still run on tokio: the flush and snapshot intervals, MQTT
   reconnection waits, the registry flush and the WebSocket auth timeout.
-  Virtual time for `delay`, `for:` and time triggers needs those to become
-  "wake me at T" outputs of a core step function (`blue-sky.md`, rung 1).
+  They do not follow the test clock.
+- A scenario cannot both advance the clock and restart its target: the
+  oracle's offset lives in its process and is lost at a restart.
 - The seed is not logged or settable, so a live run cannot yet be replayed;
   only tests use a fixed seed.
 - Context ids are ULIDs from a SplitMix64 stream rather than from a

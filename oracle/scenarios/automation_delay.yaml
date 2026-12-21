@@ -1,0 +1,81 @@
+# Automations whose actions wait. The harness moves both targets' clocks
+# forward with `advance` rather than waiting; validated once against a
+# real two-second delay and `wait`. Covered: a delay as text, as seconds
+# and as a mapping, and of zero; a second trigger during the delay of a
+# `single` automation (refused) and of a `restart` one (the run starts
+# again); an automation turned off during its delay (the run ends).
+description: Automation actions delayed, triggered again and turned off while they wait
+config:
+  automations:
+  - id: later
+    alias: Later
+    triggers: [{trigger: event, event_type: later_go}]
+    actions:
+    - delay: "00:00:30"
+    - action: switch.turn_on
+      target: {entity_id: switch.a}
+  - id: again
+    alias: Again
+    mode: restart
+    triggers: [{trigger: event, event_type: again_go}]
+    actions:
+    - delay: 10
+    - action: switch.toggle
+      target: {entity_id: switch.b}
+  - id: pause
+    alias: Pause
+    triggers: [{trigger: event, event_type: pause_go}]
+    actions:
+    - delay: {seconds: 5, milliseconds: 500}
+    - action: switch.turn_on
+      target: {entity_id: switch.c}
+  - id: zero
+    alias: Zero
+    triggers: [{trigger: event, event_type: zero_go}]
+    actions:
+    - delay: 0
+    - action: switch.turn_on
+      target: {entity_id: switch.d}
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    payload: {name: D, unique_id: d, command_topic: d/set}
+- id: zero_runs
+  rest: {method: POST, path: /api/events/zero_go}
+- id: later_runs
+  rest: {method: POST, path: /api/events/later_go}
+- id: again_runs
+  rest: {method: POST, path: /api/events/again_go}
+- id: pause_runs
+  rest: {method: POST, path: /api/events/pause_go}
+- id: five_seconds
+  advance: 5
+- id: later_refused
+  rest: {method: POST, path: /api/events/later_go}
+- id: again_restarted
+  rest: {method: POST, path: /api/events/again_go}
+- id: pause_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.pause}}
+- id: ten_seconds
+  advance: 5
+- id: fifteen_seconds
+  advance: 5
+- id: twenty_nine_seconds
+  advance: 14
+- id: thirty_one_seconds
+  advance: 2
+- id: much_later
+  advance: 60

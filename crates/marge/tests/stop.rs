@@ -282,3 +282,18 @@ fn the_test_clock_moves_only_when_it_is_on() {
     assert_eq!(advance(&on, r#"{"seconds": 0}"#), "HTTP/1.1 400 Bad Request");
     assert_eq!(advance(&on, r#"{"seconds": -1}"#), "HTTP/1.1 400 Bad Request");
 }
+
+/// A delay ends in real time when nothing moves the clock: the automation
+/// task sleeps until then, and wakes.
+#[test]
+fn a_delay_wakes_the_automation_task_when_it_ends() {
+    let dir = config("delay");
+    std::fs::write(
+        dir.join("automations.yaml"),
+        "- id: d\n  alias: D\n  triggers: [{trigger: event, event_type: go}]\n  actions: [{delay: 0.2}]\n",
+    )
+    .unwrap();
+    let mut marge = start_with(&dir, &[("MARGE_LOG", "marge=debug")]);
+    assert_eq!(post(marge.port, "/api/events/go", ""), "HTTP/1.1 200 OK");
+    marge.wait_for("woken by the clock: a delay may have ended", Duration::from_secs(5));
+}

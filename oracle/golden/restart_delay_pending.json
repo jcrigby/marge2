@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 3.245,
-  "cpu_s": 4.43,
-  "idle_rss_mb": 313.6,
-  "peak_rss_mb": 315.1,
-  "step_max_ms": 8.09,
-  "step_median_ms": 7.74
+  "boot_s": 3.324,
+  "cpu_s": 4.17,
+  "idle_rss_mb": 312.7,
+  "peak_rss_mb": 318.8,
+  "step_max_ms": 8.7,
+  "step_median_ms": 8.42
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "5d5d03551d450913",
+ "scenario_sha": "7af8fc28100cf001",
  "trace": {
   "boot_mqtt": [
    {
@@ -33,7 +33,7 @@
      "user_id": null
     },
     "entity_id": "automation.later",
-    "last_changed": "t0",
+    "last_changed": "t2",
     "last_reported": "t2",
     "last_updated": "t2",
     "state": "on"
@@ -44,15 +44,15 @@
      "friendly_name": "A"
     },
     "context": {
-     "id": "ctx1",
-     "parent_id": "ctx2",
+     "id": "ctx5",
+     "parent_id": null,
      "user_id": null
     },
     "entity_id": "switch.a",
     "last_changed": "t1",
     "last_reported": "t1",
     "last_updated": "t1",
-    "state": "on"
+    "state": "off"
    }
   ],
   "steps": [
@@ -64,6 +64,7 @@
        "name": "A",
        "unique_id": "a"
       },
+      "retain": true,
       "topic": "homeassistant/switch/a/config"
      }
     },
@@ -183,143 +184,33 @@
    },
    {
     "action": {
-     "advance": 29
+     "restart": {}
     },
     "events": [],
-    "id": "not_yet",
-    "mqtt": [],
+    "id": "restart",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
     "response": null,
     "state_changes": []
    },
    {
     "action": {
-     "advance": 2
-    },
-    "events": [
-     {
-      "context": {
-       "id": "ctx1",
-       "parent_id": "ctx2",
-       "user_id": null
-      },
-      "data": {
-       "domain": "switch",
-       "service": "turn_on",
-       "service_data": {
-        "entity_id": [
-         "switch.a"
-        ]
-       }
-      },
-      "event_type": "call_service",
-      "origin": "LOCAL"
-     }
-    ],
-    "id": "due",
-    "mqtt": [
-     {
-      "payload": "ON",
-      "qos": 0,
-      "retain": false,
-      "topic": "a/set"
-     }
-    ],
-    "response": null,
-    "state_changes": [
-     {
-      "context": {
-       "id": "ctx4",
-       "parent_id": null,
-       "user_id": null
-      },
-      "entity_id": "automation.later",
-      "new_state": {
-       "attributes": {
-        "current": 0,
-        "friendly_name": "Later",
-        "id": "later",
-        "last_triggered": "<ts>",
-        "mode": "single"
-       },
-       "context": {
-        "id": "ctx4",
-        "parent_id": null,
-        "user_id": null
-       },
-       "entity_id": "automation.later",
-       "last_changed": "t0",
-       "last_reported": "t2",
-       "last_updated": "t2",
-       "state": "on"
-      },
-      "old_state": {
-       "attributes": {
-        "current": 1,
-        "friendly_name": "Later",
-        "id": "later",
-        "last_triggered": "<ts>",
-        "mode": "single"
-       },
-       "context": {
-        "id": "ctx1",
-        "parent_id": "ctx2",
-        "user_id": null
-       },
-       "entity_id": "automation.later",
-       "last_changed": "t0",
-       "last_reported": "t1",
-       "last_updated": "t1",
-       "state": "on"
-      }
-     },
-     {
-      "context": {
-       "id": "ctx1",
-       "parent_id": "ctx2",
-       "user_id": null
-      },
-      "entity_id": "switch.a",
-      "new_state": {
-       "attributes": {
-        "assumed_state": true,
-        "friendly_name": "A"
-       },
-       "context": {
-        "id": "ctx1",
-        "parent_id": "ctx2",
-        "user_id": null
-       },
-       "entity_id": "switch.a",
-       "last_changed": "t1",
-       "last_reported": "t1",
-       "last_updated": "t1",
-       "state": "on"
-      },
-      "old_state": {
-       "attributes": {
-        "assumed_state": true,
-        "friendly_name": "A"
-       },
-       "context": {
-        "id": "ctx0",
-        "parent_id": null,
-        "user_id": null
-       },
-       "entity_id": "switch.a",
-       "last_changed": "t0",
-       "last_reported": "t0",
-       "last_updated": "t0",
-       "state": "unknown"
-      }
-     }
-    ]
-   },
-   {
-    "action": {
-     "advance": 60
+     "wait": 3
     },
     "events": [],
-    "id": "nothing_more",
+    "id": "delay_over",
     "mqtt": [],
     "response": null,
     "state_changes": []
