@@ -322,9 +322,10 @@ Also done:
   a second signal, Marge does what a dead core task makes it do: it writes
   the states, and the entity registry as the MQTT task last prepared it,
   on a blocking thread that waits on no mailbox, gives that 3 seconds, and
-  exits 1. The registry is prepared once a burst of changes is over, not at
-  each change, so a forced stop can miss the burst in progress; a dead core
-  task now saves it too. States are also saved before the HTTP drain, the
+  exits 1. The registry is prepared at most once a second, not at each
+  change (which cost 5 MB and 40% more discovery time with 500 entities),
+  so a forced stop can miss the last second of changes; a dead core task
+  now saves it too. States are also saved before the HTTP drain, the
   step that may be cut short. A failed final save exits 1. SIGHUP stops
   Marge as SIGTERM does (the oracle restarts on SIGHUP). A storage
   directory another Marge holds exits 1, which systemd retries.

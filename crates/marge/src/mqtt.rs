@@ -339,7 +339,7 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
             registry,
             deleted,
             registry_dirty: false,
-            registry_unstaged: false,
+            registry_stage_due: None,
             registry_due: None,
             save,
             registry_retry: Arc::default(),
@@ -360,12 +360,8 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
         }
         let mut retry = tokio::time::interval(REGISTRY_FLUSH);
         loop {
-            // The registry is prepared for a stop that cannot wait for this
-            // task once a burst of changes is over, not at each change.
-            if platform.registry_unstaged && rx.is_empty() {
-                platform.stage_registry();
-            }
             let due = platform.registry_due;
+            let stage = platform.registry_stage_due;
             let msg = tokio::select! {
                 msg = rx.recv() => match msg {
                     Some(msg) => msg,
@@ -374,6 +370,12 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
                 _ = tokio::time::sleep_until(due.unwrap_or_else(tokio::time::Instant::now)), if due.is_some() => {
                     platform.registry_due = None;
                     platform.save_registry();
+                    continue;
+                }
+                // The registry is prepared for a stop that cannot wait for
+                // this task at most once a second, not at each change.
+                _ = tokio::time::sleep_until(stage.unwrap_or_else(tokio::time::Instant::now)), if stage.is_some() => {
+                    platform.stage_registry();
                     continue;
                 }
                 _ = retry.tick() => {
@@ -462,6 +464,9 @@ const REGISTRY_FILE: &str = "entity_registry";
 const REGISTRY_SETTLE: Duration = Duration::from_secs(10);
 /// With `MARGE_SAVE_STATES=on-change`, at most this long after any change.
 const REGISTRY_FLUSH: Duration = Duration::from_secs(1);
+/// How often, at most, the registry is prepared for a stop that cannot wait
+/// for the MQTT task; such a stop can miss the changes of the last second.
+const REGISTRY_STAGE: Duration = Duration::from_secs(1);
 
 /// The registry as stored, keyed again. Entries for domains Marge does not
 /// know are left out, and said to be.
@@ -517,9 +522,9 @@ struct Platform {
     deleted: HashMap<(&'static str, String), String>,
     /// The registry changed since it was last written.
     registry_dirty: bool,
-    /// The registry changed since it was last prepared in
-    /// `hub.unsaved_registry`.
-    registry_unstaged: bool,
+    /// When the registry, changed since it was last prepared in
+    /// `hub.unsaved_registry`, is prepared again.
+    registry_stage_due: Option<tokio::time::Instant>,
     /// When the registry is next written.
     registry_due: Option<tokio::time::Instant>,
     save: SaveStates,
@@ -547,8 +552,8 @@ impl Platform {
     /// Note a change to the registry and when it is to be written.
     fn registry_changed(&mut self) {
         self.registry_dirty = true;
-        self.registry_unstaged = true;
         let now = tokio::time::Instant::now();
+        self.registry_stage_due.get_or_insert(now + REGISTRY_STAGE);
         self.registry_due = match self.save {
             SaveStates::Ha => Some(now + REGISTRY_SETTLE),
             SaveStates::OnChange => Some(self.registry_due.unwrap_or(now + REGISTRY_FLUSH)),
@@ -558,7 +563,7 @@ impl Platform {
     /// Prepare the registry as it stands in `hub.unsaved_registry`, where
     /// the next write, or a stop that cannot wait for this task, takes it.
     fn stage_registry(&mut self) {
-        self.registry_unstaged = false;
+        self.registry_stage_due = None;
         let Some(storage) = &self.hub.storage else { return };
         let mut entries: Vec<StoredEntry> = self
             .registry
@@ -597,7 +602,7 @@ impl Platform {
         if !self.registry_dirty {
             return None;
         }
-        if self.registry_unstaged {
+        if self.registry_stage_due.is_some() {
             self.stage_registry();
         }
         self.registry_dirty = false;
