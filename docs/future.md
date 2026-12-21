@@ -86,8 +86,9 @@ payload rather than approximate, so each is a candidate for a later rung:
   any `&...;` of letters, digits and `#`.
 - Names that are not ASCII. Home Assistant transliterates them into entity
   ids (`Küche` becomes `kuche`).
-- Templates longer than 4,096 bytes, nested deeper than 64, or with more
-  than 8 signs or `not`s in a row. MiniJinja's parser recurses without a
+- Templates longer than 4,096 bytes, nested deeper than 32 (a chain of 32
+  attributes or sums; 75 parentheses are refused by MiniJinja's parser), or
+  with more than 8 signs or `not`s in a row. MiniJinja's parser recurses without a
   bound on these, and Zigbee2MQTT's longest template is under 500 bytes.
   At render, any text or list over 1 MiB from `+`, `*`, `join` or `tojson`
   is refused; Python would build it, and Home Assistant would stall or run
@@ -345,6 +346,12 @@ Also done:
   mosquitto; the harness broker has neither.
   Reconnection waits 1, 2, 4 and 8 seconds, then every 10 (the oracle always
   waits 10).
+- A command the MQTT client's queue (65,536 requests) has no room for is
+  not sent, and its call fails with that reason; it was logged and the
+  call answered success. A WebSocket connection may hold 256
+  subscriptions; the oracle has no bound. `Settings`, which holds the MQTT
+  password, prints without it. An empty `MARGE_CONFIG_DIR` is unset, as
+  other empty settings are; it put storage in `./.storage`.
 - The task mailboxes are bounded at 1024 and senders wait. While the MQTT
   platform's mailbox is full, the network task stops reading from the broker,
   so a flood is held back by TCP, not Marge's memory. The automation feed

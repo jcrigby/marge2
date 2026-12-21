@@ -87,6 +87,8 @@ pub struct Outcome {
     refused_by_entity: Option<String>,
     /// A command template failed.
     template_error: Option<String>,
+    /// A message did not fit in the client's queue and was not sent.
+    dropped: bool,
     /// The entities the call named, for the message.
     targets: String,
 }
@@ -110,6 +112,7 @@ impl Outcome {
     pub fn merge(&mut self, part: Outcome) {
         self.changed.extend(part.changed);
         self.failed |= part.failed;
+        self.dropped |= part.dropped;
         if self.refused_by_entity.is_none() {
             self.refused_by_entity = part.refused_by_entity;
         }
@@ -125,6 +128,8 @@ impl Outcome {
             Err(ServiceError::Failed(message))
         } else if let Some(e) = self.template_error {
             Err(ServiceError::Failed(format!("Error rendering a command template for {}: {e}", self.targets)))
+        } else if self.dropped {
+            Err(ServiceError::Failed(format!("The MQTT client's queue is full; the command for {} was not sent", self.targets)))
         } else {
             Ok(self.changed)
         }
@@ -145,6 +150,9 @@ struct Pending {
     error: Option<String>,
     /// The entity was announced again or removed: it writes nothing.
     stale: bool,
+    /// A message did not fit in the client's queue: the rest are not sent,
+    /// nothing is assumed, and the call fails.
+    dropped: bool,
 }
 
 /// A client id for this run, as the oracle makes one: 22 base-62 digits of
@@ -174,7 +182,6 @@ const RECONNECT_MAX: Duration = Duration::from_secs(10);
 const CLIENT_REQUESTS: usize = 1 << 16;
 
 /// How to reach the broker, from the `MARGE_MQTT_*` settings.
-#[derive(Debug)]
 pub struct Settings {
     pub host: String,
     pub port: u16,
@@ -183,6 +190,20 @@ pub struct Settings {
     /// TLS, checked when the settings are read: the certificate authority
     /// to trust, and a client certificate and key if the broker asks for one.
     pub tls: Option<Arc<ClientConfig>>,
+}
+
+/// Shows everything but the password, so that no log or panic message can
+/// carry it.
+impl std::fmt::Debug for Settings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Settings")
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("client_id", &self.client_id)
+            .field("username", &self.credentials.as_ref().map(|(user, _)| user))
+            .field("tls", &self.tls.is_some())
+            .finish()
+    }
 }
 
 /// A TLS configuration from PEM files, or why they will not do.
@@ -803,13 +824,18 @@ impl Platform {
                 assumed,
                 error: cmd.error,
                 stale: false,
+                dropped: false,
             };
             match part.messages.pop_front() {
                 Some((topic, payload)) => {
-                    publish(&self.client, &topic, qos, part.retain, payload);
-                    self.next_token += 1;
-                    self.pending.insert(self.next_token, part);
-                    tokens.push(self.next_token);
+                    if publish(&self.client, &topic, qos, part.retain, payload) {
+                        self.next_token += 1;
+                        self.pending.insert(self.next_token, part);
+                        tokens.push(self.next_token);
+                    } else {
+                        part.dropped = true;
+                        outcome.merge(finish(&self.hub, slot, part));
+                    }
                 }
                 // Nothing to send, so nothing to wait for.
                 None => outcome.merge(finish(&self.hub, slot, part)),
@@ -832,8 +858,10 @@ impl Platform {
             {
                 slot.entity.assume_sent(assumed);
             }
-            publish(&self.client, &topic, part.qos, part.retain, payload);
-            return Step::More;
+            if publish(&self.client, &topic, part.qos, part.retain, payload) {
+                return Step::More;
+            }
+            part.dropped = true;
         }
         let part = self.pending.remove(&token).expect("looked up above");
         match self.slots.get_mut(&part.id) {
@@ -1022,10 +1050,15 @@ impl Platform {
 }
 
 /// Never wait for room in the client's queue: a full queue would stall
-/// every entity. A command that does not fit is dropped.
-fn publish(client: &AsyncClient, topic: &str, qos: QoS, retain: bool, payload: String) {
-    if let Err(e) = client.try_publish(topic, qos, retain, payload) {
-        tracing::error!(topic, error = %e, "mqtt command dropped");
+/// every entity. A command that does not fit is dropped, and its call
+/// fails. Whether it was queued.
+fn publish(client: &AsyncClient, topic: &str, qos: QoS, retain: bool, payload: String) -> bool {
+    match client.try_publish(topic, qos, retain, payload) {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::error!(topic, error = %e, "mqtt command dropped");
+            false
+        }
     }
 }
 
@@ -1033,7 +1066,9 @@ fn publish(client: &AsyncClient, topic: &str, qos: QoS, retain: bool, payload: S
 /// on what it assumed.
 fn finish(hub: &Hub, slot: &mut Slot, part: Pending) -> Outcome {
     let mut outcome = Outcome::default();
-    if let Some(e) = part.error {
+    if part.dropped {
+        outcome.dropped = true;
+    } else if let Some(e) = part.error {
         outcome.template_error = Some(e);
     } else if let Some(assumed) = part.assumed {
         slot.entity.assume(assumed);
@@ -1077,6 +1112,19 @@ mod tests {
         )
     }
 
+    /// A command the client's queue has no room for is not sent, and its
+    /// call fails rather than report success.
+    #[test]
+    fn a_command_that_does_not_fit_fails_its_call() {
+        let (client, _unpolled) = AsyncClient::new(MqttOptions::new("t", "localhost", 1883), 1);
+        assert!(publish(&client, "a/set", QoS::AtMostOnce, false, "ON".into()));
+        assert!(!publish(&client, "a/set", QoS::AtMostOnce, false, "OFF".into()), "the queue holds one");
+        let mut outcome = Outcome { targets: "switch.a".into(), ..Outcome::default() };
+        outcome.merge(Outcome { dropped: true, ..Outcome::default() });
+        let failed = outcome.into_result();
+        assert!(matches!(&failed, Err(ServiceError::Failed(m)) if m.contains("switch.a was not sent")), "{failed:?}");
+    }
+
     #[test]
     fn broker_settings_are_read_whole_or_refused() {
         assert!(settings(&[]).unwrap().is_none());
@@ -1099,6 +1147,8 @@ mod tests {
         assert_eq!(full.port, 8883);
         assert_eq!(full.client_id.as_deref(), Some("marge"));
         assert_eq!(full.credentials, Some(("u".into(), "s3cret".into())));
+        let shown = format!("{full:?}");
+        assert!(!shown.contains("s3cret") && shown.contains("\"u\""), "{shown}");
         assert!(full.tls.unwrap().client_auth_cert_resolver.has_certs());
         let server_only = settings(&[("MARGE_MQTT_HOST", "b"), ("MARGE_MQTT_CA_FILE", "/ca")]).unwrap().unwrap();
         assert!(!server_only.tls.unwrap().client_auth_cert_resolver.has_certs());

@@ -56,13 +56,15 @@ async fn main() {
     if token.trim().is_empty() {
         unusable("MARGE_TOKEN is unset or empty; set it to a secret bearer token");
     }
+    // Where automations.yaml is, if anywhere. Empty is unset.
+    let config_dir = std::env::var("MARGE_CONFIG_DIR").ok().filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
     // What Marge remembers between runs: MARGE_STORAGE_DIR, or `.storage`
     // in the config directory, as Home Assistant keeps it.
     let storage_dir = std::env::var("MARGE_STORAGE_DIR")
         .ok()
         .filter(|d| !d.is_empty())
         .map(std::path::PathBuf::from)
-        .or_else(|| std::env::var("MARGE_CONFIG_DIR").ok().map(|d| std::path::Path::new(&d).join(".storage")));
+        .or_else(|| config_dir.as_ref().map(|d| d.join(".storage")));
     let storage = match storage_dir {
         None => {
             tracing::warn!("neither MARGE_STORAGE_DIR nor MARGE_CONFIG_DIR is set; nothing is kept between runs");
@@ -97,7 +99,6 @@ async fn main() {
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
     let hub = Arc::new(hub::Hub::with(token, storage, restore, Arc::new(hub::SystemClock::new()), ids));
 
-    let config_dir = std::env::var("MARGE_CONFIG_DIR").ok().filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
     let automations = config_dir.as_deref().map(automation::load).unwrap_or_default();
     let registered = match &hub.storage {
         Some(s) => s.load(automation::REGISTRY_FILE).unwrap_or_else(|e| unreadable(e)).unwrap_or_default(),

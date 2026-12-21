@@ -178,3 +178,31 @@ fn a_storage_another_marge_holds_exits_1_to_be_retried() {
         .unwrap();
     assert_eq!(second.code(), Some(1));
 }
+
+#[test]
+fn an_empty_config_dir_is_unset_and_keeps_nothing() {
+    let cwd = config("empty-dir");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_marge"))
+        .env_clear()
+        .env("MARGE_TOKEN", "t")
+        .env("MARGE_HTTP_PORT", "0")
+        .env("MARGE_LOG_FORMAT", "json")
+        .env("MARGE_CONFIG_DIR", "")
+        .current_dir(&cwd)
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let (tx, log) = mpsc::channel();
+    let stderr = BufReader::new(child.stderr.take().unwrap());
+    std::thread::spawn(move || {
+        for line in stderr.lines().map_while(Result::ok) {
+            let _ = tx.send(line);
+        }
+    });
+    let mut marge = Marge { child, log, port: 0 };
+    marge.wait_for("neither MARGE_STORAGE_DIR nor MARGE_CONFIG_DIR is set; nothing is kept between runs", Duration::from_secs(20));
+    marge.wait_for("listening", Duration::from_secs(20));
+    marge.signal("TERM");
+    assert_eq!(marge.exit(Duration::from_secs(5)).0.code(), Some(0));
+    assert!(!cwd.join(".storage").exists());
+}

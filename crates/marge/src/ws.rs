@@ -18,6 +18,10 @@ use crate::services::{self, ServiceError};
 const MAX_MESSAGE: usize = 4 << 20;
 const MAX_AUTH_MESSAGE: usize = 64 << 10;
 const AUTH_TIMEOUT: Duration = Duration::from_secs(10);
+/// Subscriptions one connection may hold. Each is a copy of every event it
+/// matches, so without a bound a client could make one event cost as much
+/// as it liked. The oracle has none; real clients hold a handful.
+const MAX_SUBSCRIPTIONS: usize = 256;
 
 pub async fn upgrade(State(hub): State<Arc<Hub>>, ws: WebSocketUpgrade) -> Response {
     ws.max_message_size(MAX_MESSAGE).max_frame_size(MAX_MESSAGE).on_upgrade(move |socket| async move {
@@ -79,10 +83,7 @@ async fn session(mut socket: WebSocket, hub: Arc<Hub>) -> Result<(), axum::Error
                 let Ok(cmd) = serde_json::from_str::<Value>(&text) else { continue };
                 let Some(id) = cmd["id"].as_u64() else { continue };
                 let reply = match cmd["type"].as_str() {
-                    Some("subscribe_events") => {
-                        subs.insert(id, cmd["event_type"].as_str().map(str::to_string));
-                        json!({"id": id, "type": "result", "success": true, "result": null})
-                    }
+                    Some("subscribe_events") => subscribe(&mut subs, id, cmd["event_type"].as_str()),
                     Some("get_states") => {
                         json!({"id": id, "type": "result", "success": true, "result": hub.all()})
                     }
@@ -94,6 +95,19 @@ async fn session(mut socket: WebSocket, hub: Arc<Hub>) -> Result<(), axum::Error
             }
         }
     }
+}
+
+/// `subscribe_events`: the reply, and the subscription unless the
+/// connection already holds [`MAX_SUBSCRIPTIONS`].
+fn subscribe(subs: &mut HashMap<u64, Option<String>>, id: u64, event_type: Option<&str>) -> Value {
+    if subs.len() >= MAX_SUBSCRIPTIONS && !subs.contains_key(&id) {
+        return json!({"id": id, "type": "result", "success": false, "error": {
+            "code": "not_supported",
+            "message": format!("Marge allows {MAX_SUBSCRIPTIONS} subscriptions on one connection."),
+        }});
+    }
+    subs.insert(id, event_type.map(str::to_string));
+    json!({"id": id, "type": "result", "success": true, "result": null})
 }
 
 async fn call_service(hub: &Hub, id: u64, cmd: &Value) -> Value {
@@ -138,5 +152,23 @@ async fn call_service(hub: &Hub, id: u64, cmd: &Value) -> Value {
         Err(ServiceError::Internal) => json!({"id": id, "type": "result", "success": false, "error": {
             "code": "unknown_error", "message": "Unknown error",
         }}),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_connection_holds_at_most_max_subscriptions() {
+        let mut subs = HashMap::new();
+        for id in 1..=MAX_SUBSCRIPTIONS as u64 {
+            assert_eq!(subscribe(&mut subs, id, None)["success"], true);
+        }
+        let refused = subscribe(&mut subs, 1000, Some("state_changed"));
+        assert_eq!(refused["success"], false);
+        assert_eq!(refused["error"]["code"], "not_supported");
+        assert_eq!(subs.len(), MAX_SUBSCRIPTIONS);
+        assert_eq!(subscribe(&mut subs, 1, Some("x"))["success"], true, "an id already held is replaced");
     }
 }

@@ -180,8 +180,11 @@ fn translate(source: &str, variables: Option<&[&str]>) -> Result<String, String>
     }
 
     /// How deep translation may recurse: far beyond any real template, and
-    /// shallow enough for any thread's stack.
-    const MAX_DEPTH: usize = 64;
+    /// shallow enough for any thread's stack. Below MiniJinja's parser's
+    /// own limit on the translated source (an attribute or `+` chain of 38),
+    /// so this message is the one given. Parentheses are bounded by that
+    /// parser on the source as written, at 75.
+    const MAX_DEPTH: usize = 32;
 
     fn deep_enough(depth: usize) -> Result<(), String> {
         if depth > MAX_DEPTH {
@@ -1173,7 +1176,12 @@ mod tests {
         assert!(vet(&long, &["value"]).unwrap_err().contains("longer than"));
         let deep = format!("{{{{ value_json{} }}}}", ".a".repeat(100));
         assert!(vet(&deep, &["value_json"]).unwrap_err().contains("deeper than"));
-        assert!(vet(&format!("{{{{ value_json{} }}}}", ".a".repeat(30)), &["value_json"]).is_ok());
+        // The bound is Marge's, below MiniJinja's parser's own (at 38).
+        assert!(vet(&format!("{{{{ value_json{} }}}}", ".a".repeat(31)), &["value_json"]).is_ok());
+        let deepest = format!("{{{{ value_json{} }}}}", ".a".repeat(32));
+        assert!(vet(&deepest, &["value_json"]).unwrap_err().contains("deeper than 32"));
+        let sums = format!("{{{{ 1{} }}}}", " + 1".repeat(32));
+        assert!(vet(&sums, &["value"]).unwrap_err().contains("deeper than 32"));
     }
 
     /// How many hand-written vectors `vet` admits, and how many of those

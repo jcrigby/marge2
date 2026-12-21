@@ -31,3 +31,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-21 | automation ids as the oracle; state triggers on automations | 500x20 | 7.9 | 14.6 | 16.7 | 0.063 | 0.3 | 3.42 | 319.0 | 1.12 |
 | 2026-12-21 | template output capped at 2 MiB | 500x20 | 8.4 | 14.9 | 17.7 | 0.097 | 0.39 | 4.19 | 319.4 | 1.29 |
 | 2026-12-21 | rerun: template output cap | 500x20 | 8.2 | 14.8 | 16.8 | 0.075 | 0.38 | 4.13 | 317.1 | 1.2 |
+| 2026-12-21 | dropped commands fail their call | 500x20 | 8.2 | 14.9 | 17.8 | 0.06 | 0.31 | 3.42 | 319.4 | 1.12 |
