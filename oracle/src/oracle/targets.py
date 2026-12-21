@@ -69,12 +69,24 @@ def write_scenario_config(cfg_dir: Path, config: dict) -> None:
 
 
 def rewrite_config(cfg_dir: Path, changes: dict) -> None:
-    """Replace the files a `config` step names, leaving the others."""
-    unknown = set(changes) - set(CONFIG_FILES)
+    """Carry out a `config` step: replace the files it names with the YAML
+    given, leaving the others; `remove: [names]` deletes files and
+    `empty: [names]` leaves them empty (zero bytes, unlike `null`)."""
+    changes = dict(changes)
+    remove = changes.pop("remove", [])
+    empty = changes.pop("empty", [])
+    named = [*changes, *remove, *empty]
+    unknown = set(named) - set(CONFIG_FILES)
     if unknown:
         raise ValueError(f"config step: unknown files {sorted(unknown)}; known: {sorted(CONFIG_FILES)}")
+    if len(named) != len(set(named)):
+        raise ValueError(f"config step: a file is named twice in {named}")
     for key, value in changes.items():
         (cfg_dir / CONFIG_FILES[key]).write_text(yaml.safe_dump(value, sort_keys=False))
+    for key in remove:
+        (cfg_dir / CONFIG_FILES[key]).unlink(missing_ok=True)
+    for key in empty:
+        (cfg_dir / CONFIG_FILES[key]).write_text("")
 
 
 # --------------------------------------------------------------------------

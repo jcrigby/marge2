@@ -83,6 +83,20 @@ def _scrub_clocks(o):
     return o
 
 
+def _scrub_path(o, path: str | None):
+    """Write the target's config directory, which each run makes afresh,
+    as `<config>` wherever a text names it, such as in an error message."""
+    if not path:
+        return o
+    if isinstance(o, str):
+        return o.replace(path, "<config>")
+    if isinstance(o, dict):
+        return {k: _scrub_path(v, path) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_scrub_path(v, path) for v in o]
+    return o
+
+
 def _payload(raw: bytes):
     text = raw.decode("utf-8", errors="replace")
     try:
@@ -164,4 +178,4 @@ def normalize(raw: dict, extra_events: set[str] | None = None) -> dict:
 
     for part in ("boot_mqtt", "steps", "final_states"):  # number contexts in the order they happened
         _walk(trace[part], rewrite)
-    return _scrub_clocks(trace)
+    return _scrub_clocks(_scrub_path(trace, raw.get("config_dir")))

@@ -54,30 +54,23 @@ async fn save_registry(engine: &Engine<HubHost>, saved: &mut Vec<Registered>) {
     }
 }
 
-/// Read `automations.yaml` from the config directory, as at a start: a
-/// file that cannot be used is reported, and nothing is loaded.
-pub fn load(config_dir: &Path) -> Vec<Automation> {
-    read(config_dir).unwrap_or_else(|e| {
-        tracing::error!("{e}; no automations are loaded");
-        Vec::new()
-    })
-}
-
-/// Read `automations.yaml` from the config directory. No file is no
-/// automations; one that cannot be read, or is not a list, is an error.
-/// Entries that use anything unimplemented are reported and left out.
+/// Read `automations.yaml` from the config directory. A file that is
+/// missing, cannot be read, or is not a list is an error, as the oracle's
+/// `automation: !include automations.yaml` makes it; an empty file is no
+/// automations. Entries that use anything unimplemented are reported and
+/// left out.
 pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
     let path = config_dir.join("automations.yaml");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(format!("{}: cannot be read: {e}", path.display())),
-    };
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| {
+        tracing::error!(path = %path.display(), error = %e, "automations cannot be read");
+        format!("Failed to load configuration: Unable to read file {}", path.display())
+    })?;
     let entries = match serde_yaml_ng::from_str::<Value>(&text) {
         Ok(Value::Array(a)) => a,
         Ok(Value::Null) => Vec::new(),
-        Ok(_) => return Err(format!("{}: expected a list of automations", path.display())),
-        Err(e) => return Err(format!("{}: not valid YAML: {e}", path.display())),
+        Ok(_) => return Err(format!("Failed to load configuration: {}: expected a list of automations", path.display())),
+        Err(e) => return Err(format!("Failed to load configuration: {}: not valid YAML: {e}", path.display())),
     };
     Ok(entries
         .iter()

@@ -102,3 +102,14 @@ def test_the_outbound_marker_leaves_no_trace():
     without = normalize(raw([change(None, light), real], [light], [fan]))
     assert diff(with_marker, without) == []
     assert [e["data"]["service_data"]["entity_id"] for e in without["steps"][0]["events"]] == ["switch.fan"]
+
+
+def test_the_targets_config_directory_is_not_compared():
+    def run(path):
+        r = raw([])
+        r["steps"][0]["response"] = {"status": 400, "body": {"message": f"Unable to read file {path}/automations.yaml"}}
+        r["config_dir"] = path
+        return normalize(r)
+    one, two = run("/tmp/oracle-ha-x-abc/ha-config"), run("/tmp/oracle-marge-x-def/marge-config")
+    assert diff(one, two) == []
+    assert one["steps"][0]["response"]["body"]["message"] == "Unable to read file <config>/automations.yaml"

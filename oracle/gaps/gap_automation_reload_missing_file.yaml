@@ -1,0 +1,25 @@
+# automation.reload when automations.yaml has been deleted: the call fails
+# with 400 and the automations stay as they were. The oracle's message
+# names the line of configuration.yaml that includes the file; Marge has
+# no configuration.yaml, so its message names only the file.
+description: Automations reloaded from a missing automations.yaml
+record_events: [automation_reloaded]
+config:
+  automations:
+  - id: one
+    alias: One
+    triggers: [{trigger: event, event_type: one_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: one_runs
+  rest: {method: POST, path: /api/events/one_go}
+- id: delete_automations_yaml
+  config: {remove: [automations]}
+- id: reload_missing
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: one_after_missing
+  rest: {method: POST, path: /api/events/one_go}

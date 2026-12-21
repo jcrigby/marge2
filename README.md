@@ -46,7 +46,10 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   WebSocket API (`ws`), waits (`wait`, only to outlast a timer), stops and
   restarts the broker (`broker: down`, `broker: up`) to test outages, or
   restarts the target (`restart: {}` with SIGTERM, `restart: {kill: true}`
-  with SIGKILL), with the broker up or down.
+  with SIGKILL), with the broker up or down. A `config` step rewrites the
+  target's `automations.yaml`, `scripts.yaml` or `scenes.yaml` while it runs
+  (`config: {automations: [...]}`), deletes one (`remove: [automations]`) or
+  leaves one empty (`empty: [automations]`).
 - Traces are normalised so that only behaviour is compared: timestamps become
   per-entity ranks, context ids become first-appearance tokens.
 - Golden traces are recorded once and replayed several times to prove they

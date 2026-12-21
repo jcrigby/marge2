@@ -225,10 +225,20 @@ leaves its automation out, logged. Not modelled:
 - An automation that cannot be loaded is left out, here as at a start;
   the oracle shows it as an unavailable entity (read in its source, not
   recorded).
-- An unusable `automations.yaml` fails the call and leaves the automations
-  as they were. What the oracle answers, and what it does with a missing
-  file, has not been recorded: the harness's `config` step cannot yet
-  remove a file.
+- A missing or unusable `automations.yaml` fails the call with 400 and
+  leaves the automations as they were; an empty one is no automations
+  (`automation_reload_empty_file`). The missing file is recorded in
+  `gap_automation_reload_missing_file`: everything matches but the
+  message, where the oracle names the line of its `configuration.yaml`
+  that includes the file. Marge reads no `configuration.yaml`, so its
+  message names only the file; matching it means reading the includes of
+  `configuration.yaml`, or an approved difference (the owner's call).
+- At a start, the oracle with a missing or unusable `automations.yaml`
+  fails to parse `configuration.yaml` and runs in recovery mode, without
+  its integrations, so it never connects to MQTT and the harness cannot
+  record it (read in its log). Marge exits with status 2 instead
+  (`a_missing_automations_file_stops_marge_and_an_empty_one_does_not` in
+  `crates/marge/tests/stop.rs`).
 
 ## Automation runs: what is modelled, and what is not
 

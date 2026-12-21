@@ -1,0 +1,30 @@
+# automation.reload when automations.yaml has been left empty, then when it
+# holds automations again: an empty file is no automations.
+description: Automations reloaded from an empty, then a refilled, automations.yaml
+record_events: [automation_reloaded]
+config:
+  automations:
+  - id: one
+    alias: One
+    triggers: [{trigger: event, event_type: one_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: one_runs
+  rest: {method: POST, path: /api/events/one_go}
+- id: empty_automations_yaml
+  config: {empty: [automations]}
+- id: reload_empty
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: one_after_empty
+  rest: {method: POST, path: /api/events/one_go}
+- id: restore_automations_yaml
+  config:
+    automations:
+    - id: reload_restored
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: one_after_restore
+  rest: {method: POST, path: /api/events/one_go}

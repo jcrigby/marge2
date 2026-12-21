@@ -99,7 +99,13 @@ async fn main() {
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
     let hub = Arc::new(hub::Hub::with(token, storage, restore, Arc::new(hub::SystemClock::new()), ids));
 
-    let automations = config_dir.as_deref().map(automation::load).unwrap_or_default();
+    // Automations that cannot be read stop Marge, as they put the oracle
+    // in recovery mode, running none of its integrations.
+    let automations = match config_dir.as_deref().map(automation::read) {
+        Some(Err(e)) => unusable(format!("{e}; exiting")),
+        Some(Ok(a)) => a,
+        None => Vec::new(),
+    };
     let registered = match &hub.storage {
         Some(s) => s.load(automation::REGISTRY_FILE).unwrap_or_else(|e| unreadable(e)).unwrap_or_default(),
         None => Vec::new(),

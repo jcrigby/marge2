@@ -372,7 +372,8 @@ class Session:
             "step_median_ms": round(statistics.median(self.latencies), 2) if self.latencies else 0.0,
             "step_max_ms": round(max(self.latencies), 2) if self.latencies else 0.0,
         }
-        return {"boot_mqtt": boot_mqtt, "steps": steps, "final_states": final["body"], "metrics": metrics}
+        return {"boot_mqtt": boot_mqtt, "steps": steps, "final_states": final["body"], "metrics": metrics,
+                "config_dir": str(self.target.config_dir) if self.target.config_dir else None}
 
     def _drain_events(self) -> list[dict]:
         out, self.events = self.events, []

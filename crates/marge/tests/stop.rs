@@ -179,6 +179,29 @@ fn a_storage_another_marge_holds_exits_1_to_be_retried() {
     assert_eq!(second.code(), Some(1));
 }
 
+/// The oracle starts in recovery mode, with no integrations, when the
+/// automations.yaml its configuration includes is missing; Marge refuses
+/// to start. An empty file is no automations.
+#[test]
+fn a_missing_automations_file_stops_marge_and_an_empty_one_does_not() {
+    let dir = config("missing");
+    std::fs::remove_file(dir.join("automations.yaml")).unwrap();
+    let child = Command::new(env!("CARGO_BIN_EXE_marge"))
+        .env_clear()
+        .env("MARGE_TOKEN", "t")
+        .env("MARGE_HTTP_PORT", "0")
+        .env("MARGE_CONFIG_DIR", &dir)
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut refused = Marge { child, log: mpsc::channel().1, port: 0 };
+    assert_eq!(refused.exit(Duration::from_secs(5)).0.code(), Some(2));
+    std::fs::write(dir.join("automations.yaml"), "").unwrap();
+    let mut marge = start(&dir);
+    marge.signal("TERM");
+    assert_eq!(marge.exit(Duration::from_secs(5)).0.code(), Some(0));
+}
+
 #[test]
 fn an_empty_config_dir_is_unset_and_keeps_nothing() {
     let cwd = config("empty-dir");
