@@ -371,6 +371,7 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
             answering: None,
             pending: HashMap::new(),
             next_token: 0,
+            warned: HashMap::new(),
         };
         // Until its discovery arrives again, each registered entity shows as
         // unavailable, with what the registry kept for it, as on the oracle.
@@ -567,6 +568,9 @@ struct Platform {
     /// Parts of calls in flight, by token.
     pending: HashMap<u64, Pending>,
     next_token: u64,
+    /// Discovery ids, or topics, whose last message was ignored, with a
+    /// hash of that message, so that it is logged once.
+    warned: HashMap<String, u64>,
 }
 
 impl Platform {
@@ -720,14 +724,14 @@ impl Platform {
             match Kind::from_component(&key.component) {
                 Some(kind) => self.on_discovery(&key.id(), kind, payload).await,
                 None if payload.is_empty() => {}
-                None => tracing::warn!(discovery = %key.id(), component = %key.component, "discovery ignored: component not implemented"),
+                None => self.ignored(&key.id(), payload, format_args!("component {} not implemented", key.component)),
             }
             return;
         }
         if let Some(rest) = topic.strip_prefix(DISCOVERY_PREFIX).and_then(|r| r.strip_prefix('/')).and_then(|r| r.strip_suffix("/config"))
             && (1..=2).contains(&rest.matches('/').count())
         {
-            tracing::warn!(topic, "discovery ignored: ids may hold only ASCII letters, digits, '_' and '-'");
+            self.ignored(topic, payload, format_args!("ids may hold only ASCII letters, digits, '_' and '-'"));
         }
         let mut listeners: Vec<String> = self.exact.get(topic).cloned().unwrap_or_default();
         for (filter, ids) in &self.wild {
@@ -870,6 +874,21 @@ impl Platform {
         }
     }
 
+    /// Log why a discovery message was ignored, once for each payload: the
+    /// broker sends retained ones again at every reconnect, and the same
+    /// refusal need not be logged each time.
+    fn ignored(&mut self, id: &str, payload: &[u8], why: std::fmt::Arguments<'_>) {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::hash::DefaultHasher::new();
+        payload.hash(&mut hasher);
+        let hash = hasher.finish();
+        if self.warned.insert(id.to_string(), hash) == Some(hash) {
+            tracing::debug!(discovery = id, "discovery ignored again: {why}");
+        } else {
+            tracing::warn!(discovery = id, "discovery ignored: {why}");
+        }
+    }
+
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {
         // A command in flight assumed the entity as it was announced before.
         for part in self.pending.values_mut().filter(|p| p.id == id) {
@@ -877,13 +896,14 @@ impl Platform {
         }
         if self.disabled.contains_key(id) {
             if payload.is_empty() {
-                tracing::warn!(discovery = %id, "discovery ignored: removing a disabled entity is not implemented");
+                self.ignored(id, payload, format_args!("removing a disabled entity is not implemented"));
             } else {
-                tracing::warn!(discovery = %id, "discovery ignored: the entity is disabled, and enabling one is not implemented");
+                self.ignored(id, payload, format_args!("the entity is disabled, and enabling one is not implemented"));
             }
             return;
         }
         if payload.is_empty() {
+            self.warned.remove(id);
             if let Some(slot) = self.slots.shift_remove(id) {
                 for (suffix, _) in slot.entity.config.templates() {
                     self.templates.remove(&format!("{id}{suffix}"));
@@ -908,13 +928,13 @@ impl Platform {
         {
             Ok(c) => c,
             Err(e) => {
-                tracing::warn!(discovery = %id, error = %e, "discovery ignored");
+                self.ignored(id, payload, format_args!("{e}"));
                 return;
             }
         };
         for (_, source) in config.templates() {
             if let Err(e) = self.templates.check(source) {
-                tracing::warn!(discovery = %id, error = %e, "discovery ignored: bad template");
+                self.ignored(id, payload, format_args!("bad template: {e}"));
                 return;
             }
         }
@@ -922,10 +942,11 @@ impl Platform {
         if let (false, Some(uid)) = (known, &config.unique_id) {
             let clash = |s: &Slot| s.entity.kind() == kind && s.entity.config.unique_id.as_ref() == Some(uid);
             if self.slots.values().any(clash) {
-                tracing::warn!(discovery = %id, unique_id = %uid, "discovery ignored: unique_id already in use");
+                self.ignored(id, payload, format_args!("unique_id {uid} already in use"));
                 return;
             }
         }
+        self.warned.remove(id);
 
         // The device first: a new name for it reaches every entity it has,
         // this one included, before this one's own changes are applied.

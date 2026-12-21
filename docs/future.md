@@ -346,6 +346,11 @@ Also done:
   mosquitto; the harness broker has neither.
   Reconnection waits 1, 2, 4 and 8 seconds, then every 10 (the oracle always
   waits 10).
+- A discovery message that is ignored is logged once for each payload; the
+  same one sent again, as a retained one is at every reconnect, is logged
+  at debug level. Checked by hand against mosquitto, restarted twice.
+- TLS files are read once, at start: a renewed certificate needs a
+  restart.
 - A command the MQTT client's queue (65,536 requests) has no room for is
   not sent, and its call fails with that reason; it was logged and the
   call answered success. A WebSocket connection may hold 256
@@ -469,7 +474,10 @@ What differs, or is not checked:
 - By default Marge saves as Home Assistant does: states every 15 minutes,
   the registry once it has gone 10 seconds without changing, and both at a
   stop. `restart_killed` kills both hubs soon after discovery, when neither
-  has written the registry, and again after a wait, when both have. The
+  has written the registry, and again after a wait, when both have. A
+  registry that keeps changing is never written until it stops, on the
+  oracle too: its store moves a pending write to 10 seconds after each
+  change (read in `homeassistant/helpers/storage.py`). The
   oracle writes the registry 180 seconds after a change while it is still
   starting; Marge has no such phase and always waits 10.
   `MARGE_SAVE_STATES=on-change` saves states within 2 seconds and the
