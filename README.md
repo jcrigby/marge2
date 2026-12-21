@@ -49,7 +49,11 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   with SIGKILL), with the broker up or down. A `config` step rewrites the
   target's `automations.yaml`, `scripts.yaml` or `scenes.yaml` while it runs
   (`config: {automations: [...]}`), deletes one (`remove: [automations]`) or
-  leaves one empty (`empty: [automations]`).
+  leaves one empty (`empty: [automations]`). An `advance: <seconds>` step
+  moves both targets' clocks forward, so delays and timers fall due
+  without waiting for them (`oracle/src/oracle/ha_clock/` for the oracle);
+  a scenario that restarts its target cannot use it, as a restart sets the
+  oracle's clock back.
 - Traces are normalised so that only behaviour is compared: timestamps become
   per-entity ranks, context ids become first-appearance tokens.
 - Golden traces are recorded once and replayed several times to prove they
@@ -122,8 +126,9 @@ used stops Marge at start with exit code 2:
 - `MARGE_CONFIG_DIR`: where `automations.yaml` is read from, at start and
   when `automation.reload` is called. A reload leaves automations whose
   configuration is unchanged as they are, and replaces the rest, as Home
-  Assistant does (`automation_reload`); if the file cannot be read or is
-  not a list, the call fails and nothing changes.
+  Assistant does (`automation_reload`); if the file is missing, cannot be
+  read or is not a list, the call fails and nothing changes, and at a
+  start Marge exits with code 2. An empty file is no automations.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
   says so at start. A directory it cannot open stops it with exit code 2;
@@ -137,6 +142,11 @@ used stops Marge at start with exit code 2:
   `on-change` saves a changed state within 2 seconds and the registry
   within 1, so a crash loses little, at the cost of rewriting the files
   that often. Any other value stops Marge at start.
+- `MARGE_TEST_CLOCK`: `off`, the default, or `advanceable`, for the
+  harness only: `POST /api/oracle_clock/advance {"seconds": s}` then moves
+  Marge's wall and monotonic clocks forward by s, as the oracle's
+  test-only `oracle_clock` integration does Home Assistant's. Any other
+  value stops Marge at start.
 
 ### Restarts
 

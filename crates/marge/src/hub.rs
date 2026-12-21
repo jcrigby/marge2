@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use std::time::Duration;
+use std::sync::atomic::Ordering;
 
 use chrono::{DateTime, Utc};
 use marge_core::clock::{Clock, ContextIds};
@@ -58,24 +59,36 @@ pub struct Hub {
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
-/// when Marge started.
+/// when Marge started. Both carry an offset that only moves forward, and
+/// only when the harness's test clock is on (`MARGE_TEST_CLOCK`).
 pub struct SystemClock {
     start: std::time::Instant,
+    offset_ns: std::sync::atomic::AtomicU64,
 }
 
 impl SystemClock {
     pub fn new() -> Self {
-        SystemClock { start: std::time::Instant::now() }
+        SystemClock { start: std::time::Instant::now(), offset_ns: 0.into() }
+    }
+
+    /// Move both clocks forward by `by`.
+    pub fn advance(&self, by: Duration) {
+        let ns = u64::try_from(by.as_nanos()).unwrap_or(u64::MAX);
+        let _ = self.offset_ns.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |o| Some(o.saturating_add(ns)));
+    }
+
+    pub fn offset(&self) -> Duration {
+        Duration::from_nanos(self.offset_ns.load(Ordering::SeqCst))
     }
 }
 
 impl Clock for SystemClock {
     fn now(&self) -> DateTime<Utc> {
-        Utc::now()
+        Utc::now() + self.offset()
     }
 
     fn monotonic(&self) -> Duration {
-        self.start.elapsed()
+        self.start.elapsed() + self.offset()
     }
 }
 
@@ -244,6 +257,16 @@ mod tests {
     use super::*;
     use marge_core::EventData;
     use marge_core::clock::ManualClock;
+
+    #[test]
+    fn the_system_clock_moves_forward_when_advanced() {
+        let clock = SystemClock::new();
+        let (now, mono) = (clock.now(), clock.monotonic());
+        clock.advance(Duration::from_secs(30));
+        assert!(clock.now() - now >= chrono::Duration::seconds(30));
+        assert!(clock.monotonic() - mono >= Duration::from_secs(30));
+        assert_eq!(clock.offset(), Duration::from_secs(30));
+    }
 
     /// Given the same clock and seed, a hub writes the same states, ids and
     /// timestamps: nothing it does reads the time or a random source itself.

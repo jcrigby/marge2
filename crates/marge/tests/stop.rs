@@ -35,12 +35,17 @@ fn config(name: &str) -> PathBuf {
 }
 
 fn start(config: &Path) -> Marge {
+    start_with(config, &[])
+}
+
+fn start_with(config: &Path, settings: &[(&str, &str)]) -> Marge {
     let mut child = Command::new(env!("CARGO_BIN_EXE_marge"))
         .env_clear()
         .env("MARGE_TOKEN", "t")
         .env("MARGE_HTTP_PORT", "0")
         .env("MARGE_LOG_FORMAT", "json")
         .env("MARGE_CONFIG_DIR", config)
+        .envs(settings.iter().copied())
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
@@ -109,6 +114,21 @@ impl Marge {
         self.wait_for("reading automations to reload them", Duration::from_secs(5));
         http
     }
+}
+
+/// The status line of a POST with a JSON body.
+fn post(port: u16, path: &str, body: &str) -> String {
+    use std::io::Read;
+    let mut http = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    write!(
+        http,
+        "POST {path} HTTP/1.1\r\nhost: x\r\nauthorization: Bearer t\r\nconnection: close\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+        body.len()
+    )
+    .unwrap();
+    let mut answer = String::new();
+    http.read_to_string(&mut answer).unwrap();
+    answer.lines().next().unwrap_or_default().to_string()
 }
 
 fn saved(config: &Path) -> bool {
@@ -249,4 +269,16 @@ fn falling_too_far_behind_saves_and_exits_1() {
     let (status, _) = marge.exit(Duration::from_secs(5));
     assert_eq!(status.code(), Some(1));
     assert!(saved(&dir));
+}
+
+/// The harness moves the clock forward only where it was asked for.
+#[test]
+fn the_test_clock_moves_only_when_it_is_on() {
+    let advance = |marge: &Marge, body| post(marge.port, "/api/oracle_clock/advance", body);
+    let off = start(&config("clock-off"));
+    assert_eq!(advance(&off, r#"{"seconds": 5}"#), "HTTP/1.1 404 Not Found");
+    let on = start_with(&config("clock-on"), &[("MARGE_TEST_CLOCK", "advanceable")]);
+    assert_eq!(advance(&on, r#"{"seconds": 5}"#), "HTTP/1.1 200 OK");
+    assert_eq!(advance(&on, r#"{"seconds": 0}"#), "HTTP/1.1 400 Bad Request");
+    assert_eq!(advance(&on, r#"{"seconds": -1}"#), "HTTP/1.1 400 Bad Request");
 }

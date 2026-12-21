@@ -311,6 +311,10 @@ class Session:
         boot_mqtt = self._drain_mqtt()
         self._drain_events()
         idle = procs.usage(self.target.proc.pid)
+        kinds = {k for step in self.scenario["steps"] for k in step}
+        if {"advance", "restart"} <= kinds:
+            # A restart sets the oracle's clock back to the real time.
+            raise ValueError("a scenario cannot both advance the clock and restart the target")
         steps = []
         for i, step in enumerate(self.scenario["steps"]):
             sid = step.get("id", f"step{i}")
@@ -346,12 +350,19 @@ class Session:
                 response = {k: v for k, v in res.items() if k not in ("id", "type")}
             elif "wait" in step:
                 await asyncio.sleep(float(step["wait"]))
+            elif "advance" in step:
+                seconds = step["advance"]
+                if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+                    raise ValueError(f"step {sid}: advance takes a positive number of seconds, not {seconds!r}")
+                moved = await self.rest("POST", "/api/oracle_clock/advance", {"seconds": seconds})
+                if moved["status"] != 200:
+                    raise RuntimeError(f"step {sid}: the target did not move its clock: {moved}")
             elif "config" in step:
                 rewrite_config(self.target.config_dir, step["config"])
             else:
                 raise ValueError(f"step {sid}: unknown action {sorted(step)}")
             acked = await self.barrier(quiet)
-            if not {"wait", "broker", "restart", "config"} & set(step):
+            if not {"wait", "advance", "broker", "restart", "config"} & set(step):
                 self.latencies.append((acked - started) * 1000)
             steps.append({
                 "id": sid,

@@ -97,7 +97,18 @@ async fn main() {
         None => Default::default(),
     };
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
-    let hub = Arc::new(hub::Hub::with(token, storage, restore, Arc::new(hub::SystemClock::new()), ids));
+    // The harness's test clock, which it moves forward on request. Off
+    // unless asked for: nothing else should move Marge's clock.
+    let clock = Arc::new(hub::SystemClock::new());
+    let test_clock = match std::env::var("MARGE_TEST_CLOCK").ok().as_deref().unwrap_or("") {
+        "" | "off" => None,
+        "advanceable" => {
+            tracing::warn!("MARGE_TEST_CLOCK is advanceable: the clock moves forward when the API is asked to");
+            Some(clock.clone())
+        }
+        other => unusable(format!("MARGE_TEST_CLOCK must be off or advanceable, not {other:?}")),
+    };
+    let hub = Arc::new(hub::Hub::with(token, storage, restore, clock, ids));
 
     // Automations that cannot be read stop Marge, as they put the oracle
     // in recovery mode, running none of its integrations.
@@ -179,7 +190,7 @@ async fn main() {
     });
     let bound = listener.local_addr().unwrap_or(bind);
     tracing::info!(address = %bound, version = env!("CARGO_PKG_VERSION"), "listening");
-    let server = axum::serve(listener, api::router(hub.clone())).with_graceful_shutdown({
+    let server = axum::serve(listener, api::router(hub.clone(), test_clock)).with_graceful_shutdown({
         let (hub, mut signals) = (hub.clone(), signals.clone());
         async move {
             stopped(&mut signals, 1).await;

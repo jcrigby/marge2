@@ -12,14 +12,21 @@ use axum::{Json, Router};
 use marge_core::{Event, EventData, SetError};
 use serde_json::{Map, Value, json};
 
-use crate::hub::{Change, Hub};
+use crate::hub::{Change, Hub, SystemClock};
 use crate::services::{self, ServiceError};
 use crate::ws;
 
 type S = State<Arc<Hub>>;
 
-pub fn router(hub: Arc<Hub>) -> Router {
-    let authed = Router::new()
+/// The API, and with `test_clock` the harness's way to move the clock
+/// forward: `POST /api/oracle_clock/advance {"seconds": s}`, as the
+/// oracle's own test-only integration answers it.
+pub fn router(hub: Arc<Hub>, test_clock: Option<Arc<SystemClock>>) -> Router {
+    let mut authed = Router::new();
+    if let Some(clock) = test_clock {
+        authed = authed.route("/api/oracle_clock/advance", post(move |body: Bytes| advance(clock, body)));
+    }
+    let authed = authed
         .route("/api/", get(root))
         .route("/api/config", get(config))
         .route("/api/states", get(states))
@@ -153,5 +160,16 @@ async fn call_service(State(hub): S, Path((domain, service)): Path<(String, Stri
         Err(ServiceError::Internal) => {
             (StatusCode::INTERNAL_SERVER_ERROR, "500 Internal Server Error\n\nServer got itself in trouble").into_response()
         }
+    }
+}
+
+async fn advance(clock: Arc<SystemClock>, body: Bytes) -> Response {
+    let seconds = serde_json::from_slice::<Value>(&body).ok().and_then(|b| b.get("seconds").and_then(Value::as_f64));
+    match seconds.and_then(|s| std::time::Duration::try_from_secs_f64(s).ok()).filter(|d| !d.is_zero()) {
+        Some(by) => {
+            clock.advance(by);
+            Json(json!({"offset": clock.offset().as_secs_f64()})).into_response()
+        }
+        None => (StatusCode::BAD_REQUEST, Json(json!({"message": "seconds must be a positive number"}))).into_response(),
     }
 }

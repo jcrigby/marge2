@@ -247,7 +247,10 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict) -> Target:
     cfg = workdir / "ha-config"
     shutil.copytree(base / "template", cfg)
     port = procs.free_port()
-    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port))
+    # The harness's clock control, in the scenario runs only.
+    shutil.copytree(Path(__file__).parent / "ha_clock", cfg / "custom_components" / "oracle_clock",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port) + "oracle_clock:\n")
     write_scenario_config(cfg, config)
     entries_path = cfg / ".storage" / "core.config_entries"
     entries = json.loads(entries_path.read_text())
@@ -308,6 +311,7 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
         "MARGE_MQTT_HOST": "127.0.0.1",
         "MARGE_MQTT_PORT": str(mqtt_port),
         "MARGE_TOKEN": MARGE_TOKEN,
+        "MARGE_TEST_CLOCK": "advanceable",
     }
     proc = procs.spawn([str(binary)], log, env=env)
     t = Target("marge", f"http://127.0.0.1:{port}", MARGE_TOKEN, proc, log, cmd=[str(binary)], env=env,
