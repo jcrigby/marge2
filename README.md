@@ -123,8 +123,9 @@ used stops Marge at start with exit code 2:
   not a list, the call fails and nothing changes.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
-  says so at start. A directory it cannot open, or one another Marge is
-  using, stops it with exit code 2.
+  says so at start. A directory it cannot open stops it with exit code 2;
+  one another Marge is using, perhaps one still stopping, with exit code 1,
+  which a service manager retries.
 - `MARGE_SAVE_STATES`: when changed states and the entity registry are
   saved. `ha`, the default, saves states every 15 minutes, and the registry
   once it has gone 10 seconds without changing; both at a clean stop and
@@ -150,10 +151,14 @@ and the `restart_*` scenarios check that against the oracle:
   and keep `last_triggered`.
 - A removed entity gives up its id. If it returns while the id is still
   free, it gets the id back.
-- On a clean stop (SIGTERM or Ctrl-C) Marge ends every automation run
-  (answering calls that wait on one), finishes open HTTP requests for up to
-  5 seconds, publishes `offline` on `homeassistant/status`, leaves the
-  broker and saves everything. Killed, it leaves the broker
+- On a clean stop (SIGTERM, SIGINT or SIGHUP) Marge ends every automation
+  run (answering calls that wait on one) and saves its states, finishes
+  open HTTP requests for up to 5 seconds, publishes `offline` on
+  `homeassistant/status`, leaves the broker and saves everything again,
+  then exits 0, or 1 if a save failed. The whole stop has 10 seconds: past
+  them, or on a second signal, Marge writes its states and the entity
+  registry without waiting for any task, gives the disk 3 seconds, and
+  exits 1. Killed, it leaves the broker
   to publish that as its last will, and comes back with what it had saved
   (see `MARGE_SAVE_STATES`): `restart_killed` checks both.
 - Started while the broker is down, it runs without it, keeps trying, and

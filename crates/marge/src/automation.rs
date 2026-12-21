@@ -91,6 +91,7 @@ async fn command(engine: &mut Engine<HubHost>, cmd: Cmd, config_dir: Option<&Pat
     };
     // Reading blocks on the disk; the engine waits for it, as the oracle's
     // automations wait for their configuration.
+    tracing::info!("reading automations to reload them");
     match tokio::task::spawn_blocking(move || read(&dir)).await {
         Ok(Ok(automations)) => engine.reload(automations, cmd.context, cmd.reply).await,
         Ok(Err(e)) => {

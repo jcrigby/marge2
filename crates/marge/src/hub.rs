@@ -47,6 +47,9 @@ pub struct Hub {
     /// Set once Marge has begun a clean stop, during which core tasks end
     /// on purpose.
     pub stopping: std::sync::atomic::AtomicBool,
+    /// The entity registry as it last stood, prepared and not yet written:
+    /// what a stop that cannot wait for the MQTT task writes.
+    pub unsaved_registry: Mutex<Option<crate::storage::Prepared>>,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -118,6 +121,7 @@ impl Hub {
             clock,
             ids,
             stopping: Default::default(),
+            unsaved_registry: Mutex::new(None),
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
             mqtt: OnceLock::new(),

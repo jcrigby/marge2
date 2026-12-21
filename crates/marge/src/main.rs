@@ -48,6 +48,7 @@ fn setting<T: std::str::FromStr>(name: &str, default: T, what: &str) -> T {
 #[tokio::main]
 async fn main() {
     start_logging();
+    let signals = watch_signals();
     let port: u16 = setting("MARGE_HTTP_PORT", 8124, "a port number");
     let address: std::net::IpAddr =
         setting("MARGE_HTTP_HOST", std::net::Ipv4Addr::LOCALHOST.into(), "an IP address, such as 0.0.0.0 or ::");
@@ -69,6 +70,12 @@ async fn main() {
         }
         Some(dir) => match storage::Storage::open(dir) {
             Ok(s) => Some(Arc::new(s)),
+            // A Marge that is still stopping holds the lock: worth a retry
+            // by the service manager, so not exit status 2.
+            Err(storage::OpenError::Busy(e)) => {
+                tracing::error!("storage {e}; exiting");
+                std::process::exit(1);
+            }
             Err(e) => unusable(format!("storage {e}; exiting")),
         },
     };
@@ -114,9 +121,7 @@ async fn main() {
                 Err(e) if e.is_panic() => tracing::error!(task = name, "a core task panicked; exiting"),
                 _ => tracing::error!(task = name, "a core task stopped; exiting"),
             }
-            let saver = hub.clone();
-            let _ = tokio::task::spawn_blocking(move || saver.restore.save(&saver, true)).await;
-            std::process::exit(1);
+            save_and_exit(&hub, 1).await;
         });
     }
 
@@ -151,18 +156,32 @@ async fn main() {
         tracing::error!(address = %bind, error = %e, "cannot listen");
         std::process::exit(1);
     });
-    tracing::info!(address = %bind, version = env!("CARGO_PKG_VERSION"), "listening");
-    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-        .unwrap_or_else(|e| unusable(format!("cannot watch for SIGTERM: {e}")));
-    let signalled = Arc::new(tokio::sync::Notify::new());
+    let bound = listener.local_addr().unwrap_or(bind);
+    tracing::info!(address = %bound, version = env!("CARGO_PKG_VERSION"), "listening");
     let server = axum::serve(listener, api::router(hub.clone())).with_graceful_shutdown({
-        let (hub, signalled) = (hub.clone(), signalled.clone());
+        let (hub, mut signals) = (hub.clone(), signals.clone());
         async move {
-            tokio::select! { _ = term.recv() => {}, _ = tokio::signal::ctrl_c() => {} }
-            signalled.notify_one();
+            stopped(&mut signals, 1).await;
+            tracing::info!("stopping");
+            let deadline = {
+                let (hub, mut signals) = (hub.clone(), signals.clone());
+                async move {
+                    let why = tokio::select! {
+                        _ = tokio::time::sleep(STOP_WITHIN) => "the stop is taking too long",
+                        _ = stopped(&mut signals, 2) => "signalled again",
+                    };
+                    tracing::error!(within_s = STOP_WITHIN.as_secs(), "{why}; saving what can be saved and exiting");
+                    save_and_exit(&hub, 1).await;
+                }
+            };
+            tokio::spawn(deadline);
             // Runs end first, so that calls waiting on them are answered
-            // and the server can finish the requests it has.
+            // and the server can finish the requests it has. The states
+            // are saved then too, before the drain, which is the step that
+            // can be cut short; the final save adds what the drain changed.
             stop_automations(&hub).await;
+            let saver = hub.clone();
+            tokio::task::spawn_blocking(move || saver.restore.save(&saver, true));
         }
     });
     tokio::select! {
@@ -172,16 +191,85 @@ async fn main() {
             }
         }
         _ = async {
-            signalled.notified().await;
+            let mut signals = signals.clone();
+            stopped(&mut signals, 1).await;
             tokio::time::sleep(DRAIN).await;
         } => tracing::warn!(after_s = DRAIN.as_secs(), "requests still open; stopping without them"),
     }
-    shutdown(&hub).await;
+    if shutdown(&hub).await {
+        tracing::info!("stopped");
+    } else {
+        tracing::error!("stopped without saving everything");
+        std::process::exit(1);
+    }
 }
 
-/// How long a clean stop waits for open requests, well within the
-/// service unit's TimeoutStopSec, which would end Marge before it saves.
+/// How long a clean stop waits for open requests.
 const DRAIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// How long a clean stop may take in all, from the signal. Past it, or on
+/// a second signal, Marge saves what it can and exits, well within the
+/// service unit's TimeoutStopSec (15 s), which would end it mid-save.
+const STOP_WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// How long the save of a stop that cannot wait is given.
+const LAST_SAVE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The signals that stop Marge, SIGTERM, SIGINT and SIGHUP, counted. They
+/// are watched from the start, so that none ends Marge without a save; one
+/// that comes before Marge serves stops it as soon as it does.
+fn watch_signals() -> tokio::sync::watch::Receiver<u32> {
+    use tokio::signal::unix::{SignalKind, signal};
+    let watch = |kind| signal(kind).unwrap_or_else(|e| unusable(format!("cannot watch for signals: {e}")));
+    let (mut term, mut int, mut hup) =
+        (watch(SignalKind::terminate()), watch(SignalKind::interrupt()), watch(SignalKind::hangup()));
+    let (count, signals) = tokio::sync::watch::channel(0);
+    tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                Some(()) = term.recv() => {}
+                Some(()) = int.recv() => {}
+                Some(()) = hup.recv() => {}
+                else => break,
+            }
+            count.send_modify(|n| *n += 1);
+        }
+        // No signal can come any more: wait for ever, not stop.
+        count.closed().await;
+    });
+    signals
+}
+
+/// Wait for the `n`th signal.
+async fn stopped(signals: &mut tokio::sync::watch::Receiver<u32>, n: u32) {
+    if signals.wait_for(|&seen| seen >= n).await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
+/// Save what can be saved without the help of any task, which may be the
+/// one that is stuck, and exit with `code`: the states, and the registry as
+/// the MQTT task last prepared it. The disk is given [`LAST_SAVE`].
+async fn save_and_exit(hub: &Arc<hub::Hub>, code: i32) -> ! {
+    let saver = hub.clone();
+    let saved = tokio::time::timeout(LAST_SAVE, tokio::task::spawn_blocking(move || save_all(&saver))).await;
+    if !matches!(saved, Ok(Ok(true))) {
+        tracing::error!("exiting without saving everything");
+    }
+    std::process::exit(code);
+}
+
+/// Write the states, and the registry if a change to it is waiting.
+/// Whether everything was written. Blocks on the disk.
+fn save_all(hub: &hub::Hub) -> bool {
+    let waiting = hub.unsaved_registry.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let registry = match (&hub.storage, waiting) {
+        (Some(storage), Some(write)) => storage.write(write).is_ok(),
+        _ => true,
+    };
+    let states = hub.restore.save(hub, true) || hub.storage.is_none();
+    registry && states
+}
 
 /// Stop every automation run and the automation task, as the oracle stops
 /// its automations when it stops.
@@ -197,14 +285,20 @@ async fn stop_automations(hub: &hub::Hub) {
 
 /// Stop as the oracle does: say so on the birth topic and leave the
 /// broker, then save the states entities take back at the next start.
-async fn shutdown(hub: &hub::Hub) {
+/// Whether everything was saved.
+async fn shutdown(hub: &Arc<hub::Hub>) -> bool {
     stop_automations(hub).await;
+    let mut registry = true;
     if let Some(tx) = hub.mqtt.get() {
         let (reply, done) = tokio::sync::oneshot::channel();
         if tx.send(mqtt::Msg::Shutdown { reply }).await.is_ok() {
-            let _ = tokio::time::timeout(std::time::Duration::from_secs(5), done).await;
+            // An answer that does not come leaves the registry to save_all.
+            if let Ok(Ok(saved)) = tokio::time::timeout(std::time::Duration::from_secs(5), done).await {
+                registry = saved;
+            }
         }
     }
-    hub.restore.save(hub, true);
-    tracing::info!("stopped");
+    let saver = hub.clone();
+    let rest = tokio::task::spawn_blocking(move || save_all(&saver)).await.unwrap_or(false);
+    registry && rest
 }

@@ -35,6 +35,8 @@ Environment=MARGE_MQTT_HOST=127.0.0.1
 StateDirectory=marge
 DynamicUser=yes
 # SIGTERM lets Marge say "offline" on the birth topic and save its states.
+# Marge gives a stop 10 seconds, then saves without waiting for its tasks
+# and exits (at most 3 seconds more), so it is done before this kills it.
 KillSignal=SIGTERM
 TimeoutStopSec=15
 Restart=on-failure

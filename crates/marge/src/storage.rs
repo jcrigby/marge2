@@ -39,6 +39,23 @@ pub struct Storage {
     failing: AtomicBool,
 }
 
+/// Why the storage directory cannot be had.
+#[derive(Debug)]
+pub enum OpenError {
+    /// Another Marge holds it, perhaps one still stopping: worth a retry.
+    Busy(String),
+    /// It cannot be used as it is.
+    Unusable(String),
+}
+
+impl std::fmt::Display for OpenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            OpenError::Busy(m) | OpenError::Unusable(m) => f.write_str(m),
+        }
+    }
+}
+
 /// A file's new contents, taken at one moment, to be written later and
 /// perhaps on another thread.
 pub struct Prepared {
@@ -50,18 +67,19 @@ pub struct Prepared {
 impl Storage {
     /// The storage directory, created if need be, and locked against
     /// another Marge.
-    pub fn open(dir: PathBuf) -> Result<Storage, String> {
-        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    pub fn open(dir: PathBuf) -> Result<Storage, OpenError> {
+        let unusable = OpenError::Unusable;
+        fs::create_dir_all(&dir).map_err(|e| unusable(format!("{}: {e}", dir.display())))?;
         let lock_path = dir.join("lock");
         let lock = fs::File::options()
             .create(true)
             .truncate(false)
             .write(true)
             .open(&lock_path)
-            .map_err(|e| format!("{}: {e}", lock_path.display()))?;
+            .map_err(|e| unusable(format!("{}: {e}", lock_path.display())))?;
         lock.try_lock().map_err(|e| match e {
-            fs::TryLockError::WouldBlock => format!("{}: another Marge is using it", dir.display()),
-            fs::TryLockError::Error(e) => format!("{}: {e}", lock_path.display()),
+            fs::TryLockError::WouldBlock => OpenError::Busy(format!("{}: another Marge is using it", dir.display())),
+            fs::TryLockError::Error(e) => unusable(format!("{}: {e}", lock_path.display())),
         })?;
         Ok(Storage { dir, _lock: lock, written: Mutex::default(), next: AtomicU64::new(0), failing: AtomicBool::new(false) })
     }
@@ -342,7 +360,7 @@ mod tests {
     fn one_marge_at_a_time_uses_a_directory() {
         let d = dir("lock");
         let first = Storage::open(d.clone()).unwrap();
-        assert!(Storage::open(d.clone()).err().unwrap().contains("another Marge"));
+        assert!(matches!(Storage::open(d.clone()), Err(OpenError::Busy(m)) if m.contains("another Marge")));
         drop(first);
         assert!(Storage::open(d.clone()).is_ok());
         let _ = fs::remove_dir_all(&d);

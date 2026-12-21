@@ -32,7 +32,8 @@ const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 pub enum Msg {
     /// Marge is stopping: say so on the birth topic, keep the registry,
     /// and leave the broker.
-    Shutdown { reply: oneshot::Sender<()> },
+    /// The reply says whether the registry, if it changed, was written.
+    Shutdown { reply: oneshot::Sender<bool> },
     Connected,
     /// The connection to the broker was lost.
     Disconnected,
@@ -338,6 +339,7 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
             registry,
             deleted,
             registry_dirty: false,
+            registry_unstaged: false,
             registry_due: None,
             save,
             registry_retry: Arc::default(),
@@ -358,6 +360,11 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
         }
         let mut retry = tokio::time::interval(REGISTRY_FLUSH);
         loop {
+            // The registry is prepared for a stop that cannot wait for this
+            // task once a burst of changes is over, not at each change.
+            if platform.registry_unstaged && rx.is_empty() {
+                platform.stage_registry();
+            }
             let due = platform.registry_due;
             let msg = tokio::select! {
                 msg = rx.recv() => match msg {
@@ -380,10 +387,11 @@ pub fn spawn(hub: Arc<Hub>, settings: Settings, registry: Loaded, save: SaveStat
                 Msg::Shutdown { reply } => {
                     let _ = platform.client.publish(BIRTH_TOPIC, QoS::AtMostOnce, false, "offline").await;
                     let _ = platform.client.disconnect().await;
-                    if let Some(write) = platform.save_registry() {
-                        let _ = write.await;
-                    }
-                    let _ = reply.send(());
+                    let saved = match platform.save_registry() {
+                        Some(write) => write.await.unwrap_or(false),
+                        None => true,
+                    };
+                    let _ = reply.send(saved);
                     // Nothing after the stop may change a state: the lost
                     // connection would otherwise make every entity
                     // unavailable, and that is what the final save would
@@ -509,6 +517,9 @@ struct Platform {
     deleted: HashMap<(&'static str, String), String>,
     /// The registry changed since it was last written.
     registry_dirty: bool,
+    /// The registry changed since it was last prepared in
+    /// `hub.unsaved_registry`.
+    registry_unstaged: bool,
     /// When the registry is next written.
     registry_due: Option<tokio::time::Instant>,
     save: SaveStates,
@@ -536,6 +547,7 @@ impl Platform {
     /// Note a change to the registry and when it is to be written.
     fn registry_changed(&mut self) {
         self.registry_dirty = true;
+        self.registry_unstaged = true;
         let now = tokio::time::Instant::now();
         self.registry_due = match self.save {
             SaveStates::Ha => Some(now + REGISTRY_SETTLE),
@@ -543,14 +555,11 @@ impl Platform {
         };
     }
 
-    /// Write the registry, if it changed, on a thread that may block on the
-    /// disk; this task carries every message and call. A failed write is
-    /// tried again soon after.
-    fn save_registry(&mut self) -> Option<tokio::task::JoinHandle<()>> {
-        if self.registry_retry.swap(false, std::sync::atomic::Ordering::SeqCst) {
-            self.registry_dirty = true;
-        }
-        let storage = self.hub.storage.clone().filter(|_| self.registry_dirty)?;
+    /// Prepare the registry as it stands in `hub.unsaved_registry`, where
+    /// the next write, or a stop that cannot wait for this task, takes it.
+    fn stage_registry(&mut self) {
+        self.registry_unstaged = false;
+        let Some(storage) = &self.hub.storage else { return };
         let mut entries: Vec<StoredEntry> = self
             .registry
             .iter()
@@ -572,19 +581,35 @@ impl Platform {
             }))
             .collect();
         entries.sort_by(|a, b| (a.deleted, &a.entity_id, &a.unique_id).cmp(&(b.deleted, &b.entity_id, &b.unique_id)));
+        match storage.prepare(REGISTRY_FILE, &entries) {
+            Ok(write) => *self.hub.unsaved_registry.lock().unwrap_or_else(|e| e.into_inner()) = Some(write),
+            Err(e) => tracing::error!(error = %e, "the entity registry cannot be encoded"),
+        }
+    }
+
+    /// Write the registry, if it changed, on a thread that may block on the
+    /// disk; this task carries every message and call. A failed write is
+    /// tried again soon after. The handle answers whether it was written.
+    fn save_registry(&mut self) -> Option<tokio::task::JoinHandle<bool>> {
+        if self.registry_retry.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            self.registry_changed();
+        }
+        if !self.registry_dirty {
+            return None;
+        }
+        if self.registry_unstaged {
+            self.stage_registry();
+        }
         self.registry_dirty = false;
-        let write = match storage.prepare(REGISTRY_FILE, &entries) {
-            Ok(write) => write,
-            Err(e) => {
-                tracing::error!(error = %e, "the entity registry cannot be encoded");
-                return None;
-            }
-        };
+        let storage = self.hub.storage.clone()?;
+        let write = self.hub.unsaved_registry.lock().unwrap_or_else(|e| e.into_inner()).take()?;
         let retry = self.registry_retry.clone();
         Some(tokio::task::spawn_blocking(move || {
-            if storage.write(write).is_err() {
+            let written = storage.write(write).is_ok();
+            if !written {
                 retry.store(true, std::sync::atomic::Ordering::SeqCst); // logged by the storage
             }
+            written
         }))
     }
 

@@ -318,6 +318,23 @@ Also done:
   so a flood is held back by TCP, not Marge's memory. The automation feed
   cannot wait, because events are fired under the state lock, so past 65,536
   unread events Marge stops instead of dropping one.
+- A stop has one deadline, 10 seconds from the first signal. Past it, or on
+  a second signal, Marge does what a dead core task makes it do: it writes
+  the states, and the entity registry as the MQTT task last prepared it,
+  on a blocking thread that waits on no mailbox, gives that 3 seconds, and
+  exits 1. The registry is prepared once a burst of changes is over, not at
+  each change, so a forced stop can miss the burst in progress; a dead core
+  task now saves it too. States are also saved before the HTTP drain, the
+  step that may be cut short. A failed final save exits 1. SIGHUP stops
+  Marge as SIGTERM does (the oracle restarts on SIGHUP). A storage
+  directory another Marge holds exits 1, which systemd retries.
+  `crates/marge/tests/stop.rs` runs the binary: a clean stop, SIGHUP, a
+  reload stuck on a FIFO stopped by the deadline and by a second signal,
+  and a held storage lock. The registry half was checked by hand against
+  mosquitto. Not done: a stop while setup is still reading files (a signal
+  then is counted but the read is not interrupted); WebSocket close frames
+  at a stop; HTTP requests that outlive the drain may write states after
+  the final save.
 
 - A command issued in the moment between the connection dying and Marge
   noticing can still be queued in the MQTT client and sent after the
