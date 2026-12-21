@@ -1003,6 +1003,42 @@ fn py_str(v: &Value, out: &mut String, top: bool) {
     }
 }
 
+/// The most a template may print: twice the largest MQTT payload Marge
+/// takes, so any template that prints its payload whole has room. Each
+/// operation is bounded on its own, but a template may repeat one:
+/// `{{value}}` 455 times over a 1 MiB payload printed 455 MiB, and held a
+/// gigabyte and more on the way. The oracle has no bound; past this one
+/// Marge refuses the render, as it does an oversized operation.
+pub const MAX_OUTPUT: usize = 2 << 20;
+
+/// Where a render prints: refuses past [`MAX_OUTPUT`].
+struct Capped(Vec<u8>);
+
+impl std::io::Write for Capped {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if self.0.len() + buf.len() > MAX_OUTPUT {
+            return Err(std::io::Error::other("too long"));
+        }
+        self.0.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn render_capped(tmpl: &minijinja::Template<'_, '_>, ctx: Value) -> Result<String, String> {
+    let mut out = Capped(Vec::new());
+    match tmpl.render_captured_to(ctx, &mut out) {
+        Ok(_) => String::from_utf8(out.0).map_err(|e| e.to_string()),
+        Err(e) if e.kind() == minijinja::ErrorKind::WriteFailure => {
+            Err(format!("the template prints more than {} MiB", MAX_OUTPUT >> 20))
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 impl Templates {
     /// Compile `source` under `key`, replacing any previous template.
     pub fn set(&mut self, key: &str, source: &str) -> Result<(), String> {
@@ -1025,7 +1061,7 @@ impl Templates {
     pub fn render_command(&self, key: &str, value: Value, vars: serde_json::Map<String, serde_json::Value>) -> Result<String, String> {
         let tmpl = self.env.get_template(key).map_err(|e| e.to_string())?;
         let ctx = context! { value => value, ..Value::from_serialize(&vars) };
-        let out = tmpl.render(ctx).map_err(|e| e.to_string())?;
+        let out = render_capped(&tmpl, ctx)?;
         Ok(out.trim_matches(crate::number::py_is_space).to_string())
     }
 
@@ -1043,7 +1079,7 @@ impl Templates {
             Ok(json) => context! { value => payload, value_json => json },
             Err(_) => context! { value => payload },
         };
-        let out = tmpl.render(ctx).map_err(|e| e.to_string())?;
+        let out = render_capped(&tmpl, ctx)?;
         let trimmed = out.trim_matches(crate::number::py_is_space);
         Ok(if trimmed.len() == out.len() { out } else { trimmed.to_string() })
     }
@@ -1058,6 +1094,22 @@ mod tests {
         let mut t = Templates::default();
         t.set("k", src)?;
         t.render_value("k", payload)
+    }
+
+    /// The review of 2026-12-21 printed 455 MiB from this, and held 1.4 GB.
+    #[test]
+    fn a_template_prints_at_most_max_output() {
+        let src = "{{value}}".repeat(455);
+        assert!(src.len() <= MAX_TEMPLATE_LEN);
+        let big = "x".repeat(1 << 20);
+        let refused = render(&src, &big);
+        assert!(refused.as_ref().is_err_and(|e| e.contains("prints more than 2 MiB")), "{:?}", refused.map(|o| o.len()));
+        assert_eq!(render("{{value}}{{value}}", &big).map(|o| o.len()), Ok(2 << 20), "a payload twice fits");
+        assert_eq!(render(&src, "ab").map(|o| o.len()), Ok(910));
+        let mut t = Templates::default();
+        t.set("c", &src).unwrap();
+        let refused = t.render_command("c", Value::from(big.as_str()), serde_json::Map::new());
+        assert!(refused.is_err_and(|e| e.contains("prints more than")));
     }
 
     /// The review of 2026-12-18 reproduced an abort from six chained

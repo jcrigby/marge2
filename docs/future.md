@@ -91,7 +91,11 @@ payload rather than approximate, so each is a candidate for a later rung:
   bound on these, and Zigbee2MQTT's longest template is under 500 bytes.
   At render, any text or list over 1 MiB from `+`, `*`, `join` or `tojson`
   is refused; Python would build it, and Home Assistant would stall or run
-  out of memory.
+  out of memory. So is a render that prints more than 2 MiB in all, twice
+  the largest payload: `{{value}}` 455 times over 1 MiB payloads had held
+  1.4 GB, and now peaks at 23 MB. A refused render, like any failed
+  render, leaves the entity as it was and is not logged, where Home
+  Assistant logs a failed render; that is still to do.
 - A device with `suggested_area` (the area becomes part of the entity id),
   with `connections`, with several identifiers, or with no name (Home
   Assistant then uses the broker's host name).
