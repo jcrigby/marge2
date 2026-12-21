@@ -133,6 +133,11 @@ pub struct Command<R> {
 /// `automation_runs_interleaved`, which 8 and 9 both match; 8 is the count.
 pub const RESTART_WAIT: u8 = 8;
 
+/// Events one iteration takes at most. Far above what any recorded
+/// scenario fires in one iteration, so it never reorders those; it only
+/// bounds an automation that keeps triggering itself.
+pub const EVENTS_PER_ITERATION: usize = 1024;
+
 /// How long a context stays the one an automation's writes carry.
 const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
@@ -400,14 +405,15 @@ impl<H: Host> Engine<H> {
     /// false once every run has finished or waits on nothing the engine
     /// plays.
     pub async fn iterate(&mut self) -> bool {
-        self.take_events().await;
+        let mut budget = EVENTS_PER_ITERATION;
+        self.take_events(&mut budget).await;
         let mut now = std::mem::take(&mut self.next);
         // The socket is ready for writing; that comes after the work queued.
         if !self.unwritten.is_empty() {
             now.push_back(Item::Write);
         }
         if now.is_empty() {
-            return false;
+            return budget == 0;
         }
         for item in now {
             match item {
@@ -436,7 +442,7 @@ impl<H: Host> Engine<H> {
                     }
                 }
             }
-            self.take_events().await;
+            self.take_events(&mut budget).await;
         }
         true
     }
@@ -448,8 +454,16 @@ impl<H: Host> Engine<H> {
 
     /// Events already fired, the states just written among them, reach the
     /// triggers before anything else goes on.
-    async fn take_events(&mut self) {
-        while let Some(event) = self.host.next_event() {
+    /// Handle the events fired so far, as many as `budget` allows; the
+    /// rest wait for the next iteration. Without the bound, an automation
+    /// whose run fires the event that triggers it (`automation_triggered`,
+    /// with no actions) would keep one iteration going for ever, and
+    /// nothing, not even a stop, could get in.
+    async fn take_events(&mut self, budget: &mut usize) {
+        while *budget > 0
+            && let Some(event) = self.host.next_event()
+        {
+            *budget -= 1;
             self.on_event(&event).await;
         }
     }
@@ -1206,6 +1220,31 @@ mod tests {
             proptest::prop_assert_eq!(writes(&engine), events, "no state was written");
             proptest::prop_assert_eq!(engine.host().fired.len(), fired + 1);
             proptest::prop_assert_eq!(engine.host().fired.last().unwrap().event_type.as_str(), "automation_reloaded");
+        }
+    }
+
+    /// The review at 8b9a3e1 hung the task with this: each run fires
+    /// `automation_triggered`, which starts the next, inside one iteration.
+    #[test]
+    fn an_automation_that_triggers_itself_can_be_turned_off() {
+        let looping = Automation::parse(&json!({
+            "alias": "Loop", "mode": "parallel", "max": 10,
+            "triggers": [{"trigger": "event", "event_type": "automation_triggered"}],
+            "actions": [],
+        }))
+        .unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![looping, automation("Go", "single", "switch.go", toggle("switch.x"))]);
+        poke(&mut engine, "switch.go", "on");
+        for _ in 0..5 {
+            assert!(block_on(engine.iterate()), "each iteration ends, with more to do");
+        }
+        assert!(engine.host().triggered() > 4 * EVENTS_PER_ITERATION / 3, "{}", engine.host().triggered());
+        command(&mut engine, "turn_off", 7);
+        assert_eq!(engine.host().answers, vec![(7, 2)]);
+        let mut left = 0;
+        while block_on(engine.iterate()) {
+            left += 1;
+            assert!(left < 10, "the loop ends once it is off");
         }
     }
 

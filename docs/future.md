@@ -238,7 +238,14 @@ Unit tests drive it with a fake host whose switches behave as optimistic
 MQTT switches (`engine::tests`). The shell
 (`crates/marge/src/automation.rs`) takes service calls between iterations,
 so automations that trigger each other for ever can be turned off; before,
-the task never read its mailbox while runs were in flight.
+the task never read its mailbox while runs were in flight. One iteration
+also takes at most `EVENTS_PER_ITERATION` (1024) events, leaving the rest
+for the next, so an automation that triggers itself within an iteration
+(on `automation_triggered`, with no actions) cannot keep one going for
+ever; the shell yields to the runtime after each iteration. The oracle
+handles such an event one loop iteration later; no recorded scenario fires
+anywhere near 1024 events in one iteration, so the bound reorders nothing
+recorded, but a burst that large would be split where the oracle's is not.
 
 It is not yet a pure step function `(input, now) -> (outputs, next wake)`:
 the three round trips are awaited in the middle of a run. Making them

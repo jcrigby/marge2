@@ -24,3 +24,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-20 | TCP_NODELAY; registry saved as HA does | 500x20 | 7.5 | 14.0 | 15.5 | 0.046 | 0.28 | 2.96 | 319.9 | 1.11 |
 | 2026-12-20 | Platform::Assumed in place of the two slots | 500x20 | 7.3 | 14.1 | 15.1 | 0.045 | 0.25 | 2.62 | 317.5 | 1.06 |
 | 2026-12-20 | tracing for logs | 500x20 | 7.7 | 14.5 | 15.6 | 0.049 | 0.28 | 2.67 | 316.7 | 1.14 |
+| 2026-12-21 | event cap per iteration; yield | 500x20 | 8.1 | 14.7 | 16.2 | 0.06 | 0.3 | 3.33 | 316.9 | 1.17 |

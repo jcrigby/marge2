@@ -226,6 +226,10 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>, config_dir: Option<std
                 Next::Msg(Msg::Stop(done)) => Some(done),
             };
             while stop.is_none() && engine.iterate().await {
+                // Iterations can follow each other without the task ever
+                // waiting; let the other tasks run, which matters on a
+                // board with one core.
+                tokio::task::yield_now().await;
                 while let Ok(msg) = rx.try_recv() {
                     match msg {
                         Msg::Call(cmd) => command(&mut engine, cmd, config_dir.as_deref()).await,
