@@ -86,12 +86,19 @@ impl Automation {
             "automation",
         )?;
         let alias = obj.get("alias").and_then(Value::as_str).ok_or("automation has no alias")?.to_string();
+        // The oracle's schema takes only text, and leaves out an automation
+        // with any other id (`automation_ids`).
+        let id = match obj.get("id") {
+            None => None,
+            Some(Value::String(id)) => Some(id.clone()),
+            Some(other) => return Err(format!("automation `{alias}`: id must be text, not {other}")),
+        };
         let triggers = list(obj, "triggers")?.iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?;
         let conditions = list(obj, "conditions")?.iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
         let actions = list(obj, "actions")?.iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
         Ok(Automation {
             raw: v.clone(),
-            id: obj.get("id").and_then(Value::as_str).map(str::to_string),
+            id,
             alias,
             mode: match obj.get("mode") {
                 None => "single".to_string(),

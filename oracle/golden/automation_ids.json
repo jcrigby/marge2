@@ -1,0 +1,849 @@
+{
+ "metrics": {
+  "boot_s": 3.396,
+  "cpu_s": 4.14,
+  "idle_rss_mb": 306.5,
+  "peak_rss_mb": 309.9,
+  "step_max_ms": 8.17,
+  "step_median_ms": 5.1
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "006b65f6847a5977",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "One A",
+     "id": "one",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": "ctx9",
+     "user_id": null
+    },
+    "entity_id": "automation.one_a",
+    "last_changed": "t4",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "A"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": "ctx4",
+     "user_id": null
+    },
+    "entity_id": "switch.a",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "B"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.b",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "a/set",
+       "name": "A",
+       "unique_id": "a"
+      },
+      "topic": "homeassistant/switch/a/config"
+     }
+    },
+    "events": [],
+    "id": "discover_a",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "b/set",
+       "name": "B",
+       "unique_id": "b"
+      },
+      "topic": "homeassistant/switch/b/config"
+     }
+    },
+    "events": [],
+    "id": "discover_b",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.b",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_at_start",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/one_a"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.one_a",
+       "item_id": "one",
+       "name": "One A",
+       "run_id": "<run_id>",
+       "source": "event 'one_a'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "first_with_the_id_runs",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event one_a fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.one_a",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.one_a",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/one_b"
+     }
+    },
+    "events": [],
+    "id": "second_with_the_id_runs",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event one_b fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/numeric_go"
+     }
+    },
+    "events": [],
+    "id": "numeric_id_runs",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event numeric_go fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/automation/reload"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "reload",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {},
+      "event_type": "automation_reloaded",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reload_unchanged",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.one_a",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "One A",
+        "id": "one",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.one_a",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "One A",
+        "id": "one",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_reload",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/one_a"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.one_a",
+       "item_id": "one",
+       "name": "One A",
+       "run_id": "<run_id>",
+       "source": "event 'one_a'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "first_runs_after_reload",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event one_a fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.one_a",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.one_a",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t4",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "One A",
+        "id": "one",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.one_a",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/one_b"
+     }
+    },
+    "events": [],
+    "id": "second_runs_after_reload",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event one_b fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/numeric_go"
+     }
+    },
+    "events": [],
+    "id": "numeric_runs_after_reload",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event numeric_go fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

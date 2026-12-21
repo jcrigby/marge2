@@ -30,7 +30,7 @@
 //! it service calls, so runs that trigger each other for ever can still be
 //! turned off.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -138,6 +138,14 @@ pub const RESTART_WAIT: u8 = 8;
 /// bounds an automation that keeps triggering itself.
 pub const EVENTS_PER_ITERATION: usize = 1024;
 
+/// How deep starts may nest. On the oracle a trigger's callback runs
+/// inside the write that fires it, and the run it starts takes its first
+/// steps before the run that wrote goes on; Marge takes the events a start
+/// fired before the run's first step. A run that triggers itself so would
+/// recurse without end: past this depth a start leaves its events to the
+/// loop that is taking them, and the iteration's budget bounds the work.
+pub const NESTED_STARTS: usize = 8;
+
 /// How long a context stays the one an automation's writes carry.
 const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
@@ -210,6 +218,14 @@ pub struct Engine<H: Host> {
     /// with their runs, in the order handed over.
     unwritten: Vec<(u64, u64)>,
     waiters: HashMap<u64, Waiter<H::Reply>>,
+    /// Events the current iteration may still take.
+    budget: usize,
+    /// How many starts are under way inside one another.
+    depth: usize,
+    /// Automation entities created at start whose creation has not reached
+    /// the triggers yet. On the oracle triggers are attached once every
+    /// automation exists, so those creations trigger nothing.
+    unheard: HashSet<String>,
 }
 
 impl<H: Host> Engine<H> {
@@ -226,18 +242,25 @@ impl<H: Host> Engine<H> {
             next: VecDeque::new(),
             unwritten: Vec::new(),
             waiters: HashMap::new(),
+            budget: EVENTS_PER_ITERATION,
+            depth: 0,
+            unheard: HashSet::new(),
         };
         for automation in automations {
             engine.add(automation);
         }
         for i in 0..engine.runtimes.len() {
-            engine.write_state(i);
+            if engine.write_state(i).is_some() {
+                engine.unheard.insert(engine.runtimes[i].entity_id.clone());
+            }
         }
         engine
     }
 
     /// Give an automation its entity id and its runtime, without writing
-    /// its state. None when its alias yields no entity id.
+    /// its state. None when its alias yields no entity id, or when another
+    /// automation has its id: as on the oracle, the first keeps it and the
+    /// others are not loaded (`automation_ids`).
     fn add(&mut self, automation: Automation) -> Option<usize> {
         let base = format!("automation.{}", crate::mqtt::slugify(&automation.alias));
         if !valid_entity_id(&base) {
@@ -245,6 +268,16 @@ impl<H: Host> Engine<H> {
             return None;
         }
         let runtimes = &self.runtimes;
+        if let Some(id) = &automation.id
+            && let Some(first) = runtimes.iter().find(|r| !r.gone && r.automation.id.as_ref() == Some(id))
+        {
+            let message = format!(
+                "automation `{}`: id {id:?} is already {}'s; not loaded",
+                automation.alias, first.entity_id
+            );
+            self.host.log(message);
+            return None;
+        }
         // One removed by a reload gets its entity id back if it has an id,
         // and keeps it from others meanwhile, as the registry does.
         let returning = automation.id.as_ref().and_then(|id| {
@@ -385,8 +418,9 @@ impl<H: Host> Engine<H> {
     /// An event reaches the triggers; runs it starts go as far as they can
     /// within this iteration.
     pub async fn on_event(&mut self, event: &Event) {
-        // Cheap exit for the common case: our own bookkeeping.
-        if matches!(&event.data, EventData::StateChanged { entity_id, .. } if entity_id.starts_with("automation.")) {
+        if let EventData::StateChanged { entity_id, old_state: None, .. } = &event.data
+            && self.unheard.remove(entity_id)
+        {
             return;
         }
         for i in 0..self.runtimes.len() {
@@ -405,15 +439,15 @@ impl<H: Host> Engine<H> {
     /// false once every run has finished or waits on nothing the engine
     /// plays.
     pub async fn iterate(&mut self) -> bool {
-        let mut budget = EVENTS_PER_ITERATION;
-        self.take_events(&mut budget).await;
+        self.budget = EVENTS_PER_ITERATION;
+        self.take_events().await;
         let mut now = std::mem::take(&mut self.next);
         // The socket is ready for writing; that comes after the work queued.
         if !self.unwritten.is_empty() {
             now.push_back(Item::Write);
         }
         if now.is_empty() {
-            return budget == 0;
+            return self.budget == 0;
         }
         for item in now {
             match item {
@@ -442,7 +476,7 @@ impl<H: Host> Engine<H> {
                     }
                 }
             }
-            self.take_events(&mut budget).await;
+            self.take_events().await;
         }
         true
     }
@@ -454,16 +488,16 @@ impl<H: Host> Engine<H> {
 
     /// Events already fired, the states just written among them, reach the
     /// triggers before anything else goes on.
-    /// Handle the events fired so far, as many as `budget` allows; the
-    /// rest wait for the next iteration. Without the bound, an automation
+    /// Handle the events fired so far, as many as the iteration's budget
+    /// allows; the rest wait for the next iteration. Without the bound, an automation
     /// whose run fires the event that triggers it (`automation_triggered`,
     /// with no actions) would keep one iteration going for ever, and
     /// nothing, not even a stop, could get in.
-    async fn take_events(&mut self, budget: &mut usize) {
-        while *budget > 0
+    async fn take_events(&mut self) {
+        while self.budget > 0
             && let Some(event) = self.host.next_event()
         {
-            *budget -= 1;
+            self.budget -= 1;
             self.on_event(&event).await;
         }
     }
@@ -531,6 +565,13 @@ impl<H: Host> Engine<H> {
             return;
         }
         self.announce(id, source);
+        // What the start fired, the automation's state among it, reaches
+        // the triggers now, and runs it starts go first.
+        if self.depth < NESTED_STARTS {
+            self.depth += 1;
+            Box::pin(self.take_events()).await;
+            self.depth -= 1;
+        }
         if !queued {
             self.advance(id).await;
         }
@@ -820,6 +861,8 @@ mod tests {
         cancelled: HashSet<u64>,
         log: Vec<String>,
         answers: Vec<(u32, usize)>,
+        /// The entities of calls begun, in order.
+        begun: Vec<String>,
     }
 
     fn at() -> DateTime<Utc> {
@@ -838,6 +881,7 @@ mod tests {
                 cancelled: HashSet::new(),
                 log: Vec::new(),
                 answers: Vec::new(),
+                begun: Vec::new(),
             }
         }
 
@@ -923,6 +967,7 @@ mod tests {
                         _ => if self.state_of(id).as_deref() == Some("on") { "off" } else { "on" }.to_string(),
                     };
                     self.next_token += 1;
+                    self.begun.push(id.clone());
                     self.parts.insert(self.next_token, (id.clone(), to));
                     tokens.push(self.next_token);
                 }
@@ -1211,11 +1256,27 @@ mod tests {
             let running = engine.running();
             let writes = |e: &Engine<Fake>| e.host().events.iter().filter(|e| e.event_type == "state_changed").count();
             let (events, fired) = (writes(&engine), engine.host().fired.len());
+            let loaded = |e: &Engine<Fake>| -> Vec<(String, String)> {
+                let mut shown: Vec<(String, String)> = e.host().states.all().iter()
+                    .filter(|s| s.entity_id.starts_with("automation.") && s.state != "unavailable")
+                    .map(|s| (s.entity_id.clone(), s.attributes.get("id").map(Value::to_string).unwrap_or_default()))
+                    .collect();
+                shown.sort();
+                shown
+            };
+            let before = loaded(&engine);
+            let ids: Vec<&String> = before.iter().map(|(_, id)| id).filter(|id| !id.is_empty()).collect();
+            proptest::prop_assert!(ids.iter().enumerate().all(|(n, id)| !ids[n + 1..].contains(id)), "one automation an id");
             reload(&mut engine, make(), 9);
-            // Duplicate ids: the oracle matches only the last, and creates the others afresh.
-            let mut ids: Vec<usize> = picks.iter().filter_map(|p| p.1).collect();
-            ids.sort_unstable();
-            proptest::prop_assume!(ids.windows(2).all(|w| w[0] != w[1]));
+            proptest::prop_assert_eq!(loaded(&engine), before, "the same automations are loaded");
+            // With an id given twice, the oracle compares the automation
+            // loaded, the first, with the last; when they differ it is
+            // created again (`automation_ids`), and that writes.
+            let first_is_last = (0..3).all(|id| {
+                let with: Vec<_> = picks.iter().filter(|p| p.1 == Some(id)).collect();
+                with.first().map(|p| (p.0, p.2)) == with.last().map(|p| (p.0, p.2))
+            });
+            proptest::prop_assume!(first_is_last);
             proptest::prop_assert_eq!(engine.running(), running);
             proptest::prop_assert_eq!(writes(&engine), events, "no state was written");
             proptest::prop_assert_eq!(engine.host().fired.len(), fired + 1);
@@ -1241,6 +1302,96 @@ mod tests {
         assert!(engine.host().triggered() > 4 * EVENTS_PER_ITERATION / 3, "{}", engine.host().triggered());
         command(&mut engine, "turn_off", 7);
         assert_eq!(engine.host().answers, vec![(7, 2)]);
+        let mut left = 0;
+        while block_on(engine.iterate()) {
+            left += 1;
+            assert!(left < 10, "the loop ends once it is off");
+        }
+    }
+
+    /// As recorded in `automation_ids`.
+    #[test]
+    fn of_two_automations_with_one_id_the_first_is_loaded_and_the_other_reported() {
+        let mut engine = Engine::new(Fake::new(), vec![
+            with_id("one", "One A", "switch.a", "switch.x"),
+            with_id("one", "One B", "switch.b", "switch.y"),
+        ]);
+        assert_eq!(shown(&engine, "automation.one_a").as_deref(), Some("on"));
+        assert_eq!(shown(&engine, "automation.one_b"), None);
+        assert!(engine.host().log.iter().any(|l| l.contains("One B") && l.contains("automation.one_a")), "{:?}", engine.host().log);
+        poke(&mut engine, "switch.b", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.host().triggered(), 0);
+        // A reload compares One A with One B, the last with the id, so One A
+        // is created again; One B is again not loaded, and reported.
+        let logged = engine.host().log.len();
+        reload(&mut engine, vec![
+            with_id("one", "One A", "switch.a", "switch.x"),
+            with_id("one", "One B", "switch.b", "switch.y"),
+        ], 2);
+        let changes: Vec<_> = engine.host().events.iter()
+            .filter_map(|e| match &e.data {
+                EventData::StateChanged { entity_id, new_state: Some(s), .. } if entity_id == "automation.one_a" => Some(s.state.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(changes[changes.len() - 2..], ["unavailable", "on"]);
+        assert_eq!(shown(&engine, "automation.one_b"), None);
+        assert_eq!(engine.host().log.len(), logged + 1);
+    }
+
+    #[test]
+    fn an_id_that_is_not_text_is_refused() {
+        for id in [json!(123), json!(null), json!(["a"])] {
+            let refused = Automation::parse(&json!({"id": id, "alias": "N", "triggers": [], "actions": []}));
+            assert!(refused.is_err_and(|e| e.contains("id must be text")), "{id}");
+        }
+    }
+
+    /// As recorded in `automation_state_trigger_on_automation`: a run's
+    /// start and end change its automation's state, and a state trigger on
+    /// it fires on each, at once, before the run takes its first step. The
+    /// automations' creation at start fires nothing.
+    #[test]
+    fn a_state_trigger_on_an_automation_fires_at_its_start_and_end() {
+        let watched = Automation::parse(&json!({
+            "alias": "Target", "triggers": [{"trigger": "state", "entity_id": "switch.go"}], "actions": toggle("switch.a"),
+        }))
+        .unwrap();
+        let watch = automation("Watch", "parallel", "automation.target", toggle("switch.b"));
+        let mut engine = Engine::new(Fake::new(), vec![watched, watch]);
+        block_on(engine.settle());
+        assert_eq!(engine.host().triggered(), 0, "creation at start triggers nothing");
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        let order: Vec<String> = engine.host().fired.iter()
+            .filter_map(|e| match &e.data {
+                EventData::Custom(d) => Some(d["name"].as_str().unwrap().to_string()),
+                _ => None,
+            })
+            .chain(engine.host().begun.iter().cloned())
+            .collect();
+        assert_eq!(order, ["Target", "Watch", "Watch", "switch.b", "switch.a", "switch.b"]);
+    }
+
+    /// A run that triggers itself at its start nests at most
+    /// [`NESTED_STARTS`] deep, and takes no more than the iteration's
+    /// events; iterations still end, and the loop can be turned off.
+    #[test]
+    fn starts_inside_starts_are_bounded() {
+        let own = Automation::parse(&json!({
+            "alias": "Own", "mode": "parallel", "max": 100000,
+            "triggers": [{"trigger": "state", "entity_id": "automation.own"}, {"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [],
+        }))
+        .unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![own]);
+        poke(&mut engine, "switch.go", "on");
+        assert!(engine.host().triggered() <= EVENTS_PER_ITERATION + 1, "{}", engine.host().triggered());
+        for _ in 0..3 {
+            assert!(block_on(engine.iterate()), "each iteration ends, with more to do");
+        }
+        command(&mut engine, "turn_off", 7);
         let mut left = 0;
         while block_on(engine.iterate()) {
             left += 1;

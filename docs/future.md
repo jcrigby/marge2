@@ -204,7 +204,12 @@ configuration; the unchanged left running; the others removed (with an id
 shown as unavailable, as the oracle's entity registry keeps them) and
 created again with their on or off and last run; an id's entity id kept
 from other automations and given back when the id returns;
-`automation_reloaded` in the call's context. Not modelled:
+`automation_reloaded` in the call's context. Ids are matched as the oracle
+matches them (`automation_ids`): of automations sharing an id the first is
+loaded and the others are logged and left out, at a start and at a reload;
+a reload compares the loaded one with the last configured with its id, so
+when those differ it is created again; an id that is not text (`id: 123`)
+leaves its automation out, logged. Not modelled:
 
 - `automation.reload` with `id`, which reloads one automation, is refused.
 - Marge keeps no entity registry for automations across a restart. After
@@ -216,7 +221,9 @@ from other automations and given back when the id returns;
   the oracle shows it as an unavailable entity (read in its source, not
   recorded).
 - An unusable `automations.yaml` fails the call and leaves the automations
-  as they were. What the oracle answers has not been recorded.
+  as they were. What the oracle answers, and what it does with a missing
+  file, has not been recorded: the harness's `config` step cannot yet
+  remove a file.
 
 ## Automation runs: what is modelled, and what is not
 
@@ -242,8 +249,20 @@ the task never read its mailbox while runs were in flight. One iteration
 also takes at most `EVENTS_PER_ITERATION` (1024) events, leaving the rest
 for the next, so an automation that triggers itself within an iteration
 (on `automation_triggered`, with no actions) cannot keep one going for
-ever; the shell yields to the runtime after each iteration. The oracle
-handles such an event one loop iteration later; no recorded scenario fires
+ever; the shell yields to the runtime after each iteration.
+
+An automation's own state is an entity like any other: a state trigger on
+`automation.x` fires when x is turned on or off and when a run starts or
+ends (`current` changes), as recorded in
+`automation_state_trigger_on_automation`. On the oracle a state trigger's
+callback runs inside the write, so the run it starts takes its first step
+before the run whose start wrote; the engine takes the events a start fired
+before that run's first step, nesting at most `NESTED_STARTS` (8) deep.
+Creating the automations at start triggers nothing, since the oracle
+attaches triggers once all exist; one created by a reload does trigger,
+as the oracle's code reads (not recorded).
+
+The oracle handles an `automation_triggered` event one loop iteration later; no recorded scenario fires
 anywhere near 1024 events in one iteration, so the bound reorders nothing
 recorded, but a burst that large would be split where the oracle's is not.
 

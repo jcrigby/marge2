@@ -1,0 +1,32 @@
+# A state trigger may watch an automation entity: turning an automation
+# off or on changes its state like any other entity's.
+description: A state trigger on an automation entity
+config:
+  automations:
+  - id: target
+    alias: Target
+    triggers: [{trigger: event, event_type: target_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - id: watch
+    alias: Watch
+    triggers: [{trigger: state, entity_id: automation.target, to: 'off'}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+  - id: watch_any
+    alias: Watch any
+    triggers: [{trigger: state, entity_id: automation.target}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: target_runs
+  rest: {method: POST, path: /api/events/target_go}
+- id: target_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.target}}
+- id: target_turned_on
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.target}}

@@ -28,3 +28,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-21 | stop deadline; registry staged per burst | 500x20 | 7.9 | 19.0 | 19.4 | 0.066 | 0.31 | 3.46 | 318.6 | 1.15 |
 | 2026-12-21 | rerun: stop deadline | 500x20 | 8.0 | 20.6 | 20.6 | 0.067 | 0.3 | 3.25 | 317.4 | 1.11 |
 | 2026-12-21 | registry staged at most once a second | 500x20 | 8.0 | 14.6 | 16.0 | 0.062 | 0.32 | 3.41 | 317.2 | 1.11 |
+| 2026-12-21 | automation ids as the oracle; state triggers on automations | 500x20 | 7.9 | 14.6 | 16.7 | 0.063 | 0.3 | 3.42 | 319.0 | 1.12 |
