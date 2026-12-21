@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use marge_core::automation::{Automation, ServiceAction};
-use marge_core::engine::{Command, Engine, Host};
+use marge_core::engine::{Command, Engine, Host, Registered};
 use marge_core::{Context, Event, State};
 use serde_json::{Map, Value};
 use tokio::sync::{mpsc, oneshot};
@@ -34,6 +34,24 @@ pub enum Msg {
     /// Marge is stopping: stop every run, answer every call waiting on one,
     /// and end. The reply says it is done.
     Stop(oneshot::Sender<()>),
+}
+
+/// The file the automations' entity registry is kept in.
+pub const REGISTRY_FILE: &str = "automation_registry";
+
+/// Write the automations' registry if it changed since `saved`, off the
+/// runtime's threads. A failed write is logged by the storage, and tried
+/// again after the next call.
+async fn save_registry(engine: &Engine<HubHost>, saved: &mut Vec<Registered>) {
+    let now = engine.registered();
+    if now == *saved {
+        return;
+    }
+    let Some(storage) = engine.host().hub.storage.clone() else { return };
+    let entries = now.clone();
+    if let Ok(Ok(())) = tokio::task::spawn_blocking(move || storage.save(REGISTRY_FILE, &entries)).await {
+        *saved = now;
+    }
 }
 
 /// Read `automations.yaml` from the config directory, as at a start: a
@@ -197,12 +215,20 @@ impl Host for HubHost {
 
 /// Create the automation entities, then start reacting. The entities exist
 /// when this returns.
-pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>, config_dir: Option<std::path::PathBuf>) -> tokio::task::JoinHandle<()> {
+/// `registered` is the automations' entity registry as saved.
+pub fn spawn(
+    hub: Arc<Hub>,
+    automations: Vec<Automation>,
+    registered: Vec<Registered>,
+    config_dir: Option<std::path::PathBuf>,
+) -> tokio::task::JoinHandle<()> {
     let feed = hub.take_event_feed().expect("the automation task is started once");
     let (tx, mut rx) = mpsc::channel::<Msg>(crate::hub::MAILBOX);
     let _ = hub.automation.set(tx);
-    let mut engine = Engine::new(HubHost { hub, feed }, automations);
+    let mut saved = registered.clone();
+    let mut engine = Engine::with_registry(HubHost { hub, feed }, automations, registered);
     tokio::spawn(async move {
+        save_registry(&engine, &mut saved).await;
         enum Next {
             Event(Arc<Event>),
             Msg(Msg),
@@ -222,6 +248,7 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>, config_dir: Option<std
                 }
                 Next::Msg(Msg::Call(cmd)) => {
                     command(&mut engine, cmd, config_dir.as_deref()).await;
+                    save_registry(&engine, &mut saved).await;
                     None
                 }
                 Next::Msg(Msg::Stop(done)) => Some(done),
@@ -233,7 +260,10 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>, config_dir: Option<std
                 tokio::task::yield_now().await;
                 while let Ok(msg) = rx.try_recv() {
                     match msg {
-                        Msg::Call(cmd) => command(&mut engine, cmd, config_dir.as_deref()).await,
+                        Msg::Call(cmd) => {
+                            command(&mut engine, cmd, config_dir.as_deref()).await;
+                            save_registry(&engine, &mut saved).await;
+                        }
                         Msg::Stop(done) => {
                             stop = Some(done);
                             break;
@@ -243,6 +273,7 @@ pub fn spawn(hub: Arc<Hub>, automations: Vec<Automation>, config_dir: Option<std
             }
             if let Some(done) = stop {
                 engine.stop_all().await;
+                save_registry(&engine, &mut saved).await;
                 let _ = done.send(());
                 return;
             }

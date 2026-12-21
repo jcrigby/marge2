@@ -137,12 +137,16 @@ used stops Marge at start with exit code 2:
 
 ### Restarts
 
-Marge keeps two files in its storage directory, each written atomically
+Marge keeps three files in its storage directory, each written atomically
 (temporary file, fsync, rename): `entity_registry`, which ties each MQTT
-unique id to its entity id, and `restore_state`, the last states of
-entities that restore. After a restart it shows what Home Assistant shows,
-and the `restart_*` scenarios check that against the oracle:
+unique id to its entity id; `automation_registry`, which does the same for
+automations with an id; and `restore_state`, the last states of entities
+that restore. After a restart it shows what Home Assistant shows, and the
+`restart_*` scenarios check that against the oracle:
 
+- An automation keeps its entity id when its alias changes, and one no
+  longer in `automations.yaml` shows `unavailable` and keeps its entity id
+  from others (`restart_config_changed`).
 - An entity whose discovery is not retained shows `unavailable`, with the
   attributes the registry kept, until its discovery returns. It then comes
   back under the same entity id. Entities without a unique id are forgotten.

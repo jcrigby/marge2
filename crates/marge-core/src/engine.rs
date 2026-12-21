@@ -130,7 +130,9 @@ pub struct Command<R> {
 /// runs it stops: on the oracle the stop signal, the stopped run's waiting,
 /// the cancelling of its call, its end, and three futures in turn before
 /// the restarting run goes on, nine iterations in. Recorded in
-/// `automation_runs_interleaved`, which 8 and 9 both match; 8 is the count.
+/// `automation_runs_interleaved` and `automation_restart_wait`, which 8 and
+/// 9 both match, and 6, 7, 10 and 11 do not: runs move on alternate
+/// iterations, so the count shows only to within a pair. 8 is the count.
 pub const RESTART_WAIT: u8 = 8;
 
 /// Events one iteration takes at most. Far above what any recorded
@@ -148,6 +150,16 @@ pub const NESTED_STARTS: usize = 8;
 
 /// How long a context stays the one an automation's writes carry.
 const CONTEXT_RECENT: Duration = Duration::from_secs(5);
+
+/// What the entity registry keeps for an automation with an id, across a
+/// restart: the entity id it was given, and its alias, which is what an
+/// automation no longer configured shows as its name.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Registered {
+    pub id: String,
+    pub entity_id: String,
+    pub alias: String,
+}
 
 struct Runtime {
     entity_id: String,
@@ -234,6 +246,15 @@ impl<H: Host> Engine<H> {
     /// run's time is kept either way. An alias that yields no entity id is
     /// reported and left out.
     pub fn new(host: H, automations: Vec<Automation>) -> Self {
+        Self::with_registry(host, automations, Vec::new())
+    }
+
+    /// As [`new`](Self::new), with what the entity registry kept from
+    /// before a restart: an automation with a registered id takes back its
+    /// entity id, whatever its alias now yields, and one registered and no
+    /// longer configured shows as unavailable, keeping its entity id from
+    /// others, as on the oracle (`restart_config_changed`).
+    pub fn with_registry(host: H, automations: Vec<Automation>, registered: Vec<Registered>) -> Self {
         let mut engine = Engine {
             host,
             runtimes: Vec::new(),
@@ -246,11 +267,37 @@ impl<H: Host> Engine<H> {
             depth: 0,
             unheard: HashSet::new(),
         };
+        // Registered automations are where a reload leaves removed ones.
+        for r in registered {
+            let config = json!({"id": r.id, "alias": r.alias, "triggers": [], "actions": []});
+            let Ok(automation) = Automation::parse(&config) else { continue };
+            // What an automation created in its place takes back: what was
+            // saved when Marge stopped.
+            let (was_on, last_triggered) = engine.saved(&r.entity_id);
+            engine.runtimes.push(Runtime {
+                entity_id: r.entity_id,
+                automation,
+                enabled: was_on.unwrap_or(true),
+                last_triggered,
+                runs: Vec::new(),
+                context: None,
+                gone: true,
+            });
+        }
+        let kept = engine.runtimes.len();
         for automation in automations {
             engine.add(automation);
         }
         for i in 0..engine.runtimes.len() {
-            if engine.write_state(i).is_some() {
+            let rt = &engine.runtimes[i];
+            let written = if !rt.gone {
+                engine.write_state(i)
+            } else if i < kept && !engine.runtimes.iter().any(|o| !o.gone && o.automation.id == rt.automation.id) {
+                engine.show_unavailable(i)
+            } else {
+                None
+            };
+            if written.is_some() {
                 engine.unheard.insert(engine.runtimes[i].entity_id.clone());
             }
         }
@@ -294,15 +341,7 @@ impl<H: Host> Engine<H> {
         let before = runtimes.iter().rev().find(|r| r.gone && r.entity_id == entity_id);
         let (was_on, last_triggered) = match before {
             Some(r) => (Some(r.enabled), r.last_triggered),
-            None => {
-                let saved = self.host.saved(&entity_id);
-                let last_triggered = saved
-                    .as_ref()
-                    .and_then(|(_, attrs)| attrs.get("last_triggered")?.as_str().map(str::to_string))
-                    .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
-                    .map(|t| t.with_timezone(&Utc));
-                (saved.map(|(s, _)| s == "on"), last_triggered)
-            }
+            None => self.saved(&entity_id),
         };
         let enabled = automation.initial_state.or(was_on).unwrap_or(true);
         self.host.track(&entity_id);
@@ -379,22 +418,59 @@ impl<H: Host> Engine<H> {
         for id in self.runtimes[i].runs.clone() {
             self.stop(id).await;
         }
-        let context = self.host.context();
         let rt = &mut self.runtimes[i];
         rt.gone = true;
         let entity_id = rt.entity_id.clone();
         self.host.untrack(&entity_id);
-        match rt.automation.id.clone() {
-            Some(id) => {
-                let mut attrs = Map::new();
-                attrs.insert("friendly_name".into(), json!(rt.automation.alias));
-                attrs.insert("id".into(), json!(id));
-                attrs.insert("restored".into(), json!(true));
-                attrs.insert("supported_features".into(), json!(0));
-                self.host.write(&entity_id, "unavailable", attrs, context);
+        match rt.automation.id {
+            Some(_) => {
+                self.show_unavailable(i);
             }
-            None => self.host.remove(&entity_id, context),
+            None => {
+                let context = self.host.context();
+                self.host.remove(&entity_id, context);
+            }
         }
+    }
+
+    /// Whether the automation was on, and when it last ran, when Marge stopped.
+    fn saved(&self, entity_id: &str) -> (Option<bool>, Option<DateTime<Utc>>) {
+        let saved = self.host.saved(entity_id);
+        let last_triggered = saved
+            .as_ref()
+            .and_then(|(_, attrs)| attrs.get("last_triggered")?.as_str().map(str::to_string))
+            .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
+            .map(|t| t.with_timezone(&Utc));
+        (saved.map(|(s, _)| s == "on"), last_triggered)
+    }
+
+    /// Show a removed automation with an id as its registry entry: unavailable.
+    fn show_unavailable(&mut self, i: usize) -> Option<Arc<State>> {
+        let rt = &self.runtimes[i];
+        let mut attrs = Map::new();
+        attrs.insert("friendly_name".into(), json!(rt.automation.alias));
+        attrs.insert("id".into(), json!(rt.automation.id));
+        attrs.insert("restored".into(), json!(true));
+        attrs.insert("supported_features".into(), json!(0));
+        let entity_id = rt.entity_id.clone();
+        let context = self.host.context();
+        self.host.write(&entity_id, "unavailable", attrs, context)
+    }
+
+    /// The automations the entity registry keeps: each id with the entity
+    /// id it holds, from its latest runtime. That is the live one when
+    /// there is one: an id is not loaded twice, and a removed automation's
+    /// runtime is never revived, only followed by a new one.
+    pub fn registered(&self) -> Vec<Registered> {
+        let mut out: Vec<Registered> = Vec::new();
+        for rt in self.runtimes.iter().rev() {
+            let Some(id) = &rt.automation.id else { continue };
+            if !out.iter().any(|r| &r.id == id) {
+                out.push(Registered { id: id.clone(), entity_id: rt.entity_id.clone(), alias: rt.automation.alias.clone() });
+            }
+        }
+        out.sort_by(|a, b| a.id.cmp(&b.id));
+        out
     }
 
     pub fn host(&self) -> &H {
@@ -1338,6 +1414,42 @@ mod tests {
         assert_eq!(changes[changes.len() - 2..], ["unavailable", "on"]);
         assert_eq!(shown(&engine, "automation.one_b"), None);
         assert_eq!(engine.host().log.len(), logged + 1);
+    }
+
+    fn registered(id: &str, entity_id: &str, alias: &str) -> Registered {
+        Registered { id: id.into(), entity_id: entity_id.into(), alias: alias.into() }
+    }
+
+    /// As recorded in `restart_config_changed`.
+    #[test]
+    fn the_registry_keeps_entity_ids_and_shows_what_is_gone() {
+        let engine = Engine::with_registry(
+            Fake::new(),
+            vec![
+                with_id("renamed", "New name", "switch.r", "switch.x"),
+                with_id("keep", "Keep", "switch.k", "switch.x"),
+                with_id("other", "Drop", "switch.o", "switch.x"),
+            ],
+            vec![
+                registered("renamed", "automation.old_name", "Old name"),
+                registered("keep", "automation.keep", "Keep"),
+                registered("drop", "automation.drop", "Drop"),
+            ],
+        );
+        assert_eq!(shown(&engine, "automation.old_name").as_deref(), Some("on"), "the old entity id, and on");
+        assert_eq!(shown(&engine, "automation.new_name"), None);
+        assert_eq!(shown(&engine, "automation.keep").as_deref(), Some("on"));
+        assert_eq!(shown(&engine, "automation.drop").as_deref(), Some("unavailable"), "registered, not configured");
+        let drop = engine.host().states.get("automation.drop").unwrap();
+        assert_eq!(drop.attributes["friendly_name"], "Drop");
+        assert_eq!(drop.attributes["restored"], true);
+        assert_eq!(shown(&engine, "automation.drop_2").as_deref(), Some("on"), "the registry keeps automation.drop");
+        assert_eq!(engine.registered(), vec![
+            registered("drop", "automation.drop", "Drop"),
+            registered("keep", "automation.keep", "Keep"),
+            registered("other", "automation.drop_2", "Drop"),
+            registered("renamed", "automation.old_name", "New name"),
+        ]);
     }
 
     #[test]

@@ -1,0 +1,81 @@
+# automations.yaml edited while the hub runs, then a restart, so the new
+# configuration is read only at the start: an automation turned off and
+# left unchanged stays off; one whose actions changed keeps whether it was
+# on and when it last ran, and runs its new actions; one removed and one
+# added; one without an id whose actions changed; one whose alias changed,
+# which keeps the entity id its old alias gave it.
+description: Automations changed in automations.yaml across a restart
+config:
+  automations:
+  - id: keep
+    alias: Keep
+    triggers: [{trigger: event, event_type: keep_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - id: change
+    alias: Change
+    triggers: [{trigger: event, event_type: change_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - id: drop
+    alias: Drop
+    triggers: [{trigger: event, event_type: drop_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - alias: Loose
+    triggers: [{trigger: event, event_type: loose_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+  - id: renamed
+    alias: Old name
+    triggers: [{trigger: event, event_type: renamed_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    retain: true
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    retain: true
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: change_runs
+  rest: {method: POST, path: /api/events/change_go}
+- id: keep_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.keep}}
+- id: change_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.change}}
+- id: edit_automations_yaml
+  config:
+    automations:
+    - id: keep
+      alias: Keep
+      triggers: [{trigger: event, event_type: keep_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.a}}]
+    - id: change
+      alias: Change
+      triggers: [{trigger: event, event_type: change_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.b}}]
+    - alias: Loose
+      triggers: [{trigger: event, event_type: loose_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.b}}]
+    - id: added
+      alias: Added
+      triggers: [{trigger: event, event_type: added_go}]
+      actions: [{action: switch.turn_on, target: {entity_id: switch.b}}]
+    - id: renamed
+      alias: New name
+      triggers: [{trigger: event, event_type: renamed_go}]
+      actions: [{action: switch.turn_off, target: {entity_id: switch.b}}]
+- id: restart
+  restart: {}
+- id: states_after_restart
+  rest: {method: GET, path: /api/states}
+- id: change_turned_on
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.change}}
+- id: change_runs_its_new_actions
+  rest: {method: POST, path: /api/events/change_go}
+- id: loose_runs_its_new_actions
+  rest: {method: POST, path: /api/events/loose_go}
+- id: added_runs
+  rest: {method: POST, path: /api/events/added_go}
+- id: renamed_runs
+  rest: {method: POST, path: /api/events/renamed_go}

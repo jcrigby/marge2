@@ -99,7 +99,11 @@ async fn main() {
 
     let config_dir = std::env::var("MARGE_CONFIG_DIR").ok().filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
     let automations = config_dir.as_deref().map(automation::load).unwrap_or_default();
-    let mut core = vec![("automation", automation::spawn(hub.clone(), automations, config_dir))];
+    let registered = match &hub.storage {
+        Some(s) => s.load(automation::REGISTRY_FILE).unwrap_or_else(|e| unreadable(e)).unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let mut core = vec![("automation", automation::spawn(hub.clone(), automations, registered, config_dir))];
 
     if let Some(settings) = mqtt_settings {
         let (network, platform) = mqtt::spawn(hub.clone(), settings, registry, save_states);

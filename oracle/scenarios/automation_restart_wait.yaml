@@ -1,0 +1,293 @@
+# A restarting run waits some iterations for the run it stops before it
+# takes its first step. Runs beside it toggle the same switch, some after a
+# call of two messages or naming two switches, which shifts their steps by
+# an iteration, so where the restarting run's toggle lands among theirs
+# tells the count (RESTART_WAIT in crates/marge-core/src/engine.rs).
+description: How many iterations a restarting run waits for the run it stops
+config:
+  automations:
+  - id: restarting
+    alias: Restarting
+    mode: restart
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+      to: 'on'
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.r
+    - action: switch.toggle
+      target:
+        entity_id: switch.r
+  - id: none_1
+    alias: none 1
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - &id001
+      action: switch.toggle
+      target:
+        entity_id: switch.r
+  - id: none_2
+    alias: none 2
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - *id001
+    - *id001
+  - id: none_3
+    alias: none 3
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - *id001
+    - *id001
+    - *id001
+  - id: none_4
+    alias: none 4
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+  - id: none_5
+    alias: none 5
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+  - id: light_1
+    alias: light 1
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.lamp
+      data:
+        brightness: 100
+    - *id001
+  - id: light_2
+    alias: light 2
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.lamp
+      data:
+        brightness: 100
+    - *id001
+    - *id001
+  - id: light_3
+    alias: light 3
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.lamp
+      data:
+        brightness: 100
+    - *id001
+    - *id001
+    - *id001
+  - id: light_4
+    alias: light 4
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.lamp
+      data:
+        brightness: 100
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+  - id: light_5
+    alias: light 5
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.lamp
+      data:
+        brightness: 100
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+  - id: pair_1
+    alias: pair 1
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.p
+        - switch.q
+    - *id001
+  - id: pair_2
+    alias: pair 2
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.p
+        - switch.q
+    - *id001
+    - *id001
+  - id: pair_3
+    alias: pair 3
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.p
+        - switch.q
+    - *id001
+    - *id001
+    - *id001
+  - id: pair_4
+    alias: pair 4
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.p
+        - switch.q
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+  - id: pair_5
+    alias: pair 5
+    mode: single
+    triggers:
+    - trigger: state
+      entity_id:
+      - binary_sensor.in_restart
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id:
+        - switch.p
+        - switch.q
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+    - *id001
+steps:
+- id: discover_in_restart
+  mqtt:
+    topic: homeassistant/binary_sensor/in_restart/config
+    payload:
+      name: In_restart
+      unique_id: in_restart
+      state_topic: in/restart
+- id: discover_r
+  mqtt:
+    topic: homeassistant/switch/r/config
+    payload:
+      name: R
+      unique_id: r
+      command_topic: cmd/r
+- id: discover_p
+  mqtt:
+    topic: homeassistant/switch/p/config
+    payload:
+      name: P
+      unique_id: p
+      command_topic: cmd/p
+- id: discover_q
+  mqtt:
+    topic: homeassistant/switch/q/config
+    payload:
+      name: Q
+      unique_id: q
+      command_topic: cmd/q
+- id: discover_lamp
+  mqtt:
+    topic: homeassistant/light/lamp/config
+    payload:
+      name: Lamp
+      unique_id: lamp
+      command_topic: cmd/lamp
+      brightness_command_topic: cmd/lamp/brightness
+- id: restart_on
+  mqtt:
+    topic: in/restart
+    payload: 'ON'
+- id: restart_off
+  mqtt:
+    topic: in/restart
+    payload: 'OFF'
+- id: restart_on_again
+  mqtt:
+    topic: in/restart
+    payload: 'ON'

@@ -216,11 +216,11 @@ when those differ it is created again; an id that is not text (`id: 123`)
 leaves its automation out, logged. Not modelled:
 
 - `automation.reload` with `id`, which reloads one automation, is refused.
-- Marge keeps no entity registry for automations across a restart. After
-  a restart, an automation removed with an id no longer shows as
-  unavailable, and an automation whose alias changed takes the entity id
-  of its new alias, where the oracle keeps the old one. No scenario
-  changes an alias.
+- The automations' registry is written as soon as it changes, at a start
+  or a reload, whatever `MARGE_SAVE_STATES` says; the oracle writes its
+  registry 10 seconds after the last change, so a kill within those loses
+  it there and not here. No scenario kills the oracle that soon after an
+  automation is added.
 - An automation that cannot be loaded is left out, here as at a start;
   the oracle shows it as an unavailable entity (read in its source, not
   recorded).
@@ -283,7 +283,16 @@ Not pinned, or approximated:
 - How many iterations a restarting run waits for the runs it stops, and a
   queued run for the one before it: the recordings allow 8 or 9, and 0 or
   1, because iterations pair up. 8 is the count read from the oracle's
-  code, and 0 is what asyncio's lock does.
+  code, and 0 is what asyncio's lock does. In the engine's model every
+  step a run takes waits for a message to be written, so runs move on
+  alternate iterations and 8 and 9 give the same trace in every scenario
+  tried; `automation_restart_wait` shifts runs by a call of two messages or
+  two switches and still pairs them, and refutes 6, 7, 10 and 11. Telling
+  8 from 9 needs something that moves on odd iterations, which neither the
+  oracle's recordings nor the engine have shown.
+- A restart with a run in flight is not recorded: a run takes a few
+  milliseconds and cannot be held open until actions can wait (`delay`,
+  `wait_template`).
 - A basic light whose command sends several messages sets all of its
   brightness, colour and effect when the first goes out; the oracle sets
   each as its own message goes out. A command that sets one of those to
