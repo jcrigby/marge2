@@ -438,7 +438,10 @@ a timer heap on the host's monotonic clock, rings those due at the start
 of each iteration, and tells its task when the next one ends
 (`next_due`); the task sleeps until then. The harness moves both
 targets' clocks forward with `advance` (README), through the oracle's
-test-only `oracle_clock` integration and Marge's `MARGE_TEST_CLOCK`.
+test-only `oracle_clock` integration and Marge's `MARGE_TEST_CLOCK`,
+both loaded only into scenarios with an `advance` step (the owner's
+choice after the review at c1ba6bf), so the others run an untouched
+oracle.
 Marge's task notices a moved clock at its next wake, which the harness's
 barrier event provides; nothing wakes it on the move itself, as no trace
 could tell the difference. A delay with a template, a sign, an exponent

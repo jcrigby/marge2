@@ -405,7 +405,9 @@ async def run_scenario(scenario: dict, target_name: str, workdir: Path) -> dict:
         # The observer must be subscribed before the target boots or the
         # birth message is missed.
         await session.connect_observer()
-        session.target = await STARTERS[target_name](workdir, mqtt_port, scenario.get("config", {}))
+        # Only a scenario that moves the clock gets the clock control.
+        clock = any("advance" in step for step in scenario["steps"])
+        session.target = await STARTERS[target_name](workdir, mqtt_port, scenario.get("config", {}), clock)
         await session.open()
         return await session.play()
     finally:

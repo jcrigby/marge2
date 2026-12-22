@@ -241,16 +241,18 @@ async def ensure_ha_template() -> Path:
     return base
 
 
-async def start_ha(workdir: Path, mqtt_port: int, config: dict) -> Target:
+async def start_ha(workdir: Path, mqtt_port: int, config: dict, clock: bool = False) -> Target:
+    """`clock` loads the harness's clock control; only a scenario that
+    moves the clock asks for it, so every other runs an untouched oracle."""
     base = await ensure_ha_template()
     token = json.loads((base / "meta.json").read_text())["token"]
     cfg = workdir / "ha-config"
     shutil.copytree(base / "template", cfg)
     port = procs.free_port()
-    # The harness's clock control, in the scenario runs only.
-    shutil.copytree(Path(__file__).parent / "ha_clock", cfg / "custom_components" / "oracle_clock",
-                    ignore=shutil.ignore_patterns("__pycache__"))
-    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port) + "oracle_clock:\n")
+    if clock:
+        shutil.copytree(Path(__file__).parent / "ha_clock", cfg / "custom_components" / "oracle_clock",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port) + ("oracle_clock:\n" if clock else ""))
     write_scenario_config(cfg, config)
     entries_path = cfg / ".storage" / "core.config_entries"
     entries = json.loads(entries_path.read_text())
@@ -295,7 +297,7 @@ def marge_binary() -> Path:
     return Path(os.environ.get("MARGE_BIN", REPO / "target" / "debug" / "marge"))
 
 
-async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
+async def start_marge(workdir: Path, mqtt_port: int, config: dict, clock: bool = False) -> Target:
     binary = marge_binary()
     if not binary.exists():
         raise RuntimeError(f"{binary} not found; run `cargo build` first (or set MARGE_BIN)")
@@ -311,8 +313,9 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict) -> Target:
         "MARGE_MQTT_HOST": "127.0.0.1",
         "MARGE_MQTT_PORT": str(mqtt_port),
         "MARGE_TOKEN": MARGE_TOKEN,
-        "MARGE_TEST_CLOCK": "advanceable",
     }
+    if clock:
+        env["MARGE_TEST_CLOCK"] = "advanceable"
     proc = procs.spawn([str(binary)], log, env=env)
     t = Target("marge", f"http://127.0.0.1:{port}", MARGE_TOKEN, proc, log, cmd=[str(binary)], env=env,
                ready_timeout=15, config_dir=cfg)
