@@ -127,8 +127,9 @@ used stops Marge at start with exit code 2:
   when `automation.reload` is called. A reload leaves automations whose
   configuration is unchanged as they are, and replaces the rest, as Home
   Assistant does (`automation_reload`); if the file is missing, cannot be
-  read or is not a list, the call fails and nothing changes, and at a
-  start Marge exits with code 2. An empty file is no automations.
+  read or is not a list, the call fails and nothing changes. At a start,
+  no file, or an empty one, is no automations; one that cannot be read or
+  is not a list stops Marge with exit code 2.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
   says so at start. A directory it cannot open stops it with exit code 2;

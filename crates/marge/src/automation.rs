@@ -66,15 +66,17 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         tracing::error!(path = %path.display(), error = %e, "automations cannot be read");
         format!("Failed to load configuration: Unable to read file {}", path.display())
     })?;
-    let entries = match serde_yaml_ng::from_str::<Value>(&text) {
-        Ok(Value::Array(a)) => a,
-        Ok(Value::Null) => Vec::new(),
-        Ok(_) => return Err(format!("Failed to load configuration: {}: expected a list of automations", path.display())),
+    let entries = match yaml::read(&text) {
+        Ok(yaml::Document::List(a)) => a,
+        Ok(yaml::Document::Empty) => Vec::new(),
+        Ok(yaml::Document::Other) => {
+            return Err(format!("Failed to load configuration: {}: expected a list of automations", path.display()));
+        }
         Err(e) => return Err(format!("Failed to load configuration: {}: not valid YAML: {e}", path.display())),
     };
     Ok(entries
         .iter()
-        .filter_map(|v| match Automation::parse(v).and_then(|a| {
+        .filter_map(|v| match v.as_ref().map_err(String::clone).and_then(Automation::parse).and_then(|a| {
             for action in &a.actions {
                 if let Action::Call(call) = action {
                     services::check_for_automation(&call.domain, &call.service, &call.data)?;
@@ -284,4 +286,199 @@ pub fn spawn(
             }
         }
     })
+}
+
+
+/// Reading `automations.yaml` an entry at a time. A number beyond 64 bits
+/// would stop the YAML parser for the whole file; here it fails only the
+/// automation it is in, as the oracle refuses only that one. So do what
+/// JSON cannot hold as the oracle holds it: NaN and infinities, and
+/// mapping keys that are not text.
+mod yaml {
+    use std::cell::Cell;
+    use std::fmt;
+
+    use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
+    use serde_json::{Map, Number, Value};
+
+    pub enum Document {
+        Empty,
+        List(Vec<Result<Value, String>>),
+        Other,
+    }
+
+    pub fn read(text: &str) -> Result<Document, serde_yaml_ng::Error> {
+        Top.deserialize(serde_yaml_ng::Deserializer::from_str(text))
+    }
+
+    struct Top;
+
+    impl<'de> DeserializeSeed<'de> for Top {
+        type Value = Document;
+        fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Document, D::Error> {
+            d.deserialize_any(self)
+        }
+    }
+
+    impl<'de> Visitor<'de> for Top {
+        type Value = Document;
+        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            f.write_str("a list of automations")
+        }
+        fn visit_unit<E>(self) -> Result<Document, E> {
+            Ok(Document::Empty)
+        }
+        fn visit_none<E>(self) -> Result<Document, E> {
+            Ok(Document::Empty)
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Document, A::Error> {
+            let mut entries = Vec::new();
+            loop {
+                let unheld = Cell::new(None);
+                let Some(v) = seq.next_element_seed(Json(&unheld))? else { break };
+                entries.push(match unheld.get() {
+                    Some(what) => Err(format!("{what} is not implemented")),
+                    None => Ok(v),
+                });
+            }
+            Ok(Document::List(entries))
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Document, A::Error> {
+            let ignored = Cell::new(None);
+            while map.next_entry_seed(Json(&ignored), Json(&ignored))?.is_some() {}
+            Ok(Document::Other)
+        }
+        fn visit_bool<E>(self, _: bool) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+        fn visit_i64<E>(self, _: i64) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+        fn visit_u64<E>(self, _: u64) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+        fn visit_i128<E>(self, _: i128) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+        fn visit_u128<E>(self, _: u128) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+        fn visit_f64<E>(self, _: f64) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+        fn visit_str<E>(self, _: &str) -> Result<Document, E> {
+            Ok(Document::Other)
+        }
+    }
+
+    /// A JSON value; what JSON cannot hold is noted, not fatal.
+    #[derive(Clone, Copy)]
+    struct Json<'a>(&'a Cell<Option<&'static str>>);
+
+    impl<'de> DeserializeSeed<'de> for Json<'_> {
+        type Value = Value;
+        fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Value, D::Error> {
+            d.deserialize_any(self)
+        }
+    }
+
+    impl<'de> Visitor<'de> for Json<'_> {
+        type Value = Value;
+        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            f.write_str("any YAML value")
+        }
+        fn visit_unit<E>(self) -> Result<Value, E> {
+            Ok(Value::Null)
+        }
+        fn visit_none<E>(self) -> Result<Value, E> {
+            Ok(Value::Null)
+        }
+        fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Value, D::Error> {
+            d.deserialize_any(self)
+        }
+        fn visit_bool<E>(self, b: bool) -> Result<Value, E> {
+            Ok(Value::Bool(b))
+        }
+        fn visit_i64<E>(self, n: i64) -> Result<Value, E> {
+            Ok(Value::from(n))
+        }
+        fn visit_u64<E>(self, n: u64) -> Result<Value, E> {
+            Ok(Value::from(n))
+        }
+        fn visit_i128<E>(self, n: i128) -> Result<Value, E> {
+            Ok(i64::try_from(n).map(Value::from).unwrap_or_else(|_| self.unheld("a whole number beyond 64 bits")))
+        }
+        fn visit_u128<E>(self, n: u128) -> Result<Value, E> {
+            Ok(u64::try_from(n).map(Value::from).unwrap_or_else(|_| self.unheld("a whole number beyond 64 bits")))
+        }
+        fn visit_f64<E>(self, n: f64) -> Result<Value, E> {
+            Ok(Number::from_f64(n).map(Value::Number).unwrap_or_else(|| self.unheld("NaN or an infinity")))
+        }
+        fn visit_str<E>(self, s: &str) -> Result<Value, E> {
+            Ok(Value::String(s.into()))
+        }
+        fn visit_string<E>(self, s: String) -> Result<Value, E> {
+            Ok(Value::String(s))
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+            let mut out = Vec::new();
+            while let Some(v) = seq.next_element_seed(self)? {
+                out.push(v);
+            }
+            Ok(Value::Array(out))
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
+            let mut out = Map::new();
+            while let Some(k) = map.next_key_seed(self)? {
+                let key = match k {
+                    Value::String(s) => s,
+                    _ => {
+                        self.unheld("a mapping key that is not text");
+                        String::new()
+                    }
+                };
+                out.insert(key, map.next_value_seed(self)?);
+            }
+            Ok(Value::Object(out))
+        }
+    }
+
+    impl Json<'_> {
+        fn unheld(self, what: &'static str) -> Value {
+            self.0.set(Some(what));
+            Value::Null
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        fn entries(text: &str) -> Vec<Result<Value, String>> {
+            match read(text).unwrap() {
+                Document::List(e) => e,
+                _ => panic!("not a list"),
+            }
+        }
+
+        #[test]
+        fn a_number_beyond_64_bits_fails_only_its_entry() {
+            let e = entries("- delay: 99999999999999999999\n- delay: 5\n- n: -99999999999999999999\n");
+            assert!(e[0].is_err());
+            assert_eq!(e[1], Ok(serde_json::json!({"delay": 5})));
+            assert!(e[2].is_err());
+        }
+
+        #[test]
+        fn documents_read_as_before() {
+            assert!(matches!(read("").unwrap(), Document::Empty));
+            assert!(matches!(read("~").unwrap(), Document::Empty));
+            assert!(matches!(read("a: 1").unwrap(), Document::Other));
+            assert!(matches!(read("5").unwrap(), Document::Other));
+            assert!(read("- [").is_err());
+            let e = entries("- {alias: A, on: 1, x: [1.5, true, null, 'y']}\n- {2: z}\n- {x: .nan}\n- {x: -.inf}\n");
+            assert_eq!(e[0], Ok(serde_json::json!({"alias": "A", "on": 1, "x": [1.5, true, null, "y"]})));
+            assert!(e[1..].iter().all(Result::is_err));
+        }
+    }
 }

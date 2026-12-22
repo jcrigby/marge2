@@ -110,11 +110,16 @@ async fn main() {
     };
     let hub = Arc::new(hub::Hub::with(token, storage, restore, clock, ids));
 
-    // Automations that cannot be read stop Marge, as they put the oracle
-    // in recovery mode, running none of its integrations.
-    let automations = match config_dir.as_deref().map(automation::read) {
-        Some(Err(e)) => unusable(format!("{e}; exiting")),
-        Some(Ok(a)) => a,
+    // No automations.yaml is none, as on a fresh install, where the
+    // oracle writes an empty one. One that is there and cannot be used
+    // stops Marge, as it puts the oracle in recovery mode, running none of
+    // its integrations.
+    let automations = match config_dir.as_deref() {
+        Some(dir) if !dir.join("automations.yaml").exists() => {
+            tracing::warn!(dir = %dir.display(), "no automations.yaml, so no automations");
+            Vec::new()
+        }
+        Some(dir) => automation::read(dir).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
         None => Vec::new(),
     };
     let registered = match &hub.storage {

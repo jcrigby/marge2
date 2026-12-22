@@ -43,6 +43,17 @@ def test_edits_elsewhere_do_not_ask():
     "dd if=/dev/zero of=oracle/golden/x",
     "FOO=1 sed -i x .github/workflows/verify.yml",
     "cd oracle && sed -i s/a/b/ crates/marge/src/x.rs && cp x oracle/src/y",
+    # Relative to an earlier cd, and whole trees (the review at c1ba6bf).
+    "cd oracle && rm golden/a.json",
+    "cd oracle/src && sed -i s/a/b/ oracle/driver.py",
+    "cd /home/user/marge2/oracle && rm -r golden",
+    "find oracle/golden -name '*.json' -delete",
+    "find oracle -name x -exec rm {} +",
+    "rm -rf oracle",
+    "cd oracle && rm -rf .",
+    "git reset --hard",
+    "git clean -fdx",
+    "git checkout .",
 ])
 def test_shell_writes_to_the_verification_layer_ask(command):
     assert asks("Bash", command=command)
@@ -61,6 +72,13 @@ def test_shell_writes_to_the_verification_layer_ask(command):
     "cp oracle/golden/a.json /tmp/",
     "cat oracle/HA_VERSION > /tmp/v",
     "git log -- oracle/golden/",
+    "cd oracle && rm scenarios/x.yaml",
+    "cd crates && rm -rf target",
+    "find oracle -name '*.pyc'",
+    "find /tmp/x -delete",
+    "git reset --soft HEAD~1",
+    "cp x oracle/",
+    "rm -rf crates/marge/target",
 ])
 def test_reads_and_other_writes_do_not_ask(command):
     assert not asks("Bash", command=command)

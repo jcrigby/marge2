@@ -236,9 +236,16 @@ leaves its automation out, logged. Not modelled:
 - At a start, the oracle with a missing or unusable `automations.yaml`
   fails to parse `configuration.yaml` and runs in recovery mode, without
   its integrations, so it never connects to MQTT and the harness cannot
-  record it (read in its log). Marge exits with status 2 instead
-  (`a_missing_automations_file_stops_marge_and_an_empty_one_does_not` in
-  `crates/marge/tests/stop.rs`).
+  record it (read in its log). On a fresh install the oracle writes an
+  empty one first, so it never meets a missing file there. Marge takes a
+  missing file at a start as none, with a warning, so that a fresh
+  install starts; one that cannot be used stops it with exit status 2
+  (`an_unusable_automations_file_stops_marge_and_a_missing_or_empty_one_does_not`
+  in `crates/marge/tests/stop.rs`).
+- An entry holding a whole number beyond 64 bits, NaN, an infinity or a
+  mapping key that is not text is left out with a warning; the rest of
+  the file loads. The oracle holds those values, and refuses or accepts
+  the automation on what it means.
 
 ## Automation runs: what is modelled, and what is not
 
@@ -301,9 +308,9 @@ Not pinned, or approximated:
   two switches and still pairs them, and refutes 6, 7, 10 and 11. Telling
   8 from 9 needs something that moves on odd iterations, which neither the
   oracle's recordings nor the engine have shown.
-- A restart with a run in flight is not recorded: a run takes a few
-  milliseconds and cannot be held open until actions can wait (`delay`,
-  `wait_template`).
+- A restart with a run in flight is recorded only for a run waiting out
+  a delay (`restart_delay_pending`): it is not resumed. A run held
+  between the messages of a call at a stop is not recorded.
 - A basic light whose command sends several messages sets all of its
   brightness, colour and effect when the first goes out; the oracle sets
   each as its own message goes out. A command that sets one of those to
@@ -314,9 +321,10 @@ Not pinned, or approximated:
 - An entity announced again or removed while a call to it is in flight
   takes nothing from that call. No scenario can reach this: each step
   settles before the next.
-- Delays, waits and anything else that pauses a run on a clock: none of the
-  actions Marge runs can wait yet, and a run is played through as soon as
-  it starts.
+- Waits (`wait_template`, `wait_for_trigger`) are refused; `delay` is
+  implemented (see "Time and ids"). `delay: "1:99:99"` loads as 1 hour,
+  99 minutes and 99 seconds, as the oracle's parser reads it (read in its
+  source, not recorded).
 - `max: 1` and other values the oracle rejects: the oracle shows such an
   automation as unavailable; Marge leaves it out, as it does every
   automation it refuses. Text and fractions, which the oracle coerces, are
