@@ -6,3 +6,4 @@
 # everyone who runs the test benefits from these saved cases.
 cc 2b9d173fed609601719553ee666e48424cf08f7fa06832f076e67ad11ba90573 # shrinks to picks = [(0, None, 0)], pokes = []
 cc 28d4ffe39d3c2811d47425638b10bdf6a1976a189484aeb913c7ec797af25657 # shrinks to picks = [(0, Some(1), 0), (0, Some(1), 0)], pokes = []
+cc 2c5cd1e9e114da7e47571f5020797e342acbc7393c13c30df1d69d156c531ec7 # shrinks to steps = [(0, "on"), (0, "off")]

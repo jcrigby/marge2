@@ -294,8 +294,8 @@ outputs and inputs would mean rewriting every nested call (an event
 starts a run, which begins a call, within an iteration) as explicit
 continuations; once the MQTT platform is in the core too, those calls are
 plain function calls and that rewrite is not needed. Iterations are still
-counted, not timed: delays, `for:` and time triggers need wake times ordered
-against iterations, which the engine does not have yet.
+counted, and timers ring at the start of an iteration: delays and `for:`
+have wake times on the host's monotonic clock (see "Time and ids").
 
 Not pinned, or approximated:
 - How many iterations a restarting run waits for the runs it stops, and a
@@ -449,9 +449,29 @@ or numbers as text in its mapping is refused at load. How many turns of
 the loop a run takes to go on after its delay ends (two) is read in the
 oracle's source, not told apart by a recording.
 
+`for:` on state triggers (`automation_state_for`,
+`automation_state_for_reload`): a matching change sets a timer on the
+same heap, with what the entity must keep showing, or, with `from`
+alone, must stay away from. A later change to the entity that breaks
+that cancels the wait, its removal included; turning the automation off
+or a reload that replaces it drops its waits, and one left unchanged
+keeps them. When the period has passed the conditions are read, and the
+automation starts in the context of the change that began the wait.
+Without `from` or `to` every change, an attribute's included, sets a
+wait beside those already running, as on the oracle.
+
 Not yet:
-- `for:` on triggers, time triggers, `wait_template` and
-  `wait_for_trigger`, which also need the time model.
+- Time triggers, `wait_template` and `wait_for_trigger`, which also need
+  the time model.
+- A `for:` in progress at a restart is not recorded: the harness cannot
+  advance and restart in one scenario. Marge drops it, as it drops a
+  pending delay.
+- A scenario can advance the clock by less than 300 seconds in all: the
+  oracle's template leaves an HTTP setting unconfirmed, which Home
+  Assistant reverts five minutes on, restarting its server. Times in
+  scenarios are tens of seconds, each timer ending at least ten seconds
+  from an `advance`, so that the real time the steps take cannot move one
+  across it.
 - Other timers still run on tokio: the flush and snapshot intervals, MQTT
   reconnection waits, the registry flush and the WebSocket auth timeout.
   They do not follow the test clock.

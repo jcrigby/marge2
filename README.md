@@ -55,7 +55,9 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   Only a scenario with such a step loads the clock control, so every other
   scenario runs an untouched Home Assistant;
   a scenario that restarts its target cannot use it, as a restart sets the
-  oracle's clock back.
+  oracle's clock back, and its advances must total under 300 seconds,
+  after which the oracle reverts an unconfirmed HTTP setting in its
+  template and restarts its server.
 - Traces are normalised so that only behaviour is compared: timestamps become
   per-entity ranks, context ids become first-appearance tokens.
 - Golden traces are recorded once and replayed several times to prove they

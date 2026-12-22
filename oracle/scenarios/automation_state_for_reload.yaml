@@ -1,0 +1,45 @@
+# automation.reload while two state triggers wait out their `for:`: the
+# automation left unchanged keeps waiting and starts when the period has
+# passed; the one whose configuration changed is created again, and its
+# wait is gone. Times are tens of seconds, each timer ending at least ten
+# seconds from an `advance`.
+description: State triggers waiting out `for:` across a reload that changes one automation
+record_events: [automation_reloaded]
+config:
+  automations:
+  - id: kept
+    alias: Kept
+    triggers: [{trigger: state, entity_id: sensor.s, to: "on", for: 30}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+  - id: changed
+    alias: Changed
+    triggers: [{trigger: state, entity_id: sensor.s, to: "on", for: 30}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_s
+  mqtt:
+    topic: homeassistant/sensor/s/config
+    payload: {name: S, unique_id: s, state_topic: s/state}
+- id: s_on
+  mqtt: {topic: s/state, payload: "on"}
+- id: edit_automations_yaml
+  config:
+    automations:
+    - id: kept
+      alias: Kept
+      triggers: [{trigger: state, entity_id: sensor.s, to: "on", for: 30}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: changed
+      alias: Changed
+      triggers: [{trigger: state, entity_id: sensor.s, to: "on", for: 60}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+- id: reload
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: forty_seconds
+  advance: 40
+- id: eighty_seconds
+  advance: 40

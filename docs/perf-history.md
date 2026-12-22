@@ -33,3 +33,5 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-21 | rerun: template output cap | 500x20 | 8.2 | 14.8 | 16.8 | 0.075 | 0.38 | 4.13 | 317.1 | 1.2 |
 | 2026-12-21 | dropped commands fail their call | 500x20 | 8.2 | 14.9 | 17.8 | 0.06 | 0.31 | 3.42 | 319.4 | 1.12 |
 | 2026-12-21 | automation delays: timer heap, task sleeps until next due | 500x20 | 8.1 | 14.8 | 17.5 | 0.044 | 0.31 | 2.96 | 321.3 | 0.89 |
+| 2026-12-22 | for: on state triggers, holds on the timer heap | 500x20 | 8.3 | 14.8 | 16.6 | 0.067 | 0.38 | 4.75 | 316.9 | 1.19 |
+| 2026-12-22 | rerun: for: on state triggers | 500x20 | 8.4 | 14.9 | 18.1 | 0.068 | 0.36 | 3.58 | 319.3 | 1.48 |

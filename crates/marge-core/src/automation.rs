@@ -14,9 +14,62 @@ use crate::state::{Event, EventData, State, py_eq};
 pub enum Trigger {
     /// An entity's state, or one attribute of it, changed; removal counts,
     /// as no state. With `from` or `to`, attribute-only changes do not count.
-    /// An attribute trigger takes neither `from` nor `to` for now.
-    State { entity_ids: Vec<String>, from: Option<Vec<String>>, to: Option<Vec<String>>, attribute: Option<String> },
+    /// An attribute trigger takes neither `from` nor `to` for now. With
+    /// `hold` (`for:`), the change starts the automation only if the
+    /// entity keeps it that long (see [`Hold`]).
+    State {
+        entity_ids: Vec<String>,
+        from: Option<Vec<String>>,
+        to: Option<Vec<String>>,
+        attribute: Option<String>,
+        hold: Option<Duration>,
+    },
     Event { event_type: String },
+}
+
+/// What a state trigger with `for:` waits on after a matching change:
+/// the entity must keep showing the value it changed to or, with `from`
+/// alone, must not go back to the value it left. Any change to the entity
+/// that breaks this, its removal included, cancels the wait.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hold {
+    pub entity_id: String,
+    pub attribute: Option<String>,
+    /// Keep away from this value, rather than keep it.
+    pub away: bool,
+    pub value: Option<Value>,
+    pub period: Duration,
+}
+
+impl Hold {
+    /// Whether the entity, now `state` (None once removed), still holds.
+    pub fn holds(&self, state: Option<&State>) -> bool {
+        let Some(state) = state else { return false };
+        let now = value_of(state, self.attribute.as_deref());
+        let same = match (&now, &self.value) {
+            (None, None) => true,
+            (Some(a), Some(b)) => py_eq(a, b),
+            _ => false,
+        };
+        same != self.away
+    }
+}
+
+/// The trigger's view of a state: its state, or one attribute of it,
+/// where absent and null are both none.
+fn value_of(state: &State, attribute: Option<&str>) -> Option<Value> {
+    match attribute {
+        None => Some(Value::String(state.state.clone())),
+        Some(name) => state.attributes.get(name).filter(|v| !v.is_null()).cloned(),
+    }
+}
+
+/// A trigger that matched an event: its description, and what it waits
+/// on first, if it has `for:`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fired {
+    pub source: String,
+    pub hold: Option<Hold>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -149,43 +202,56 @@ impl Automation {
     /// The triggers `event` fires, in the order configured, each described
     /// the way the `automation_triggered` event reports it. Each one starts
     /// a run of its own, as on the oracle.
-    pub fn triggered_by(&self, event: &Event) -> Vec<String> {
+    pub fn triggered_by(&self, event: &Event) -> Vec<Fired> {
         self.triggers.iter().filter_map(|t| match (t, &event.data) {
-            (Trigger::State { entity_ids, from, to, attribute }, EventData::StateChanged { entity_id, old_state, new_state }) => {
+            (
+                Trigger::State { entity_ids, from, to, attribute, hold },
+                EventData::StateChanged { entity_id, old_state, new_state },
+            ) => {
                 if !entity_ids.contains(entity_id) {
                     return None;
                 }
-                if let Some(name) = attribute {
+                let source = format!("state of {entity_id}");
+                let fired = |new: Option<Value>, away: Option<Value>| Fired {
+                    source: source.clone(),
+                    hold: hold.map(|period| Hold {
+                        entity_id: entity_id.clone(),
+                        attribute: attribute.clone(),
+                        away: away.is_some(),
+                        value: away.or(new),
+                        period,
+                    }),
+                };
+                let value = |s: &Option<std::sync::Arc<State>>| s.as_ref().and_then(|s| value_of(s, attribute.as_deref()));
+                let (old, new) = (value(old_state), value(new_state));
+                if attribute.is_some() {
                     // The oracle's `attributes.get(name)`: absent, null and
                     // a removed entity are all None.
-                    let value = |s: &Option<std::sync::Arc<State>>| {
-                        s.as_ref().and_then(|s| s.attributes.get(name)).filter(|v| !v.is_null()).cloned()
-                    };
-                    let (old, new) = (value(old_state), value(new_state));
                     let same = match (&old, &new) {
                         (None, None) => true,
                         (Some(a), Some(b)) => py_eq(a, b),
                         _ => false,
                     };
-                    return (!same).then(|| format!("state of {entity_id}"));
+                    return (!same).then(|| fired(new, None));
                 }
-                let old = old_state.as_ref().map(|s| s.state.as_str());
-                let new = new_state.as_ref().map(|s| s.state.as_str());
+                let (old_s, new_s) = (old.as_ref().and_then(Value::as_str), new.as_ref().and_then(Value::as_str));
                 if from.is_some() || to.is_some() {
-                    if old == new {
+                    if old_s == new_s {
                         return None;
                     }
-                    if from.as_ref().is_some_and(|f| !old.is_some_and(|o| f.iter().any(|x| x == o))) {
+                    if from.as_ref().is_some_and(|f| !old_s.is_some_and(|o| f.iter().any(|x| x == o))) {
                         return None;
                     }
-                    if to.as_ref().is_some_and(|t| !new.is_some_and(|n| t.iter().any(|x| x == n))) {
+                    if to.as_ref().is_some_and(|t| !new_s.is_some_and(|n| t.iter().any(|x| x == n))) {
                         return None;
                     }
                 }
-                Some(format!("state of {entity_id}"))
+                // With `from` alone the wait is to stay away from it.
+                let away = (from.is_some() && to.is_none()).then(|| old.clone()).flatten();
+                Some(fired(new, away))
             }
             (Trigger::Event { event_type }, _) if *event_type == event.event_type => {
-                Some(format!("event '{event_type}'"))
+                Some(Fired { source: format!("event '{event_type}'"), hold: None })
             }
             _ => None,
         }).collect()
@@ -204,7 +270,7 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
     let obj = v.as_object().ok_or("trigger is not a mapping")?;
     match obj.get("trigger").and_then(Value::as_str) {
         Some("state") => {
-            only_keys(obj, &["trigger", "entity_id", "from", "to", "attribute"], "state trigger")?;
+            only_keys(obj, &["trigger", "entity_id", "from", "to", "attribute", "for"], "state trigger")?;
             let entity_ids = obj.get("entity_id").and_then(strings).ok_or("state trigger has no entity_id")?;
             let opt = |k: &str| match obj.get(k) {
                 None => Ok(None),
@@ -219,7 +285,12 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
             if attribute.is_some() && (from.is_some() || to.is_some()) {
                 return Err("state trigger: `attribute` with `from` or `to` is not implemented".into());
             }
-            Ok(Trigger::State { entity_ids, from, to, attribute })
+            // A period of zero holds nothing, as on the oracle.
+            let hold = match obj.get("for") {
+                None => None,
+                Some(v) => Some(parse_period(v).map_err(|e| format!("state trigger `for`: {e}"))?).filter(|d| !d.is_zero()),
+            };
+            Ok(Trigger::State { entity_ids, from, to, attribute, hold })
         }
         Some("event") => {
             only_keys(obj, &["trigger", "event_type"], "event trigger")?;
@@ -260,21 +331,21 @@ fn parse_action(v: &Value) -> Result<Action, String> {
     let obj = v.as_object().ok_or("action is not a mapping")?;
     if let Some(delay) = obj.get("delay") {
         only_keys(obj, &["delay"], "delay")?;
-        return parse_delay(delay).map(Action::Delay);
+        return parse_period(delay).map(Action::Delay).map_err(|e| format!("delay: {e}"));
     }
     parse_call(obj).map(Action::Call)
 }
 
-/// A delay as the oracle reads a fixed one: seconds, `H:M` or `H:M:S`, or
+/// A period (a delay, or a trigger's `for:`) as the oracle reads a fixed one: seconds, `H:M` or `H:M:S`, or
 /// a mapping of days, hours, minutes, seconds and milliseconds; never
 /// negative, and to the microsecond. Templates, and spellings the oracle
 /// would read in ways not checked against it (signs, exponents, numbers
 /// as text inside a mapping, true and false), are refused.
-pub fn parse_delay(v: &Value) -> Result<Duration, String> {
-    let bad = || format!("delay {v} is not implemented: give seconds, H:M:S or a mapping of days to milliseconds");
+pub fn parse_period(v: &Value) -> Result<Duration, String> {
+    let bad = || format!("period {v} is not implemented: give seconds, H:M:S or a mapping of days to milliseconds");
     let seconds = match v {
         Value::Number(n) => n.as_f64().ok_or_else(bad)?,
-        Value::String(s) if has_template(v) => return Err(format!("delay {s:?} with a template in it is not implemented")),
+        Value::String(s) if has_template(v) => return Err(format!("period {s:?} with a template in it is not implemented")),
         Value::String(s) if s.contains(':') => {
             let parts: Vec<&str> = s.split(':').collect();
             let whole = |p: &str| (!p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())).then(|| p.parse::<f64>().ok()).flatten();
@@ -294,7 +365,7 @@ pub fn parse_delay(v: &Value) -> Result<Duration, String> {
                     "minutes" => 60.0,
                     "seconds" => 1.0,
                     "milliseconds" => 0.001,
-                    _ => return Err(format!("delay `{k}` is not implemented")),
+                    _ => return Err(format!("period `{k}` is not implemented")),
                 };
                 total += n.as_f64().filter(|_| n.is_number()).ok_or_else(bad)? * unit;
             }
@@ -303,11 +374,11 @@ pub fn parse_delay(v: &Value) -> Result<Duration, String> {
         _ => return Err(bad()),
     };
     if !seconds.is_finite() || seconds < 0.0 {
-        return Err(format!("delay {v} is negative or not a number"));
+        return Err(format!("period {v} is negative or not a number"));
     }
     let micros = (seconds * 1e6).round_ties_even();
     if micros > 1e15 {
-        return Err(format!("delay {v} is too long"));
+        return Err(format!("period {v} is too long"));
     }
     Ok(Duration::from_micros(micros as u64))
 }
@@ -358,7 +429,8 @@ mod tests {
     fn unimplemented_options_do_not_load() {
         for bad in [
             json!({"alias": "A", "triggers": [{"trigger": "time", "at": "05:30:00"}]}),
-            json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": "00:01:00"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": "{{ 5 }}"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": -5}]}),
             json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ true }}"}]}),
             json!({"alias": "A", "actions": [{"delay": "{{ 5 }}"}]}),
             json!({"alias": "A", "actions": [{"delay": "-00:00:05"}]}),
@@ -473,7 +545,7 @@ mod tests {
 
     #[test]
     fn delays_read_as_the_oracle_reads_them() {
-        let read = |v: Value| parse_delay(&v).unwrap();
+        let read = |v: Value| parse_period(&v).unwrap();
         assert_eq!(read(json!("00:00:30")), Duration::from_secs(30));
         assert_eq!(read(json!("1:02")), Duration::from_secs(3720));
         assert_eq!(read(json!("0:0:1.5")), Duration::from_millis(1500));
@@ -489,13 +561,26 @@ mod tests {
         #[test]
         fn a_period_spelt_three_ways_is_one_delay(h in 0u32..48, m in 0u32..120, ms in 0u32..60_000) {
             let seconds = f64::from(ms) / 1000.0;
-            let text = parse_delay(&json!(format!("{h}:{m:02}:{seconds}"))).unwrap();
-            let number = parse_delay(&json!(f64::from(h) * 3600.0 + f64::from(m) * 60.0 + seconds)).unwrap();
-            let mapping = parse_delay(&json!({"hours": h, "minutes": m, "milliseconds": ms})).unwrap();
+            let text = parse_period(&json!(format!("{h}:{m:02}:{seconds}"))).unwrap();
+            let number = parse_period(&json!(f64::from(h) * 3600.0 + f64::from(m) * 60.0 + seconds)).unwrap();
+            let mapping = parse_period(&json!({"hours": h, "minutes": m, "milliseconds": ms})).unwrap();
             let expected = Duration::from_millis(u64::from(h) * 3_600_000 + u64::from(m) * 60_000 + u64::from(ms));
             prop_assert_eq!(text, expected);
             prop_assert_eq!(number, expected);
             prop_assert_eq!(mapping, expected);
         }
+    }
+
+    /// `for: 0` holds nothing, as on the oracle, where a zero period is
+    /// false: the automation starts at once.
+    #[test]
+    fn a_zero_period_holds_nothing() {
+        let hold = |period: Value| match &automation(json!({"trigger": "state", "entity_id": "a.b", "for": period})).triggers[0] {
+            Trigger::State { hold, .. } => *hold,
+            _ => unreachable!(),
+        };
+        assert_eq!(hold(json!(0)), None);
+        assert_eq!(hold(json!("00:00:00")), None);
+        assert_eq!(hold(json!(5)), Some(Duration::from_secs(5)));
     }
 }

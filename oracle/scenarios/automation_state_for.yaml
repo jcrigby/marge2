@@ -1,0 +1,261 @@
+# State triggers with `for:`. Times are tens of seconds, and each timer ends
+# at least ten seconds from an `advance`, so that the real time the steps
+# take cannot move a timer across one.
+# Each matching change starts a timer; a later
+# change cancels it unless the entity still matches: still the `to` state,
+# or, with only `from`, not back to the `from` state. Covered: a change
+# back and on again (the timer starts over), `from` alone (another state
+# keeps it pending), neither (an attribute change starts a second timer
+# beside the first), a condition that fails when the timer ends, an
+# automation turned off and on while pending, and the entity removed.
+description: State triggers held for a while, cancelled, restarted and dropped
+config:
+  automations:
+  - id: to
+    alias: To
+    triggers:
+    - trigger: state
+      entity_id: sensor.s
+      to: 'on'
+      for: 100
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.a
+  - id: fromonly
+    alias: Fromonly
+    triggers:
+    - trigger: state
+      entity_id: sensor.t
+      from: idle
+      for:
+        seconds: 50
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.b
+  - id: any
+    alias: Any
+    triggers:
+    - trigger: state
+      entity_id: sensor.u
+      for: 00:00:50
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.c
+  - id: guarded
+    alias: Guarded
+    triggers:
+    - trigger: state
+      entity_id: sensor.v
+      to: 'on'
+      for: 50
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.d
+    conditions:
+    - condition: state
+      entity_id: sensor.w
+      state: 'yes'
+  - id: paused
+    alias: Paused
+    triggers:
+    - trigger: state
+      entity_id: sensor.x
+      to: 'on'
+      for: 50
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.e
+  - id: removed
+    alias: Removed
+    triggers:
+    - trigger: state
+      entity_id: sensor.y
+      to: 'on'
+      for: 50
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.f
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload:
+      name: A
+      unique_id: a
+      command_topic: a/set
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload:
+      name: B
+      unique_id: b
+      command_topic: b/set
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    payload:
+      name: C
+      unique_id: c
+      command_topic: c/set
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    payload:
+      name: D
+      unique_id: d
+      command_topic: d/set
+- id: discover_e
+  mqtt:
+    topic: homeassistant/switch/e/config
+    payload:
+      name: E
+      unique_id: e
+      command_topic: e/set
+- id: discover_f
+  mqtt:
+    topic: homeassistant/switch/f/config
+    payload:
+      name: F
+      unique_id: f
+      command_topic: f/set
+- id: discover_s
+  mqtt:
+    topic: homeassistant/sensor/s/config
+    payload:
+      name: S
+      unique_id: s
+      state_topic: s/state
+- id: discover_t
+  mqtt:
+    topic: homeassistant/sensor/t/config
+    payload:
+      name: T
+      unique_id: t
+      state_topic: t/state
+- id: discover_u
+  mqtt:
+    topic: homeassistant/sensor/u/config
+    payload:
+      name: U
+      unique_id: u
+      state_topic: u/state
+      json_attributes_topic: u/attrs
+- id: discover_v
+  mqtt:
+    topic: homeassistant/sensor/v/config
+    payload:
+      name: V
+      unique_id: v
+      state_topic: v/state
+- id: discover_w
+  mqtt:
+    topic: homeassistant/sensor/w/config
+    payload:
+      name: W
+      unique_id: w
+      state_topic: w/state
+- id: discover_x
+  mqtt:
+    topic: homeassistant/sensor/x/config
+    payload:
+      name: X
+      unique_id: x
+      state_topic: x/state
+- id: discover_y
+  mqtt:
+    topic: homeassistant/sensor/y/config
+    payload:
+      name: Y
+      unique_id: y
+      state_topic: y/state
+- id: t_idle
+  mqtt:
+    topic: t/state
+    payload: idle
+- id: w_yes
+  mqtt:
+    topic: w/state
+    payload: 'yes'
+- id: s_on
+  mqtt:
+    topic: s/state
+    payload: 'on'
+- id: t_busy
+  mqtt:
+    topic: t/state
+    payload: busy
+- id: u_one
+  mqtt:
+    topic: u/state
+    payload: '1'
+- id: v_on
+  mqtt:
+    topic: v/state
+    payload: 'on'
+- id: x_on
+  mqtt:
+    topic: x/state
+    payload: 'on'
+- id: y_on
+  mqtt:
+    topic: y/state
+    payload: 'on'
+- id: twenty_seconds
+  advance: 20
+- id: s_off
+  mqtt:
+    topic: s/state
+    payload: 'off'
+- id: s_on_again
+  mqtt:
+    topic: s/state
+    payload: 'on'
+- id: t_other
+  mqtt:
+    topic: t/state
+    payload: other
+- id: u_two
+  mqtt:
+    topic: u/state
+    payload: '2'
+- id: u_attribute
+  mqtt:
+    topic: u/attrs
+    payload:
+      k: 1
+- id: w_no
+  mqtt:
+    topic: w/state
+    payload: 'no'
+- id: x_turned_off
+  rest:
+    method: POST
+    path: /api/services/automation/turn_off
+    body:
+      entity_id: automation.paused
+- id: x_turned_on
+  rest:
+    method: POST
+    path: /api/services/automation/turn_on
+    body:
+      entity_id: automation.paused
+- id: y_removed
+  mqtt:
+    topic: homeassistant/sensor/y/config
+    payload: ''
+- id: sixty_seconds
+  advance: 40
+- id: ninety_seconds
+  advance: 30
+- id: one_hundred_ten_seconds
+  advance: 20
+- id: one_hundred_forty_seconds
+  advance: 30
+- id: much_later
+  advance: 100

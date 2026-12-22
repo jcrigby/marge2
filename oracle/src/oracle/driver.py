@@ -47,6 +47,9 @@ import aiomqtt
 from . import procs
 from .targets import STARTERS, Target, rewrite_config
 
+# How far a scenario may move the clock in all.
+MAX_ADVANCE = 300
+
 SYNC_ENTITY = "sensor.oracle_sync"
 SYNC_EVENT = "oracle_sync"
 SYNC_TOPIC = "oracle/sync"
@@ -315,6 +318,11 @@ class Session:
         if {"advance", "restart"} <= kinds:
             # A restart sets the oracle's clock back to the real time.
             raise ValueError("a scenario cannot both advance the clock and restart the target")
+        advanced = sum(float(step["advance"]) for step in self.scenario["steps"] if "advance" in step)
+        if advanced >= MAX_ADVANCE:
+            # The oracle's template leaves an HTTP setting unconfirmed, which
+            # Home Assistant reverts five minutes on, restarting its server.
+            raise ValueError(f"a scenario can advance the clock by less than {MAX_ADVANCE:g} seconds in all, not {advanced:g}")
         steps = []
         for i, step in enumerate(self.scenario["steps"]):
             sid = step.get("id", f"step{i}")
