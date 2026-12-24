@@ -48,7 +48,7 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   restarts the target (`restart: {}` with SIGTERM, `restart: {kill: true}`
   with SIGKILL), with the broker up or down. A `config` step rewrites the
   target's `automations.yaml`, `scripts.yaml` or `scenes.yaml` while it runs
-  (`config: {automations: [...]}`), deletes one (`remove: [automations]`) or
+  (`config: {automations: [...]}`, or text, written as it is), deletes one (`remove: [automations]`) or
   leaves one empty (`empty: [automations]`). An `advance: <seconds>` step
   moves both targets' clocks forward, so delays and timers fall due
   without waiting for them (`oracle/src/oracle/ha_clock/` for the oracle);
@@ -72,7 +72,8 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   hand-written renders, and 39,300 renders of templates generated with a
   fixed seed from the grammar Marge accepts, with the number of vectors
   checked and refused pinned) and the slugify that makes entity ids
-  (`oracle/src/oracle/slug_vectors.py`, about 3,600 names). The generated
+  (`oracle/src/oracle/slug_vectors.py`, about 3,600 names) and what YAML
+  means (`oracle/src/oracle/yaml_vectors.py`, about 13,000 texts). The generated
   files live in `crates/marge-core/tests/data/` and are regenerated with the
   oracle's Python when the pinned release changes.
 - Marge may differ from Home Assistant only where

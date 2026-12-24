@@ -63,14 +63,21 @@ class Target:
         self.boot_s = round(time.monotonic() - t0, 3)
 
 
+def as_yaml(value) -> str:
+    """What a configuration file holds: text goes in as it is, for scenarios
+    about how YAML is read; anything else is written with quotes where text
+    could be taken for something else."""
+    return value if isinstance(value, str) else yaml.safe_dump(value, sort_keys=False)
+
+
 def write_scenario_config(cfg_dir: Path, config: dict) -> None:
     for key, fname in CONFIG_FILES.items():
-        (cfg_dir / fname).write_text(yaml.safe_dump(config.get(key, EMPTY[key]), sort_keys=False))
+        (cfg_dir / fname).write_text(as_yaml(config.get(key, EMPTY[key])))
 
 
 def rewrite_config(cfg_dir: Path, changes: dict) -> None:
     """Carry out a `config` step: replace the files it names with the YAML
-    given, leaving the others; `remove: [names]` deletes files and
+    given (or the text given, as it is), leaving the others; `remove: [names]` deletes files and
     `empty: [names]` leaves them empty (zero bytes, unlike `null`)."""
     changes = dict(changes)
     remove = changes.pop("remove", [])
@@ -82,7 +89,7 @@ def rewrite_config(cfg_dir: Path, changes: dict) -> None:
     if len(named) != len(set(named)):
         raise ValueError(f"config step: a file is named twice in {named}")
     for key, value in changes.items():
-        (cfg_dir / CONFIG_FILES[key]).write_text(yaml.safe_dump(value, sort_keys=False))
+        (cfg_dir / CONFIG_FILES[key]).write_text(as_yaml(value))
     for key in remove:
         (cfg_dir / CONFIG_FILES[key]).unlink(missing_ok=True)
     for key in empty:

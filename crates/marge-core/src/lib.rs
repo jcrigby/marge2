@@ -17,6 +17,7 @@ pub mod engine;
 pub mod number;
 mod state;
 pub mod template;
+pub mod yaml;
 
 pub use state::{Context, Event, EventData, SetError, format_ts, SetOutcome, State, StateMachine, valid_entity_id};
 

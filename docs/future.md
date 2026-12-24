@@ -481,15 +481,6 @@ Not yet:
 - The oracle starts a time trigger 50 to 500 ms after the second, at
   random, so automations with the same time start in no fixed order there.
   Marge starts them on the second, in the order they were loaded.
-- Unquoted times in `automations.yaml`. The oracle reads YAML 1.1, where
-  `10:30` is the number 630 and `10:30:00` is 37800, in base sixty (its
-  loader was run to check; `05:30:00`, with a leading zero, stays text).
-  Marge's reader follows YAML 1.2 and sees text. So `delay: 10:30` is ten
-  and a half minutes on the oracle and ten and a half hours on Marge, and
-  `at: 10:30:00` loads on Marge and is refused by the oracle. The same
-  goes for `on`, `off`, `yes` and `no`, which are booleans there. The
-  reader does not say whether text was quoted, so this needs another one.
-  No scenario shows it: the harness writes its YAML with quotes.
 - `wait_template` and `wait_for_trigger`, which need events to reach runs.
 - A `for:` in progress at a restart is not recorded: the harness cannot
   advance and restart in one scenario. Marge drops it, as it drops a
@@ -508,6 +499,28 @@ Not yet:
 - Context ids are ULIDs from a SplitMix64 stream rather than from a
   cryptographic source. They are unique within a run and are not secrets,
   but they are guessable from one another, which Home Assistant's are not.
+
+## Reading automations.yaml
+
+`crates/marge-core/src/yaml.rs` reads YAML as the oracle's loader does:
+with libyaml for the grammar, and YAML 1.1 for what unquoted text means
+(`on` is true, `10:30` is 630). About 13,000 texts read by the oracle's own
+loader are checked (`oracle/src/oracle/yaml_vectors.py`), and
+`automation_yaml` shows it in a running automation. The wrapper around
+libyaml (`yaml/events.rs`) is the only unsafe code in Marge's own source.
+
+- When libyaml refuses a file the oracle tries again with a second loader,
+  written in Python, which accepts a little more. Marge refuses the file,
+  saying where. Four such texts are listed in the test, the likeliest being
+  a character given as two escapes, `"\ud83d\ude00"`.
+- Dates, whole numbers beyond 64 bits, NaN, infinities, keys that are not
+  text, `!secret`, `!include`, `!env_var` and `!input` each leave out the
+  automation they are in.
+- The oracle warns of a key given twice in a mapping; Marge takes the last,
+  as the oracle does, and says nothing.
+- Nesting beyond 128 levels, and files that come to more than a million
+  values with their aliases written out, are refused; the oracle has no
+  such limits.
 
 ## Entity domains: how one is added, and what is not pinned down
 

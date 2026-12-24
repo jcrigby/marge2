@@ -1,0 +1,78 @@
+# What unquoted text in automations.yaml means to Home Assistant, which
+# reads YAML 1.1. The file is given as text, since the harness's own writer
+# puts quotes where they matter. Covered: a delay of 10:30, the number 630;
+# a brightness of 0x40; an id of 010, which is the number eight and so no
+# id, leaving that automation out; anchors, aliases and a merge; a folded
+# name; lists whose brackets close on a line of their own.
+description: Automations written with unquoted times, numbers and merged mappings
+record_events: [automation_triggered]
+config:
+  automations: |
+    - id: 'late'
+      alias: Late
+      triggers: &go
+      - trigger: event
+        event_type: go
+      actions:
+      - delay: 10:30
+      - &a_on {action: switch.toggle, target: {entity_id: switch.a}}
+    - id: 010
+      alias: Eight
+      triggers: *go
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: '010'
+      alias: Dim
+      triggers: *go
+      actions:
+      - action: light.turn_on
+        target: {entity_id: light.l}
+        data:
+          brightness: 0x40
+    - id: 'merged'
+      alias: Merged
+      triggers: *go
+      actions:
+      - <<: *a_on
+        target:
+          entity_id: [
+            switch.b,
+            switch.c
+          ]
+    - id: 'folded'
+      alias: >-
+        Folded
+        name
+      mode: single
+      triggers: *go
+      actions: [
+        {delay: 00:05:00}, {action: switch.toggle, target: {entity_id: switch.b}}
+    ]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_l
+  mqtt:
+    topic: homeassistant/light/l/config
+    payload: {name: L, unique_id: l, command_topic: l/set, brightness_command_topic: l/brightness}
+- id: go
+  rest: {method: POST, path: /api/events/go}
+- id: at_280_seconds
+  advance: 280
+- id: at_320_seconds
+  advance: 40
+- id: at_600_seconds
+  advance: 280
+- id: at_660_seconds
+  advance: 60
+- id: states
+  rest: {method: GET, path: /api/states}
