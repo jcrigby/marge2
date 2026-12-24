@@ -1,0 +1,74 @@
+# Time triggers across an automation.reload: one whose configuration is the
+# same keeps its time; one moved to another time starts at the new one
+# only; one removed does not start; one added late waits for tomorrow.
+# Also a trigger beside another kind, and an action that waits.
+description: Automations started at times of day, across a reload
+record_events: [automation_triggered]
+config: {}
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    payload: {name: D, unique_id: d, command_topic: d/set}
+- id: noon
+  advance: {to: "12:00:00"}
+- id: write_automations
+  config:
+    automations:
+    - id: kept
+      alias: Kept
+      triggers: [{trigger: time, at: "12:30:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: moved
+      alias: Moved
+      triggers: [{trigger: time, at: "12:30:20"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - id: dropped
+      alias: Dropped
+      triggers: [{trigger: time, at: "12:30:40"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.c}}]
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: at_12_10
+  advance: {to: "12:10:00"}
+- id: write_others
+  config:
+    automations:
+    - id: kept
+      alias: Kept
+      triggers: [{trigger: time, at: "12:30:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: moved
+      alias: Moved
+      triggers: [{trigger: time, at: "12:50:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - id: added
+      alias: Added
+      triggers: [{trigger: time, at: "12:05:00"}, {trigger: event, event_type: added_go}]
+      actions: [{delay: 60}, {action: switch.toggle, target: {entity_id: switch.d}}]
+- id: reload
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: at_12_40
+  advance: {to: "12:40:00"}
+- id: at_12_55
+  advance: {to: "12:55:00"}
+- id: added_by_event
+  rest: {method: POST, path: /api/events/added_go}
+- id: at_12_57
+  advance: {to: "12:57:00"}
+- id: tomorrow_12_05_30
+  advance: {to: "12:05:30"}
+- id: tomorrow_12_07
+  advance: {to: "12:07:00"}

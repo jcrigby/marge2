@@ -51,7 +51,10 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   (`config: {automations: [...]}`), deletes one (`remove: [automations]`) or
   leaves one empty (`empty: [automations]`). An `advance: <seconds>` step
   moves both targets' clocks forward, so delays and timers fall due
-  without waiting for them (`oracle/src/oracle/ha_clock/` for the oracle).
+  without waiting for them (`oracle/src/oracle/ha_clock/` for the oracle);
+  `advance: {to: "mon 12:00:00"}` moves them to the next such time in UTC,
+  the weekday being optional, so that a scenario about times of day does
+  not depend on when it is run.
   Only a scenario with such a step loads the clock control, so every other
   scenario runs an untouched Home Assistant;
   a scenario that restarts its target cannot use it, as a restart sets the

@@ -6,6 +6,7 @@
 
 use std::time::Duration;
 
+use chrono::{DateTime, Datelike, NaiveTime, TimeDelta, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::state::{Event, EventData, State, py_eq};
@@ -25,6 +26,35 @@ pub enum Trigger {
         hold: Option<Duration>,
     },
     Event { event_type: String },
+    /// The clock reached one of these times.
+    Time { at: Vec<TimeOfDay> },
+}
+
+const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+/// A time of day in UTC, the time zone Marge reports, at which a time
+/// trigger starts its automation, and the days it does so.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TimeOfDay {
+    time: NaiveTime,
+    /// From Monday.
+    days: [bool; 7],
+}
+
+impl TimeOfDay {
+    /// The next time the clock shows this time of day, on any day; the
+    /// second `now` is in counts whole.
+    pub fn next(&self, now: DateTime<Utc>) -> DateTime<Utc> {
+        let today = now.date_naive().and_time(self.time).and_utc();
+        let past = now.time().num_seconds_from_midnight() > self.time.num_seconds_from_midnight();
+        if past { today + TimeDelta::days(1) } else { today }
+    }
+
+    /// Whether the automation starts on the day of `now`. Read when the
+    /// timer rings, as on the oracle: a late ring is judged by the day it is.
+    pub fn on_day(&self, now: DateTime<Utc>) -> bool {
+        self.days[now.weekday().num_days_from_monday() as usize]
+    }
 }
 
 /// What a state trigger with `for:` waits on after a matching change:
@@ -202,6 +232,12 @@ impl Automation {
     /// The triggers `event` fires, in the order configured, each described
     /// the way the `automation_triggered` event reports it. Each one starts
     /// a run of its own, as on the oracle.
+    /// The times of day that start this automation.
+    pub fn times(&self) -> Vec<TimeOfDay> {
+        let of = |t: &Trigger| if let Trigger::Time { at } = t { at.clone() } else { Vec::new() };
+        self.triggers.iter().flat_map(of).collect()
+    }
+
     pub fn triggered_by(&self, event: &Event) -> Vec<Fired> {
         self.triggers.iter().filter_map(|t| match (t, &event.data) {
             (
@@ -266,6 +302,23 @@ impl Automation {
     }
 }
 
+/// `H:M` or `H:M:S`, in digits.
+fn parse_time_of_day(v: &Value) -> Result<NaiveTime, String> {
+    let bad = || format!("time trigger `at` {v} is not implemented: give \"HH:MM\" or \"HH:MM:SS\", in quotes");
+    let parts: Option<Vec<u32>> = v
+        .as_str()
+        .ok_or_else(bad)?
+        .split(':')
+        .map(|p| p.bytes().all(|b| b.is_ascii_digit()).then(|| p.parse().ok()).flatten())
+        .collect();
+    match parts.as_deref() {
+        Some(&[h, m]) => NaiveTime::from_hms_opt(h, m, 0),
+        Some(&[h, m, s]) => NaiveTime::from_hms_opt(h, m, s),
+        _ => None,
+    }
+    .ok_or_else(bad)
+}
+
 fn parse_trigger(v: &Value) -> Result<Trigger, String> {
     let obj = v.as_object().ok_or("trigger is not a mapping")?;
     match obj.get("trigger").and_then(Value::as_str) {
@@ -296,6 +349,23 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
             only_keys(obj, &["trigger", "event_type"], "event trigger")?;
             let event_type = obj.get("event_type").and_then(Value::as_str).ok_or("event trigger has no event_type")?;
             Ok(Trigger::Event { event_type: event_type.to_string() })
+        }
+        Some("time") => {
+            only_keys(obj, &["trigger", "at", "weekday"], "time trigger")?;
+            let mut days = [true; 7];
+            if let Some(v) = obj.get("weekday") {
+                let named = strings(v).ok_or("time trigger `weekday` must be a string or list")?;
+                if let Some(other) = named.iter().find(|d| !WEEKDAYS.contains(&d.as_str())) {
+                    return Err(format!("time trigger `weekday` {other:?} is not one of mon to sun"));
+                }
+                days = WEEKDAYS.map(|d| named.iter().any(|n| n == d));
+            }
+            let at = match obj.get("at") {
+                None => return Err("time trigger has no `at`".into()),
+                Some(Value::Array(times)) => times.iter().map(parse_time_of_day).collect::<Result<_, _>>()?,
+                Some(v) => vec![parse_time_of_day(v)?],
+            };
+            Ok(Trigger::Time { at: at.into_iter().map(|time| TimeOfDay { time, days }).collect() })
         }
         Some(other) => Err(format!("trigger `{other}` is not implemented")),
         None => Err("trigger has no `trigger` key".into()),
@@ -425,10 +495,43 @@ mod tests {
         Automation::parse(&json!({"alias": "A", "triggers": [trigger], "actions": []})).unwrap()
     }
 
+    proptest! {
+        /// The next time shows the time of day asked for, is within a day,
+        /// and none is skipped: it is never before the present second, and
+        /// a day earlier would be.
+        #[test]
+        fn the_next_time_of_day_is_the_first(now in 0i64..4_000_000_000_000, h in 0u32..24, m in 0u32..60, s in 0u32..60) {
+            let a = automation(json!({"trigger": "time", "at": format!("{h}:{m:02}:{s:02}")}));
+            let now = Utc.timestamp_millis_opt(now).unwrap();
+            let next = a.times()[0].next(now);
+            prop_assert_eq!((next.hour(), next.minute(), next.second(), next.nanosecond()), (h, m, s, 0));
+            prop_assert!(next.timestamp() >= now.timestamp());
+            prop_assert!(next.timestamp() - 86_400 < now.timestamp());
+        }
+    }
+
+    #[test]
+    fn a_time_within_the_present_second_is_now_not_tomorrow() {
+        let a = automation(json!({"trigger": "time", "at": "12:00"}));
+        let noon = Utc.with_ymd_and_hms(2026, 12, 25, 12, 0, 0).unwrap();
+        assert_eq!(a.times()[0].next(noon + TimeDelta::milliseconds(900)), noon);
+        assert_eq!(a.times()[0].next(noon + TimeDelta::seconds(1)), noon + TimeDelta::days(1));
+    }
+
     #[test]
     fn unimplemented_options_do_not_load() {
         for bad in [
-            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "05:30:00"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": 37800}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "12"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "24:00"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "12:00:60"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "12::00"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": ["12:00", "noon"]}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "input_datetime.wake"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": {"entity_id": "sensor.next"}}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "{{ '12:00' }}"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time", "at": "12:00", "weekday": "monday"}]}),
             json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": "{{ 5 }}"}]}),
             json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": -5}]}),
             json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ true }}"}]}),

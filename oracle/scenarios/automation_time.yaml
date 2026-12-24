@@ -1,0 +1,102 @@
+# Automations started at a time of day. The clock is put at Monday noon
+# before the automations are loaded, so a run does not depend on when it is
+# made. Covered: a time with and without seconds; a list of times; a
+# weekday, and a list of them; a condition read when the time comes; a time
+# already past today; an automation off at its time, and one turned on
+# after it; several times, and several days, passed in one jump; midnight.
+description: Automations started at times of day and on weekdays
+record_events: [automation_triggered]
+config: {}
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    payload: {name: D, unique_id: d, command_topic: d/set}
+- id: discover_e
+  mqtt:
+    topic: homeassistant/switch/e/config
+    payload: {name: E, unique_id: e, command_topic: e/set}
+- id: discover_f
+  mqtt:
+    topic: homeassistant/switch/f/config
+    payload: {name: F, unique_id: f, command_topic: f/set}
+- id: discover_g
+  mqtt:
+    topic: homeassistant/switch/g/config
+    payload: {name: G, unique_id: g, command_topic: g/set}
+- id: monday_noon
+  advance: {to: "mon 12:00:00"}
+- id: write_automations
+  config:
+    automations:
+    - id: once
+      alias: Once
+      triggers: [{trigger: time, at: "12:10:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: twice
+      alias: Twice
+      triggers: [{trigger: time, at: ["12:20", "12:40:00"]}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - id: tuesday
+      alias: Tuesday
+      triggers: [{trigger: time, at: "12:30:00", weekday: tue}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.c}}]
+    - id: workdays
+      alias: Workdays
+      triggers: [{trigger: time, at: "12:50:00", weekday: [mon, wed]}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.d}}]
+    - id: past
+      alias: Past
+      triggers: [{trigger: time, at: "11:00:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.e}}]
+    - id: paused
+      alias: Paused
+      triggers: [{trigger: time, at: "12:15:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.f}}]
+    - id: midnight
+      alias: Midnight
+      triggers: [{trigger: time, at: "00:00:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.g}}]
+    - id: checked
+      alias: Checked
+      triggers: [{trigger: time, at: "12:25:00"}]
+      conditions: [{condition: state, entity_id: switch.a, state: "on"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: at_12_09
+  advance: {to: "12:09:00"}
+- id: at_12_11
+  advance: {to: "12:11:00"}
+- id: pause
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.paused}}
+- id: at_12_16
+  advance: {to: "12:16:00"}
+- id: resume
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.paused}}
+- id: at_12_24_passes_one
+  advance: {to: "12:24:00"}
+- id: at_13_00_passes_three
+  advance: {to: "13:00:00"}
+- id: just_before_midnight
+  advance: {to: "23:59:00"}
+- id: just_after_midnight
+  advance: {to: "00:01:00"}
+- id: tuesday_13_00_passes_seven
+  advance: {to: "tue 13:00:00"}
+- id: friday_noon_passes_days
+  advance: {to: "fri 12:00:00"}
+- id: friday_12_12
+  advance: {to: "12:12:00"}

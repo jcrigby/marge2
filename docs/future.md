@@ -33,8 +33,8 @@ can be enabled in the oracle's configuration.
 Some behaviour is hard to record reproducibly from an unmodified Home
 Assistant:
 
-- Time and sun triggers depend on the wall clock. A controllable clock
-  would let a scenario say "it is now 05:30" and record what fires.
+- A clock set back, and a sun trigger's position of the sun: the harness
+  moves the oracle's clock forward only.
 - The harness cannot see when Home Assistant has finished reacting, so it
   waits for a short quiet period after each step. A hook reporting that the
   event loop is idle would remove that wait and the guesswork behind it.
@@ -460,9 +460,37 @@ automation starts in the context of the change that began the wait.
 Without `from` or `to` every change, an attribute's included, sets a
 wait beside those already running, as on the oracle.
 
+Time triggers (`automation_time`, `automation_time_reload`): each time of
+day is a timer on the same heap, set when the automation is loaded or
+turned on, dropped when it is turned off or replaced, and set for the next
+day as it rings. A time that passed while the automation was off is not
+made up for. When the clock jumps past a time several times over, the
+automation starts once, and `weekday` and the conditions are read then,
+not for the time that passed. A run started by a time has a context with
+no parent. The timer waits by the monotonic clock, as the oracle's does,
+and is set again if the wall clock shows an earlier time when it rings;
+that and a wall clock set forward are read in its source, not recorded.
+
 Not yet:
-- Time triggers, `wait_template` and `wait_for_trigger`, which also need
-  the time model.
+- Times of day are in UTC, the only time zone Marge has; it reports UTC in
+  `/api/config`. An installation elsewhere needs its own zone, and with it
+  the days on which a time comes twice or not at all. Templates need the
+  same zone.
+- A time trigger's `at` naming an `input_datetime` or a timestamp sensor,
+  with or without `offset`, or holding a template: refused at load.
+- The oracle starts a time trigger 50 to 500 ms after the second, at
+  random, so automations with the same time start in no fixed order there.
+  Marge starts them on the second, in the order they were loaded.
+- Unquoted times in `automations.yaml`. The oracle reads YAML 1.1, where
+  `10:30` is the number 630 and `10:30:00` is 37800, in base sixty (its
+  loader was run to check; `05:30:00`, with a leading zero, stays text).
+  Marge's reader follows YAML 1.2 and sees text. So `delay: 10:30` is ten
+  and a half minutes on the oracle and ten and a half hours on Marge, and
+  `at: 10:30:00` loads on Marge and is refused by the oracle. The same
+  goes for `on`, `off`, `yes` and `no`, which are booleans there. The
+  reader does not say whether text was quoted, so this needs another one.
+  No scenario shows it: the harness writes its YAML with quotes.
+- `wait_template` and `wait_for_trigger`, which need events to reach runs.
 - A `for:` in progress at a restart is not recorded: the harness cannot
   advance and restart in one scenario. Marge drops it, as it drops a
   pending delay.

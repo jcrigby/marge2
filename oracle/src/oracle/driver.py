@@ -37,6 +37,7 @@ import asyncio
 import json
 import statistics
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import contextlib
@@ -52,6 +53,7 @@ from .targets import STARTERS, Target, rewrite_config
 # moved clock, so scenarios keep each timer at least this far beyond an
 # `advance` that must not reach it.
 REAL_MARGIN = 10.0
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
 SYNC_ENTITY = "sensor.oracle_sync"
@@ -323,6 +325,7 @@ class Session:
             # A restart sets the oracle's clock back to the real time.
             raise ValueError("a scenario cannot both advance the clock and restart the target")
         steps = []
+        moved_by = timedelta(0)  # how far the target's clock is ahead
         begun = None  # when the first step that may set a timer started
         for i, step in enumerate(self.scenario["steps"]):
             sid = step.get("id", f"step{i}")
@@ -361,9 +364,8 @@ class Session:
             elif "wait" in step:
                 await asyncio.sleep(float(step["wait"]))
             elif "advance" in step:
-                seconds = step["advance"]
-                if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
-                    raise ValueError(f"step {sid}: advance takes a positive number of seconds, not {seconds!r}")
+                seconds = seconds_to_advance(sid, step["advance"], datetime.now(UTC) + moved_by)
+                moved_by += timedelta(seconds=seconds)
                 moved = await self.rest("POST", "/api/oracle_clock/advance", {"seconds": seconds})
                 if moved["status"] != 200:
                     raise RuntimeError(f"step {sid}: the target did not move its clock: {moved}")
@@ -405,6 +407,28 @@ class Session:
     def _drain_mqtt(self) -> list[dict]:
         out, self.mqtt_seen = self.mqtt_seen, []
         return out
+
+
+def seconds_to_advance(sid: str, step, now: datetime) -> float:
+    """How far an `advance` step moves a clock showing `now`: a number of
+    seconds, or `{to: "[weekday] HH:MM:SS"}`, the next such time in UTC, the
+    time zone of both targets. A time makes a scenario independent of when
+    it is run."""
+    if isinstance(step, dict) and set(step) == {"to"} and isinstance(step["to"], str):
+        *day, clock = step["to"].split(" ")
+        try:
+            at = datetime.strptime(clock, "%H:%M:%S")
+            weekday = WEEKDAYS.index(day[0]) if day else None
+        except ValueError:
+            at = None
+        if at is not None and len(day) < 2:
+            to = now.replace(hour=at.hour, minute=at.minute, second=at.second, microsecond=0)
+            while to <= now or (weekday is not None and to.weekday() != weekday):
+                to += timedelta(days=1)
+            return (to - now).total_seconds()
+    elif not isinstance(step, bool) and isinstance(step, (int, float)) and step > 0:
+        return float(step)
+    raise ValueError(f"step {sid}: advance takes a positive number of seconds or {{to: '[mon..sun] HH:MM:SS'}}, not {step!r}")
 
 
 def check_margin(sid: str, took: float) -> None:

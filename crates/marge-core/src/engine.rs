@@ -36,10 +36,10 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::automation::{Action, Automation, Fired, Hold, ServiceAction};
+use crate::automation::{Action, Automation, Fired, Hold, ServiceAction, TimeOfDay};
 use crate::{Context, Event, EventData, State, format_ts, valid_entity_id};
 
 /// What the first half of a call to entities did.
@@ -220,6 +220,8 @@ enum Due {
     /// A trigger's `for:` has passed with the entity holding: the
     /// automation starts, in the context of the change that began it.
     Hold(Box<Waiting>),
+    /// The clock shows, or is about to show, a time trigger's time.
+    Time { rt: usize, of_day: TimeOfDay, at: DateTime<Utc> },
 }
 
 struct Waiting {
@@ -378,7 +380,11 @@ impl<H: Host> Engine<H> {
             context: None,
             gone: false,
         });
-        Some(self.runtimes.len() - 1)
+        let i = self.runtimes.len() - 1;
+        if enabled {
+            self.set_times(i);
+        }
+        Some(i)
     }
 
     /// `automation.reload`: take `automations` as the configuration. As on
@@ -442,7 +448,7 @@ impl<H: Host> Engine<H> {
         for id in self.runtimes[i].runs.clone() {
             self.stop(id).await;
         }
-        self.drop_holds(i);
+        self.drop_timers(i);
         let rt = &mut self.runtimes[i];
         rt.gone = true;
         let entity_id = rt.entity_id.clone();
@@ -531,7 +537,7 @@ impl<H: Host> Engine<H> {
         {
             self.due.retain(|_, d| match d {
                 Due::Hold(w) => w.hold.entity_id != *entity_id || w.hold.holds(new_state.as_deref()),
-                Due::Run(_) => true,
+                Due::Run(_) | Due::Time { .. } => true,
             });
         }
         for i in 0..self.runtimes.len() {
@@ -543,7 +549,7 @@ impl<H: Host> Engine<H> {
                     let at = self.host.monotonic().saturating_add(hold.period);
                     self.set_timer(at, Due::Hold(Box::new(Waiting { rt: i, hold, source, context: event.context.clone() })));
                 } else if self.conditions_hold(i) {
-                    self.start(i, Some(source), &event.context, None).await;
+                    self.start(i, Some(source), Some(&event.context), None).await;
                 }
             }
         }
@@ -600,6 +606,25 @@ impl<H: Host> Engine<H> {
         let timer = self.new_id();
         self.due.insert(timer, what);
         self.timers.push(Reverse((at, timer)));
+        // Entries of timers dropped before their time are cleared once they
+        // are the greater part.
+        if self.timers.len() > 2 * self.due.len() + 64 {
+            let due = &self.due;
+            self.timers.retain(|Reverse((_, timer))| due.contains_key(timer));
+        }
+    }
+
+    /// Set the timers of an automation's time triggers.
+    fn set_times(&mut self, i: usize) {
+        for of_day in self.runtimes[i].automation.times() {
+            let at = of_day.next(self.host.now());
+            self.set_time(i, of_day, at);
+        }
+    }
+
+    fn set_time(&mut self, rt: usize, of_day: TimeOfDay, at: DateTime<Utc>) {
+        let wait = (at - self.host.now()).to_std().unwrap_or_default();
+        self.set_timer(self.host.monotonic().saturating_add(wait), Due::Time { rt, of_day, at });
     }
 
     /// Ring the timers that are due, in the order they fall due. On the
@@ -616,7 +641,20 @@ impl<H: Host> Engine<H> {
                 // A run stopped meanwhile is gone, and its wake does nothing.
                 Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 2)),
                 Some(Due::Hold(w)) if self.conditions_hold(w.rt) => {
-                    self.start(w.rt, Some(w.source), &w.context, None).await;
+                    self.start(w.rt, Some(w.source), Some(&w.context), None).await;
+                }
+                Some(Due::Time { rt, of_day, at }) => {
+                    // The wall clock may have been set back meanwhile.
+                    let shown = self.host.now();
+                    if shown < at {
+                        self.set_time(rt, of_day, at);
+                        continue;
+                    }
+                    // However many times passed at once, one start.
+                    self.set_time(rt, of_day, of_day.next(shown + TimeDelta::seconds(1)));
+                    if of_day.on_day(shown) && self.conditions_hold(rt) {
+                        self.start(rt, Some("time".into()), None, None).await;
+                    }
                 }
                 Some(Due::Hold(_)) | None => {}
             }
@@ -640,8 +678,12 @@ impl<H: Host> Engine<H> {
 
     /// Cancel the `for:` waits of automation `i`, whose triggers are
     /// detached: turned off, or removed by a reload.
-    fn drop_holds(&mut self, i: usize) {
-        self.due.retain(|_, d| !matches!(d, Due::Hold(w) if w.rt == i));
+    fn drop_timers(&mut self, i: usize) {
+        self.due.retain(|_, d| match d {
+            Due::Hold(w) => w.rt != i,
+            Due::Time { rt, .. } => *rt != i,
+            Due::Run(_) => true,
+        });
     }
 
     /// Play iterations until every run has finished.
@@ -672,8 +714,8 @@ impl<H: Host> Engine<H> {
 
     /// Start a run, if the automation's mode allows another, the way the
     /// oracle's script does.
-    async fn start(&mut self, i: usize, source: Option<String>, cause: &Context, waiter: Option<u64>) {
-        let context = Context { parent_id: Some(cause.id.clone()), ..self.host.context() };
+    async fn start(&mut self, i: usize, source: Option<String>, cause: Option<&Context>, waiter: Option<u64>) {
+        let context = Context { parent_id: cause.map(|c| c.id.clone()), ..self.host.context() };
         // Set before the mode is consulted, so even a refused run's context
         // is the one the next write carries.
         self.runtimes[i].context = Some((context.clone(), self.host.monotonic()));
@@ -941,7 +983,7 @@ impl<H: Host> Engine<H> {
                     if let Some(entry) = self.waiters.get_mut(&w) {
                         entry.left += 1;
                     }
-                    self.start(i, None, &cmd.context, Some(w)).await;
+                    self.start(i, None, Some(&cmd.context), Some(w)).await;
                 }
             }
             self.release(Some(w));
@@ -962,7 +1004,9 @@ impl<H: Host> Engine<H> {
                 }
             }
             if !enable {
-                self.drop_holds(i);
+                self.drop_timers(i);
+            } else if !enabled {
+                self.set_times(i);
             }
             self.runtimes[i].enabled = enable;
             self.runtimes[i].context = Some((cmd.context.clone(), self.host.monotonic()));
@@ -1042,8 +1086,11 @@ mod tests {
         answers: Vec<(u32, usize)>,
         /// The entities of calls begun, in order.
         begun: Vec<String>,
-        /// The monotonic clock, which only a test moves.
+        /// The monotonic clock, which only a test moves; the wall clock
+        /// moves with it.
         elapsed: Duration,
+        /// Seconds by which the wall clock was set forward or back.
+        set_by: i64,
     }
 
     fn at() -> DateTime<Utc> {
@@ -1064,6 +1111,7 @@ mod tests {
                 answers: Vec::new(),
                 begun: Vec::new(),
                 elapsed: Duration::ZERO,
+                set_by: 0,
             }
         }
 
@@ -1085,7 +1133,7 @@ mod tests {
         type Reply = u32;
 
         fn now(&self) -> DateTime<Utc> {
-            at()
+            at() + self.elapsed + TimeDelta::seconds(self.set_by)
         }
         fn monotonic(&self) -> Duration {
             self.elapsed
@@ -1796,6 +1844,73 @@ mod tests {
             }
             at_second(&mut engine, now + 10);
             proptest::prop_assert_eq!(engine.host().triggered(), expected + usize::from(since.is_some()));
+        }
+    }
+
+    /// Starts at 19:33:20, a Wednesday.
+    fn timed(at: Value, weekday: Value) -> Engine<Fake> {
+        let trigger = json!({"trigger": "time", "at": at, "weekday": weekday});
+        Engine::new(Fake::new(), vec![held(trigger, json!([]))])
+    }
+
+    #[test]
+    fn a_clock_set_back_puts_a_time_off() {
+        let mut engine = timed(json!("19:34:20"), json!(["wed"]));
+        engine.host_mut().set_by = -30;
+        at_second(&mut engine, 60);
+        assert_eq!(engine.host().triggered(), 0);
+        at_second(&mut engine, 89);
+        assert_eq!(engine.host().triggered(), 0);
+        at_second(&mut engine, 90);
+        assert_eq!(engine.host().triggered(), 1);
+    }
+
+    #[test]
+    fn an_automation_turned_off_and_on_keeps_one_timer_and_no_leftovers() {
+        let mut engine = timed(json!("19:34:20"), json!(["wed"]));
+        for n in 0..1000 {
+            let service = if n % 2 == 0 { "turn_off" } else { "turn_on" };
+            let context = engine.host().context();
+            block_on(engine.command(Command {
+                service: service.into(),
+                entity_ids: vec!["all".into()],
+                data: Map::new(),
+                context,
+                reply: n,
+            }));
+        }
+        assert_eq!(engine.due.len(), 1);
+        assert!(engine.timers.len() <= 66, "{} left", engine.timers.len());
+        at_second(&mut engine, 60);
+        assert_eq!(engine.host().triggered(), 1);
+    }
+
+    proptest::proptest! {
+        /// However the clock moves on, each time trigger starts its
+        /// automation once for every stretch in which its time came, if
+        /// the stretch ends on one of its days.
+        #[test]
+        fn a_time_starts_once_for_each_move_past_it(
+            moves in proptest::collection::vec(1u64..200_000, 1..12),
+            second in 0u64..86_400,
+            days in proptest::sample::subsequence(vec!["mon", "tue", "wed", "thu", "fri", "sat", "sun"], 0..=7),
+        ) {
+            let at = format!("{:02}:{:02}:{:02}", second / 3600, second / 60 % 60, second % 60);
+            let mut engine = timed(json!(at), json!(days.clone()));
+            let start = super::tests::at().timestamp() as u64;
+            // How many times the time of day has come by second `t`.
+            let came = |t: u64| (start + t + 86_400 - second) / 86_400;
+            let names = ["thu", "fri", "sat", "sun", "mon", "tue", "wed"]; // 1 January 1970 was a Thursday
+            // The second the automation is loaded in counts.
+            let (mut now, mut seen, mut expected) = (0, came(0) - u64::from(start % 86_400 == second), 0);
+            for by in moves {
+                now += by;
+                at_second(&mut engine, now);
+                let today = names[((start + now) / 86_400 % 7) as usize];
+                expected += usize::from(came(now) > seen && days.contains(&today));
+                seen = came(now);
+                proptest::prop_assert_eq!(engine.host().triggered(), expected);
+            }
         }
     }
 }
