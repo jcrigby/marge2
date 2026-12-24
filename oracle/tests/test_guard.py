@@ -52,6 +52,8 @@ def test_edits_elsewhere_do_not_ask():
     "rm -rf oracle",
     "cd oracle && rm -rf .",
     "git reset --hard",
+    "git reset --hard HEAD~3",
+    "cd crates && git reset --hard origin/main",
     "git clean -fdx",
     "git checkout .",
 ])

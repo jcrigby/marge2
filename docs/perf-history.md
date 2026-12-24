@@ -35,3 +35,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-21 | automation delays: timer heap, task sleeps until next due | 500x20 | 8.1 | 14.8 | 17.5 | 0.044 | 0.31 | 2.96 | 321.3 | 0.89 |
 | 2026-12-22 | for: on state triggers, holds on the timer heap | 500x20 | 8.3 | 14.8 | 16.6 | 0.067 | 0.38 | 4.75 | 316.9 | 1.19 |
 | 2026-12-22 | rerun: for: on state triggers | 500x20 | 8.4 | 14.9 | 18.1 | 0.068 | 0.36 | 3.58 | 319.3 | 1.48 |
+| 2026-12-24 | moving the test clock wakes the automation task | 500x20 | 8.4 | 15.0 | 16.4 | 0.094 | 0.33 | 3.66 | 317.6 | 1.12 |

@@ -24,7 +24,8 @@ type S = State<Arc<Hub>>;
 pub fn router(hub: Arc<Hub>, test_clock: Option<Arc<SystemClock>>) -> Router {
     let mut authed = Router::new();
     if let Some(clock) = test_clock {
-        authed = authed.route("/api/oracle_clock/advance", post(move |body: Bytes| advance(clock, body)));
+        let hub = hub.clone();
+        authed = authed.route("/api/oracle_clock/advance", post(move |body: Bytes| advance(clock, hub, body)));
     }
     let authed = authed
         .route("/api/", get(root))
@@ -163,11 +164,12 @@ async fn call_service(State(hub): S, Path((domain, service)): Path<(String, Stri
     }
 }
 
-async fn advance(clock: Arc<SystemClock>, body: Bytes) -> Response {
+async fn advance(clock: Arc<SystemClock>, hub: Arc<Hub>, body: Bytes) -> Response {
     let seconds = serde_json::from_slice::<Value>(&body).ok().and_then(|b| b.get("seconds").and_then(Value::as_f64));
     match seconds.and_then(|s| std::time::Duration::try_from_secs_f64(s).ok()).filter(|d| !d.is_zero()) {
         Some(by) => {
             clock.advance(by);
+            hub.clock_moved.notify_one();
             Json(json!({"offset": clock.offset().as_secs_f64()})).into_response()
         }
         None => (StatusCode::BAD_REQUEST, Json(json!({"message": "seconds must be a positive number"}))).into_response(),

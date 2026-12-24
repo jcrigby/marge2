@@ -80,8 +80,10 @@ def written_by(segment: str) -> tuple[list[str], list[str]]:
                 break
             roots.append(a)
         trees += roots or ["."]
-    elif cmd == "git" and args and (args[0] == "clean" or (args[0] == "reset" and "--hard" in args)):
+    elif cmd == "git" and args and args[0] == "clean":
         trees += [a for a in args[1:] if not a.startswith("-")] or ["."]
+    elif cmd == "git" and args and args[0] == "reset" and "--hard" in args:
+        trees.append(":/")  # always the whole tree; an argument names a commit
     elif cmd in WRITE_LAST and args:
         targets.append(args[-1])
     elif cmd == "sed" and any(re.match(r"^-[a-zA-Z]*i", a) or a.startswith("--in-place") for a in args):
@@ -104,7 +106,7 @@ def guarded_under(tree: str) -> list[str]:
     one of the directories above a guarded path. An absolute path to the
     root itself is not recognised."""
     tree = tree.rstrip("/")
-    if tree in {"", "."}:
+    if tree in {"", ".", ":"}:
         return list(GUARDED)
     hits = guarded_target(tree)
     for g in GUARDED:
@@ -126,7 +128,7 @@ def hits_for_bash(command: str) -> list[str]:
             to = w[1] if len(w) > 1 else "/"
             here = to if to.startswith("/") else posixpath.normpath(posixpath.join(here or ".", to))
             continue
-        place = lambda p: p if p.startswith("/") or not here else posixpath.normpath(posixpath.join(here, p))
+        place = lambda p: p if p.startswith(("/", ":/")) or not here else posixpath.normpath(posixpath.join(here, p))
         targets, trees = written_by(segment)
         found = [g for t in targets for g in guarded_target(place(t))]
         found += [g for t in trees for g in guarded_under(place(t))]

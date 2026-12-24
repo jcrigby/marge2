@@ -303,3 +303,23 @@ fn a_delay_wakes_the_automation_task_when_it_ends() {
     assert_eq!(post(marge.port, "/api/events/go", ""), "HTTP/1.1 200 OK");
     marge.wait_for("woken by the clock: a delay may have ended", Duration::from_secs(5));
 }
+
+/// Moving the test clock past a timer wakes the automation task by itself,
+/// with no event or message to follow.
+#[test]
+fn moving_the_test_clock_rings_the_timers_it_passes() {
+    let dir = config("clock-wakes");
+    std::fs::write(
+        dir.join("automations.yaml"),
+        "- id: d\n  alias: D\n  triggers: [{trigger: event, event_type: go}]\n  actions: [{delay: 3600}]\n",
+    )
+    .unwrap();
+    let mut marge = start_with(&dir, &[("MARGE_TEST_CLOCK", "advanceable"), ("MARGE_LOG", "marge=debug")]);
+    assert_eq!(post(marge.port, "/api/events/go", ""), "HTTP/1.1 200 OK");
+    // The task takes the event before it answers the second call.
+    for _ in 0..2 {
+        assert_eq!(post(marge.port, "/api/services/automation/turn_on", r#"{"entity_id": "all"}"#), "HTTP/1.1 200 OK");
+    }
+    assert_eq!(post(marge.port, "/api/oracle_clock/advance", r#"{"seconds": 3601}"#), "HTTP/1.1 200 OK");
+    marge.wait_for("woken by the clock: a delay may have ended", Duration::from_secs(5));
+}

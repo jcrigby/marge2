@@ -232,9 +232,9 @@ pub fn spawn(
             Time,
         }
         loop {
-            // A delay ends by the hub's monotonic clock. When the
-            // harness's test clock moves it forward, the task sees that at
-            // its next wake, which the harness's barrier provides.
+            // Timers ring by the hub's monotonic clock; when the harness's
+            // test clock moves it forward, `clock_moved` cuts the sleep short.
+            let hub = engine.host().hub.clone();
             let due = engine.next_due().map(|at| at.saturating_sub(engine.host().hub.monotonic()));
             let next = tokio::select! {
                 event = engine.host_mut().feed.recv() => match event {
@@ -243,6 +243,7 @@ pub fn spawn(
                 },
                 Some(msg) = rx.recv() => Next::Msg(msg),
                 _ = tokio::time::sleep(due.unwrap_or_default()), if due.is_some() => Next::Time,
+                _ = hub.clock_moved.notified() => Next::Time,
             };
             let mut stop = match next {
                 Next::Time => {

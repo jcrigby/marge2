@@ -56,6 +56,9 @@ pub struct Hub {
     /// waits on this saves and exits.
     pub overrun: tokio::sync::Notify,
     overran: std::sync::atomic::AtomicBool,
+    /// Raised when the harness's test clock has moved forward: the
+    /// automation task sleeps by real time, and timers may be due.
+    pub clock_moved: tokio::sync::Notify,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -142,6 +145,7 @@ impl Hub {
             unsaved_registry: Mutex::new(None),
             overrun: tokio::sync::Notify::new(),
             overran: Default::default(),
+            clock_moved: Default::default(),
             states: Mutex::new(StateMachine::default()),
             bus: broadcast::channel(4096).0,
             mqtt: OnceLock::new(),

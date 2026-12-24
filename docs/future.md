@@ -442,9 +442,9 @@ test-only `oracle_clock` integration and Marge's `MARGE_TEST_CLOCK`,
 both loaded only into scenarios with an `advance` step (the owner's
 choice after the review at c1ba6bf), so the others run an untouched
 oracle.
-Marge's task notices a moved clock at its next wake, which the harness's
-barrier event provides; nothing wakes it on the move itself, as no trace
-could tell the difference. A delay with a template, a sign, an exponent
+Moving Marge's clock wakes its automation task
+(`moving_the_test_clock_rings_the_timers_it_passes`), so a timer the move
+passes rings without waiting for another event. A delay with a template, a sign, an exponent
 or numbers as text in its mapping is refused at load. How many turns of
 the loop a run takes to go on after its delay ends (two) is read in the
 oracle's source, not told apart by a recording.
@@ -466,12 +466,10 @@ Not yet:
 - A `for:` in progress at a restart is not recorded: the harness cannot
   advance and restart in one scenario. Marge drops it, as it drops a
   pending delay.
-- A scenario can advance the clock by less than 300 seconds in all: the
-  oracle's template leaves an HTTP setting unconfirmed, which Home
-  Assistant reverts five minutes on, restarting its server. Times in
-  scenarios are tens of seconds, each timer ending at least ten seconds
-  from an `advance`, so that the real time the steps take cannot move one
-  across it.
+- That each timer falls at least ten seconds beyond an `advance` that
+  should not reach it is up to the scenario's author. The harness checks
+  the other half: it refuses a run whose steps took ten seconds of real
+  time or more by the last `advance` (`REAL_MARGIN`).
 - Other timers still run on tokio: the flush and snapshot intervals, MQTT
   reconnection waits, the registry flush and the WebSocket auth timeout.
   They do not follow the test clock.

@@ -268,10 +268,11 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict, clock: bool = Fa
     # not YAML; the YAML value only matters on the template's first boot.
     http_path = cfg / ".storage" / "http"
     http = json.loads(http_path.read_text())
-    for slot in ("stable", "pending"):
-        if isinstance(http["data"].get(slot), dict):
-            http["data"][slot]["server_port"] = port
-            http["data"][slot]["server_host"] = ["127.0.0.1"]
+    http["data"]["stable"].update(server_port=port, server_host=["127.0.0.1"])
+    # The template's first boot leaves the same address pending as well, as
+    # an unconfirmed trial. Home Assistant reverts a trial and restarts five
+    # minutes on, which a scenario that moves the clock would run into.
+    http["data"]["pending"] = None
     http_path.write_text(json.dumps(http))
     log = workdir / "ha.log"
     t0 = time.monotonic()

@@ -34,7 +34,9 @@ Assistant release and must produce the same observable behaviour.
   automation option), never approximated. A feature exists once a scenario covers it.
 - Marge must stay smaller and faster than the oracle. After touching the
   message path, run `scripts/perf.sh --label "what changed"`; it appends to
-  `docs/perf-history.md`.
+  `docs/perf-history.md`. A run over budget may be repeated once, as timings
+  on a shared machine are noisy: keep both rows and say so in the commit. Two
+  runs over budget are a regression.
 
 ## Running Marge by hand
 

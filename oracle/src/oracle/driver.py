@@ -47,8 +47,12 @@ import aiomqtt
 from . import procs
 from .targets import STARTERS, Target, rewrite_config
 
-# How far a scenario may move the clock in all.
-MAX_ADVANCE = 300
+# The real seconds a scenario that moves the clock may take, from its first
+# step that is not discovery to its last `advance`. Real time adds to the
+# moved clock, so scenarios keep each timer at least this far beyond an
+# `advance` that must not reach it.
+REAL_MARGIN = 10.0
+
 
 SYNC_ENTITY = "sensor.oracle_sync"
 SYNC_EVENT = "oracle_sync"
@@ -318,17 +322,15 @@ class Session:
         if {"advance", "restart"} <= kinds:
             # A restart sets the oracle's clock back to the real time.
             raise ValueError("a scenario cannot both advance the clock and restart the target")
-        advanced = sum(float(step["advance"]) for step in self.scenario["steps"] if "advance" in step)
-        if advanced >= MAX_ADVANCE:
-            # The oracle's template leaves an HTTP setting unconfirmed, which
-            # Home Assistant reverts five minutes on, restarting its server.
-            raise ValueError(f"a scenario can advance the clock by less than {MAX_ADVANCE:g} seconds in all, not {advanced:g}")
         steps = []
+        begun = None  # when the first step that may set a timer started
         for i, step in enumerate(self.scenario["steps"]):
             sid = step.get("id", f"step{i}")
             quiet = 0.06
             response = None
             started = time.monotonic()
+            if begun is None and not step.get("mqtt", {}).get("topic", "").startswith("homeassistant/"):
+                begun = started
             if "mqtt" in step and not self.broker_up:
                 raise ValueError(f"step {sid}: an MQTT step while the broker is down")
             if "broker" in step:
@@ -370,6 +372,8 @@ class Session:
             else:
                 raise ValueError(f"step {sid}: unknown action {sorted(step)}")
             acked = await self.barrier(quiet)
+            if "advance" in step:
+                check_margin(sid, acked - begun)
             if not {"wait", "advance", "broker", "restart", "config"} & set(step):
                 self.latencies.append((acked - started) * 1000)
             steps.append({
@@ -401,6 +405,14 @@ class Session:
     def _drain_mqtt(self) -> list[dict]:
         out, self.mqtt_seen = self.mqtt_seen, []
         return out
+
+
+def check_margin(sid: str, took: float) -> None:
+    """Refuse a run slow enough for real time to carry a timer across an
+    `advance`: its trace would be wrong for a reason of the machine's."""
+    if took >= REAL_MARGIN:
+        raise RuntimeError(f"step {sid}: the steps so far took {took:.1f}s of real time, past the {REAL_MARGIN:g}s margin "
+                           "timers keep from an advance; the machine is too slow for this trace to be trusted")
 
 
 async def run_scenario(scenario: dict, target_name: str, workdir: Path) -> dict:
