@@ -18,6 +18,11 @@ ulid = { version = "1", default-features = false }
 minijinja = { version = "=2.24.0", features = ["json", "preserve_order", "unstable_machinery"] }
 # The parser the oracle reads YAML with (src/yaml/events.rs).
 unsafe-libyaml = "0.2.11"
+# Time zones (src/zone.rs). No `std`, so the core cannot read the clock or
+# the system's zone files with it; the zones come as data in jiff-tzdb,
+# which unlike chrono-tz's tables takes no memory until it is read.
+jiff = { version = "1.1.1", default-features = false, features = ["alloc"] }
+jiff-tzdb = "1.0.0"
 
 [dev-dependencies]
 proptest = "1"

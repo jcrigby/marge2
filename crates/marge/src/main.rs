@@ -96,6 +96,9 @@ async fn main() {
         Some(s) => mqtt::load_registry(s).unwrap_or_else(|e| unreadable(e)),
         None => Default::default(),
     };
+    let time_zone = std::env::var("MARGE_TIME_ZONE").ok().filter(|z| !z.is_empty()).map_or_else(marge_core::zone::Zone::utc, |z| {
+        marge_core::zone::Zone::named(&z).unwrap_or_else(|| unusable(format!("MARGE_TIME_ZONE must be a time zone such as Europe/Berlin, not {z:?}")))
+    });
     let ids = marge_core::clock::ContextIds::new(hub::random_seed());
     // The harness's test clock, which it moves forward on request. Off
     // unless asked for: nothing else should move Marge's clock.
@@ -108,7 +111,7 @@ async fn main() {
         }
         other => unusable(format!("MARGE_TEST_CLOCK must be off or advanceable, not {other:?}")),
     };
-    let hub = Arc::new(hub::Hub::with(token, storage, restore, clock, ids));
+    let hub = Arc::new(hub::Hub::with(token, storage, restore, clock, ids, time_zone));
 
     // No automations.yaml is none, as on a fresh install, where the
     // oracle writes an empty one. One that is there and cannot be used

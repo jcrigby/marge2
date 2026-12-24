@@ -40,6 +40,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::automation::{Action, Automation, Fired, Hold, ServiceAction, TimeOfDay};
+use crate::zone::Zone;
 use crate::{Context, Event, EventData, State, format_ts, valid_entity_id};
 
 /// What the first half of a call to entities did.
@@ -81,6 +82,8 @@ pub trait Host: Send {
     type Reply: Send;
 
     fn now(&self) -> DateTime<Utc>;
+    /// The home's time zone, in which times of day are given.
+    fn time_zone(&self) -> Zone;
     /// Time since an arbitrary start, for how long ago something happened.
     fn monotonic(&self) -> Duration;
     /// A new context with no parent.
@@ -617,7 +620,7 @@ impl<H: Host> Engine<H> {
     /// Set the timers of an automation's time triggers.
     fn set_times(&mut self, i: usize) {
         for of_day in self.runtimes[i].automation.times() {
-            let at = of_day.next(self.host.now());
+            let at = of_day.next(self.host.now(), &self.host.time_zone());
             self.set_time(i, of_day, at);
         }
     }
@@ -645,14 +648,14 @@ impl<H: Host> Engine<H> {
                 }
                 Some(Due::Time { rt, of_day, at }) => {
                     // The wall clock may have been set back meanwhile.
-                    let shown = self.host.now();
+                    let (shown, zone) = (self.host.now(), self.host.time_zone());
                     if shown < at {
                         self.set_time(rt, of_day, at);
                         continue;
                     }
                     // However many times passed at once, one start.
-                    self.set_time(rt, of_day, of_day.next(shown + TimeDelta::seconds(1)));
-                    if of_day.on_day(shown) && self.conditions_hold(rt) {
+                    self.set_time(rt, of_day, of_day.next(shown + TimeDelta::seconds(1), &zone));
+                    if of_day.on_day(shown, &zone) && self.conditions_hold(rt) {
                         self.start(rt, Some("time".into()), None, None).await;
                     }
                 }
@@ -1134,6 +1137,9 @@ mod tests {
 
         fn now(&self) -> DateTime<Utc> {
             at() + self.elapsed + TimeDelta::seconds(self.set_by)
+        }
+        fn time_zone(&self) -> Zone {
+            Zone::utc()
         }
         fn monotonic(&self) -> Duration {
             self.elapsed

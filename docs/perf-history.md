@@ -37,3 +37,6 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-22 | rerun: for: on state triggers | 500x20 | 8.4 | 14.9 | 18.1 | 0.068 | 0.36 | 3.58 | 319.3 | 1.48 |
 | 2026-12-24 | moving the test clock wakes the automation task | 500x20 | 8.4 | 15.0 | 16.4 | 0.094 | 0.33 | 3.66 | 317.6 | 1.12 |
 | 2026-12-24 | time triggers on the timer heap | 500x20 | 8.4 | 15.0 | 17.0 | 0.057 | 0.32 | 2.45 | 317.5 | 1.17 |
+| 2026-12-24 | time zones; YAML reader on libyaml | 500x20 | 9.9 | 16.7 | 18.4 | 0.107 | 0.64 | 7.57 | 316.7 | 2.02 |
+| 2026-12-24 | time zones on jiff | 500x20 | 8.5 | 15.1 | 17.0 | 0.072 | 0.54 | 5.69 | 318.2 | 1.76 |
+| 2026-12-24 | rerun: time zones on jiff | 500x20 | 8.2 | 14.8 | 16.9 | 0.102 | 0.53 | 4.85 | 316.3 | 1.86 |

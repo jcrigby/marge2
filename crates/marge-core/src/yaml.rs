@@ -453,8 +453,8 @@ mod tests {
                 (Ok(Document::List(e)), Value::Array(w)) => {
                     e.len() == w.len()
                         && e.iter().zip(w).all(|(e, w)| match e {
-                            // As text, so that 1 is not 1.0 and order counts.
-                            Ok(v) => w["value"].to_string() == v.to_string(),
+                            // As text, so that 1 is not 1.0 and the order counts.
+                            Ok(v) => format!("{:?}", w["value"]) == format!("{v:?}"),
                             Err(_) => w.get("value").is_none(),
                         })
                 }

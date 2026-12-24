@@ -1,0 +1,67 @@
+# Times of day in a time zone with daylight saving. Covered: a time in the
+# zone, not in UTC; a weekday that has begun there and not in UTC; the
+# night the clocks go forward, with an automation at a time that does not
+# come and one at the time they are set to; the night they go back, with
+# an automation at a time that comes twice; the summer between, in one jump.
+description: Automations at times of day in Berlin, across both changes of the clocks
+record_events: [automation_triggered]
+config:
+  time_zone: Europe/Berlin
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    payload: {name: D, unique_id: d, command_topic: d/set}
+- id: spring_00_10
+  advance: {to: "clocks_forward 00:10:00"}
+- id: write_automations
+  config:
+    automations:
+    - id: sunday
+      alias: Sunday
+      triggers: [{trigger: time, at: "00:30:00", weekday: sun}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: night
+      alias: Night
+      triggers: [{trigger: time, at: "02:30:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - id: three
+      alias: Three
+      triggers: [{trigger: time, at: "03:00:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.c}}]
+    - id: morning
+      alias: Morning
+      triggers: [{trigger: time, at: "07:00:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.d}}]
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: sunday_00_45
+  advance: {to: "00:45:00"}
+- id: spring_01_50
+  advance: {to: "01:50:00"}
+- id: spring_03_10_skips_night
+  advance: {to: "03:10:00"}
+- id: spring_07_10
+  advance: {to: "07:10:00"}
+- id: monday_02_40
+  advance: {to: "02:40:00"}
+- id: autumn_00_10
+  advance: {to: "clocks_back 00:10:00"}
+- id: autumn_02_40
+  advance: {to: "02:40:00"}
+- id: autumn_02_40_again
+  advance: 3600
+- id: autumn_07_10
+  advance: {to: "07:10:00"}

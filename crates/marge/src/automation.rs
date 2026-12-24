@@ -134,6 +134,10 @@ impl Host for HubHost {
         self.hub.now()
     }
 
+    fn time_zone(&self) -> marge_core::zone::Zone {
+        self.hub.time_zone.clone()
+    }
+
     fn monotonic(&self) -> Duration {
         self.hub.monotonic()
     }

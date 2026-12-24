@@ -38,7 +38,9 @@ import json
 import statistics
 import time
 from datetime import UTC, datetime, timedelta
+from datetime import time as dt_time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import contextlib
 
@@ -54,6 +56,7 @@ from .targets import STARTERS, Target, rewrite_config
 # `advance` that must not reach it.
 REAL_MARGIN = 10.0
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+CHANGES = ["clocks_forward", "clocks_back"]
 
 
 SYNC_ENTITY = "sensor.oracle_sync"
@@ -325,6 +328,7 @@ class Session:
             # A restart sets the oracle's clock back to the real time.
             raise ValueError("a scenario cannot both advance the clock and restart the target")
         steps = []
+        zone = ZoneInfo(self.scenario.get("config", {}).get("time_zone", "UTC"))
         moved_by = timedelta(0)  # how far the target's clock is ahead
         begun = None  # when the first step that may set a timer started
         for i, step in enumerate(self.scenario["steps"]):
@@ -364,7 +368,7 @@ class Session:
             elif "wait" in step:
                 await asyncio.sleep(float(step["wait"]))
             elif "advance" in step:
-                seconds = seconds_to_advance(sid, step["advance"], datetime.now(UTC) + moved_by)
+                seconds = seconds_to_advance(sid, step["advance"], (datetime.now(UTC) + moved_by).astimezone(zone))
                 moved_by += timedelta(seconds=seconds)
                 moved = await self.rest("POST", "/api/oracle_clock/advance", {"seconds": seconds})
                 if moved["status"] != 200:
@@ -410,25 +414,35 @@ class Session:
 
 
 def seconds_to_advance(sid: str, step, now: datetime) -> float:
-    """How far an `advance` step moves a clock showing `now`: a number of
-    seconds, or `{to: "[weekday] HH:MM:SS"}`, the next such time in UTC, the
-    time zone of both targets. A time makes a scenario independent of when
-    it is run."""
+    """How far an `advance` step moves a clock showing `now`, a time in the
+    scenario's time zone: a number of seconds, or `{to: "[day] HH:MM:SS"}`,
+    the next such time there. A time makes a scenario independent of when
+    it is run. The day is a weekday, or `clocks_forward` or `clocks_back`,
+    the next day at whose end the zone's offset differs from its start's."""
     if isinstance(step, dict) and set(step) == {"to"} and isinstance(step["to"], str):
         *day, clock = step["to"].split(" ")
         try:
-            at = datetime.strptime(clock, "%H:%M:%S")
-            weekday = WEEKDAYS.index(day[0]) if day else None
+            at = datetime.strptime(clock, "%H:%M:%S").time()
         except ValueError:
             at = None
-        if at is not None and len(day) < 2:
-            to = now.replace(hour=at.hour, minute=at.minute, second=at.second, microsecond=0)
-            while to <= now or (weekday is not None and to.weekday() != weekday):
-                to += timedelta(days=1)
-            return (to - now).total_seconds()
+        if at is not None and (not day or (len(day) == 1 and day[0] in [*WEEKDAYS, *CHANGES])):
+            for ahead in range(370):
+                date = now.date() + timedelta(days=ahead)
+                to = datetime.combine(date, at, now.tzinfo)
+                # By way of UTC: within one zone Python subtracts what
+                # the clocks show, not the time that passes.
+                away = (to.astimezone(UTC) - now.astimezone(UTC)).total_seconds()
+                if away > 0 and (not day or day[0] in (WEEKDAYS[date.weekday()], change_on(date, now.tzinfo))):
+                    return away
     elif not isinstance(step, bool) and isinstance(step, (int, float)) and step > 0:
         return float(step)
-    raise ValueError(f"step {sid}: advance takes a positive number of seconds or {{to: '[mon..sun] HH:MM:SS'}}, not {step!r}")
+    raise ValueError(f"step {sid}: advance takes a positive number of seconds or {{to: '[day] HH:MM:SS'}}, not {step!r}")
+
+
+def change_on(date, zone) -> str | None:
+    """Whether the zone's clocks change on this day, and which way."""
+    start, end = (datetime.combine(d, dt_time(), zone).utcoffset() for d in (date, date + timedelta(days=1)))
+    return None if start == end else CHANGES[end < start]
 
 
 def check_margin(sid: str, took: float) -> None:

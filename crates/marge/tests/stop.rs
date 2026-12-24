@@ -118,17 +118,22 @@ impl Marge {
 
 /// The status line of a POST with a JSON body.
 fn post(port: u16, path: &str, body: &str) -> String {
+    request(port, "POST", path, body).lines().next().unwrap_or_default().to_string()
+}
+
+/// The whole answer, its status and headers included.
+fn request(port: u16, method: &str, path: &str, body: &str) -> String {
     use std::io::Read;
     let mut http = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     write!(
         http,
-        "POST {path} HTTP/1.1\r\nhost: x\r\nauthorization: Bearer t\r\nconnection: close\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+        "{method} {path} HTTP/1.1\r\nhost: x\r\nauthorization: Bearer t\r\nconnection: close\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
         body.len()
     )
     .unwrap();
     let mut answer = String::new();
     http.read_to_string(&mut answer).unwrap();
-    answer.lines().next().unwrap_or_default().to_string()
+    answer
 }
 
 fn saved(config: &Path) -> bool {
@@ -322,4 +327,19 @@ fn moving_the_test_clock_rings_the_timers_it_passes() {
     }
     assert_eq!(post(marge.port, "/api/oracle_clock/advance", r#"{"seconds": 3601}"#), "HTTP/1.1 200 OK");
     marge.wait_for("woken by the clock: a delay may have ended", Duration::from_secs(5));
+}
+
+/// The time zone is taken from the environment, and one Marge does not
+/// know stops it rather than leave automations hours out.
+#[test]
+fn the_time_zone_is_the_one_given_or_marge_does_not_start() {
+    let dir = config("time-zone");
+    let marge = start_with(&dir, &[("MARGE_TIME_ZONE", "Europe/Berlin")]);
+    assert!(request(marge.port, "GET", "/api/config", "").contains(r#""time_zone":"Europe/Berlin""#));
+    let bad = Command::new(env!("CARGO_BIN_EXE_marge"))
+        .env("MARGE_CONFIG_DIR", config("bad-time-zone"))
+        .env("MARGE_TIME_ZONE", "Europe/Atlantis")
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(2));
 }

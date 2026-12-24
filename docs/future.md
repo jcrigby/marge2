@@ -471,11 +471,16 @@ no parent. The timer waits by the monotonic clock, as the oracle's does,
 and is set again if the wall clock shows an earlier time when it rings;
 that and a wall clock set forward are read in its source, not recorded.
 
+Times of day are in the home's time zone (`MARGE_TIME_ZONE`), and so is
+the weekday (`automation_time_zone`). A time in the hour the clocks skip in
+spring does not come that day; one in the hour they repeat in autumn comes
+twice. The zones are built into Marge (jiff-tzdb) and change with its
+releases; the oracle takes them from the system it runs on. The zone can
+be changed only by starting Marge again, not from the API. The MQTT
+sensor's timestamps and the API's are in UTC whatever the zone, as on the
+oracle.
+
 Not yet:
-- Times of day are in UTC, the only time zone Marge has; it reports UTC in
-  `/api/config`. An installation elsewhere needs its own zone, and with it
-  the days on which a time comes twice or not at all. Templates need the
-  same zone.
 - A time trigger's `at` naming an `input_datetime` or a timestamp sensor,
   with or without `offset`, or holding a template: refused at load.
 - The oracle starts a time trigger 50 to 500 ms after the second, at

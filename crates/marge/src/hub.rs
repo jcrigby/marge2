@@ -8,6 +8,7 @@ use std::sync::atomic::Ordering;
 use chrono::{DateTime, Utc};
 use marge_core::clock::{Clock, ContextIds};
 use marge_core::{Context, Event, SetError, SetOutcome, State, StateMachine};
+use marge_core::zone::Zone;
 use serde_json::{Map, Value};
 use tokio::sync::{broadcast, mpsc};
 
@@ -59,6 +60,8 @@ pub struct Hub {
     /// Raised when the harness's test clock has moved forward: the
     /// automation task sleeps by real time, and timers may be due.
     pub clock_moved: tokio::sync::Notify,
+    /// The home's time zone (`MARGE_TIME_ZONE`).
+    pub time_zone: Zone,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -124,7 +127,7 @@ pub fn token_matches(given: &str, expected: &str) -> bool {
 impl Hub {
     #[cfg(test)]
     pub fn new(token: String) -> Self {
-        Hub::with(token, None, Restore::default(), Arc::new(SystemClock::new()), ContextIds::new(random_seed()))
+        Hub::with(token, None, Restore::default(), Arc::new(SystemClock::new()), ContextIds::new(random_seed()), Zone::utc())
     }
 
     pub fn with(
@@ -133,8 +136,10 @@ impl Hub {
         restore: Restore,
         clock: Arc<dyn Clock>,
         ids: ContextIds,
+        time_zone: Zone,
     ) -> Self {
         Hub {
+            time_zone,
             restore,
             storage,
             token,
@@ -279,7 +284,7 @@ mod tests {
         let start = DateTime::from_timestamp_millis(1_766_000_000_000).unwrap();
         let run = || {
             let clock = Arc::new(ManualClock::new(start));
-            let hub = Hub::with("t".into(), None, Restore::default(), clock.clone(), ContextIds::new(7));
+            let hub = Hub::with("t".into(), None, Restore::default(), clock.clone(), ContextIds::new(7), Zone::utc());
             let mut states = Vec::new();
             for i in 0..5 {
                 clock.advance(Duration::from_millis(250));

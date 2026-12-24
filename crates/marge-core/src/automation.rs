@@ -10,6 +10,7 @@ use chrono::{DateTime, Datelike, NaiveTime, TimeDelta, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::state::{Event, EventData, State, py_eq};
+use crate::zone::Zone;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Trigger {
@@ -32,8 +33,8 @@ pub enum Trigger {
 
 const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-/// A time of day in UTC, the time zone Marge reports, at which a time
-/// trigger starts its automation, and the days it does so.
+/// A time of day, in the home's time zone, at which a time trigger starts
+/// its automation, and the days it does so.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimeOfDay {
     time: NaiveTime,
@@ -42,18 +43,27 @@ pub struct TimeOfDay {
 }
 
 impl TimeOfDay {
-    /// The next time the clock shows this time of day, on any day; the
-    /// second `now` is in counts whole.
-    pub fn next(&self, now: DateTime<Utc>) -> DateTime<Utc> {
-        let today = now.date_naive().and_time(self.time).and_utc();
-        let past = now.time().num_seconds_from_midnight() > self.time.num_seconds_from_midnight();
-        if past { today + TimeDelta::days(1) } else { today }
+    /// The next time clocks in `zone` show this time of day, on any day;
+    /// the second `now` is in counts whole. On the day they go forward past
+    /// it, it does not come; on the day they go back over it, it comes twice.
+    pub fn next(&self, now: DateTime<Utc>, zone: &Zone) -> DateTime<Utc> {
+        let second = now.with_nanosecond(0).unwrap_or(now);
+        let today = zone.shown(second).date();
+        // From the day before, as clocks can go back over midnight; for more
+        // than a day or two only where a zone has skipped whole days.
+        (-1..=7)
+            .filter_map(|ahead| today.checked_add_signed(TimeDelta::days(ahead)))
+            .flat_map(|date| zone.times(date.and_time(self.time)))
+            .flatten()
+            .find(|at| *at >= second)
+            .unwrap_or(second + TimeDelta::days(1))
     }
 
-    /// Whether the automation starts on the day of `now`. Read when the
-    /// timer rings, as on the oracle: a late ring is judged by the day it is.
-    pub fn on_day(&self, now: DateTime<Utc>) -> bool {
-        self.days[now.weekday().num_days_from_monday() as usize]
+    /// Whether the automation starts on the day it is in `zone` at `now`.
+    /// Read when the timer rings, as on the oracle: a late ring is judged
+    /// by the day it is.
+    pub fn on_day(&self, now: DateTime<Utc>, zone: &Zone) -> bool {
+        self.days[zone.shown(now).weekday().num_days_from_monday() as usize]
     }
 }
 
@@ -488,25 +498,51 @@ fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
 mod tests {
     use super::*;
     use crate::state::{Context, StateMachine};
-    use chrono::{TimeZone, Utc};
+    use chrono::TimeZone;
     use proptest::prelude::*;
 
     fn automation(trigger: Value) -> Automation {
         Automation::parse(&json!({"alias": "A", "triggers": [trigger], "actions": []})).unwrap()
     }
 
+    /// Every next time computed by the oracle's own function agrees, in
+    /// zones whose clocks change by an hour, by half of one, at midnight,
+    /// or by a day.
+    #[test]
+    fn next_times_as_on_the_oracle() {
+        let v: Value = serde_json::from_str(include_str!("../tests/data/time_vectors.json")).unwrap();
+        assert_eq!(v["home_assistant"], crate::HA_VERSION, "vectors are from another release; regenerate them");
+        let rows = v["next"].as_array().unwrap();
+        let mut wrong = Vec::new();
+        for row in rows {
+            let zone = Zone::named(row[0].as_str().unwrap()).unwrap();
+            let [now, second, want] = [1, 2, 3].map(|i| row[i].as_i64().unwrap());
+            let of_day = TimeOfDay { time: NaiveTime::from_num_seconds_from_midnight_opt(second as u32, 0).unwrap(), days: [true; 7] };
+            let got = of_day.next(DateTime::from_timestamp(now, 0).unwrap(), &zone).timestamp();
+            if got != want {
+                wrong.push(format!("{} at {now}, {}: oracle {want}, Marge {got}", zone.name(), of_day.time));
+            }
+        }
+        assert!(wrong.is_empty(), "{} of {} differ:\n{}", wrong.len(), rows.len(), wrong[..wrong.len().min(40)].join("\n"));
+        assert_eq!(rows.len(), 12_144);
+    }
+
     proptest! {
-        /// The next time shows the time of day asked for, is within a day,
-        /// and none is skipped: it is never before the present second, and
-        /// a day earlier would be.
+        /// The next time shows the time of day asked for and is not before
+        /// the present second; in UTC it is within a day, so none is skipped.
         #[test]
-        fn the_next_time_of_day_is_the_first(now in 0i64..4_000_000_000_000, h in 0u32..24, m in 0u32..60, s in 0u32..60) {
+        fn the_next_time_of_day_is_the_first(
+            now in 0i64..4_000_000_000_000, h in 0u32..24, m in 0u32..60, s in 0u32..60,
+            zone in proptest::sample::select(jiff_tzdb::available().collect::<Vec<_>>()),
+        ) {
             let a = automation(json!({"trigger": "time", "at": format!("{h}:{m:02}:{s:02}")}));
             let now = Utc.timestamp_millis_opt(now).unwrap();
-            let next = a.times()[0].next(now);
-            prop_assert_eq!((next.hour(), next.minute(), next.second(), next.nanosecond()), (h, m, s, 0));
+            let zone = Zone::named(zone).unwrap();
+            let next = a.times()[0].next(now, &zone);
+            let shown = zone.shown(next);
+            prop_assert_eq!((shown.hour(), shown.minute(), shown.second(), shown.nanosecond()), (h, m, s, 0));
             prop_assert!(next.timestamp() >= now.timestamp());
-            prop_assert!(next.timestamp() - 86_400 < now.timestamp());
+            prop_assert!(a.times()[0].next(now, &Zone::utc()).timestamp() - 86_400 < now.timestamp());
         }
     }
 
@@ -514,8 +550,8 @@ mod tests {
     fn a_time_within_the_present_second_is_now_not_tomorrow() {
         let a = automation(json!({"trigger": "time", "at": "12:00"}));
         let noon = Utc.with_ymd_and_hms(2026, 12, 25, 12, 0, 0).unwrap();
-        assert_eq!(a.times()[0].next(noon + TimeDelta::milliseconds(900)), noon);
-        assert_eq!(a.times()[0].next(noon + TimeDelta::seconds(1)), noon + TimeDelta::days(1));
+        assert_eq!(a.times()[0].next(noon + TimeDelta::milliseconds(900), &Zone::utc()), noon);
+        assert_eq!(a.times()[0].next(noon + TimeDelta::seconds(1), &Zone::utc()), noon + TimeDelta::days(1));
     }
 
     #[test]

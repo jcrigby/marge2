@@ -56,10 +56,10 @@ async fn root() -> Response {
     message(StatusCode::OK, "API running.")
 }
 
-async fn config() -> Json<Value> {
+async fn config(State(hub): S) -> Json<Value> {
     Json(json!({
         "location_name": "Marge",
-        "time_zone": "UTC",
+        "time_zone": hub.time_zone.name(),
         "state": "RUNNING",
         "version": marge_core::HA_VERSION,
     }))

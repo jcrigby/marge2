@@ -106,7 +106,7 @@ homeassistant:
   longitude: -105.0
   elevation: 1600
   unit_system: metric
-  time_zone: UTC
+  time_zone: {time_zone}
   country: US
   currency: USD
 http:
@@ -195,7 +195,7 @@ async def ensure_ha_template() -> Path:
     shutil.rmtree(cfg, ignore_errors=True)
     cfg.mkdir(parents=True)
     port = procs.free_port()
-    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port))
+    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port, time_zone="UTC"))
     write_scenario_config(cfg, {})
     broker, mqtt_port = await procs.start_broker(base)
     log = base / "template.log"
@@ -259,7 +259,7 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict, clock: bool = Fa
     if clock:
         shutil.copytree(Path(__file__).parent / "ha_clock", cfg / "custom_components" / "oracle_clock",
                         ignore=shutil.ignore_patterns("__pycache__"))
-    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port) + ("oracle_clock:\n" if clock else ""))
+    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port, time_zone=config.get("time_zone", "UTC")) + ("oracle_clock:\n" if clock else ""))
     write_scenario_config(cfg, config)
     entries_path = cfg / ".storage" / "core.config_entries"
     entries = json.loads(entries_path.read_text())
@@ -322,6 +322,8 @@ async def start_marge(workdir: Path, mqtt_port: int, config: dict, clock: bool =
         "MARGE_MQTT_PORT": str(mqtt_port),
         "MARGE_TOKEN": MARGE_TOKEN,
     }
+    if "time_zone" in config:
+        env["MARGE_TIME_ZONE"] = config["time_zone"]
     if clock:
         env["MARGE_TEST_CLOCK"] = "advanceable"
     proc = procs.spawn([str(binary)], log, env=env)

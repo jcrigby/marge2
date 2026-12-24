@@ -52,9 +52,11 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   leaves one empty (`empty: [automations]`). An `advance: <seconds>` step
   moves both targets' clocks forward, so delays and timers fall due
   without waiting for them (`oracle/src/oracle/ha_clock/` for the oracle);
-  `advance: {to: "mon 12:00:00"}` moves them to the next such time in UTC,
-  the weekday being optional, so that a scenario about times of day does
-  not depend on when it is run.
+  `advance: {to: "mon 12:00:00"}` moves them to the next such time in the
+  scenario's time zone (`config: {time_zone: ...}`, UTC if not given), so
+  that a scenario about times of day does not depend on when it is run. The
+  day can be left out, or be `clocks_forward` or `clocks_back`, the next
+  day the zone's clocks change that way.
   Only a scenario with such a step loads the clock control, so every other
   scenario runs an untouched Home Assistant;
   a scenario that restarts its target cannot use it, as a restart sets the
@@ -73,7 +75,9 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   fixed seed from the grammar Marge accepts, with the number of vectors
   checked and refused pinned) and the slugify that makes entity ids
   (`oracle/src/oracle/slug_vectors.py`, about 3,600 names) and what YAML
-  means (`oracle/src/oracle/yaml_vectors.py`, about 13,000 texts). The generated
+  means (`oracle/src/oracle/yaml_vectors.py`, about 13,000 texts), and when
+  a time of day next comes (`oracle/src/oracle/time_vectors.py`, 12,000
+  times in 24 zones, half of them near a change of the clocks). The generated
   files live in `crates/marge-core/tests/data/` and are regenerated with the
   oracle's Python when the pinned release changes.
 - Marge may differ from Home Assistant only where
@@ -151,6 +155,10 @@ used stops Marge at start with exit code 2:
   `on-change` saves a changed state within 2 seconds and the registry
   within 1, so a crash loses little, at the cost of rewriting the files
   that often. Any other value stops Marge at start.
+- `MARGE_TIME_ZONE`: the home's time zone, such as `Europe/Berlin`, in
+  which automations give times of day, as `time_zone` in Home Assistant's
+  configuration. Default `UTC`. A name Marge does not know stops it at
+  start.
 - `MARGE_TEST_CLOCK`: `off`, the default, or `advanceable`, for the
   harness only: `POST /api/oracle_clock/advance {"seconds": s}` then moves
   Marge's wall and monotonic clocks forward by s, as the oracle's

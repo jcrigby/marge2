@@ -1,5 +1,6 @@
 """`advance` to a time of day: the next one, whatever the time now."""
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -28,3 +29,21 @@ def test_seconds_are_taken_as_they_are():
 def test_anything_else_is_refused(bad):
     with pytest.raises(ValueError):
         seconds_to_advance("s", bad, FRIDAY)
+
+
+BERLIN = datetime(2026, 12, 25, 12, 0, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+
+
+@pytest.mark.parametrize("to, arrives", [
+    ("13:00:00", datetime(2026, 12, 25, 12, 0, 0, tzinfo=UTC)),
+    ("clocks_forward 01:30:00", datetime(2027, 3, 28, 0, 30, 0, tzinfo=UTC)),
+    ("clocks_forward 03:30:00", datetime(2027, 3, 28, 1, 30, 0, tzinfo=UTC)),
+    ("clocks_back 12:00:00", datetime(2027, 10, 31, 11, 0, 0, tzinfo=UTC)),
+])
+def test_in_the_scenarios_time_zone(to, arrives):
+    assert BERLIN.astimezone(UTC) + timedelta(seconds=seconds_to_advance("s", {"to": to}, BERLIN)) == arrives
+
+
+def test_a_zone_without_changes_has_no_such_day():
+    with pytest.raises(ValueError):
+        seconds_to_advance("s", {"to": "clocks_back 12:00:00"}, FRIDAY)
