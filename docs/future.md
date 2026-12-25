@@ -525,26 +525,22 @@ Not yet:
 
 `crates/marge-core/src/yaml.rs` reads YAML as the oracle's loader does:
 with libyaml for the grammar, and YAML 1.1 for what unquoted text means
-(`on` is true, `10:30` is 630). About 13,000 texts read by the oracle's own
+(`on` is true, `10:30` is 630). About 20,000 texts read by the oracle's own
 loader are checked (`oracle/src/oracle/yaml_vectors.py`), and
 `automation_yaml` shows it in a running automation. The wrapper around
 libyaml (`yaml/events.rs`) is the only unsafe code in Marge's own source.
 
 - When libyaml refuses a file the oracle tries again with a second loader,
   written in Python, which accepts a little more. Marge refuses the file,
-  saying where. Four such texts are listed in the test, the likeliest being
-  a character given as two escapes, `"\ud83d\ude00"`.
+  saying where. The five groups there are, the likeliest to be written being
+  `{entity_id:[light.a]}`, are in `docs/yaml-parsers.md`.
 - Dates, whole numbers beyond 64 bits, NaN, infinities, keys that are not
   text, `!secret`, `!include`, `!env_var` and `!input` each leave out the
   automation they are in.
 - The oracle warns of a key given twice in a mapping; Marge takes the last,
   as the oracle does, and says nothing.
-- `unsafe-libyaml` was archived by its author in March 2024, and RustSec
-  lists it as unmaintained (RUSTSEC-2024-0449). It has no open advisory for
-  the version used. Who carries fixes is the owner's to settle. The other
-  parsers tried, and how each failed, are in `docs/yaml-parsers.md`.
-- A file that begins with a byte-order mark and has more than one entry is
-  refused; the oracle reads it.
+- The parser is archived upstream and carried in `vendor/`. The others
+  tried, and how each failed, are in `docs/yaml-parsers.md`.
 - `automations.yaml` may be 4 MiB at most, as reading takes some twenty
   times that in memory; the oracle has no limit.
 - Nesting beyond 128 levels, and files that come to more than a million

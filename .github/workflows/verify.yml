@@ -38,6 +38,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: scripts/verify.sh
 
+  miri:
+    # Memory errors in the YAML parser, the one place with unsafe code.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-linux-gnu, i686-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/miri.sh ${{ matrix.target }}
+
   oracle-drift:
     # Replays every scenario against a live Home Assistant to catch a golden
     # trace that no longer reproduces.

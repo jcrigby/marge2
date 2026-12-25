@@ -6,6 +6,11 @@
 //! generate thousands of operation sequences against it. `scripts/verify.sh`
 //! checks it: the crate is built without chrono's clock or ulid's random
 //! source, and `clippy.toml` refuses std's clock and print calls.
+//!
+//! Only the YAML reader has unsafe code. It is the feature `yaml`, without
+//! which the compiler refuses all unsafe code here.
+
+#![cfg_attr(not(feature = "yaml"), forbid(unsafe_code))]
 
 pub mod automation;
 pub mod call;
@@ -17,6 +22,7 @@ pub mod engine;
 pub mod number;
 mod state;
 pub mod template;
+#[cfg(feature = "yaml")]
 pub mod yaml;
 pub mod zone;
 

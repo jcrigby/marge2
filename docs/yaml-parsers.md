@@ -10,15 +10,15 @@ judged and need not be tried again blind.
 | `serde_yaml_ng` 0.10.0 | May 2024 | Replaced: hides whether text was quoted |
 | `saphyr-parser` 0.4.1 | November 2026 | Rejected: refuses some files, and changes a value |
 | `libyaml-safer` 0.3.0 | December 2025 | Rejected: crashes on ordinary files |
-| `unsafe-libyaml` 0.2.11 | March 2024 | **In use**: reads as libyaml does; unsafe code, archived |
+| `unsafe-libyaml` 0.2.11 | March 2024 | **In use**, from a copy in `vendor/`: reads as libyaml does; unsafe code |
 
 ## How they were compared
 
 Measured on 2026-12-25 with the versions above.
 
-- **Texts from Home Assistant.** The 13,094 texts in
-  `crates/marge-core/tests/data/yaml_vectors.json`, which Home Assistant's
-  own loader has read. Most are about numbers and unquoted words, so the
+- **Texts from Home Assistant.** The 13,094 texts then in
+  `crates/marge-core/tests/data/yaml_vectors.json` (at commit `b1d088e`;
+  there are more now), which Home Assistant's own loader has read. Most are about numbers and unquoted words, so the
   counts below say what goes wrong, not how often a real file would.
 - **Damaged texts.** 300,000 made from those by joining and by up to six
   random edits, to find crashes.
@@ -65,8 +65,11 @@ No crash was found.
 | `- [a,` then `b]` on the next line | invalid indentation in flow construct |
 | `- [-, 1]` | plain scalar cannot start with '-' |
 
-A list closed at its key's indentation is fine if it has something in it,
-so this is rarer than it looks.
+The first run made this look rare. The vectors added since hold whole
+automations, and there it refuses 316 texts over indentation: a list over
+several lines whose items or closing bracket stand no further in than its
+key, which people do write. Of today's 19,883 texts 486 differ, 45 of them
+read otherwise.
 
 **It reads something else, with no error:**
 
@@ -82,7 +85,7 @@ The first is the worst of these: the value is changed silently.
 loader takes three of the 16; for the rest Marge would accept a file that
 Home Assistant rejects.
 
-On the 13,094 texts it differs from libyaml in 24: one read otherwise,
+On the first 13,094 texts it differs from libyaml in 24: one read otherwise,
 seven refused (four of them an alias to nothing, which Home Assistant
 refuses as well), and 16 read that libyaml refuses.
 
@@ -120,36 +123,73 @@ matter here.
 
 ## unsafe-libyaml, the one in use
 
-libyaml's C code translated to Rust by a tool. It gives the events the
-oracle's parser gives. With Marge's reader on top, 13,090 of the 13,094
-texts come out as in Home Assistant, and none crashed it. Its costs:
+libyaml's C code translated to Rust by a tool, so it reads as the oracle's
+parser does by construction. The review in `docs/review-yaml-2026-12-25.md`
+advised keeping it and turning the worries about it into checks:
 
-- **Unsafe code.** Marge wraps it in one small module,
-  `crates/marge-core/src/yaml/events.rs`, the only place where the build
-  allows unsafe code.
 - **No upstream.** Archived in March 2024; RustSec lists it as unmaintained
-  (RUSTSEC-2024-0449). An older advisory about unaligned writes on 32-bit
-  platforms (RUSTSEC-2023-0075) is worth reading again before any embedded
-  use.
-- **Four texts refused** that Home Assistant's second, slower loader
-  accepts. They are listed in `READ_BY_THE_SECOND_LOADER` in
-  `crates/marge-core/src/yaml.rs`.
-- **A byte-order mark.** A file that begins with one, as some Windows
-  editors write, is refused if it has more than one entry: `did not find
-  expected <document start>`. Home Assistant reads it. This is a fault in
-  Marge, found while writing this and not yet fixed.
+  (RUSTSEC-2024-0449). Marge carries the source in `vendor/unsafe-libyaml`,
+  so a fault found is fixed there.
+- **Unsafe code.** It is in that copy and in the module that wraps it,
+  `crates/marge-core/src/yaml/events.rs`, and nowhere else: without its
+  feature `yaml` the core builds with unsafe code forbidden, which
+  `scripts/verify.sh` checks. `scripts/miri.sh` runs the reader over 400
+  odd texts, damaged ones among them, on a 64-bit and a 32-bit target, and
+  CI does so on every push to main and every pull request.
+- **What that found.** One fault, in Marge's wrapper and not the parser: it
+  moved a `Box` that libyaml keeps pointers into, which Rust's rules do not
+  allow though the memory stays in place. Fixed. The older advisory about
+  unaligned writes on 32-bit platforms (RUSTSEC-2023-0075) does not show on
+  the 32-bit target, where alignment is checked strictly.
+
+### Where it still differs from Home Assistant
+
+About 20,000 texts are kept as vectors, and some 180,000 more, made the same
+way from other seeds, were read once. Nothing is read otherwise. These are
+refused with a message, where Home Assistant reads them:
+
+- **What libyaml refuses and PyYAML's own, slower loader takes.** Home
+  Assistant tries that one second. Texts damaged at random fall into five
+  groups by libyaml's message, and the refusal adds that Home Assistant may
+  still read the file:
+
+  | Example | libyaml's message |
+  |---|---|
+  | `{entity_id:[light.a]}`, no space after the colon | found unexpected ':' |
+  | A block text whose first line begins with a tab | found a tab character where an indentation space is expected |
+  | `[?, 1]` | did not find expected ',' or ']' |
+  | `%FOO bar` before the document | found unknown directive name |
+  | `"\ud83d"`, half a character | found invalid Unicode character escape code |
+
+  The first is the one a person might write. It is refused because reading
+  it means changing the scanner.
+- **`!!int` and `!!float` before text that only Python's `int()` and
+  `float()` take**, such as `!!int '5 '`.
+- What JSON does not hold: dates, whole numbers beyond 64 bits, infinities,
+  keys that are not text. Only the entry they are in is left out.
+
+### Faults found by widening the vectors
+
+All in Marge's own code above the parser, and fixed:
+
+- A file that begins with a byte-order mark and has more than one entry was
+  refused. The wrapper named the encoding, and libyaml takes the mark off
+  only while finding the encoding itself.
+- `! 'on'` gave the text `on`. A lone `!` makes libyaml treat quoted text as
+  unquoted, so Home Assistant has true.
+- A `!` with nothing after it gave null; Home Assistant has empty text.
+- A mapping with a value Marge does not hold was refused even if the same
+  key was given again later, which is the one that counts.
 
 ## If the choice is opened again
 
-- **A repaired `libyaml-safer`** would remove the unsafe code. Three crash
-  sites are known; it would need the fixes, upstream or in a copy, and then
-  the same comparison and fuzzing.
-- **`saphyr-parser`** would need the lost cases above accepted as known
-  differences from Home Assistant, or changed upstream.
-- **Whatever the parser**, `yaml_as_on_the_oracle` in
-  `crates/marge-core/src/yaml.rs` checks the result against Home Assistant.
-  Its texts have no block text that ends the file without a newline, and
-  their one byte-order mark is in a file with a single entry, which is why
-  neither fault showed before; add both first.
+- When Miri or a fuzzer finds a memory fault in the parser that cannot be
+  mended in the copy, or a target cannot take it and the file cannot be read
+  on a host instead.
+- When `libyaml-safer` has mended its three crashes. It would remove the
+  unsafe code, the wrapper is small, and `tools/yaml-compare` with the
+  vectors is the test.
+- `saphyr-parser` would need its lost cases above accepted as known
+  differences, or changed upstream.
 - Seen in the registry and not tried: `rs-libyaml`, `libyaml-rs`,
   `unsafe-libyaml-norway`, `yaml-rust2`.

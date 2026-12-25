@@ -17,6 +17,8 @@ echo "== core purity (no clock, no random source, no printing)"
 # neither chrono's clock nor ulid's random source, and clippy refuses the
 # clock and print calls std always has (crates/marge-core/clippy.toml).
 cargo check --quiet -p marge-core --lib
+# Without its YAML reader the core refuses all unsafe code (src/lib.rs).
+cargo check --quiet -p marge-core --lib --no-default-features
 cargo clippy --quiet -p marge-core --lib -- -F clippy::disallowed_methods -F clippy::disallowed_types -F clippy::disallowed_macros
 echo "== rust tests (unit + property)"
 status=0

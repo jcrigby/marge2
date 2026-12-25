@@ -76,7 +76,7 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   fixed seed from the grammar Marge accepts, with the number of vectors
   checked and refused pinned) and the slugify that makes entity ids
   (`oracle/src/oracle/slug_vectors.py`, about 3,600 names) and what YAML
-  means (`oracle/src/oracle/yaml_vectors.py`, about 13,000 texts), and when
+  means (`oracle/src/oracle/yaml_vectors.py`, about 20,000 texts), and when
   a time of day next comes (`oracle/src/oracle/time_vectors.py`, 12,000
   times in 24 zones, half of them near a change of the clocks). The generated
   files live in `crates/marge-core/tests/data/` and are regenerated with the

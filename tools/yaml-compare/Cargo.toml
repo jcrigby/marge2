@@ -13,4 +13,4 @@ libyaml-safer = "=0.3.0"
 saphyr-parser = "=0.4.1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 serde_yaml_ng = "=0.10.0"
-unsafe-libyaml = "=0.2.11"
+unsafe-libyaml = { path = "../../vendor/unsafe-libyaml" }

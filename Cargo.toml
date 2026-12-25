@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/marge-core", "crates/marge"]
+exclude = ["tools", "vendor"]
 
 [workspace.package]
 edition = "2024"
@@ -8,7 +9,7 @@ license = "MIT"
 version = "0.1.0"
 
 # Unsafe code is refused but in marge-core's yaml/events.rs, which allows it
-# for itself.
+# for itself, and in the parser that wraps, vendor/unsafe-libyaml.
 [workspace.lints.rust]
 unsafe_code = "deny"
 

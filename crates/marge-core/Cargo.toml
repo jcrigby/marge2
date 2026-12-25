@@ -8,6 +8,12 @@ version.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["yaml"]
+# Reading `automations.yaml`. Without it the crate has no unsafe code, nor
+# depends on the parser that has.
+yaml = ["dep:unsafe-libyaml"]
+
 [dependencies]
 # No `clock` feature: the core is given the time and cannot read it.
 chrono = { version = "0.4", default-features = false, features = ["std"] }
@@ -19,8 +25,9 @@ ulid = { version = "1", default-features = false }
 # Exact: template.rs parses with the unstable machinery API and writes the
 # tree back out as source, which a minor release may change.
 minijinja = { version = "=2.24.0", features = ["json", "preserve_order", "unstable_machinery"] }
-# The parser the oracle reads YAML with (src/yaml/events.rs).
-unsafe-libyaml = "0.2.11"
+# The parser the oracle reads YAML with (src/yaml/events.rs), in the copy
+# this repository carries (vendor/README.md).
+unsafe-libyaml = { path = "../../vendor/unsafe-libyaml", optional = true }
 # Time zones (src/zone.rs). No `std`, so the core cannot read the clock or
 # the system's zone files with it; the zones come as data in jiff-tzdb,
 # which unlike chrono-tz's tables takes no memory until it is read.

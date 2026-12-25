@@ -50,7 +50,7 @@ fn with_unsafe_libyaml(text: &str) -> Read {
 }
 
 fn with_libyaml_safer(text: &str) -> Read {
-    use libyaml_safer::{EventData, Parser, ScalarStyle};
+    use libyaml_safer::{EventData, Parser};
     let (mut bytes, mut parser, mut out) = (text.as_bytes(), Parser::new(), Vec::new());
     parser.set_input_string(&mut bytes);
     loop {
@@ -59,7 +59,7 @@ fn with_libyaml_safer(text: &str) -> Read {
             EventData::StreamStart { .. } | EventData::DocumentEnd { .. } => continue,
             EventData::DocumentStart { .. } => "document".into(),
             EventData::Alias { .. } => "alias".into(),
-            EventData::Scalar { value, style, tag, .. } => scalar(&value, matches!(style, ScalarStyle::Plain), tag.is_some()),
+            EventData::Scalar { value, plain_implicit, tag, .. } => scalar(&value, plain_implicit, tag.is_some()),
             EventData::SequenceStart { tag, .. } => format!("list tag={}", tag.is_some()),
             EventData::MappingStart { tag, .. } => format!("mapping tag={}", tag.is_some()),
             EventData::SequenceEnd | EventData::MappingEnd => "end".into(),
@@ -75,7 +75,7 @@ fn with_saphyr(text: &str) -> Read {
             Event::Nothing | Event::StreamStart | Event::StreamEnd | Event::DocumentEnd => continue,
             Event::DocumentStart(_) => "document".into(),
             Event::Alias(_) => "alias".into(),
-            Event::Scalar(value, style, _, tag) => scalar(&value, matches!(style, ScalarStyle::Plain), tag.is_some()),
+            Event::Scalar(value, style, _, tag) => scalar(&value, matches!(style, ScalarStyle::Plain) && tag.is_none(), tag.is_some()),
             Event::SequenceStart(_, tag) => format!("list tag={}", tag.is_some()),
             Event::MappingStart(_, tag) => format!("mapping tag={}", tag.is_some()),
             Event::SequenceEnd | Event::MappingEnd => "end".into(),

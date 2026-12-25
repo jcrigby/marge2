@@ -17,6 +17,9 @@ Assistant release and must produce the same observable behaviour.
   - `HA_VERSION` the pinned oracle release
 - `scripts/verify.sh` the single pass/fail command (behaviour and resource budgets).
 - `scripts/perf.sh` live load test of Marge against Home Assistant.
+- `scripts/miri.sh [target]` memory errors in the YAML parser; run it after touching
+  `crates/marge-core/src/yaml/events.rs` or `vendor/`.
+- `vendor/` sources taken in, with what was changed in them and why.
 
 ## Rules
 

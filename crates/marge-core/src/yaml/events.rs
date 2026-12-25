@@ -9,6 +9,18 @@ use std::mem::MaybeUninit;
 
 use unsafe_libyaml as unsafe_sys;
 
+/// Problems after which the oracle can still read a file: it tries again
+/// with a loader written in Python, which accepts a little more. Found by
+/// reading damaged texts with both (docs/yaml-parsers.md).
+const SECOND_LOADER: [&str; 5] = [
+    "found unexpected ':'",
+    "found a tab character where an indentation space is expected",
+    "did not find expected ',' or ']'",
+    "found unknown directive name",
+    "found invalid Unicode character escape code",
+];
+pub const SECOND_LOADER_NOTE: &str = " (Home Assistant may still read this; Marge does not)";
+
 #[derive(Debug)]
 pub enum Event {
     /// The start or end of the stream or a document's end.
@@ -16,6 +28,7 @@ pub enum Event {
     StreamEnd,
     DocumentStart,
     Alias { anchor: String },
+    /// `plain`: to be read as unquoted text, which `! 'on'` is as well.
     Scalar { anchor: Option<String>, tag: Option<String>, value: String, plain: bool },
     SequenceStart { anchor: Option<String>, tag: Option<String> },
     MappingStart { anchor: Option<String>, tag: Option<String> },
@@ -24,25 +37,27 @@ pub enum Event {
 }
 
 pub struct Events<'t> {
-    /// On the heap: libyaml keeps pointers into it, so it must not move.
-    parser: Box<MaybeUninit<unsafe_sys::yaml_parser_t>>,
+    /// From `Box::into_raw`, and only ever this pointer: libyaml keeps
+    /// others into what it points to, which moving a `Box` would make
+    /// invalid even though the memory stays where it is (`scripts/miri.sh`).
+    parser: *mut unsafe_sys::yaml_parser_t,
     done: bool,
     text: PhantomData<&'t str>,
 }
 
 impl<'t> Events<'t> {
     pub fn new(text: &'t str) -> Self {
-        let mut parser = Box::new(MaybeUninit::<unsafe_sys::yaml_parser_t>::uninit());
-        let p = parser.as_mut_ptr();
+        let p = Box::into_raw(Box::new(MaybeUninit::<unsafe_sys::yaml_parser_t>::uninit())).cast::<unsafe_sys::yaml_parser_t>();
         // SAFETY: `p` is writable and `initialize` writes all of it. libyaml
         // reads `text` through the pointer for as long as it parses, which
         // the lifetime keeps within that of `text`.
         unsafe {
             assert!(unsafe_sys::yaml_parser_initialize(p).ok, "out of memory");
-            unsafe_sys::yaml_parser_set_encoding(p, unsafe_sys::YAML_UTF8_ENCODING);
+            // The encoding is left to libyaml, which finds UTF-8, as a
+            // `str` is: finding it is what takes off a byte-order mark.
             unsafe_sys::yaml_parser_set_input_string(p, text.as_ptr(), text.len() as u64);
         }
-        Events { parser, done: false, text: PhantomData }
+        Events { parser: p, done: false, text: PhantomData }
     }
 
     /// The next event and its line, counted from 1; `None` after the end
@@ -51,7 +66,7 @@ impl<'t> Events<'t> {
         if self.done {
             return None;
         }
-        let p = self.parser.as_mut_ptr();
+        let p = self.parser;
         let mut event = MaybeUninit::<unsafe_sys::yaml_event_t>::uninit();
         // SAFETY: `new` initialised the parser. `parse` writes the event
         // when it succeeds, and only then is it read, and freed once.
@@ -72,8 +87,12 @@ impl<'t> Events<'t> {
 
 impl Drop for Events<'_> {
     fn drop(&mut self) {
-        // SAFETY: `new` initialised the parser, and nothing else frees it.
-        unsafe { unsafe_sys::yaml_parser_delete(self.parser.as_mut_ptr()) }
+        // SAFETY: `new` initialised the parser and made the box, and
+        // nothing else frees either.
+        unsafe {
+            unsafe_sys::yaml_parser_delete(self.parser);
+            drop(Box::from_raw(self.parser.cast::<MaybeUninit<unsafe_sys::yaml_parser_t>>()));
+        }
     }
 }
 
@@ -94,7 +113,7 @@ unsafe fn convert(event: &unsafe_sys::yaml_event_t) -> Event {
                     anchor: text(s.anchor),
                     tag: text(s.tag),
                     value: String::from_utf8_lossy(std::slice::from_raw_parts(s.value, s.length as usize)).into_owned(),
-                    plain: s.style == unsafe_sys::YAML_PLAIN_SCALAR_STYLE,
+                    plain: s.plain_implicit,
                 }
             }
             unsafe_sys::YAML_SEQUENCE_START_EVENT => {
@@ -124,6 +143,7 @@ unsafe fn failure(p: *mut unsafe_sys::yaml_parser_t) -> String {
         let parser = &*p;
         let problem = text(parser.problem.cast()).unwrap_or_else(|| "cannot be read".into());
         let context = text(parser.context.cast()).map(|c| format!("{c}, ")).unwrap_or_default();
-        format!("{context}{problem}, at line {} column {}", parser.problem_mark.line + 1, parser.problem_mark.column + 1)
+        let more = if SECOND_LOADER.contains(&problem.as_str()) { SECOND_LOADER_NOTE } else { "" };
+        format!("{context}{problem}, at line {} column {}{more}", parser.problem_mark.line + 1, parser.problem_mark.column + 1)
     }
 }
