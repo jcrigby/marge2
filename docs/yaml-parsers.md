@@ -26,8 +26,14 @@ Measured on 2026-12-25 with the versions above.
 `saphyr-parser` and `libyaml-safer` were compared with `unsafe-libyaml`
 event by event: structure, values, whether text was unquoted, and whether
 a tag was there. `serde_yaml_ng` gives only values, so its values were
-compared with Home Assistant's. The program that did this is not kept; the
-texts that matter are below.
+compared with Home Assistant's. `tools/yaml-compare` is the program; it is
+apart from Marge's build, and always damages the texts the same way:
+
+    cd tools/yaml-compare
+    cargo run --release -- compare
+    cargo run --release -- fuzz
+    cargo run --release -- time
+    cargo run --release -- show some-file.yaml
 
 ## serde_yaml_ng
 
