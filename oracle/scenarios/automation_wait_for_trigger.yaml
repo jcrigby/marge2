@@ -1,0 +1,229 @@
+# Runs that wait for a trigger. Covered: the wait ended by a state, by an
+# event, by a time of day and by a trigger with `for:`; a timeout, one that
+# ends the run and one of zero; a wait that must not see the event that
+# started its run; two runs waiting for the same event; a wait restarted, turned off, and kept across a reload
+# that leaves its automation as it was.
+description: Automations that wait for a trigger
+record_events: [automation_triggered]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    retain: true
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    retain: true
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    retain: true
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    retain: true
+    payload: {name: D, unique_id: d, command_topic: d/set}
+- id: discover_e
+  mqtt:
+    topic: homeassistant/switch/e/config
+    retain: true
+    payload: {name: E, unique_id: e, command_topic: e/set}
+- id: discover_f
+  mqtt:
+    topic: homeassistant/switch/f/config
+    retain: true
+    payload: {name: F, unique_id: f, command_topic: f/set}
+- id: discover_g
+  mqtt:
+    topic: homeassistant/switch/g/config
+    retain: true
+    payload: {name: G, unique_id: g, command_topic: g/set}
+- id: discover_h
+  mqtt:
+    topic: homeassistant/switch/h/config
+    retain: true
+    payload: {name: H, unique_id: h, command_topic: h/set}
+- id: discover_go
+  mqtt:
+    topic: homeassistant/switch/go/config
+    retain: true
+    payload: {name: Go, unique_id: go, command_topic: go/set}
+- id: at_12_00
+  advance: {to: "12:00:00"}
+- id: write_automations
+  config:
+    automations:
+    - id: state
+      alias: State
+      triggers: [{trigger: event, event_type: go_state}]
+      actions:
+      - {wait_for_trigger: {trigger: state, entity_id: switch.go, to: "on"}, timeout: 60}
+      - {action: switch.toggle, target: {entity_id: switch.a}}
+    - id: strict
+      alias: Strict
+      triggers: [{trigger: event, event_type: go_strict}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: never}], timeout: "00:01:00", continue_on_timeout: false}
+      - {action: switch.toggle, target: {entity_id: switch.b}}
+    - id: again
+      alias: Again
+      triggers: [{trigger: event, event_type: ping}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: ping}]}
+      - {action: switch.toggle, target: {entity_id: switch.c}}
+    - id: held
+      alias: Held
+      triggers: [{trigger: event, event_type: go_held}]
+      actions:
+      - {wait_for_trigger: [{trigger: state, entity_id: switch.go, to: "on", for: 30}, {trigger: time, at: "13:00:00"}], timeout: {hours: 2}, continue_on_timeout: false}
+      - {action: switch.toggle, target: {entity_id: switch.d}}
+    - id: zero
+      alias: Zero
+      triggers: [{trigger: event, event_type: go_zero}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: never}], timeout: 0}
+      - {action: switch.toggle, target: {entity_id: switch.e}}
+    - id: zero_strict
+      alias: Zero_strict
+      triggers: [{trigger: event, event_type: go_zero}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: never}], timeout: 0, continue_on_timeout: false}
+      - {action: switch.toggle, target: {entity_id: switch.e}}
+    - id: many
+      alias: Many
+      mode: parallel
+      triggers: [{trigger: event, event_type: go_many}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: many_on}], timeout: 60}
+      - {action: switch.toggle, target: {entity_id: switch.g}}
+    - id: restarted
+      alias: Restarted
+      mode: restart
+      triggers: [{trigger: event, event_type: go_restart}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: later}], timeout: 60}
+      - {action: switch.toggle, target: {entity_id: switch.h}}
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: state_waits
+  rest: {method: POST, path: /api/events/go_state}
+- id: state_ends_the_wait
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.go}}
+- id: go_off
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.go}}
+- id: state_waits_again
+  rest: {method: POST, path: /api/events/go_state}
+- id: state_times_out_and_goes_on
+  advance: 90
+- id: strict_waits
+  rest: {method: POST, path: /api/events/go_strict}
+- id: strict_times_out_and_ends
+  advance: 90
+- id: ping
+  rest: {method: POST, path: /api/events/ping}
+- id: ping_again
+  rest: {method: POST, path: /api/events/ping}
+- id: zero
+  rest: {method: POST, path: /api/events/go_zero}
+- id: many_1
+  rest: {method: POST, path: /api/events/go_many}
+- id: many_2
+  rest: {method: POST, path: /api/events/go_many}
+- id: many_go_on
+  rest: {method: POST, path: /api/events/many_on}
+- id: restarted_1
+  rest: {method: POST, path: /api/events/go_restart}
+- id: forty_seconds
+  advance: 40
+- id: restarted_2
+  rest: {method: POST, path: /api/events/go_restart}
+- id: past_the_first_timeout
+  advance: 40
+- id: later
+  rest: {method: POST, path: /api/events/later}
+- id: held_waits
+  rest: {method: POST, path: /api/events/go_held}
+- id: hold_begins
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.go}}
+- id: hold_broken
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.go}}
+- id: hold_would_have_ended
+  advance: 45
+- id: hold_begins_again
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.go}}
+- id: hold_ends_the_wait
+  advance: 45
+- id: held_waits_for_the_time
+  rest: {method: POST, path: /api/events/go_held}
+- id: at_13_00
+  advance: {to: "13:00:30"}
+- id: state_waits_off
+  rest: {method: POST, path: /api/events/go_state}
+- id: state_turned_off
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.state}}
+- id: go_off_while_off
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.go}}
+- id: go_on_while_off
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.go}}
+- id: many_3
+  rest: {method: POST, path: /api/events/go_many}
+- id: write_with_one_changed
+  config:
+    automations:
+    - id: state
+      alias: State
+      triggers: [{trigger: event, event_type: go_state}]
+      actions:
+      - {wait_for_trigger: {trigger: state, entity_id: switch.go, to: "on"}, timeout: 60}
+      - {action: switch.toggle, target: {entity_id: switch.a}}
+    - id: strict
+      alias: Strict
+      triggers: [{trigger: event, event_type: go_strict}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: never}], timeout: "00:01:00", continue_on_timeout: false}
+      - {action: switch.toggle, target: {entity_id: switch.b}}
+    - id: again
+      alias: Again
+      triggers: [{trigger: event, event_type: ping}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: ping}]}
+      - {action: switch.toggle, target: {entity_id: switch.c}}
+    - id: held
+      alias: Held
+      triggers: [{trigger: event, event_type: go_held}]
+      actions:
+      - {wait_for_trigger: [{trigger: state, entity_id: switch.go, to: "on", for: 30}, {trigger: time, at: "13:00:00"}], timeout: {hours: 2}, continue_on_timeout: false}
+      - {action: switch.toggle, target: {entity_id: switch.d}}
+    - id: zero
+      alias: Zero
+      triggers: [{trigger: event, event_type: go_zero}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: never}], timeout: "00:00:00"}
+      - {action: switch.toggle, target: {entity_id: switch.e}}
+    - id: zero_strict
+      alias: Zero_strict
+      triggers: [{trigger: event, event_type: go_zero}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: never}], timeout: 0, continue_on_timeout: false}
+      - {action: switch.toggle, target: {entity_id: switch.e}}
+    - id: many
+      alias: Many
+      mode: parallel
+      triggers: [{trigger: event, event_type: go_many}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: many_on}], timeout: 60}
+      - {action: switch.toggle, target: {entity_id: switch.g}}
+    - id: restarted
+      alias: Restarted
+      mode: restart
+      triggers: [{trigger: event, event_type: go_restart}]
+      actions:
+      - {wait_for_trigger: [{trigger: event, event_type: later}], timeout: 60}
+      - {action: switch.toggle, target: {entity_id: switch.h}}
+- id: reload
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: many_goes_on_after_the_reload
+  rest: {method: POST, path: /api/events/many_on}

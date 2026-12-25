@@ -132,6 +132,17 @@ pub enum Action {
     Call(ServiceAction),
     /// Wait this long before the next action.
     Delay(Duration),
+    /// Wait until one of the triggers fires.
+    WaitForTrigger(Wait),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Wait {
+    pub triggers: Vec<Trigger>,
+    /// The longest to wait; None for ever.
+    pub timeout: Option<Duration>,
+    /// Whether the run goes on when that has passed, rather than ends.
+    pub continue_on_timeout: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -244,63 +255,11 @@ impl Automation {
     /// a run of its own, as on the oracle.
     /// The times of day that start this automation.
     pub fn times(&self) -> Vec<TimeOfDay> {
-        let of = |t: &Trigger| if let Trigger::Time { at } = t { at.clone() } else { Vec::new() };
-        self.triggers.iter().flat_map(of).collect()
+        times(&self.triggers)
     }
 
     pub fn triggered_by(&self, event: &Event) -> Vec<Fired> {
-        self.triggers.iter().filter_map(|t| match (t, &event.data) {
-            (
-                Trigger::State { entity_ids, from, to, attribute, hold },
-                EventData::StateChanged { entity_id, old_state, new_state },
-            ) => {
-                if !entity_ids.contains(entity_id) {
-                    return None;
-                }
-                let source = format!("state of {entity_id}");
-                let fired = |new: Option<Value>, away: Option<Value>| Fired {
-                    source: source.clone(),
-                    hold: hold.map(|period| Hold {
-                        entity_id: entity_id.clone(),
-                        attribute: attribute.clone(),
-                        away: away.is_some(),
-                        value: away.or(new),
-                        period,
-                    }),
-                };
-                let value = |s: &Option<std::sync::Arc<State>>| s.as_ref().and_then(|s| value_of(s, attribute.as_deref()));
-                let (old, new) = (value(old_state), value(new_state));
-                if attribute.is_some() {
-                    // The oracle's `attributes.get(name)`: absent, null and
-                    // a removed entity are all None.
-                    let same = match (&old, &new) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => py_eq(a, b),
-                        _ => false,
-                    };
-                    return (!same).then(|| fired(new, None));
-                }
-                let (old_s, new_s) = (old.as_ref().and_then(Value::as_str), new.as_ref().and_then(Value::as_str));
-                if from.is_some() || to.is_some() {
-                    if old_s == new_s {
-                        return None;
-                    }
-                    if from.as_ref().is_some_and(|f| !old_s.is_some_and(|o| f.iter().any(|x| x == o))) {
-                        return None;
-                    }
-                    if to.as_ref().is_some_and(|t| !new_s.is_some_and(|n| t.iter().any(|x| x == n))) {
-                        return None;
-                    }
-                }
-                // With `from` alone the wait is to stay away from it.
-                let away = (from.is_some() && to.is_none()).then(|| old.clone()).flatten();
-                Some(fired(new, away))
-            }
-            (Trigger::Event { event_type }, _) if *event_type == event.event_type => {
-                Some(Fired { source: format!("event '{event_type}'"), hold: None })
-            }
-            _ => None,
-        }).collect()
+        triggered_by(&self.triggers, event)
     }
 
     pub fn conditions_hold(&self, state_of: &dyn Fn(&str) -> Option<String>) -> bool {
@@ -310,6 +269,68 @@ impl Automation {
             }
         })
     }
+}
+
+/// The times of day among `triggers`.
+pub fn times(triggers: &[Trigger]) -> Vec<TimeOfDay> {
+    let of = |t: &Trigger| if let Trigger::Time { at } = t { at.clone() } else { Vec::new() };
+    triggers.iter().flat_map(of).collect()
+}
+
+/// Which of `triggers` the event fires, in order.
+pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
+    triggers.iter().filter_map(|t| match (t, &event.data) {
+        (
+            Trigger::State { entity_ids, from, to, attribute, hold },
+            EventData::StateChanged { entity_id, old_state, new_state },
+        ) => {
+            if !entity_ids.contains(entity_id) {
+                return None;
+            }
+            let source = format!("state of {entity_id}");
+            let fired = |new: Option<Value>, away: Option<Value>| Fired {
+                source: source.clone(),
+                hold: hold.map(|period| Hold {
+                    entity_id: entity_id.clone(),
+                    attribute: attribute.clone(),
+                    away: away.is_some(),
+                    value: away.or(new),
+                    period,
+                }),
+            };
+            let value = |s: &Option<std::sync::Arc<State>>| s.as_ref().and_then(|s| value_of(s, attribute.as_deref()));
+            let (old, new) = (value(old_state), value(new_state));
+            if attribute.is_some() {
+                // The oracle's `attributes.get(name)`: absent, null and
+                // a removed entity are all None.
+                let same = match (&old, &new) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => py_eq(a, b),
+                    _ => false,
+                };
+                return (!same).then(|| fired(new, None));
+            }
+            let (old_s, new_s) = (old.as_ref().and_then(Value::as_str), new.as_ref().and_then(Value::as_str));
+            if from.is_some() || to.is_some() {
+                if old_s == new_s {
+                    return None;
+                }
+                if from.as_ref().is_some_and(|f| !old_s.is_some_and(|o| f.iter().any(|x| x == o))) {
+                    return None;
+                }
+                if to.as_ref().is_some_and(|t| !new_s.is_some_and(|n| t.iter().any(|x| x == n))) {
+                    return None;
+                }
+            }
+            // With `from` alone the wait is to stay away from it.
+            let away = (from.is_some() && to.is_none()).then(|| old.clone()).flatten();
+            Some(fired(new, away))
+        }
+        (Trigger::Event { event_type }, _) if *event_type == event.event_type => {
+            Some(Fired { source: format!("event '{event_type}'"), hold: None })
+        }
+        _ => None,
+    }).collect()
 }
 
 /// `H:M` or `H:M:S`, in digits.
@@ -407,11 +428,34 @@ fn has_template(v: &Value) -> bool {
     }
 }
 
+fn parse_wait(obj: &Map<String, Value>) -> Result<Wait, String> {
+    only_keys(obj, &["wait_for_trigger", "timeout", "continue_on_timeout"], "the action")?;
+    let triggers = match &obj["wait_for_trigger"] {
+        Value::Array(several) => several.iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?,
+        one => vec![parse_trigger(one)?],
+    };
+    if triggers.is_empty() {
+        return Err("no triggers".into());
+    }
+    Ok(Wait {
+        triggers,
+        timeout: obj.get("timeout").map(parse_period).transpose().map_err(|e| format!("timeout: {e}"))?,
+        continue_on_timeout: match obj.get("continue_on_timeout") {
+            None => true,
+            Some(Value::Bool(b)) => *b,
+            Some(v) => return Err(format!("continue_on_timeout {v} other than true or false is not implemented")),
+        },
+    })
+}
+
 fn parse_action(v: &Value) -> Result<Action, String> {
     let obj = v.as_object().ok_or("action is not a mapping")?;
     if let Some(delay) = obj.get("delay") {
         only_keys(obj, &["delay"], "delay")?;
         return parse_period(delay).map(Action::Delay).map_err(|e| format!("delay: {e}"));
+    }
+    if obj.contains_key("wait_for_trigger") {
+        return parse_wait(obj).map(Action::WaitForTrigger).map_err(|e| format!("wait_for_trigger: {e}"));
     }
     parse_call(obj).map(Action::Call)
 }
@@ -594,6 +638,23 @@ mod tests {
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"a": ["{% if 1 %}"]}}]}),
         ] {
             assert!(Automation::parse(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_wait_loads_whole_or_not_at_all() {
+        let event = json!({"trigger": "event", "event_type": "e"});
+        let wait = |v: Value| parse_action(&v);
+        let Ok(Action::WaitForTrigger(w)) = wait(json!({"wait_for_trigger": event, "timeout": "00:01:00"})) else { panic!() };
+        assert_eq!((w.triggers.len(), w.timeout, w.continue_on_timeout), (1, Some(Duration::from_secs(60)), true));
+        for refused in [
+            json!({"wait_for_trigger": []}),
+            json!({"wait_for_trigger": [{"trigger": "sun", "event": "sunset"}]}),
+            json!({"wait_for_trigger": event, "timeout": "{{ 5 }}"}),
+            json!({"wait_for_trigger": event, "continue_on_timeout": "no"}),
+            json!({"wait_for_trigger": event, "enabled": false}),
+        ] {
+            assert!(wait(refused.clone()).is_err(), "{refused}");
         }
     }
 

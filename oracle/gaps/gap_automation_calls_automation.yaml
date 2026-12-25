@@ -1,0 +1,22 @@
+# Marge refuses at load an automation that calls an automation service. The
+# wait that follows the call must not see what the call did.
+description: An automation that turns another off, then waits for a change to it
+record_events: [automation_triggered]
+config:
+  automations:
+  - id: other
+    alias: Other
+    triggers: [{trigger: event, event_type: other}]
+    actions: []
+  - id: caller
+    alias: Caller
+    triggers: [{trigger: event, event_type: go}]
+    actions:
+    - {action: automation.turn_off, target: {entity_id: automation.other}}
+    - {wait_for_trigger: [{trigger: state, entity_id: automation.other}]}
+    - {action: automation.turn_off, target: {entity_id: automation.other}}
+steps:
+- id: go
+  rest: {method: POST, path: /api/events/go}
+- id: other_on
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.other}}

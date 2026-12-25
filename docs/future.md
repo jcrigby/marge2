@@ -321,7 +321,8 @@ Not pinned, or approximated:
 - An entity announced again or removed while a call to it is in flight
   takes nothing from that call. No scenario can reach this: each step
   settles before the next.
-- Waits (`wait_template`, `wait_for_trigger`) are refused; `delay` is
+- `wait_template` is refused; `wait_for_trigger` (recorded in
+  `automation_wait_for_trigger`) and `delay` are
   implemented (see "Time and ids"). `delay: "1:99:99"` loads as 1 hour,
   99 minutes and 99 seconds, as the oracle's parser reads it (read in its
   source, not recorded).
@@ -495,7 +496,12 @@ Not yet:
 - The oracle starts a time trigger 50 to 500 ms after the second, at
   random, so automations with the same time start in no fixed order there.
   Marge starts them on the second, in the order they were loaded.
-- `wait_template` and `wait_for_trigger`, which need events to reach runs.
+- `wait_template`, which needs templates that read other entities' states.
+- A `wait_for_trigger` with an empty list of triggers, and one with
+  `enabled` or `alias`, are refused. The `wait` variable is not kept, as
+  no template in an automation could read it yet.
+- An automation cannot call `automation.*` services
+  (`gap_automation_calls_automation`).
 - Across a restart (recorded in `restart_timers`) a pending delay is
   dropped, a time of day that passed while stopped is not made up for, and
   a `for:` begins again when its entity comes back in the state it had.

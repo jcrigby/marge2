@@ -39,7 +39,7 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::automation::{Action, Automation, Fired, Hold, ServiceAction, TimeOfDay};
+use crate::automation::{Action, Automation, Fired, Hold, ServiceAction, TimeOfDay, Trigger, Wait, times, triggered_by};
 use crate::zone::Zone;
 use crate::{Context, Event, EventData, State, format_ts, valid_entity_id};
 
@@ -211,8 +211,30 @@ struct Run<C, O> {
     waiter: Option<u64>,
     /// A `queued` run waiting for the ones before it.
     queued: bool,
+    /// What it is waiting for, if it is at a wait.
+    waiting: Option<Waits>,
     /// A restarting run not yet announced, with its trigger's description.
     unannounced: Option<Option<String>>,
+}
+
+/// A run at a `wait_for_trigger`.
+struct Waits {
+    triggers: Vec<Trigger>,
+    continue_on_timeout: bool,
+    /// A trigger fired or the time ran out, and the run is about to go on.
+    over: bool,
+    /// The time ran out. It counts even if a trigger fired just before, as
+    /// long as the run has not gone on.
+    timed_out: bool,
+}
+
+/// Whose trigger a timer is for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Owner {
+    /// The automation at this index, which it starts.
+    Automation(usize),
+    /// The run with this id, whose wait it ends.
+    Run(u64),
 }
 
 /// One thing an iteration of the oracle's event loop does.
@@ -228,17 +250,18 @@ enum Item {
 
 /// What a timer does when it rings.
 enum Due {
-    /// The run's delay has ended.
+    /// The run's delay has ended, or the longest it waits for a trigger.
     Run(u64),
     /// A trigger's `for:` has passed with the entity holding: the
-    /// automation starts, in the context of the change that began it.
+    /// automation starts, in the context of the change that began it, or
+    /// the wait ends.
     Hold(Box<Waiting>),
     /// The clock shows, or is about to show, a time trigger's time.
-    Time { rt: usize, of_day: TimeOfDay, at: DateTime<Utc> },
+    Time { owner: Owner, of_day: TimeOfDay, at: DateTime<Utc> },
 }
 
 struct Waiting {
-    rt: usize,
+    owner: Owner,
     hold: Hold,
     source: String,
     context: Context,
@@ -262,6 +285,12 @@ pub struct Engine<H: Host> {
     /// with their runs, in the order handed over.
     unwritten: Vec<(u64, u64)>,
     waiters: HashMap<u64, Waiter<H::Reply>>,
+    /// Runs waiting for a trigger, in the order they began to: after the
+    /// automations, events reach them in this order.
+    waits: Vec<u64>,
+    /// What is queued now is still taken up by this iteration, or by the
+    /// next one if none is under way.
+    early: bool,
     /// Events the current iteration may still take.
     budget: usize,
     /// How many starts are under way inside one another.
@@ -304,6 +333,8 @@ impl<H: Host> Engine<H> {
             next: VecDeque::new(),
             unwritten: Vec::new(),
             waiters: HashMap::new(),
+            waits: Vec::new(),
+            early: true,
             budget: EVENTS_PER_ITERATION,
             depth: 0,
             unheard: HashSet::new(),
@@ -479,10 +510,13 @@ impl<H: Host> Engine<H> {
             run.rt = moved[run.rt];
         }
         for due in self.due.values_mut() {
-            match due {
-                Due::Hold(w) => w.rt = moved[w.rt],
-                Due::Time { rt, .. } => *rt = moved[*rt],
-                Due::Run(_) => {}
+            let owner = match due {
+                Due::Hold(w) => &mut w.owner,
+                Due::Time { owner, .. } => owner,
+                Due::Run(_) => continue,
+            };
+            if let Owner::Automation(i) = owner {
+                *i = moved[*i];
             }
         }
     }
@@ -588,6 +622,8 @@ impl<H: Host> Engine<H> {
                 Due::Run(_) | Due::Time { .. } => true,
             });
         }
+        // A wait begun by what the event starts does not see the event.
+        let waits = self.waits.clone();
         for i in 0..self.runtimes.len() {
             if self.runtimes[i].gone || !self.runtimes[i].enabled {
                 continue;
@@ -595,9 +631,20 @@ impl<H: Host> Engine<H> {
             for Fired { source, hold } in self.runtimes[i].automation.triggered_by(event) {
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
-                    self.set_timer(at, Due::Hold(Box::new(Waiting { rt: i, hold, source, context: event.context.clone() })));
+                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Automation(i), hold, source, context: event.context.clone() })));
                 } else if self.conditions_hold(i) {
                     self.start(i, Some(source), Some(&event.context), None).await;
+                }
+            }
+        }
+        for id in waits {
+            let Some(waiting) = self.runs.get(&id).and_then(|r| r.waiting.as_ref()) else { continue };
+            for Fired { source, hold } in triggered_by(&waiting.triggers, event) {
+                if let Some(hold) = hold {
+                    let at = self.host.monotonic().saturating_add(hold.period);
+                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Run(id), hold, source, context: event.context.clone() })));
+                } else {
+                    self.end_wait(id, false);
                 }
             }
         }
@@ -618,6 +665,7 @@ impl<H: Host> Engine<H> {
         if now.is_empty() {
             return self.budget == 0;
         }
+        self.early = false;
         for item in now {
             match item {
                 Item::Write => {
@@ -647,6 +695,7 @@ impl<H: Host> Engine<H> {
             }
             self.take_events().await;
         }
+        self.early = true;
         true
     }
 
@@ -664,15 +713,71 @@ impl<H: Host> Engine<H> {
 
     /// Set the timers of an automation's time triggers.
     fn set_times(&mut self, i: usize) {
-        for of_day in self.runtimes[i].automation.times() {
+        self.watch_times(Owner::Automation(i), self.runtimes[i].automation.times());
+    }
+
+    fn watch_times(&mut self, owner: Owner, times: Vec<TimeOfDay>) {
+        for of_day in times {
             let at = of_day.next(self.host.now(), &self.host.time_zone());
-            self.set_time(i, of_day, at);
+            self.set_time(owner, of_day, at);
         }
     }
 
-    fn set_time(&mut self, rt: usize, of_day: TimeOfDay, at: DateTime<Utc>) {
+    /// Begin a `wait_for_trigger`: whether the run goes straight on.
+    async fn begin_wait(&mut self, id: u64, wait: Wait) -> bool {
+        let Wait { triggers, timeout, continue_on_timeout } = wait;
+        if timeout.is_some_and(|t| t.is_zero()) {
+            if !continue_on_timeout {
+                self.finish(id);
+            }
+            return continue_on_timeout;
+        }
+        // What the run did until now reached the triggers as it did it, on
+        // the oracle; the wait must not see it.
+        if self.depth < NESTED_STARTS {
+            self.depth += 1;
+            Box::pin(self.take_events()).await;
+            self.depth -= 1;
+        }
+        // That may have ended the run.
+        let Some(run) = self.runs.get_mut(&id) else { return false };
+        let times = times(&triggers);
+        run.waiting = Some(Waits { triggers, continue_on_timeout, over: false, timed_out: false });
+        self.waits.push(id);
+        if let Some(timeout) = timeout {
+            let at = self.host.monotonic().saturating_add(timeout);
+            self.set_timer(at, Due::Run(id));
+        }
+        self.watch_times(Owner::Run(id), times);
+        false
+    }
+
+    /// A trigger fired, or the time ran out, for a waiting run: it goes on
+    /// two iterations after, as from a delay.
+    fn end_wait(&mut self, id: u64, timed_out: bool) {
+        let early = self.early;
+        let Some(waiting) = self.runs.get_mut(&id).and_then(|r| r.waiting.as_mut()) else { return };
+        waiting.timed_out |= timed_out;
+        if !std::mem::replace(&mut waiting.over, true) {
+            // What is queued before the items are taken up counts this
+            // iteration too.
+            self.next.push_back(Item::Wake(id, if early { 2 } else { 1 }));
+        }
+    }
+
+    /// The run no longer waits: drop its triggers and their timers.
+    fn leave_wait(&mut self, id: u64) {
+        self.waits.retain(|w| *w != id);
+        self.due.retain(|_, d| match d {
+            Due::Run(run) => *run != id,
+            Due::Hold(w) => w.owner != Owner::Run(id),
+            Due::Time { owner, .. } => *owner != Owner::Run(id),
+        });
+    }
+
+    fn set_time(&mut self, owner: Owner, of_day: TimeOfDay, at: DateTime<Utc>) {
         let wait = (at - self.host.now()).to_std().unwrap_or_default();
-        self.set_timer(self.host.monotonic().saturating_add(wait), Due::Time { rt, of_day, at });
+        self.set_timer(self.host.monotonic().saturating_add(wait), Due::Time { owner, of_day, at });
     }
 
     /// Ring the timers that are due, in the order they fall due. On the
@@ -688,24 +793,36 @@ impl<H: Host> Engine<H> {
             self.timers.pop();
             match self.due.remove(&timer) {
                 // A run stopped meanwhile is gone, and its wake does nothing.
+                Some(Due::Run(id)) if self.waits.contains(&id) => self.end_wait(id, true),
                 Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 2)),
-                Some(Due::Hold(w)) if self.conditions_hold(w.rt) => {
-                    self.start(w.rt, Some(w.source), Some(&w.context), None).await;
-                }
-                Some(Due::Time { rt, of_day, at }) => {
+                Some(Due::Hold(w)) => match w.owner {
+                    Owner::Run(id) => self.end_wait(id, false),
+                    Owner::Automation(i) if self.conditions_hold(i) => {
+                        self.start(i, Some(w.source), Some(&w.context), None).await;
+                    }
+                    Owner::Automation(_) => {}
+                },
+                Some(Due::Time { owner, of_day, at }) => {
                     // The wall clock may have been set back meanwhile.
                     let (shown, zone) = (self.host.now(), self.host.time_zone());
                     if shown < at {
-                        self.set_time(rt, of_day, at);
+                        self.set_time(owner, of_day, at);
                         continue;
                     }
                     // However many times passed at once, one start.
-                    self.set_time(rt, of_day, of_day.next(shown + TimeDelta::seconds(1), &zone));
-                    if of_day.on_day(shown, &zone) && self.conditions_hold(rt) {
-                        self.start(rt, Some("time".into()), None, None).await;
+                    self.set_time(owner, of_day, of_day.next(shown + TimeDelta::seconds(1), &zone));
+                    if !of_day.on_day(shown, &zone) {
+                        continue;
+                    }
+                    match owner {
+                        Owner::Run(id) => self.end_wait(id, false),
+                        Owner::Automation(i) if self.conditions_hold(i) => {
+                            self.start(i, Some("time".into()), None, None).await;
+                        }
+                        Owner::Automation(_) => {}
                     }
                 }
-                Some(Due::Hold(_)) | None => {}
+                None => {}
             }
         }
     }
@@ -728,15 +845,15 @@ impl<H: Host> Engine<H> {
             return;
         }
         let mut times: Vec<_> = self.due.iter().filter_map(|(timer, d)| match d {
-            Due::Time { rt, of_day, at } => Some((*at, *timer, *rt, *of_day)),
+            Due::Time { owner, of_day, at } => Some((*at, *timer, *owner, *of_day)),
             _ => None,
         }).collect();
         times.sort_unstable_by_key(|(at, timer, ..)| (*at, *timer));
-        for (at, timer, rt, of_day) in times {
+        for (at, timer, owner, of_day) in times {
             self.due.remove(&timer);
             let passed = at <= now && moved > MADE_UP_FOR;
             let at = if passed { of_day.next(now, &self.host.time_zone()) } else { at };
-            self.set_time(rt, of_day, at);
+            self.set_time(owner, of_day, at);
         }
     }
 
@@ -763,8 +880,8 @@ impl<H: Host> Engine<H> {
     /// detached: turned off, or removed by a reload.
     fn drop_timers(&mut self, i: usize) {
         self.due.retain(|_, d| match d {
-            Due::Hold(w) => w.rt != i,
-            Due::Time { rt, .. } => *rt != i,
+            Due::Hold(w) => w.owner != Owner::Automation(i),
+            Due::Time { owner, .. } => *owner != Owner::Automation(i),
             Due::Run(_) => true,
         });
     }
@@ -833,6 +950,7 @@ impl<H: Host> Engine<H> {
             outcome: None,
             waiter,
             queued,
+            waiting: None,
             unannounced: None,
         });
         self.runtimes[i].runs.push(id);
@@ -909,6 +1027,7 @@ impl<H: Host> Engine<H> {
             let name = match &rt.automation.actions[index] {
                 Action::Call(c) => format!("{}.{}", c.domain, c.service),
                 Action::Delay(_) => "delay".into(),
+                Action::WaitForTrigger(_) => "wait_for_trigger".into(),
             };
             let message = format!("{}: action {name} failed, so the run ends: {why}", rt.automation.alias);
             self.host.log(message);
@@ -925,6 +1044,14 @@ impl<H: Host> Engine<H> {
         }
         let Some(run) = self.runs.get_mut(&id) else { return false };
         let i = run.rt;
+        if let Some(waits) = run.waiting.take() {
+            self.leave_wait(id);
+            if waits.timed_out && !waits.continue_on_timeout {
+                self.finish(id);
+                return false;
+            }
+            return true;
+        }
         if let Some(outcome) = run.outcome.take()
             && let Some(why) = outcome.failure()
         {
@@ -949,6 +1076,7 @@ impl<H: Host> Engine<H> {
                         self.set_timer(at, Due::Run(id));
                         return false;
                     }
+                    Action::WaitForTrigger(wait) => return self.begin_wait(id, wait).await,
                 };
                 let (index, context) = (run.next - 1, run.context.clone());
                 match self.host.prepare(action, context) {
@@ -1009,6 +1137,9 @@ impl<H: Host> Engine<H> {
     async fn stop(&mut self, id: u64) {
         let Some(run) = self.runs.remove(&id) else { return };
         self.runtimes[run.rt].runs.retain(|r| *r != id);
+        if run.waiting.is_some() {
+            self.leave_wait(id);
+        }
         for token in run.parts {
             self.host.cancel(token).await;
         }
@@ -1999,6 +2130,89 @@ mod tests {
             at_second(&mut engine, next);
             assert_eq!(engine.host().triggered(), starts + 1);
         }
+    }
+
+    /// On `switch.go`, wait as `wait` says, then toggle `switch.x`.
+    fn waits(wait: Value) -> Engine<Fake> {
+        let mut actions = toggle("switch.x");
+        actions.as_array_mut().unwrap().insert(0, wait);
+        let mut engine = Engine::new(Fake::new(), vec![automation("W", "parallel", "switch.go", actions)]);
+        poke(&mut engine, "switch.go", "on");
+        assert!(!block_on(engine.iterate()), "nothing to do until the wait ends");
+        engine
+    }
+
+    #[test]
+    fn a_wait_ends_with_its_trigger_and_leaves_nothing_behind() {
+        let on = |id: &str| json!({"trigger": "state", "entity_id": id});
+        let mut engine = waits(json!({"wait_for_trigger": [on("switch.a"), on("switch.go"), {"trigger": "time", "at": "20:00:00"}], "timeout": 60}));
+        assert!(engine.host().begun.is_empty(), "the change that began the run does not end its wait");
+        poke(&mut engine, "switch.a", "on");
+        block_on(engine.settle());
+        assert!(engine.due.is_empty() && engine.waits.is_empty(), "the timeout and the time are dropped");
+        assert_eq!(engine.host().begun, ["switch.x"]);
+        at_second(&mut engine, 7200);
+        assert_eq!(engine.host().begun, ["switch.x"]);
+        assert_eq!(current(&engine, "automation.w"), 0);
+    }
+
+    #[test]
+    fn a_wait_that_runs_out_goes_on_or_ends_the_run() {
+        for (goes_on, begun) in [(true, 1), (false, 0)] {
+            let mut engine = waits(json!({
+                "wait_for_trigger": {"trigger": "event", "event_type": "never"}, "timeout": 30, "continue_on_timeout": goes_on,
+            }));
+            at_second(&mut engine, 29);
+            assert_eq!(current(&engine, "automation.w"), 1);
+            at_second(&mut engine, 30);
+            assert_eq!(current(&engine, "automation.w"), 0);
+            assert_eq!(engine.host().begun.len(), begun);
+        }
+    }
+
+    /// The same when the trigger comes from what another run does, within
+    /// an iteration.
+    #[test]
+    fn a_wait_ended_by_another_run_goes_on_two_iterations_after() {
+        let mut actions = toggle("switch.x");
+        actions.as_array_mut().unwrap().insert(0, json!({"wait_for_trigger": {"trigger": "state", "entity_id": "switch.a"}}));
+        let other = automation("O", "single", "switch.b", toggle("switch.a"));
+        let mut engine = Engine::new(Fake::new(), vec![automation("W", "single", "switch.go", actions), other]);
+        poke(&mut engine, "switch.go", "on");
+        poke(&mut engine, "switch.b", "on");
+        while engine.host().state_of("switch.a").is_none() {
+            assert!(block_on(engine.iterate()));
+        }
+        let mut iterations = 0;
+        while !engine.host().begun.iter().any(|b| b == "switch.x") {
+            assert!(block_on(engine.iterate()));
+            iterations += 1;
+        }
+        assert_eq!(iterations, 2);
+    }
+
+    /// Two iterations after the one its trigger came in or just before.
+    #[test]
+    fn a_wait_goes_on_two_iterations_after_its_trigger() {
+        let mut engine = waits(json!({"wait_for_trigger": {"trigger": "state", "entity_id": "switch.a"}}));
+        engine.host_mut().set("switch.a", "on");
+        let mut iterations = 0;
+        while engine.host().begun.is_empty() {
+            assert!(block_on(engine.iterate()));
+            iterations += 1;
+        }
+        assert_eq!(iterations, 3);
+    }
+
+    #[test]
+    fn a_run_stopped_at_a_wait_stops_listening() {
+        let mut engine = waits(json!({"wait_for_trigger": {"trigger": "state", "entity_id": "switch.a", "for": 5}, "timeout": 60}));
+        poke(&mut engine, "switch.a", "on");
+        assert_eq!(engine.due.len(), 2);
+        command(&mut engine, "turn_off", 1);
+        assert!(engine.due.is_empty() && engine.waits.is_empty());
+        at_second(&mut engine, 100);
+        assert!(engine.host().begun.is_empty());
     }
 
     #[test]
