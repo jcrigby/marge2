@@ -541,9 +541,10 @@ libyaml (`yaml/events.rs`) is the only unsafe code in Marge's own source.
   as the oracle does, and says nothing.
 - `unsafe-libyaml` was archived by its author in March 2024, and RustSec
   lists it as unmaintained (RUSTSEC-2024-0449). It has no open advisory for
-  the version used. Who carries fixes is the owner's to settle. A pure
-  Rust port (`libyaml-safer` 0.3.0) panics on a tag before a comma, as in
-  `[!a, 1]`; a YAML 1.2 parser refuses files the oracle reads.
+  the version used. Who carries fixes is the owner's to settle. The other
+  parsers tried, and how each failed, are in `docs/yaml-parsers.md`.
+- A file that begins with a byte-order mark and has more than one entry is
+  refused; the oracle reads it.
 - `automations.yaml` may be 4 MiB at most, as reading takes some twenty
   times that in memory; the oracle has no limit.
 - Nesting beyond 128 levels, and files that come to more than a million
