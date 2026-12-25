@@ -5,7 +5,7 @@ use std::sync::Arc;
 use marge_core::call::Call;
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
 use marge_core::number::{py_float, py_repr_float};
-use marge_core::{Context, Event, EventData, State};
+use marge_core::{Context, Event, EventData, State, called_ids};
 use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 
@@ -110,6 +110,9 @@ pub fn check_for_automation(domain: &str, service: &str, data: &Map<String, Valu
         // It would have to re-enter the automation task.
         return Err(format!("action {domain}.{service}: calling automation services from an action is not implemented"));
     }
+    if let Some(ids) = data.get("entity_id") {
+        called_ids(ids).map_err(|e| format!("action {domain}.{service}: {e}"))?;
+    }
     validate(domain, service, data).map(|_| ()).map_err(|e| match e {
         ServiceError::Invalid(m) | ServiceError::Unimplemented(m) => format!("action {domain}.{service}: {m}"),
         other => format!("action {domain}.{service}: {other:?}"),
@@ -149,9 +152,8 @@ fn announce(
             }
             Vec::new()
         }
-        Some(Value::String(s)) => vec![s.clone()],
-        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
-        _ => return Err(ServiceError::NoTarget),
+        None | Some(Value::Null) => return Err(ServiceError::NoTarget),
+        Some(ids) => called_ids(ids).map_err(ServiceError::Invalid)?,
     };
     let call = validate(domain, service, data)?;
     if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {

@@ -111,6 +111,36 @@ pub fn valid_entity_id(id: &str) -> bool {
     part_ok(domain) && part_ok(object) && !id.contains("__")
 }
 
+/// The entity ids a configuration or a call names, as the oracle reads
+/// them: in lower case, and several in one text with commas between.
+pub fn entity_ids(v: &Value) -> Result<Vec<String>, String> {
+    let named: Vec<&str> = match v {
+        Value::String(s) => s.split(',').map(str::trim).collect(),
+        Value::Array(a) => a
+            .iter()
+            .map(|id| id.as_str().ok_or_else(|| format!("{id} is not an entity id")))
+            .collect::<Result<_, _>>()?,
+        _ => return Err(format!("{v} is neither an entity id nor a list of them")),
+    };
+    named
+        .into_iter()
+        .map(|id| {
+            let lower = id.to_lowercase();
+            if valid_entity_id(&lower) { Ok(lower) } else { Err(format!("{id:?} is not an entity id")) }
+        })
+        .collect()
+}
+
+/// The entities a service call names: as [`entity_ids`], or the word `all`,
+/// which stays as it is, or `none`.
+pub fn called_ids(v: &Value) -> Result<Vec<String>, String> {
+    match v.as_str().map(str::to_lowercase).as_deref() {
+        Some("all") => Ok(vec!["all".into()]),
+        Some("none") => Ok(Vec::new()),
+        _ => entity_ids(v),
+    }
+}
+
 #[derive(Default)]
 pub struct StateMachine {
     states: HashMap<String, Arc<State>>,

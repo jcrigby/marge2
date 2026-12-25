@@ -83,7 +83,8 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
     };
     Ok(entries
         .iter()
-        .filter_map(|v| match v.as_ref().map_err(String::clone).and_then(Automation::parse).and_then(|a| {
+        .enumerate()
+        .filter_map(|(at, v)| match v.as_ref().map_err(String::clone).and_then(Automation::parse).and_then(|a| {
             for action in &a.actions {
                 if let Action::Call(call) = action {
                     services::check_for_automation(&call.domain, &call.service, &call.data)?;
@@ -93,7 +94,9 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         }) {
             Ok(a) => Some(a),
             Err(e) => {
-                tracing::warn!(path = %path.display(), error = %e, "automation not loaded");
+                // Counted from 1, for looking it up in the file.
+                let alias = v.as_ref().ok().and_then(|v| v["alias"].as_str());
+                tracing::warn!(path = %path.display(), entry = at + 1, alias, error = %e, "automation not loaded");
                 None
             }
         })

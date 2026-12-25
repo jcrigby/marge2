@@ -10,6 +10,11 @@ export UV_SYSTEM_CERTS=1
 
 command -v mosquitto >/dev/null || { echo "mosquitto is not installed (apt-get install -y mosquitto)"; exit 2; }
 
+echo "== vendored sources"
+# As taken in, but for changes listed in vendor/README.md: after one, list
+# it there and run
+#   git ls-files vendor/unsafe-libyaml | xargs sha256sum > vendor/SHA256SUMS
+sha256sum --quiet --check vendor/SHA256SUMS
 echo "== build"
 cargo build --quiet
 echo "== core purity (no clock, no random source, no printing)"

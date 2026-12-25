@@ -187,8 +187,9 @@ Marge refuses these or has not yet checked them against the oracle:
 
 ## Automations that Marge refuses for now
 
-Each is logged with the reason and the automation is not loaded, where the
-oracle would load it:
+`tools/corpus` measures which matter (`docs/coverage.md`). Each is logged
+with its place in the file, its name and the reason, and is not loaded,
+where the oracle would load it:
 
 - Actions whose `data` or `target` holds a template.
 - Actions that target by `area_id`, `device_id`, `floor_id` or `label_id`.
@@ -197,6 +198,8 @@ oracle would load it:
 - Actions calling a service Marge does not have, calling an automation
   service, or with data the service would refuse. The oracle loads these
   and fails when the action runs.
+- State conditions whose `state` names a helper such as `input_text.x`: the
+  oracle compares with that entity's state.
 - State triggers with `attribute` together with `from` or `to`: the oracle
   matches those against attribute values of any type, not text. A bare
   `attribute` trigger is implemented.

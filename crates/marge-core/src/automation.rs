@@ -9,7 +9,7 @@ use std::time::Duration;
 use chrono::{DateTime, Datelike, NaiveTime, TimeDelta, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::state::{Event, EventData, State, py_eq};
+use crate::state::{Event, EventData, State, called_ids, entity_ids, py_eq};
 use crate::zone::Zone;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -161,7 +161,7 @@ pub struct Automation {
     pub triggers: Vec<Trigger>,
     pub conditions: Vec<Condition>,
     pub actions: Vec<Action>,
-    /// The configuration as written. An automation without an id is told
+    /// The configuration as written, but for `service`. An automation without an id is told
     /// apart from others at a reload by its alias and this, as the oracle
     /// tells them apart.
     pub raw: Value,
@@ -183,17 +183,56 @@ fn only_keys(obj: &Map<String, Value>, allowed: &[&str], what: &str) -> Result<(
     }
 }
 
-fn list<'a>(obj: &'a Map<String, Value>, key: &str) -> Result<&'a [Value], String> {
+/// The items under `key`; one item stands for a list of it.
+fn list<'a>(obj: &'a Map<String, Value>, key: &str) -> &'a [Value] {
     match obj.get(key) {
-        None | Some(Value::Null) => Ok(&[]),
-        Some(Value::Array(a)) => Ok(a),
-        Some(_) => Err(format!("`{key}` must be a list")),
+        None | Some(Value::Null) => &[],
+        Some(Value::Array(a)) => a,
+        Some(one) => std::slice::from_ref(one),
     }
+}
+
+/// Give `old`, the name a key had in earlier releases and may still have,
+/// its present one. Both at once are refused, as on the oracle.
+fn rename(obj: &mut Map<String, Value>, old: &str, new: &str) -> Result<(), String> {
+    if !obj.contains_key(old) {
+        return Ok(());
+    }
+    if obj.contains_key(new) {
+        return Err(format!("both `{old}` and `{new}` are given"));
+    }
+    if let Some(v) = obj.remove(old) {
+        obj.insert(new.to_string(), v);
+    }
+    Ok(())
+}
+
+/// The configuration two loads are compared by. The oracle renames an
+/// action's `service` in the very mapping it compares, so that spelling
+/// makes no difference to a reload; the others do.
+fn compared(v: &Value) -> Value {
+    let mut v = v.clone();
+    for key in ["action", "actions"] {
+        let actions: &mut [Value] = match v.get_mut(key) {
+            Some(Value::Array(several)) => several,
+            Some(one) => std::slice::from_mut(one),
+            None => continue,
+        };
+        for action in actions.iter_mut().filter_map(Value::as_object_mut) {
+            // Parsing refuses an action that has both.
+            let _ = rename(action, "service", "action");
+        }
+    }
+    v
 }
 
 impl Automation {
     pub fn parse(v: &Value) -> Result<Automation, String> {
-        let obj = v.as_object().ok_or("automation is not a mapping")?;
+        let mut obj = v.as_object().ok_or("automation is not a mapping")?.clone();
+        for (old, new) in [("trigger", "triggers"), ("condition", "conditions"), ("action", "actions")] {
+            rename(&mut obj, old, new)?;
+        }
+        let obj = &obj;
         only_keys(
             obj,
             &["id", "alias", "description", "initial_state", "mode", "max", "max_exceeded", "triggers", "conditions", "actions"],
@@ -207,11 +246,11 @@ impl Automation {
             Some(Value::String(id)) => Some(id.clone()),
             Some(other) => return Err(format!("automation `{alias}`: id must be text, not {other}")),
         };
-        let triggers = list(obj, "triggers")?.iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?;
-        let conditions = list(obj, "conditions")?.iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
-        let actions = list(obj, "actions")?.iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
+        let triggers = list(obj, "triggers").iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?;
+        let conditions = list(obj, "conditions").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
+        let actions = list(obj, "actions").iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
         Ok(Automation {
-            raw: v.clone(),
+            raw: compared(v),
             id,
             alias,
             mode: match obj.get("mode") {
@@ -351,11 +390,13 @@ fn parse_time_of_day(v: &Value) -> Result<NaiveTime, String> {
 }
 
 fn parse_trigger(v: &Value) -> Result<Trigger, String> {
-    let obj = v.as_object().ok_or("trigger is not a mapping")?;
+    let mut obj = v.as_object().ok_or("trigger is not a mapping")?.clone();
+    rename(&mut obj, "platform", "trigger")?;
+    let obj = &obj;
     match obj.get("trigger").and_then(Value::as_str) {
         Some("state") => {
             only_keys(obj, &["trigger", "entity_id", "from", "to", "attribute", "for"], "state trigger")?;
-            let entity_ids = obj.get("entity_id").and_then(strings).ok_or("state trigger has no entity_id")?;
+            let entity_ids = entity_ids(obj.get("entity_id").ok_or("state trigger has no entity_id")?).map_err(|e| format!("state trigger: {e}"))?;
             let opt = |k: &str| match obj.get(k) {
                 None => Ok(None),
                 Some(v) => strings(v).map(Some).ok_or(format!("state trigger `{k}` must be a string or list")),
@@ -408,10 +449,14 @@ fn parse_condition(v: &Value) -> Result<Condition, String> {
     match obj.get("condition").and_then(Value::as_str) {
         Some("state") => {
             only_keys(obj, &["condition", "entity_id", "state"], "state condition")?;
-            Ok(Condition::State {
-                entity_ids: obj.get("entity_id").and_then(strings).ok_or("state condition has no entity_id")?,
-                states: obj.get("state").and_then(strings).ok_or("state condition has no state")?,
-            })
+            let ids = obj.get("entity_id").ok_or("state condition has no entity_id")?;
+            let states = obj.get("state").and_then(strings).ok_or("state condition has no state")?;
+            // The oracle compares with that entity's state, not this text.
+            const HELPERS: [&str; 5] = ["input_select.", "input_text.", "input_number.", "input_boolean.", "input_datetime."];
+            if let Some(helper) = states.iter().find(|s| HELPERS.iter().any(|h| s.starts_with(h))) {
+                return Err(format!("state condition: comparing with the state of {helper} is not implemented"));
+            }
+            Ok(Condition::State { entity_ids: entity_ids(ids).map_err(|e| format!("state condition: {e}"))?, states })
         }
         Some(other) => Err(format!("condition `{other}` is not implemented")),
         None => Err("condition has no `condition` key".into()),
@@ -515,25 +560,39 @@ fn decimal(s: &str) -> Option<f64> {
 }
 
 fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
-    only_keys(obj, &["action", "target", "data"], "action")?;
-    let name = obj.get("action").and_then(Value::as_str).ok_or("action has no `action` key")?;
+    let mut obj = obj.clone();
+    rename(&mut obj, "service", "action")?;
+    only_keys(&obj, &["action", "target", "data", "data_template", "entity_id"], "action")?;
+    let name = obj.get("action").and_then(Value::as_str).ok_or("action has no `action` key")?.to_lowercase();
     let (domain, service) = name.split_once('.').ok_or(format!("action `{name}` is not domain.service"))?;
-    if let Some(at) = ["data", "target"].iter().find(|k| obj.get(**k).is_some_and(has_template)) {
+    if let Some((at, _)) = obj.iter().find(|(_, v)| has_template(v)) {
         return Err(format!("action `{at}` with a template in it is not implemented"));
     }
-    let mut data = match obj.get("data") {
-        None | Some(Value::Null) => Map::new(),
-        Some(Value::Object(m)) => m.clone(),
-        Some(_) => return Err("action `data` must be a mapping".into()),
-    };
-    if let Some(target) = obj.get("target") {
-        let target = target.as_object().ok_or("action `target` must be a mapping")?;
-        for (k, v) in target {
-            if k != "entity_id" {
-                return Err(format!("action target `{k}` is not implemented"));
-            }
-            data.insert(k.clone(), if v.is_string() { json!([v]) } else { v.clone() });
+    let mut data = Map::new();
+    // `data_template` is from when `data` took no templates; it wins.
+    for key in ["data", "data_template"] {
+        match obj.get(key) {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(m)) => data.extend(m.clone()),
+            Some(_) => return Err(format!("action `{key}` must be a mapping")),
         }
+    }
+    let mut target = match obj.get("target") {
+        None => Map::new(),
+        Some(target) => target.as_object().ok_or("action `target` must be a mapping")?.clone(),
+    };
+    if let Some(k) = target.keys().find(|k| *k != "entity_id") {
+        return Err(format!("action target `{k}` is not implemented"));
+    }
+    // An `entity_id` beside the action wins over the target's.
+    if let Some(ids) = obj.get("entity_id") {
+        target.insert("entity_id".into(), ids.clone());
+    }
+    if let Some(ids) = target.get("entity_id") {
+        let named = called_ids(ids).map_err(|e| format!("action {name}: {e}"))?;
+        // `all` and `none` go into the call as words, ids as a list.
+        let word = ids.as_str().map(str::to_lowercase).filter(|w| w == "all" || w == "none");
+        data.insert("entity_id".into(), word.map_or(json!(named), Value::String));
     }
     Ok(ServiceAction { domain: domain.to_string(), service: service.to_string(), data })
 }
@@ -638,6 +697,60 @@ mod tests {
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"a": ["{% if 1 %}"]}}]}),
         ] {
             assert!(Automation::parse(&bad).is_err(), "{bad}");
+        }
+    }
+
+    /// What the older spellings come to is recorded (`automation_spellings`);
+    /// these are left out there as here.
+    #[test]
+    fn a_key_given_in_both_spellings_is_refused() {
+        let event = json!({"trigger": "event", "event_type": "e"});
+        for bad in [
+            json!({"alias": "A", "trigger": event, "triggers": event, "actions": []}),
+            json!({"alias": "A", "triggers": [], "condition": [], "conditions": [], "actions": []}),
+            json!({"alias": "A", "triggers": [], "action": [], "actions": []}),
+            json!({"alias": "A", "triggers": [{"trigger": "event", "platform": "event", "event_type": "e"}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "service": "light.turn_on"}]}),
+            json!({"alias": "A", "actions": [{"service": "light.turn_on", "data_template": {"brightness": "{{ 3 }}"}}]}),
+            json!({"alias": "A", "actions": [{"service": "light.turn_on", "entity_id": "{{ x }}"}]}),
+            json!({"alias": "A", "actions": [{"service": "light.turn_on", "entity_id": "light"}]}),
+            json!({"alias": "A", "actions": [{"service": "light.turn_on", "target": {"entity_id": ["all"]}}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "all"}]}),
+            json!({"alias": "A", "conditions": ["{{ true }}"]}),
+            json!({"alias": "A", "conditions": {"condition": "state", "entity_id": "a.b", "state": "input_text.c"}}),
+        ] {
+            assert!(Automation::parse(&bad).is_err(), "{bad}");
+        }
+    }
+
+    proptest! {
+        /// However an automation is spelled, it is the same automation.
+        #[test]
+        fn the_older_spelling_means_the_same(
+            old in proptest::array::uniform7(any::<bool>()), capitals in any::<bool>(),
+        ) {
+            let id = |s: &str| json!(if capitals { s.to_uppercase() } else { s.to_string() });
+            let one = |bare: bool, v: Value| if bare { v } else { json!([v]) };
+            let name = |old: bool, was: &'static str, now: &'static str| if old { was } else { now };
+            let trigger = json!({name(old[0], "platform", "trigger"): "state", "entity_id": id("switch.a"), "to": "on"});
+            let condition = json!({"condition": "state", "entity_id": id("switch.b"), "state": "on"});
+            let mut action = json!({name(old[1], "service", "action"): "light.turn_on", name(old[2], "data_template", "data"): {"brightness": 3}});
+            if old[3] { action["entity_id"] = id("light.c") } else { action["target"] = json!({"entity_id": id("light.c")}) }
+            let spelled = Automation::parse(&json!({
+                "alias": "A",
+                name(old[4], "trigger", "triggers"): one(old[5], trigger),
+                name(old[4], "condition", "conditions"): one(old[6], condition),
+                name(old[4], "action", "actions"): one(old[5], action),
+            })).unwrap();
+            let plain = Automation::parse(&json!({
+                "alias": "A",
+                "triggers": [{"trigger": "state", "entity_id": ["switch.a"], "to": "on"}],
+                "conditions": [{"condition": "state", "entity_id": ["switch.b"], "state": "on"}],
+                "actions": [{"action": "light.turn_on", "target": {"entity_id": ["light.c"]}, "data": {"brightness": 3}}],
+            })).unwrap();
+            prop_assert_eq!(spelled.triggers, plain.triggers);
+            prop_assert_eq!(spelled.conditions, plain.conditions);
+            prop_assert_eq!(spelled.actions, plain.actions);
         }
     }
 

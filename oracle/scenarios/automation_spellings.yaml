@@ -1,0 +1,132 @@
+# The spellings from before 2024, which Home Assistant still takes and most
+# published configurations still use: `trigger:`, `condition:` and `action:`
+# at the top, `platform:` in a trigger, `service:`, `data_template:` and
+# `entity_id:` in an action, and one item where a list is meant. Entity ids
+# may be in capitals or several in one text, whatever the spelling. The
+# reload changes only spellings of automations without an id, which are told
+# apart by their configuration.
+description: Automations in the older and shorter spellings
+record_events: [automation_triggered, call_service]
+config:
+  automations:
+  - id: old
+    alias: Old
+    trigger:
+      platform: event
+      event_type: old_go
+    condition:
+      condition: state
+      entity_id: switch.a
+      state: 'off'
+    action:
+      service: switch.turn_on
+      entity_id: switch.a
+  - id: lists
+    alias: Lists
+    trigger:
+    - platform: state
+      entity_id: switch.a
+      to: 'on'
+    action:
+    - service: light.turn_on
+      entity_id: light.c
+      data_template: {brightness: 100}
+    - service: switch.turn_on
+      data: {entity_id: switch.b}
+  - id: ids
+    alias: Ids
+    triggers: {trigger: state, entity_id: 'SWITCH.A, switch.B', to: 'off'}
+    conditions: {condition: state, entity_id: Light.C, state: 'on'}
+    actions: {action: light.turn_off, target: {entity_id: 'LIGHT.C , light.d'}}
+  - id: both
+    alias: Both
+    triggers: [{trigger: event, event_type: both_go}]
+    actions:
+    - action: light.turn_on
+      data: {brightness: 10, transition: 1}
+      data_template: {brightness: 20}
+      target: {entity_id: light.c}
+      entity_id: light.d
+    - action: switch.turn_off
+      data: {entity_id: SWITCH.B}
+  - id: nothing
+    alias: Nothing
+    triggers: [{trigger: event, event_type: nothing_go}]
+    conditions:
+    actions:
+  - alias: Loose top
+    trigger: {platform: event, event_type: top_go}
+    action: [{action: switch.toggle, target: {entity_id: switch.b}}]
+  - alias: Loose service
+    triggers: [{trigger: event, event_type: service_go}]
+    actions: [{service: switch.toggle, target: {entity_id: switch.b}}]
+  - alias: Loose platform
+    triggers: [{platform: event, event_type: platform_go}]
+    actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+  - alias: Loose same
+    trigger: {platform: event, event_type: same_go}
+    action: {service: switch.toggle, entity_id: switch.b}
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set, state_topic: a}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set, state_topic: b}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/light/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set, brightness_command_topic: c/bright, state_topic: c}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/light/d/config
+    payload: {name: D, unique_id: d, command_topic: d/set, brightness_command_topic: d/bright, state_topic: d}
+- id: a_off
+  mqtt: {topic: a, payload: 'OFF'}
+- id: old_runs
+  rest: {method: POST, path: /api/events/old_go}
+- id: a_on_runs_lists
+  mqtt: {topic: a, payload: 'ON'}
+- id: old_held_by_its_condition
+  rest: {method: POST, path: /api/events/old_go}
+- id: c_on
+  mqtt: {topic: c, payload: 'ON'}
+- id: a_off_runs_ids
+  mqtt: {topic: a, payload: 'OFF'}
+- id: b_on
+  mqtt: {topic: b, payload: 'ON'}
+- id: b_off_runs_ids
+  mqtt: {topic: b, payload: 'OFF'}
+- id: both_runs
+  rest: {method: POST, path: /api/events/both_go}
+- id: nothing_runs
+  rest: {method: POST, path: /api/events/nothing_go}
+- id: top_runs
+  rest: {method: POST, path: /api/events/top_go}
+- id: service_runs
+  rest: {method: POST, path: /api/events/service_go}
+- id: platform_runs
+  rest: {method: POST, path: /api/events/platform_go}
+- id: same_runs
+  rest: {method: POST, path: /api/events/same_go}
+- id: respell
+  config:
+    automations:
+    - alias: Loose top
+      triggers: {platform: event, event_type: top_go}
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - alias: Loose service
+      triggers: [{trigger: event, event_type: service_go}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - alias: Loose platform
+      triggers: [{trigger: event, event_type: platform_go}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - alias: Loose same
+      trigger: {platform: event, event_type: same_go}
+      action: {service: switch.toggle, entity_id: switch.b}
+- id: reload
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: states_after_reload
+  rest: {method: GET, path: /api/states}

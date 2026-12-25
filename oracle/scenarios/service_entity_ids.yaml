@@ -1,0 +1,79 @@
+# The forms an entity id takes in a service call, over REST and from an
+# automation: capitals, several in one text, `all` and `none`, the same one
+# twice, and texts that are no entity id. An automation is called by `all`
+# too. The order in which a call reaches several entities is not compared.
+description: Entity ids in service calls as all, none, capitals, lists and mistakes
+record_events: [call_service]
+config:
+  automations:
+  - id: all
+    alias: All
+    triggers: [{trigger: event, event_type: all_go}]
+    actions:
+    - {action: switch.turn_off, target: {entity_id: all}}
+    - {action: light.turn_on, data: {entity_id: ALL}}
+  - id: none
+    alias: None
+    triggers: [{trigger: event, event_type: none_go}]
+    actions: [{action: switch.turn_on, target: {entity_id: None}}]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set, state_topic: a}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set, state_topic: b}
+- id: discover_gone
+  mqtt:
+    topic: homeassistant/switch/gone/config
+    payload: {name: Gone, unique_id: gone, command_topic: gone/set, availability_topic: gone/there}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/light/c/config
+    payload: {name: C, unique_id: c, command_topic: c/set, state_topic: c}
+- id: all_switches
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: all}}
+- id: all_in_capitals
+  rest: {method: POST, path: /api/services/light/turn_on, body: {entity_id: All}}
+- id: all_in_a_list
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: [all]}}
+- id: none
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: none}}
+- id: capitals
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: SWITCH.A}}
+- id: several_in_one_text
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: 'switch.a , switch.B'}}
+- id: capitals_in_a_list
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: [Switch.a]}}
+- id: twice
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: [switch.a, switch.a]}}
+- id: several_in_one_text_of_a_list
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: ['switch.a, switch.b']}}
+- id: spaces_in_a_list
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: [' switch.a']}}
+- id: no_dot
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch}}
+- id: empty_text
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: ''}}
+- id: empty_between_commas
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: 'switch.a,,switch.b'}}
+- id: a_number
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: 5}}
+- id: a_number_in_a_list
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: [switch.a, 5]}}
+- id: empty_list
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: []}}
+- id: another_domain
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: [light.c, switch.a]}}
+- id: from_an_automation
+  rest: {method: POST, path: /api/events/all_go}
+- id: none_from_an_automation
+  rest: {method: POST, path: /api/events/none_go}
+- id: automations_in_capitals
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: Automation.ALL}}
+- id: automations_none
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: none}}
+- id: automations_all
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: ALL}}

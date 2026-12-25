@@ -540,7 +540,9 @@ impl<H: Host> Engine<H> {
                 self.show_unavailable(i);
             }
             None => {
-                let context = self.host.context();
+                // The context it last ran or was called in, however long
+                // ago, unless a later write has forgotten it.
+                let context = self.runtimes[i].context.take().map_or_else(|| self.host.context(), |(context, _)| context);
                 self.host.remove(&entity_id, context);
             }
         }
@@ -1233,11 +1235,10 @@ impl<H: Host> Engine<H> {
 
     /// Returns the stored state if this write changed it.
     fn write_state(&mut self, i: usize) -> Option<Arc<State>> {
-        let rt = &self.runtimes[i];
-        let context = match &rt.context {
-            Some((context, at)) if self.host.monotonic().saturating_sub(*at) < CONTEXT_RECENT => context.clone(),
-            _ => self.host.context(),
-        };
+        let now = self.host.monotonic();
+        let rt = &mut self.runtimes[i];
+        rt.context.take_if(|(_, at)| now.saturating_sub(*at) >= CONTEXT_RECENT);
+        let context = rt.context.as_ref().map_or_else(|| self.host.context(), |(context, _)| context.clone());
         let mut attrs = Map::new();
         if let Some(id) = &rt.automation.id {
             attrs.insert("id".into(), json!(id));

@@ -12,4 +12,5 @@ carries it from here: a fault found is fixed in this copy. Why this parser:
 - Changes since, each with its reason:
   - `Cargo.toml`: warnings are off, as Cargo has them for a published crate.
   - The code: none. Give each change a test.
+- `SHA256SUMS` holds every file as it is here; `scripts/verify.sh` checks it.
 - `scripts/miri.sh` checks it for memory errors, through Marge's reader.
