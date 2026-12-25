@@ -15,7 +15,9 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-async def wait_port(port: int, timeout: float = 30.0) -> None:
+async def wait_port(port: int, proc: subprocess.Popen, log: Path, timeout: float = 30.0) -> None:
+    """Wait until `proc` listens on the port. If it ends first, say so at
+    once, with what it logged."""
     deadline = asyncio.get_running_loop().time() + timeout
     while True:
         try:
@@ -23,6 +25,8 @@ async def wait_port(port: int, timeout: float = 30.0) -> None:
             w.close()
             return
         except OSError:
+            if proc.poll() is not None:
+                raise RuntimeError(f"process exited early (code {proc.returncode}):\n{log_tail(log)}")
             if asyncio.get_running_loop().time() > deadline:
                 raise TimeoutError(f"nothing listening on port {port} after {timeout}s")
             await asyncio.sleep(0.05)
@@ -76,7 +80,7 @@ async def start_broker(workdir: Path, port: int | None = None) -> tuple[subproce
     conf = workdir / "mosquitto.conf"
     conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\nset_tcp_nodelay true\n")
     proc = spawn(["mosquitto", "-c", str(conf)], workdir / "mosquitto.log")
-    await wait_port(port)
+    await wait_port(port, proc, workdir / "mosquitto.log")
     return proc, port
 
 
