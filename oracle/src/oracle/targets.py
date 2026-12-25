@@ -47,10 +47,13 @@ class Target:
     async def stop(self) -> None:
         await procs.stop(self.proc, 60)
 
-    async def restart(self, kill: bool = False) -> None:
+    async def restart(self, kill: bool = False, ahead: float = 0) -> None:
         """Stop the target as a service manager would, with SIGTERM, or end it
         at once with SIGKILL, as a crash or a power cut would; then start it
-        again with the same command, configuration and storage."""
+        again with the same command, configuration and storage, and its wall
+        clock `ahead` seconds ahead."""
+        if ahead:
+            self.env = {**self.env, "ORACLE_CLOCK_OFFSET": repr(ahead), "MARGE_TEST_CLOCK": f"advanceable+{ahead!r}"}
         if kill:
             await procs.kill(self.proc)
         else:

@@ -10,6 +10,11 @@ s to an offset that both of Home Assistant's clocks carry from then on:
   module attributes bound to them), which timestamps, point-in-time
   trackers and templates read.
 
+A restart ends the process and the offset with it, so the harness starts the
+next one with ORACLE_CLOCK_OFFSET, by which the wall clock is ahead from
+this integration's setup on. The loop's clock is left alone then: where it
+starts means nothing, and moving it would end the waits of the startup.
+
 The answer comes once the loop has run the callbacks that fell due, so
 the harness's barrier that follows sees what they did. An HTTP view, not
 a service, so that nothing about the clock appears on the event bus.
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import os
 import sys
 import time
 from functools import partial
@@ -34,13 +40,14 @@ DOMAIN = "oracle_clock"
 
 class _Clock:
     def __init__(self, hass: HomeAssistant) -> None:
-        self.offset = 0.0
+        self.offset = float(os.environ.get("ORACLE_CLOCK_OFFSET", "0"))  # the wall clock's
+        self.loop_offset = 0.0
         self.loop = hass.loop
         self.real_loop_time = hass.loop.time
         self.real_time = time.time
         self.real_utcnow = dt_util.utcnow
         self.real_now = dt_util.now
-        self.loop.time = lambda: self.real_loop_time() + self.offset
+        self.loop.time = lambda: self.real_loop_time() + self.loop_offset
         self.time = lambda: self.real_time() + self.offset
         self.utcnow = lambda: dt.datetime.fromtimestamp(self.time(), dt.UTC)
         self.now = lambda time_zone=None: dt.datetime.fromtimestamp(self.time(), time_zone or dt_util.get_default_time_zone())
@@ -61,6 +68,7 @@ class _Clock:
     async def advance(self, seconds: float) -> None:
         self.rebind()
         self.offset += seconds
+        self.loop_offset += seconds
         # Let the loop run what fell due, and what that started, before
         # answering: a few turns of the loop, as `call_soon` callbacks run
         # after the timers that are due.

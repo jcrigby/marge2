@@ -1,0 +1,76 @@
+# What waits on the clock, across restarts. Covered: a delay, a trigger's
+# `for:` and a time of day, all of which pass while the target is stopped;
+# the same three with a restart that is over before they come; the time of
+# day on the next day. The clock is set before the automations exist, so that
+# no time of day passes on the way there.
+description: A delay, a held trigger and times of day across restarts
+record_events: [automation_triggered]
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    retain: true
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    retain: true
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: discover_c
+  mqtt:
+    topic: homeassistant/switch/c/config
+    retain: true
+    payload: {name: C, unique_id: c, command_topic: c/set}
+- id: discover_d
+  mqtt:
+    topic: homeassistant/switch/d/config
+    retain: true
+    payload: {name: D, unique_id: d, command_topic: d/set}
+- id: discover_go
+  mqtt:
+    topic: homeassistant/switch/go/config
+    retain: true
+    payload: {name: Go, unique_id: go, command_topic: go/set}
+- id: at_12_00
+  advance: {to: "12:00:00"}
+- id: write_automations
+  config:
+    automations:
+    - id: delayed
+      alias: Delayed
+      triggers: [{trigger: event, event_type: go}]
+      actions: [{delay: 600}, {action: switch.toggle, target: {entity_id: switch.a}}]
+    - id: held
+      alias: Held
+      triggers: [{trigger: state, entity_id: switch.go, to: "on", for: 600}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.b}}]
+    - id: noon
+      alias: Noon
+      triggers: [{trigger: time, at: "12:10:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.c}}]
+    - id: afternoon
+      alias: Afternoon
+      triggers: [{trigger: time, at: "14:10:00"}]
+      actions: [{action: switch.toggle, target: {entity_id: switch.d}}]
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: delay_begins
+  rest: {method: POST, path: /api/events/go}
+- id: hold_begins
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.go}}
+- id: away_until_13_00
+  restart: {away: {to: "13:00:00"}}
+- id: at_14_00
+  advance: {to: "14:00:00"}
+- id: delay_begins_again
+  rest: {method: POST, path: /api/events/go}
+- id: hold_ends
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.go}}
+- id: hold_begins_again
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.go}}
+- id: short_restart
+  restart: {}
+- id: at_14_30
+  advance: {to: "14:30:00"}
+- id: next_day_12_30
+  advance: {to: "12:30:00"}

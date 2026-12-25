@@ -13,7 +13,8 @@ message the step caused, so those have reached the observer too.
 
 A `restart` step stops the target with SIGTERM and starts it again with the
 same configuration and storage, as a service manager would; `restart:
-{kill: true}` ends it with SIGKILL instead, as a crash would. The WebSocket
+{kill: true}` ends it with SIGKILL instead, as a crash would, and `away:`
+(what `advance` takes) is how much time passes while it is down. The WebSocket
 is opened afresh once the target reports RUNNING; what it put on the bus
 while booting is not observed, so the step's events and state changes are
 only those after it settled. Its MQTT messages, which the driver sees
@@ -301,11 +302,11 @@ class Session:
             await asyncio.sleep(0.005)
         return acked
 
-    async def restart_target(self, kill: bool) -> None:
+    async def restart_target(self, kill: bool, ahead: float) -> None:
         await self.close()
         self.ws, self.http, self.ws_results = None, None, {}
         since = len(self.mqtt_seen)
-        await self.target.restart(kill=kill)
+        await self.target.restart(kill=kill, ahead=ahead)
         await self.open(since, sync=f"restart{self.sync_n}")
         self._drain_events()
 
@@ -323,10 +324,6 @@ class Session:
         boot_mqtt = self._drain_mqtt()
         self._drain_events()
         idle = procs.usage(self.target.proc.pid)
-        kinds = {k for step in self.scenario["steps"] for k in step}
-        if {"advance", "restart"} <= kinds:
-            # A restart sets the oracle's clock back to the real time.
-            raise ValueError("a scenario cannot both advance the clock and restart the target")
         steps = []
         zone = ZoneInfo(self.scenario.get("config", {}).get("time_zone", "UTC"))
         moved_by = timedelta(0)  # how far the target's clock is ahead
@@ -350,9 +347,12 @@ class Session:
                 quiet = 1.0  # the target notices the outage on its own clock
             elif "restart" in step:
                 how = step["restart"] or {}
-                if not isinstance(how, dict) or set(how) - {"kill"} or not isinstance(how.get("kill", False), bool):
-                    raise ValueError(f"step {sid}: restart takes only {{kill: true|false}}, not {how!r}")
-                await self.restart_target(how.get("kill", False))
+                if not isinstance(how, dict) or set(how) - {"kill", "away"} or not isinstance(how.get("kill", False), bool):
+                    raise ValueError(f"step {sid}: restart takes only {{kill: true|false, away: seconds}}, not {how!r}")
+                if "away" in how:
+                    moved_by += timedelta(seconds=seconds_to_advance(sid, how["away"], (datetime.now(UTC) + moved_by).astimezone(zone)))
+                await self.restart_target(how.get("kill", False), moved_by.total_seconds())
+                begun = None  # no timer outlives a restart
                 quiet = 1.0
             elif "mqtt" in step:
                 m = step["mqtt"]
@@ -464,7 +464,7 @@ async def run_scenario(scenario: dict, target_name: str, workdir: Path) -> dict:
         # birth message is missed.
         await session.connect_observer()
         # Only a scenario that moves the clock gets the clock control.
-        clock = any("advance" in step for step in scenario["steps"])
+        clock = any("advance" in step or "away" in (step.get("restart") or {}) for step in scenario["steps"])
         session.target = await STARTERS[target_name](workdir, mqtt_port, scenario.get("config", {}), clock)
         await session.open()
         return await session.play()

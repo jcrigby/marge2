@@ -496,9 +496,9 @@ Not yet:
   random, so automations with the same time start in no fixed order there.
   Marge starts them on the second, in the order they were loaded.
 - `wait_template` and `wait_for_trigger`, which need events to reach runs.
-- A `for:` in progress at a restart is not recorded: the harness cannot
-  advance and restart in one scenario. Marge drops it, as it drops a
-  pending delay.
+- Across a restart (recorded in `restart_timers`) a pending delay is
+  dropped, a time of day that passed while stopped is not made up for, and
+  a `for:` begins again when its entity comes back in the state it had.
 - That each timer falls at least ten seconds beyond an `advance` that
   should not reach it is up to the scenario's author. The harness checks
   the other half: it refuses a run whose steps took ten seconds of real
@@ -506,8 +506,9 @@ Not yet:
 - Other timers still run on tokio: the flush and snapshot intervals, MQTT
   reconnection waits, the registry flush and the WebSocket auth timeout.
   They do not follow the test clock.
-- A scenario cannot both advance the clock and restart its target: the
-  oracle's offset lives in its process and is lost at a restart.
+- After a restart the oracle's wall clock is ahead only from the test
+  integration's setup on, so what its core does before that is stamped with
+  the real time.
 - The seed is not logged or settable, so a live run cannot yet be replayed;
   only tests use a fixed seed.
 - Context ids are ULIDs from a SplitMix64 stream rather than from a

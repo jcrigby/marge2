@@ -46,7 +46,8 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   WebSocket API (`ws`), waits (`wait`, only to outlast a timer), stops and
   restarts the broker (`broker: down`, `broker: up`) to test outages, or
   restarts the target (`restart: {}` with SIGTERM, `restart: {kill: true}`
-  with SIGKILL), with the broker up or down. A `config` step rewrites the
+  with SIGKILL; `away:` is how much time passes on its clock meanwhile, as
+  `advance` takes it), with the broker up or down. A `config` step rewrites the
   target's `automations.yaml`, `scripts.yaml` or `scenes.yaml` while it runs
   (`config: {automations: [...]}`, or text, written as it is), deletes one (`remove: [automations]`) or
   leaves one empty (`empty: [automations]`). An `advance: <seconds>` step
@@ -162,7 +163,8 @@ used stops Marge at start with exit code 2:
 - `MARGE_TEST_CLOCK`: `off`, the default, or `advanceable`, for the
   harness only: `POST /api/oracle_clock/advance {"seconds": s}` then moves
   Marge's wall and monotonic clocks forward by s, as the oracle's
-  test-only `oracle_clock` integration does Home Assistant's. Any other
+  test-only `oracle_clock` integration does Home Assistant's.
+  `advanceable+s` starts with both s seconds ahead already. Any other
   value stops Marge at start.
 
 ### Restarts

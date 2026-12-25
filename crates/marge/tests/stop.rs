@@ -298,6 +298,10 @@ fn the_test_clock_moves_only_when_it_is_on() {
     assert_eq!(advance(&on, r#"{"seconds": 5}"#), "HTTP/1.1 200 OK");
     assert_eq!(advance(&on, r#"{"seconds": 0}"#), "HTTP/1.1 400 Bad Request");
     assert_eq!(advance(&on, r#"{"seconds": -1}"#), "HTTP/1.1 400 Bad Request");
+    for refused in ["advanceable+", "advanceable+-5", "advanceable+NaN", "advanceable+1e300", "on"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_marge")).env("MARGE_TOKEN", "t").env("MARGE_TEST_CLOCK", refused).output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "{refused}");
+    }
 }
 
 /// A delay ends in real time when nothing moves the clock: the automation

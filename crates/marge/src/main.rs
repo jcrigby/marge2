@@ -111,7 +111,15 @@ async fn main() {
             tracing::warn!("MARGE_TEST_CLOCK is advanceable: the clock moves forward when the API is asked to");
             Some(clock.clone())
         }
-        other => unusable(format!("MARGE_TEST_CLOCK must be off or advanceable, not {other:?}")),
+        // Ahead by some seconds from the start, for the harness's restarts.
+        other => match other.strip_prefix("advanceable+").and_then(|s| s.parse().ok()) {
+            Some(ahead) if std::time::Duration::try_from_secs_f64(ahead).is_ok() => {
+                tracing::warn!("MARGE_TEST_CLOCK is advanceable, and the clock {ahead} seconds ahead");
+                clock.advance(std::time::Duration::from_secs_f64(ahead));
+                Some(clock.clone())
+            }
+            _ => unusable(format!("MARGE_TEST_CLOCK must be off, advanceable or advanceable+SECONDS, not {other:?}")),
+        },
     };
     let hub = Arc::new(hub::Hub::with(token, storage, restore, clock, ids, time_zone));
 
