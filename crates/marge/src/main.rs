@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 mod api;
 mod automation;
 mod hub;

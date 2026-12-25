@@ -12,7 +12,10 @@
 [Unit]
 Description=Marge home automation hub
 Wants=network-online.target
-After=network-online.target mosquitto.service
+# A board without a battery clock starts with the wrong time. If something
+# waits for the right one (systemctl enable systemd-time-wait-sync.service,
+# with systemd-timesyncd), start after it; if not, this waits for nothing.
+After=network-online.target time-sync.target mosquitto.service
 # Give up, and leave it to the operator, after five failures in a minute.
 StartLimitIntervalSec=60
 StartLimitBurst=5

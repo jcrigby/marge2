@@ -254,6 +254,9 @@ async def cmd_verify(args) -> int:
 
 async def cmd_perf(args) -> int:
     from . import perf
+    if args.pair:
+        await perf.pair(*args.pair, args.entities, args.readings)
+        return 0
     results = {}
     for name in args.targets.split(","):  # one at a time, so they do not compete for the CPU
         results[name] = await perf.run_load(name, args.entities, args.readings)
@@ -284,6 +287,7 @@ def main() -> None:
     pf.add_argument("--entities", type=int, default=500)
     pf.add_argument("--readings", type=int, default=20)
     pf.add_argument("--targets", default="marge,ha", help="comma separated: marge, ha")
+    pf.add_argument("--pair", nargs=2, metavar=("OLD", "NEW"), help="compare two builds of Marge, run in turn")
     pf.add_argument("--label", help="append Marge's figures to docs/perf-history.md under this label")
     args = p.parse_args()
     sys.exit(asyncio.run({"record": cmd_record, "verify": cmd_verify, "perf": cmd_perf}[args.cmd](args)))

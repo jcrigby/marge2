@@ -152,6 +152,16 @@ pub const EVENTS_PER_ITERATION: usize = 1024;
 /// loop that is taking them, and the iteration's budget bounds the work.
 pub const NESTED_STARTS: usize = 8;
 
+/// How often the wall clock is compared with the monotonic one while a timer
+/// waits, as nothing tells of its being set.
+const CLOCK_CHECK: Duration = Duration::from_secs(60);
+
+/// How far the wall clock may be set forward and the times it passed still
+/// start their automations. Past that the clock was wrong rather than
+/// late, as on a board without a battery at its start, and what it passed
+/// is left for the next day. cron draws the same line.
+const MADE_UP_FOR: TimeDelta = TimeDelta::hours(3);
+
 /// How long a context stays the one an automation's writes carry.
 const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
@@ -265,6 +275,9 @@ pub struct Engine<H: Host> {
     /// or whose run has ended is left here, to be dropped.
     timers: BinaryHeap<Reverse<(Duration, u64)>>,
     due: HashMap<u64, Due>,
+    /// The wall clock's reading when the monotonic one was at zero, as of
+    /// when the time triggers' timers were last known to agree with it.
+    origin: DateTime<Utc>,
 }
 
 impl<H: Host> Engine<H> {
@@ -283,6 +296,7 @@ impl<H: Host> Engine<H> {
     /// others, as on the oracle (`restart_config_changed`).
     pub fn with_registry(host: H, automations: Vec<Automation>, registered: Vec<Registered>) -> Self {
         let mut engine = Engine {
+            origin: host.now() - host.monotonic(),
             host,
             runtimes: Vec::new(),
             runs: HashMap::new(),
@@ -430,6 +444,7 @@ impl<H: Host> Engine<H> {
         for i in removed {
             self.remove(i).await;
         }
+        self.forget_superseded();
         for (automation, matched) in automations.into_iter().zip(matched) {
             if !matched && let Some(i) = self.add(automation) {
                 self.write_state(i);
@@ -447,6 +462,31 @@ impl<H: Host> Engine<H> {
     }
 
     /// Take an automation out at a reload: see [`reload`](Self::reload).
+    /// Drop removed automations whose entity a later one has taken over:
+    /// what they remember has been handed on.
+    fn forget_superseded(&mut self) {
+        let mut later = HashSet::new();
+        let mut keep: Vec<bool> = Vec::with_capacity(self.runtimes.len());
+        for rt in self.runtimes.iter().rev() {
+            keep.push(later.insert(rt.entity_id.clone()) || !rt.gone);
+        }
+        keep.reverse();
+        // Where each one moves to. One dropped has no runs and no timers.
+        let moved: Vec<usize> = keep.iter().scan(0, |n, k| Some(std::mem::replace(n, *n + usize::from(*k)))).collect();
+        let mut kept = keep.iter();
+        self.runtimes.retain(|_| *kept.next().unwrap_or(&true));
+        for run in self.runs.values_mut() {
+            run.rt = moved[run.rt];
+        }
+        for due in self.due.values_mut() {
+            match due {
+                Due::Hold(w) => w.rt = moved[w.rt],
+                Due::Time { rt, .. } => *rt = moved[*rt],
+                Due::Run(_) => {}
+            }
+        }
+    }
+
     async fn remove(&mut self, i: usize) {
         for id in self.runtimes[i].runs.clone() {
             self.stop(id).await;
@@ -454,6 +494,11 @@ impl<H: Host> Engine<H> {
         self.drop_timers(i);
         let rt = &mut self.runtimes[i];
         rt.gone = true;
+        // Its id and alias are all that is asked of it from now on.
+        rt.automation.triggers = Vec::new();
+        rt.automation.conditions = Vec::new();
+        rt.automation.actions = Vec::new();
+        rt.automation.raw = Value::Null;
         let entity_id = rt.entity_id.clone();
         self.host.untrack(&entity_id);
         match rt.automation.id {
@@ -635,6 +680,7 @@ impl<H: Host> Engine<H> {
     /// turns of its loop later, once the wait has seen it; a `for:` that
     /// has passed starts its automation at once, if the conditions hold.
     async fn ring_due_timers(&mut self) {
+        self.follow_the_wall_clock();
         let now = self.host.monotonic();
         while let Some(Reverse((at, timer))) = self.timers.peek().copied()
             && at <= now
@@ -666,7 +712,41 @@ impl<H: Host> Engine<H> {
 
     /// When the next timer rings, by the host's monotonic clock: the
     /// caller plays an iteration then.
+    /// Set the time triggers' timers again if the wall clock was set
+    /// forward: they wait by the monotonic clock, which did not move. The
+    /// oracle does not, and is late by as much. One set back is seen when a
+    /// timer rings early.
+    fn follow_the_wall_clock(&mut self) {
+        let now = self.host.now();
+        let origin = now - self.host.monotonic();
+        let moved = origin - self.origin;
+        if moved.abs() < TimeDelta::seconds(1) {
+            return; // the two are read one after the other, and drift
+        }
+        self.origin = origin;
+        if moved < TimeDelta::zero() {
+            return;
+        }
+        let mut times: Vec<_> = self.due.iter().filter_map(|(timer, d)| match d {
+            Due::Time { rt, of_day, at } => Some((*at, *timer, *rt, *of_day)),
+            _ => None,
+        }).collect();
+        times.sort_unstable_by_key(|(at, timer, ..)| (*at, *timer));
+        for (at, timer, rt, of_day) in times {
+            self.due.remove(&timer);
+            let passed = at <= now && moved > MADE_UP_FOR;
+            let at = if passed { of_day.next(now, &self.host.time_zone()) } else { at };
+            self.set_time(rt, of_day, at);
+        }
+    }
+
+    /// When to call [`Engine::iterate`] next if nothing else happens.
     pub fn next_due(&mut self) -> Option<Duration> {
+        let timer = self.next_timer()?;
+        Some(timer.min(self.host.monotonic() + CLOCK_CHECK))
+    }
+
+    fn next_timer(&mut self) -> Option<Duration> {
         while let Some(Reverse((at, timer))) = self.timers.peek().copied() {
             match self.due.get(&timer) {
                 Some(Due::Run(id)) if !self.runs.contains_key(id) => {}
@@ -1889,6 +1969,59 @@ mod tests {
         assert!(engine.timers.len() <= 66, "{} left", engine.timers.len());
         at_second(&mut engine, 60);
         assert_eq!(engine.host().triggered(), 1);
+    }
+
+    #[test]
+    fn a_clock_set_forward_brings_a_time_nearer() {
+        // At 19:33:20, a time an hour off; ten seconds on, the clock is set
+        // forward by half an hour.
+        let mut engine = timed(json!("20:33:20"), json!(["wed"]));
+        assert_eq!(engine.next_due(), Some(Duration::from_secs(60)), "the clocks are compared each minute");
+        engine.host_mut().set_by = 1800;
+        at_second(&mut engine, 10);
+        at_second(&mut engine, 1799);
+        assert_eq!(engine.host().triggered(), 0);
+        at_second(&mut engine, 1800);
+        assert_eq!(engine.host().triggered(), 1);
+    }
+
+    #[test]
+    fn a_time_the_clock_was_set_past_is_made_up_for_unless_the_clock_was_far_out() {
+        for (hours, starts) in [(1, 1), (3, 1), (4, 0)] {
+            let mut engine = timed(json!("19:40:00"), json!(["wed", "thu"]));
+            engine.host_mut().set_by = hours * 3600;
+            at_second(&mut engine, 10);
+            assert_eq!(engine.host().triggered(), starts, "set forward by {hours} hours");
+            // The next day it starts at its time, by the clock as set.
+            let next = 86_400 + 400 - hours as u64 * 3600;
+            at_second(&mut engine, next - 1);
+            assert_eq!(engine.host().triggered(), starts);
+            at_second(&mut engine, next);
+            assert_eq!(engine.host().triggered(), starts + 1);
+        }
+    }
+
+    #[test]
+    fn reloads_leave_no_removed_automations_behind() {
+        let time = |at: &str, id: &str| {
+            Automation::parse(&json!({"id": id, "alias": id, "triggers": [{"trigger": "time", "at": at}], "actions": toggle("switch.x")})).unwrap()
+        };
+        let mut engine = Engine::new(Fake::new(), vec![time("10:00", "a"), time("19:34:20", "b")]);
+        for n in 0..50 {
+            let context = engine.host().context();
+            block_on(engine.reload(vec![time(&format!("10:{n:02}:30"), "a"), time("19:34:20", "b")], context, n));
+        }
+        // `a` was replaced each time; `b` stayed, and moved as others went.
+        assert_eq!(engine.runtimes.len(), 3, "a, the a before it, and b");
+        assert_eq!(engine.due.len(), 2);
+        at_second(&mut engine, 60);
+        let started: Vec<_> = engine.host().fired.iter().filter(|e| e.event_type == "automation_triggered").collect();
+        assert_eq!(started.len(), 1);
+        assert!(matches!(&started[0].data, EventData::Custom(d) if d["entity_id"] == "automation.b"));
+        let context = engine.host().context();
+        block_on(engine.reload(Vec::new(), context, 0));
+        assert!(engine.runtimes.iter().all(|r| r.gone && r.automation.raw.is_null()));
+        assert_eq!(engine.registered().len(), 2, "their entity ids are still theirs");
     }
 
     proptest::proptest! {

@@ -11,6 +11,7 @@
 //! bits, NaN and infinities, mapping keys that are not text) and tags such
 //! as `!secret` fail only the entry of the list they are in.
 
+#[allow(unsafe_code)]
 mod events;
 
 use std::collections::HashMap;

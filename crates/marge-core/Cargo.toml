@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 version.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 # No `clock` feature: the core is given the time and cannot read it.
 chrono = { version = "0.4", default-features = false, features = ["std"] }

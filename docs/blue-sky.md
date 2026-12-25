@@ -63,7 +63,9 @@ This is worth doing regardless of the stretch goal:
   makes a small evaluator, or host-side precompilation, possible.
 - **Config compiled on the host.** Parse and validate YAML on a PC and ship
   a compact validated artifact, so the device carries no YAML parser and the
-  loud rejection happens before anything is flashed.
+  loud rejection happens before anything is flashed. The YAML reader
+  (`crates/marge-core/src/yaml.rs`, on libyaml) does no I/O and is apart
+  from the engine, so it can be the host's half.
 - **Float maths checked on target.** The colour maths is bit for bit against
   Python on x86. A different `libm` or soft-float may differ in the last
   bit, so the colour vectors need to run on the target.

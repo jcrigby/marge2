@@ -3,7 +3,8 @@
 Marge's own figures after each change that touched the message path, so the
 cost of every feature is visible. Appended by `scripts/perf.sh --label "..."`.
 Memory is comparable between machines; CPU and time are not, so compare those
-only between rows recorded on the same machine. The Home Assistant column is
+only between rows recorded on the same machine, and not to judge a change:
+`scripts/perf-pair.sh` runs the old and new builds in turn for that. The Home Assistant column is
 the same load on the same machine in the same run, for scale.
 
 | date | change | load | idle MB | loaded MB | peak MB | discovery s | CPU for readings s | GET states ms | HA peak MB | HA CPU s |
@@ -40,3 +41,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-24 | time zones; YAML reader on libyaml | 500x20 | 9.9 | 16.7 | 18.4 | 0.107 | 0.64 | 7.57 | 316.7 | 2.02 |
 | 2026-12-24 | time zones on jiff | 500x20 | 8.5 | 15.1 | 17.0 | 0.072 | 0.54 | 5.69 | 318.2 | 1.76 |
 | 2026-12-24 | rerun: time zones on jiff | 500x20 | 8.2 | 14.8 | 16.9 | 0.102 | 0.53 | 4.85 | 316.3 | 1.86 |
+| 2026-12-25 | states written straight to JSON | 500x20 | 8.4 | 15.2 | 16.5 | 0.047 | 0.28 | 1.59 | 316.8 | 1.09 |

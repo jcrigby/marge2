@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import statistics
 import tempfile
 import time
@@ -168,12 +169,35 @@ def report(entities: int, readings: int, results: dict, budgets: dict) -> int:
     return 1 if failed else 0
 
 
+PAIRS = 3
+
+
+async def pair(old: str, new: str, entities: int, readings: int) -> None:
+    """Run two builds of Marge in turn, several times each, so that a slow
+    machine slows both, and print the median of each figure with its range."""
+    runs = {old: [], new: []}
+    for _ in range(PAIRS):
+        for binary, got in runs.items():
+            os.environ["MARGE_BIN"] = binary
+            got.append(await run_load("marge", entities, readings))
+    print(f"\nload: {entities} sensors x {readings} readings, {PAIRS} runs of each build in turn: median (lowest to highest)\n")
+    print("  " + "".ljust(28) + "old".rjust(26) + "new".rjust(26) + "ratio".rjust(9))
+    for key, label, unit, _ in ROWS:
+        cells, medians = "", []
+        for got in runs.values():
+            figures = [r[key] for r in got]
+            medians.append(statistics.median(figures))
+            cells += f"{medians[-1]:g}{unit} ({min(figures):g} to {max(figures):g})".rjust(26)
+        print("  " + label.ljust(28) + cells + (f"{medians[1] / medians[0]:.2f}x" if medians[0] else "-").rjust(9))
+
+
 HISTORY_HEADER = """# Marge load-test history
 
 Marge's own figures after each change that touched the message path, so the
 cost of every feature is visible. Appended by `scripts/perf.sh --label "..."`.
 Memory is comparable between machines; CPU and time are not, so compare those
-only between rows recorded on the same machine. The Home Assistant column is
+only between rows recorded on the same machine, and not to judge a change:
+`scripts/perf-pair.sh` runs the old and new builds in turn for that. The Home Assistant column is
 the same load on the same machine in the same run, for scale.
 
 | date | change | load | idle MB | loaded MB | peak MB | discovery s | CPU for readings s | GET states ms | HA peak MB | HA CPU s |

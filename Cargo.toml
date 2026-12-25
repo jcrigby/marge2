@@ -7,6 +7,11 @@ edition = "2024"
 license = "MIT"
 version = "0.1.0"
 
+# Unsafe code is refused but in marge-core's yaml/events.rs, which allows it
+# for itself.
+[workspace.lints.rust]
+unsafe_code = "deny"
+
 [workspace.dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde = { version = "1", features = ["derive", "rc"] }

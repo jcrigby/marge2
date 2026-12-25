@@ -221,6 +221,12 @@ fn an_unusable_automations_file_stops_marge_and_a_missing_or_empty_one_does_not(
         .unwrap();
     let mut refused = Marge { child, log: mpsc::channel().1, port: 0 };
     assert_eq!(refused.exit(Duration::from_secs(5)).0.code(), Some(2));
+    // One too large is refused before it is read.
+    let dir = config("too-large");
+    std::fs::write(dir.join("automations.yaml"), format!("[]{}", " ".repeat(4 << 20))).unwrap();
+    let big = Command::new(env!("CARGO_BIN_EXE_marge")).env("MARGE_CONFIG_DIR", &dir).env("MARGE_TOKEN", "t").output().unwrap();
+    assert_eq!(big.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&big.stderr).contains("larger than 4 MiB"));
     for (name, file) in [("missing", None), ("empty", Some(""))] {
         let dir = config(name);
         match file {

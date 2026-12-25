@@ -26,7 +26,8 @@ impl Context {
 
 /// Timestamps on the wire: UTC, microseconds, explicit offset.
 pub fn format_ts(t: &DateTime<Utc>) -> String {
-    t.format("%Y-%m-%dT%H:%M:%S%.6f+00:00").to_string()
+    // Several times as fast as a format string, and every state has three.
+    t.to_rfc3339_opts(chrono::SecondsFormat::Micros, false)
 }
 
 fn ts<S: serde::Serializer>(t: &DateTime<Utc>, s: S) -> Result<S::Ok, S::Error> {
@@ -271,6 +272,15 @@ mod tests {
             4 => (0..3usize, "[a-c]{0,2}", 0..3u8).prop_map(|(entity, state, attr)| Op::Set { entity, state, attr }),
             1 => (0..3usize).prop_map(|entity| Op::Remove { entity }),
         ]
+    }
+
+    proptest! {
+        /// Six digits of a second and the offset, whatever the time.
+        #[test]
+        fn a_time_is_written_with_microseconds_and_offset(us in 0i64..4_000_000_000_000_000) {
+            let t = DateTime::from_timestamp_micros(us).unwrap();
+            prop_assert_eq!(format_ts(&t), t.format("%Y-%m-%dT%H:%M:%S%.6f+00:00").to_string());
+        }
     }
 
     proptest! {

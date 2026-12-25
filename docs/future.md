@@ -468,8 +468,17 @@ made up for. When the clock jumps past a time several times over, the
 automation starts once, and `weekday` and the conditions are read then,
 not for the time that passed. A run started by a time has a context with
 no parent. The timer waits by the monotonic clock, as the oracle's does,
-and is set again if the wall clock shows an earlier time when it rings;
-that and a wall clock set forward are read in its source, not recorded.
+and is set again if the wall clock shows an earlier time when it rings
+(read in its source, not recorded).
+
+A wall clock set forward is a difference from the oracle, on purpose. Read
+in its source, the oracle's timer rings late by as much as the clock moved,
+which on a board without a battery clock is hours after a start. Marge
+compares the two clocks at least once a minute while a timer waits, and
+sets the timers again. A time the clock was set past starts its automation
+if the clock moved by three hours or less, and is left for the next day if
+by more, as cron does. No scenario can show it: the harness moves both
+clocks together, and so does `advance` on Marge.
 
 Times of day are in the home's time zone (`MARGE_TIME_ZONE`), and so is
 the weekday (`automation_time_zone`). A time in the hour the clocks skip in
@@ -523,6 +532,13 @@ libyaml (`yaml/events.rs`) is the only unsafe code in Marge's own source.
   automation they are in.
 - The oracle warns of a key given twice in a mapping; Marge takes the last,
   as the oracle does, and says nothing.
+- `unsafe-libyaml` was archived by its author in March 2024, and RustSec
+  lists it as unmaintained (RUSTSEC-2024-0449). It has no open advisory for
+  the version used. Who carries fixes is the owner's to settle. A pure
+  Rust port (`libyaml-safer` 0.3.0) panics on a tag before a comma, as in
+  `[!a, 1]`; a YAML 1.2 parser refuses files the oracle reads.
+- `automations.yaml` may be 4 MiB at most, as reading takes some twenty
+  times that in memory; the oracle has no limit.
 - Nesting beyond 128 levels, and files that come to more than a million
   values with their aliases written out, are refused; the oracle has no
   such limits.

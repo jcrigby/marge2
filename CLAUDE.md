@@ -36,7 +36,9 @@ Assistant release and must produce the same observable behaviour.
   message path, run `scripts/perf.sh --label "what changed"`; it appends to
   `docs/perf-history.md`. A run over budget may be repeated once, as timings
   on a shared machine are noisy: keep both rows and say so in the commit. Two
-  runs over budget are a regression.
+  runs over budget are a regression. To tell whether a change made Marge slower,
+  run `scripts/perf-pair.sh [commit]`: old and new builds in turn. Rows of the
+  history made at different times do not tell.
 
 ## Running Marge by hand
 

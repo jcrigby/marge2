@@ -65,8 +65,8 @@ async fn config(State(hub): S) -> Json<Value> {
     }))
 }
 
-async fn states(State(hub): S) -> Json<Value> {
-    Json(json!(hub.all()))
+async fn states(State(hub): S) -> Json<Vec<Arc<marge_core::State>>> {
+    Json(hub.all())
 }
 
 async fn get_state(State(hub): S, Path(entity_id): Path<String>) -> Response {

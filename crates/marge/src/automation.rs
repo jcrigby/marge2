@@ -54,6 +54,11 @@ async fn save_registry(engine: &Engine<HubHost>, saved: &mut Vec<Registered>) {
     }
 }
 
+/// How large `automations.yaml` may be. Reading takes some twenty times the
+/// file's size in memory; an installation with a thousand automations is
+/// well under one MiB.
+const LARGEST_FILE: u64 = 4 << 20;
+
 /// Read `automations.yaml` from the config directory. A file that is
 /// missing, cannot be read, or is not a list is an error, as the oracle's
 /// `automation: !include automations.yaml` makes it; an empty file is no
@@ -61,7 +66,9 @@ async fn save_registry(engine: &Engine<HubHost>, saved: &mut Vec<Registered>) {
 /// left out.
 pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
     let path = config_dir.join("automations.yaml");
-    let text = std::fs::read_to_string(&path)
+    let text = std::fs::metadata(&path)
+        .and_then(|m| if m.len() > LARGEST_FILE { Err(std::io::Error::other("larger than 4 MiB")) } else { Ok(()) })
+        .and_then(|()| std::fs::read_to_string(&path))
         .map_err(|e| {
         tracing::error!(path = %path.display(), error = %e, "automations cannot be read");
         format!("Failed to load configuration: Unable to read file {}", path.display())
