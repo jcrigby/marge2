@@ -1,0 +1,296 @@
+{
+ "metrics": {
+  "boot_s": 3.547,
+  "cpu_s": 4.29,
+  "idle_rss_mb": 308.3,
+  "peak_rss_mb": 311.9,
+  "step_max_ms": 5.52,
+  "step_median_ms": 3.32
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "3ef035cdb9584268",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Waits",
+     "id": "waits",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": "ctx1",
+     "user_id": null
+    },
+    "entity_id": "automation.waits",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.waits",
+       "item_id": "waits",
+       "name": "Waits",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.nowhere"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "go",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.waits",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Waits",
+        "id": "waits",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.waits",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Waits",
+        "id": "waits",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.waits",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states/automation.waits"
+     }
+    },
+    "events": [],
+    "id": "still_waits",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "current": 1,
+       "friendly_name": "Waits",
+       "id": "waits",
+       "last_triggered": "<ts>",
+       "mode": "single"
+      },
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.waits",
+      "last_changed": "t0",
+      "last_reported": "t1",
+      "last_updated": "t1",
+      "state": "on"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.nowhere"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.nowhere"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "another_call",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.waits",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Waits",
+        "id": "waits",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.waits",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Waits",
+        "id": "waits",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.waits",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states/automation.waits"
+     }
+    },
+    "events": [],
+    "id": "has_gone_on",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "attributes": {
+       "current": 0,
+       "friendly_name": "Waits",
+       "id": "waits",
+       "last_triggered": "<ts>",
+       "mode": "single"
+      },
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.waits",
+      "last_changed": "t0",
+      "last_reported": "t2",
+      "last_updated": "t2",
+      "state": "on"
+     },
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

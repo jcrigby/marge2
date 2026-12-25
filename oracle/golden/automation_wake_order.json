@@ -1,0 +1,3049 @@
+{
+ "metrics": {
+  "boot_s": 3.496,
+  "cpu_s": 4.32,
+  "idle_rss_mb": 308.6,
+  "peak_rss_mb": 312.1,
+  "step_max_ms": 11.54,
+  "step_median_ms": 6.63
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "14b9123a42965120",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Delayed",
+     "id": "delayed",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.delayed",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Held pair",
+     "id": "held_pair",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": "ctx20",
+     "user_id": null
+    },
+    "entity_id": "automation.held_pair",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Held single",
+     "id": "held_single",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": "ctx20",
+     "user_id": null
+    },
+    "entity_id": "automation.held_single",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Pair",
+     "id": "pair",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": "ctx15",
+     "user_id": null
+    },
+    "entity_id": "automation.pair",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Single",
+     "id": "single",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": "ctx15",
+     "user_id": null
+    },
+    "entity_id": "automation.single",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Waits for event",
+     "id": "waits_for_event",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": "ctx4",
+     "user_id": null
+    },
+    "entity_id": "automation.waits_for_event",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Waits for state",
+     "id": "waits_for_state",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx11",
+     "parent_id": "ctx12",
+     "user_id": null
+    },
+    "entity_id": "automation.waits_for_state",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "A"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": "ctx18",
+     "user_id": null
+    },
+    "entity_id": "switch.a",
+    "last_changed": "t13",
+    "last_reported": "t13",
+    "last_updated": "t13",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "B"
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": "ctx20",
+     "user_id": null
+    },
+    "entity_id": "switch.b",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Held"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "switch.held",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "a/set",
+       "name": "A",
+       "unique_id": "a"
+      },
+      "topic": "homeassistant/switch/a/config"
+     }
+    },
+    "events": [],
+    "id": "discover_a",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "b/set",
+       "name": "B",
+       "unique_id": "b"
+      },
+      "topic": "homeassistant/switch/b/config"
+     }
+    },
+    "events": [],
+    "id": "discover_b",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.b",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "held/set",
+       "name": "Held",
+       "unique_id": "held"
+      },
+      "topic": "homeassistant/switch/held/config"
+     }
+    },
+    "events": [],
+    "id": "discover_held",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.held",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Held"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.held",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/ready_event"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.waits_for_event",
+       "item_id": "waits_for_event",
+       "name": "Waits for event",
+       "run_id": "<run_id>",
+       "source": "event 'ready_event'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ready_event",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event ready_event fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.waits_for_event",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Waits for event",
+        "id": "waits_for_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_event",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Waits for event",
+        "id": "waits_for_event",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_event",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.single",
+       "item_id": "single",
+       "name": "Single",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pair",
+       "item_id": "pair",
+       "name": "Pair",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a",
+         "switch.b"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "event_ends_the_wait",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "b/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.pair",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.pair",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.single",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.single",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.waits_for_event",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Waits for event",
+        "id": "waits_for_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_event",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Waits for event",
+        "id": "waits_for_event",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_event",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "switch.b",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/ready_state"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.waits_for_state",
+       "item_id": "waits_for_state",
+       "name": "Waits for state",
+       "run_id": "<run_id>",
+       "source": "event 'ready_state'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ready_state",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event ready_state fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.waits_for_state",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Waits for state",
+        "id": "waits_for_state",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_state",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Waits for state",
+        "id": "waits_for_state",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_state",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.single",
+       "item_id": "single",
+       "name": "Single",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pair",
+       "item_id": "pair",
+       "name": "Pair",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a",
+         "switch.b"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "another_run_ends_the_wait",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "b/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.pair",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.pair",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pair",
+        "id": "pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.pair",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.single",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.single",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Single",
+        "id": "single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.single",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.waits_for_state",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Waits for state",
+        "id": "waits_for_state",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_state",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Waits for state",
+        "id": "waits_for_state",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.waits_for_state",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "switch.b",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/ready_delay"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.delayed",
+       "item_id": "delayed",
+       "name": "Delayed",
+       "run_id": "<run_id>",
+       "source": "event 'ready_delay'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ready_delay",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event ready_delay fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.delayed",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Delayed",
+        "id": "delayed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.delayed",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Delayed",
+        "id": "delayed",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.delayed",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.held"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.held"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "hold",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "held/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Held"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.held",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.held",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Held"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.held",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Held"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.held",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 11
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.held_single",
+       "item_id": "held_single",
+       "name": "Held single",
+       "run_id": "<run_id>",
+       "source": "state of switch.held"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.held_pair",
+       "item_id": "held_pair",
+       "name": "Held pair",
+       "run_id": "<run_id>",
+       "source": "state of switch.held"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a",
+         "switch.b"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.a"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "all_end",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "a/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "b/set"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.delayed",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Delayed",
+        "id": "delayed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.delayed",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Delayed",
+        "id": "delayed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.delayed",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.held_pair",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Held pair",
+        "id": "held_pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.held_pair",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Held pair",
+        "id": "held_pair",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.held_pair",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.held_pair",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Held pair",
+        "id": "held_pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.held_pair",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Held pair",
+        "id": "held_pair",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.held_pair",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.held_single",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Held single",
+        "id": "held_single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.held_single",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Held single",
+        "id": "held_single",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.held_single",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.held_single",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Held single",
+        "id": "held_single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.held_single",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Held single",
+        "id": "held_single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.held_single",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "switch.a",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "A"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "switch.a",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "switch.b",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "B"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "switch.b",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

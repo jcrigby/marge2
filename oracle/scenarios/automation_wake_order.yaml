@@ -1,0 +1,81 @@
+# In which iteration of its loop the oracle goes on with a run whose delay
+# or wait has ended, seen by racing it against runs whose places are known.
+# A run of calls to one switch each sends in iterations 0, 4, 8 and so on;
+# one whose first call reaches two switches starts an iteration late and sends in 1,
+# 7, 11 and so on, so that between them they show an odd step.
+# All use one switch, whose changes are kept in order.
+description: How soon runs go on after a delay or a wait, against runs beside them
+config:
+  automations:
+  - id: single
+    alias: Single
+    triggers: [{trigger: event, event_type: go}]
+    actions: &single
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: pair
+    alias: Pair
+    triggers: [{trigger: event, event_type: go}]
+    actions: &pair
+    - {action: switch.toggle, target: {entity_id: [switch.a, switch.b]}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: waits_for_event
+    alias: Waits for event
+    triggers: [{trigger: event, event_type: ready_event}]
+    actions:
+    - wait_for_trigger: {trigger: event, event_type: go}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: waits_for_state
+    alias: Waits for state
+    triggers: [{trigger: event, event_type: ready_state}]
+    actions:
+    - wait_for_trigger: {trigger: state, entity_id: switch.a}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: delayed
+    alias: Delayed
+    triggers: [{trigger: event, event_type: ready_delay}]
+    actions:
+    - delay: 10
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: held_single
+    alias: Held single
+    triggers: [{trigger: state, entity_id: switch.held, for: 10}]
+    actions: *single
+  - id: held_pair
+    alias: Held pair
+    triggers: [{trigger: state, entity_id: switch.held, for: 10}]
+    actions: *pair
+steps:
+- id: discover_a
+  mqtt: {topic: homeassistant/switch/a/config, payload: {name: A, unique_id: a, command_topic: a/set}}
+- id: discover_b
+  mqtt: {topic: homeassistant/switch/b/config, payload: {name: B, unique_id: b, command_topic: b/set}}
+- id: discover_held
+  mqtt: {topic: homeassistant/switch/held/config, payload: {name: Held, unique_id: held, command_topic: held/set}}
+- id: ready_event
+  rest: {method: POST, path: /api/events/ready_event}
+- id: event_ends_the_wait
+  rest: {method: POST, path: /api/events/go}
+- id: ready_state
+  rest: {method: POST, path: /api/events/ready_state}
+- id: another_run_ends_the_wait
+  rest: {method: POST, path: /api/events/go}
+- id: ready_delay
+  rest: {method: POST, path: /api/events/ready_delay}
+- id: hold
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.held}}
+- id: all_end
+  advance: 11

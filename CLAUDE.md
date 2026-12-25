@@ -17,6 +17,8 @@ Assistant release and must produce the same observable behaviour.
   - `HA_VERSION` the pinned oracle release
 - `scripts/verify.sh` the single pass/fail command (behaviour and resource budgets).
 - `scripts/perf.sh` live load test of Marge against Home Assistant.
+- `scripts/schedule-mutants.py [name]` whether the recordings hold the order automations run
+  in (`docs/scheduling.md`); run it after touching that order in `engine.rs`.
 - `scripts/miri.sh [target]` memory errors in the YAML parser; run it after touching
   `crates/marge-core/src/yaml/events.rs` or `vendor/`.
 - `tools/corpus/` how many real automations load, and what the others need (`docs/coverage.md`).

@@ -260,8 +260,9 @@ its run goes on. `mode` (single, restart, queued, parallel), `max` and
 `max_exceeded` behave as on the oracle, a failing call ends its run, and
 `automation.turn_off` stops runs in flight unless `stop_actions` is false.
 Scenarios `automation_modes`, `automation_runs_interleaved` and
-`automation_concurrent_runs` (formerly a gap) pin this. Mutation checks
-break each rule in turn; all are caught except the ones below.
+`automation_concurrent_runs` (formerly a gap) pin this. Every rule, its
+cause and its recording are in `docs/scheduling.md`, and
+`scripts/schedule-mutants.py` checks that the recordings hold them.
 
 The engine is in the core and reaches everything outside through a `Host`
 trait: states, events, time, ids, logging, and the three round trips to the
@@ -301,16 +302,8 @@ counted, and timers ring at the start of an iteration: delays and `for:`
 have wake times on the host's monotonic clock (see "Time and ids").
 
 Not pinned, or approximated:
-- How many iterations a restarting run waits for the runs it stops, and a
-  queued run for the one before it: the recordings allow 8 or 9, and 0 or
-  1, because iterations pair up. 8 is the count read from the oracle's
-  code, and 0 is what asyncio's lock does. In the engine's model every
-  step a run takes waits for a message to be written, so runs move on
-  alternate iterations and 8 and 9 give the same trace in every scenario
-  tried; `automation_restart_wait` shifts runs by a call of two messages or
-  two switches and still pairs them, and refutes 6, 7, 10 and 11. Telling
-  8 from 9 needs something that moves on odd iterations, which neither the
-  oracle's recordings nor the engine have shown.
+- A restarting run may wait 8 iterations or 9 for the runs it stops, and a
+  queued one 0 or 1, for all the recordings show (`docs/scheduling.md`).
 - A restart with a run in flight is recorded only for a run waiting out
   a delay (`restart_delay_pending`): it is not resumed. A run held
   between the messages of a call at a stop is not recorded.
@@ -449,9 +442,7 @@ oracle.
 Moving Marge's clock wakes its automation task
 (`moving_the_test_clock_rings_the_timers_it_passes`), so a timer the move
 passes rings without waiting for another event. A delay with a template, a sign, an exponent
-or numbers as text in its mapping is refused at load. How many turns of
-the loop a run takes to go on after its delay ends (two) is read in the
-oracle's source, not told apart by a recording.
+or numbers as text in its mapping is refused at load.
 
 `for:` on state triggers (`automation_state_for`,
 `automation_state_for_reload`): a matching change sets a timer on the

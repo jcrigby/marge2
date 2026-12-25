@@ -1,0 +1,23 @@
+# A wait hears only what happens after it began: not the call the same run
+# made just before. The harness's own calls would end the wait, so this
+# scenario settles by events alone.
+description: A wait for service calls does not see its own run's earlier call
+barriers: [event]
+record_events: [automation_triggered, call_service]
+config:
+  automations:
+  - id: waits
+    alias: Waits
+    triggers: [{trigger: event, event_type: go}]
+    actions:
+    - {action: switch.turn_on, target: {entity_id: switch.nowhere}}
+    - wait_for_trigger: {trigger: event, event_type: call_service}
+steps:
+- id: go
+  rest: {method: POST, path: /api/events/go}
+- id: still_waits
+  rest: {method: GET, path: /api/states/automation.waits}
+- id: another_call
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.nowhere}}
+- id: has_gone_on
+  rest: {method: GET, path: /api/states/automation.waits}

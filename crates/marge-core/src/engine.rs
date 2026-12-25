@@ -20,8 +20,11 @@
 //! - A restarting run goes on, and announces itself, only once the runs it
 //!   stops have ended: [`RESTART_WAIT`] iterations later.
 //!
-//! The scenarios `automation_modes` and `automation_runs_interleaved` pin
-//! these rules.
+//! - A run goes on two iterations after its delay or wait ended; one whose
+//!   wait another run's write ended goes on before that run.
+//!
+//! `docs/scheduling.md` gives each rule's cause and the scenario that holds
+//! it, and `scripts/schedule-mutants.py` checks that they do.
 //!
 //! Everything outside goes through a [`Host`]: states, events, time, ids,
 //! and the calls to entities, which on the oracle and in Marge's shell are
@@ -288,9 +291,6 @@ pub struct Engine<H: Host> {
     /// Runs waiting for a trigger, in the order they began to: after the
     /// automations, events reach them in this order.
     waits: Vec<u64>,
-    /// What is queued now is still taken up by this iteration, or by the
-    /// next one if none is under way.
-    early: bool,
     /// Events the current iteration may still take.
     budget: usize,
     /// How many starts are under way inside one another.
@@ -334,7 +334,6 @@ impl<H: Host> Engine<H> {
             unwritten: Vec::new(),
             waiters: HashMap::new(),
             waits: Vec::new(),
-            early: true,
             budget: EVENTS_PER_ITERATION,
             depth: 0,
             unheard: HashSet::new(),
@@ -667,7 +666,6 @@ impl<H: Host> Engine<H> {
         if now.is_empty() {
             return self.budget == 0;
         }
-        self.early = false;
         for item in now {
             match item {
                 Item::Write => {
@@ -684,6 +682,9 @@ impl<H: Host> Engine<H> {
                     match self.host.resume(token).await {
                         Step::More => self.unwritten.push((id, token)),
                         Step::Done(part) => {
+                            // The state it wrote reaches the triggers first:
+                            // a wait that ends goes on before this run.
+                            self.take_events().await;
                             if let Some(run) = self.runs.get_mut(&id) {
                                 run.parts.retain(|t| *t != token);
                                 run.outcome.get_or_insert_default().merge(part);
@@ -697,7 +698,6 @@ impl<H: Host> Engine<H> {
             }
             self.take_events().await;
         }
-        self.early = true;
         true
     }
 
@@ -755,15 +755,13 @@ impl<H: Host> Engine<H> {
     }
 
     /// A trigger fired, or the time ran out, for a waiting run: it goes on
-    /// two iterations after, as from a delay.
+    /// two iterations after, as from a delay. One that happened before this
+    /// iteration's items are taken up happened in the one before.
     fn end_wait(&mut self, id: u64, timed_out: bool) {
-        let early = self.early;
         let Some(waiting) = self.runs.get_mut(&id).and_then(|r| r.waiting.as_mut()) else { return };
         waiting.timed_out |= timed_out;
         if !std::mem::replace(&mut waiting.over, true) {
-            // What is queued before the items are taken up counts this
-            // iteration too.
-            self.next.push_back(Item::Wake(id, if early { 2 } else { 1 }));
+            self.next.push_back(Item::Wake(id, 1));
         }
     }
 
@@ -784,7 +782,8 @@ impl<H: Host> Engine<H> {
 
     /// Ring the timers that are due, in the order they fall due. On the
     /// oracle a delay's timer ends its run's wait, and the run goes on two
-    /// turns of its loop later, once the wait has seen it; a `for:` that
+    /// turns of its loop later, once the wait has seen it, which is the
+    /// iteration after this one (see `end_wait`); a `for:` that
     /// has passed starts its automation at once, if the conditions hold.
     async fn ring_due_timers(&mut self) {
         self.follow_the_wall_clock();
@@ -796,7 +795,7 @@ impl<H: Host> Engine<H> {
             match self.due.remove(&timer) {
                 // A run stopped meanwhile is gone, and its wake does nothing.
                 Some(Due::Run(id)) if self.waits.contains(&id) => self.end_wait(id, true),
-                Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 2)),
+                Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 1)),
                 Some(Due::Hold(w)) => match w.owner {
                     Owner::Run(id) => self.end_wait(id, false),
                     Owner::Automation(i) if self.conditions_hold(i) => {
@@ -829,8 +828,6 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// When the next timer rings, by the host's monotonic clock: the
-    /// caller plays an iteration then.
     /// Set the time triggers' timers again if the wall clock was set
     /// forward: they wait by the monotonic clock, which did not move. The
     /// oracle does not, and is late by as much. One set back is seen when a
@@ -859,7 +856,8 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// When to call [`Engine::iterate`] next if nothing else happens.
+    /// When to call [`Engine::iterate`] next if nothing else happens, by the
+    /// host's monotonic clock.
     pub fn next_due(&mut self) -> Option<Duration> {
         let timer = self.next_timer()?;
         Some(timer.min(self.host.monotonic() + CLOCK_CHECK))
@@ -1899,7 +1897,8 @@ mod tests {
     }
 
     /// A delay ends by the host's monotonic clock, and the run goes on two
-    /// iterations after, as the oracle's wait sees its timer end.
+    /// iterations after the one before it rang, as the oracle's wait sees
+    /// its timer end.
     #[test]
     fn a_delayed_run_goes_on_once_its_time_has_come() {
         let mut engine = Engine::new(Fake::new(), vec![delayed("D", "single", 30, "switch.x")]);
@@ -1915,7 +1914,7 @@ mod tests {
             assert!(block_on(engine.iterate()));
             iterations += 1;
         }
-        assert_eq!(iterations, 3);
+        assert_eq!(iterations, 2);
         assert_eq!(engine.next_due(), None);
         block_on(engine.settle());
         assert_eq!(engine.host().state_of("switch.x").as_deref(), Some("on"));
@@ -2192,7 +2191,8 @@ mod tests {
         assert_eq!(iterations, 2);
     }
 
-    /// Two iterations after the one its trigger came in or just before.
+    /// Its trigger comes between iterations, so in the one before the first
+    /// played here: two after that.
     #[test]
     fn a_wait_goes_on_two_iterations_after_its_trigger() {
         let mut engine = waits(json!({"wait_for_trigger": {"trigger": "state", "entity_id": "switch.a"}}));
@@ -2202,7 +2202,7 @@ mod tests {
             assert!(block_on(engine.iterate()));
             iterations += 1;
         }
-        assert_eq!(iterations, 3);
+        assert_eq!(iterations, 2);
     }
 
     #[test]
