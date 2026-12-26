@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -200,7 +201,10 @@ async def ensure_ha_template() -> Path:
     port = procs.free_port()
     (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port, time_zone="UTC"))
     write_scenario_config(cfg, {})
-    broker, mqtt_port = await procs.start_broker(base)
+    # Named as every broker's directory is: CI allows mosquitto no other
+    # (scripts/ci-allow-mosquitto.sh).
+    broker_dir = Path(tempfile.mkdtemp(prefix="oracle-setup-"))
+    broker, mqtt_port = await procs.start_broker(broker_dir)
     log = base / "template.log"
     proc = procs.spawn([str(venv / "bin" / "hass"), "-c", str(cfg)], log)
     url = f"http://127.0.0.1:{port}"
@@ -245,6 +249,7 @@ async def ensure_ha_template() -> Path:
     finally:
         await procs.stop(proc, 60)
         await procs.stop(broker)
+        shutil.rmtree(broker_dir, ignore_errors=True)
     for junk in ("home-assistant.log", "home-assistant.log.1", "home-assistant.log.fault"):
         (cfg / junk).unlink(missing_ok=True)
     meta.write_text(json.dumps({"token": token, "version": HA_VERSION}))

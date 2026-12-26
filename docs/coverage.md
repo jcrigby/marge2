@@ -48,6 +48,52 @@ integration Marge would have to talk to. Scripts and helpers follow.
 In the documentation's examples actions of `notify.*` come first (365), then
 templates (263) and the `numeric_state` trigger (147).
 
+## What the templates use
+
+Of the 833, 408 have templates outside their triggers: 1,834 of them. In
+order of what is most worth having next, with how many of the 408 then have
+all that their templates need:
+
+| | Need it | Have all |
+|---|---|---|
+| `states('x.y')` | 137 | 6% |
+| `states.domain.name` | 62 | 11% |
+| `is_state()` | 78 | 15% |
+| variables from `variables:` or a response | 129 | 16% |
+| `random`, a filter | 46 | 20% |
+| `now()` | 90 | 21% |
+| `trigger.id` | 53 | 24% |
+| `state_attr()` | 67 | 27% |
+| `int` | 59 | 30% |
+| `trigger.to_state.state` | 46 | 33% |
+| `as_timestamp()` | 52 | 36% |
+| `trigger.entity_id` | 27 | 41% |
+| `float`, `round`, `strftime`, `split`, `get`, `default` | 22 to 40 each | 48% |
+
+About forty things make two thirds, and no few of them make most. In the
+documentation's 304, `states()`, `trigger.event.data`,
+`trigger.to_state` with its attributes, and `state_attr()` make up half.
+
+A template in a trigger is another matter, as it is rendered again whenever
+something it reads changes. Those are left out here.
+
+## Whether the entities could exist
+
+"Loads" says nothing of the entities. By the domains of those each
+automation names:
+
+| Entities named | Configurations | Documentation |
+|---|---|---|
+| All in domains Marge has | 175 | 302 |
+| Others too, that Home Assistant's MQTT integration can make | 50 | 482 |
+| Some that MQTT cannot make | 516 | 877 |
+| None | 92 | 145 |
+
+In the configurations most of the last kind are not devices but helpers and
+the like, which need no integration: `input_boolean` (341 mentions, more
+than any other domain), `script` (152), `group` (109), `input_text` (98).
+`media_player` (115) and `person` (66) are what is truly out of reach.
+
 ## How it is measured, and what that leaves out
 
     H=directory with the configurations
@@ -61,7 +107,9 @@ templates (263) and the `numeric_state` trigger (147).
   all, each trigger, condition, action and option is also tried alone.
 - "Loads" is not "works": the entities have to exist too, and most of these
   belong to integrations Marge does not have.
-- Five people are few, and they are people who publish their configurations:
+- **These are not Marge's likely users.** Five people are few, and theirs are
+  large setups on many cloud services. Someone whose devices are all on MQTT
+  would score very differently. They are also people who publish:
   one writes scripts for everything, another uses webhooks throughout, and
   one file set is from 2022. Automations made from blueprints (8) are not
   counted. A configuration of one's own is the better guide; give it as one

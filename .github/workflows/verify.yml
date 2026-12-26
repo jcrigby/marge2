@@ -6,10 +6,12 @@ on:
     branches: [main]
   schedule:
     - cron: "17 9 * * *"
+  # By hand: the nightly job, as after mending it.
+  workflow_dispatch:
 
 jobs:
   verify:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +43,7 @@ jobs:
 
   miri:
     # Memory errors in the YAML parser, the one place with unsafe code.
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -54,7 +56,7 @@ jobs:
   oracle-drift:
     # Replays every scenario against a live Home Assistant to catch a golden
     # trace that no longer reproduces.
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

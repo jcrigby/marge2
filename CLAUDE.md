@@ -26,6 +26,9 @@ Assistant release and must produce the same observable behaviour.
 
 ## Rules
 
+- After every push to main, look at how its GitHub run ends (`gh api
+  "repos/jcrigby/marge2/actions/runs?branch=main&per_page=5"`), and at the last nightly
+  `oracle-drift` run too. A pass here does not say that it passes there.
 - Run `scripts/verify.sh` before every commit. Use the `verify` skill for how
   to read failures and how to add behaviour.
 - New behaviour starts with a scenario recorded from Home Assistant, then code.

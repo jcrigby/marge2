@@ -25,6 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+import jinja2
 import yaml
 from homeassistant.components.automation.config import PLATFORM_SCHEMA
 from homeassistant.core import HomeAssistant
@@ -182,6 +183,94 @@ def pieces(automation):
     return reasons, tries
 
 
+def texts(value):
+    """Every text in a value but those under a trigger, whose templates are
+    rendered again whenever something they read changes."""
+    if isinstance(value, dict):
+        for key, v in value.items():
+            if key not in ("trigger", "triggers", "wait_template", "wait_for_trigger"):
+                yield from texts(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from texts(v)
+    elif isinstance(value, str):
+        yield value
+
+
+JINJA = jinja2.Environment(extensions=["jinja2.ext.loopcontrols", "jinja2.ext.do"])
+
+
+def path(node):
+    """`trigger.to_state.state` as text; None for anything but names."""
+    if isinstance(node, jinja2.nodes.Name):
+        return node.name
+    if isinstance(node, jinja2.nodes.Getattr) and (base := path(node.node)):
+        return f"{base}.{node.attr}"
+    return None
+
+
+def template_needs(source):
+    """The functions, filters, tests, statements and variables of a template."""
+    n = jinja2.nodes
+    try:
+        tree = JINJA.parse(source)
+    except jinja2.TemplateError:
+        return {"does not parse alone"}
+    needs, inner = set(), set()
+    own = {x.name for x in tree.find_all(n.Name) if x.ctx in ("store", "param")}
+    for node in tree.find_all(n.Node):
+        if id(node) in inner:
+            continue
+        match node:
+            case n.Call(node=n.Name(name=name)) if name not in own:
+                inner.add(id(node.node))
+                needs.add(f"{name}()")
+            case n.Call(node=n.Getattr(attr=attr)):
+                needs.add(f"method .{attr}()")
+            case n.Filter():
+                needs.add(f"filter {node.name}")
+            case n.Test() if node.name not in ("true", "false", "none", "defined"):
+                needs.add(f"test {node.name}")
+            case n.For():
+                needs.add("{% for %}")
+            case n.Macro() | n.Import() | n.FromImport():
+                needs.add("{% macro %} or {% import %}")
+            case n.Getattr() | n.Name(ctx="load"):
+                whole = path(node)
+                if whole is None or whole.split(".")[0] in own | {"loop"}:
+                    continue
+                inner.update(id(x) for x in node.find_all((n.Getattr, n.Name)))
+                first, *rest = whole.split(".")
+                if first == "states":
+                    needs.add("states.domain.name" if len(rest) > 1 else "states.domain")
+                elif first in ("trigger", "this", "wait", "repeat"):
+                    needs.add(".".join([first, *rest[:2]]))
+                else:
+                    needs.add("a variable given to it (`variables:`, `response_variable:`, a name not set)")
+    return needs
+
+
+ENTITY = re.compile(r"\b([a-z_]+)\.[a-z0-9_]+\b")
+
+
+def entity_domains(value, under=None):
+    """The domains of the entities named outside templates, once for each entity."""
+    if isinstance(value, dict):
+        return set().union(*(entity_domains(v, k) for k, v in value.items()))
+    if isinstance(value, list):
+        return set().union(*(entity_domains(v, under) for v in value))
+    if under == "entity_id" and isinstance(value, str) and not templated(value):
+        return {e.strip().lower() for e in value.split(",") if ENTITY.fullmatch(e.strip().lower())}
+    return set()
+
+
+# What Marge has over MQTT, and what Home Assistant's MQTT integration can
+# make besides.
+HAS = {"binary_sensor", "sensor", "switch", "light", "number", "select", "automation"}
+COULD = {"alarm_control_panel", "button", "camera", "climate", "cover", "device_tracker", "event", "fan", "humidifier",
+         "image", "lawn_mower", "lock", "scene", "siren", "text", "update", "vacuum", "valve", "water_heater"}
+
+
 def short(reason):
     """One reason for all that lack the same thing."""
     if re.match(r"action `(data|data_template|target|entity_id)` with a template", reason) or "templates in an action" in reason:
@@ -271,13 +360,38 @@ def main():
                           ("documentation", [r for n, r in rows if n == "documentation"])):
         if chosen:
             rank(title, chosen)
+            look_inside(title, [a for n, (found, *_) in sources.items()
+                                if (n == "documentation") == (title == "documentation") for a in found])
 
 
-def rank(title, rows):
+def look_inside(title, found):
+    """What the templates use, and what entities are named."""
+    rows, count = [], 0
+    for automation in found:
+        sources = [t for t in texts(automation) if "{{" in t or "{%" in t]
+        count += len(sources)
+        if sources:
+            rows.append(frozenset().union(*map(template_needs, sources)))
+    print(f"\n{title}: {count} templates outside triggers, in {len(rows)} automations")
+    rank(f"{title}, templates", rows, "have all their templates need")
+    kinds = collections.Counter()
+    named = collections.Counter()
+    for automation in found:
+        entities = entity_domains(automation)
+        domains = {e.split(".")[0] for e in entities}
+        named.update(e.split(".")[0] for e in entities)
+        kinds["none named" if not domains else "all in domains Marge has" if domains <= HAS
+              else "all in those or others MQTT can make" if domains <= HAS | COULD else "some in no MQTT domain"] += 1
+    print(f"\n{title}, entities named in {len(found)} automations: "
+          + "; ".join(f"{k}: {v}" for k, v in kinds.most_common()))
+    print("  " + ", ".join(f"{d} {n}" for d, n in named.most_common(25)))
+
+
+def rank(title, rows, verb="load"):
     blocked = [set(r) for r in rows if r]
     count = collections.Counter(n for r in blocked for n in r)
-    print(f"\n{title}: {len(rows) - len(blocked)} of {len(rows)} load. Each row is the next thing most worth having:")
-    print("the automations that need it, and how many of all load once it and those above it are there.\n")
+    print(f"\n{title}: {len(rows) - len(blocked)} of {len(rows)} {verb}. Each row is the next thing most worth having:")
+    print(f"the automations that need it, and how many of all {verb} once it and those above it are there.\n")
     done = len(rows) - len(blocked)
     for _ in range(int(os.environ.get("ROWS", 40))):
         # An automation counts for more the less else it needs.
