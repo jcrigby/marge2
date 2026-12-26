@@ -169,7 +169,7 @@ fn unimplemented_discovery_is_refused_not_guessed() {
         (json!({"name": "S", "state_topic": "s", "device_class": "power", "unit_of_measurement": "kW"}), "verified"),
         (json!({"name": "S", "state_topic": "s", "value_template": "{{ this.state }}"}), "`this`"),
         (json!({"name": "S", "state_topic": "s", "value_template": "{{ entity_id }}"}), "`entity_id`"),
-        (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | upper }}"}), "`upper`"),
+        (json!({"name": "S", "state_topic": "s", "value_template": "{{ value | abs }}"}), "`abs`"),
         (json!({"name": "S", "state_topic": "s", "value_template": "{{ value "}), "value_template"),
         (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "value_template": "{{ now() }}"}]}), "calls"),
         (json!({"name": "S", "state_topic": "s", "stat_t": "t"}), "twice"),

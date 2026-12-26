@@ -10,6 +10,8 @@ use chrono::{DateTime, Datelike, NaiveTime, TimeDelta, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::state::{Event, EventData, State, called_ids, entity_ids, py_eq};
+use crate::template::home::{self, Cause};
+use crate::template::{is_template, literal, vet_in_automation};
 use crate::zone::Zone;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -108,6 +110,8 @@ fn value_of(state: &State, attribute: Option<&str>) -> Option<Value> {
 /// on first, if it has `for:`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fired {
+    /// Its place among the triggers.
+    pub index: usize,
     pub source: String,
     pub hold: Option<Hold>,
 }
@@ -116,20 +120,36 @@ pub struct Fired {
 pub enum Condition {
     /// Every listed entity is in one of the listed states.
     State { entity_ids: Vec<String>, states: Vec<String> },
+    /// The template prints `true`, in any case.
+    Template(String),
 }
 
-#[derive(Clone, Debug, PartialEq)]
+/// What a trigger is called in `trigger`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Named {
+    pub id: Option<String>,
+    pub alias: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ServiceAction {
     pub domain: String,
     pub service: String,
     /// `data` with `target` folded in, the way the call is announced on the bus.
     pub data: Map<String, Value>,
+    /// The entities it is for, where a template names them.
+    pub target: Option<Value>,
+    /// Whether anything in it is a template.
+    pub templated: bool,
+    /// The text templates printed for values in `data` that it stood for a
+    /// list or mapping. Where a service takes text, it takes this.
+    pub printed: Map<String, Value>,
 }
 
 /// One step of an automation's run.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
-    Call(ServiceAction),
+    Call(Box<ServiceAction>),
     /// Wait this long before the next action.
     Delay(Duration),
     /// Wait until one of the triggers fires.
@@ -159,8 +179,13 @@ pub struct Automation {
     /// what it was, or on.
     pub initial_state: Option<bool>,
     pub triggers: Vec<Trigger>,
+    /// The triggers' ids and aliases.
+    pub names: Vec<Named>,
     pub conditions: Vec<Condition>,
     pub actions: Vec<Action>,
+    /// Whether a condition or action is a template, which may read
+    /// `trigger`.
+    pub templated: bool,
     /// The configuration as written, but for `service`. An automation without an id is told
     /// apart from others at a reload by its alias and this, as the oracle
     /// tells them apart.
@@ -246,9 +271,12 @@ impl Automation {
             Some(Value::String(id)) => Some(id.clone()),
             Some(other) => return Err(format!("automation `{alias}`: id must be text, not {other}")),
         };
-        let triggers = list(obj, "triggers").iter().map(parse_trigger).collect::<Result<Vec<_>, _>>()?;
+        let triggers = list(obj, "triggers").iter().map(parse_named_trigger).collect::<Result<Vec<_>, _>>()?;
+        let (names, triggers) = triggers.into_iter().unzip();
         let conditions = list(obj, "conditions").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
         let actions = list(obj, "actions").iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
+        let templated = conditions.iter().any(|c| matches!(c, Condition::Template(_)))
+            || actions.iter().any(|a| matches!(a, Action::Call(c) if c.templated));
         Ok(Automation {
             raw: compared(v),
             id,
@@ -284,25 +312,55 @@ impl Automation {
                 Some(v) => return Err(format!("initial_state {v} other than true or false is not implemented")),
             },
             triggers,
+            names,
             conditions,
             actions,
+            templated,
         })
+    }
+
+    /// The times of day that start this automation, with their triggers'
+    /// places.
+    pub fn times(&self) -> Vec<(usize, TimeOfDay)> {
+        times(&self.triggers)
     }
 
     /// The triggers `event` fires, in the order configured, each described
     /// the way the `automation_triggered` event reports it. Each one starts
     /// a run of its own, as on the oracle.
-    /// The times of day that start this automation.
-    pub fn times(&self) -> Vec<TimeOfDay> {
-        times(&self.triggers)
-    }
-
     pub fn triggered_by(&self, event: &Event) -> Vec<Fired> {
         triggered_by(&self.triggers, event)
     }
 
-    pub fn conditions_hold(&self, state_of: &dyn Fn(&str) -> Option<String>) -> bool {
+    /// `trigger` as the templates see it, for the trigger at `index`; None
+    /// if there are no templates to.
+    pub fn trigger(&self, index: usize, source: &str, cause: &Cause) -> Option<minijinja::Value> {
+        let named = self.names.get(index).filter(|_| self.templated)?;
+        Some(home::trigger(index, named.id.as_deref(), named.alias.as_deref(), source, cause))
+    }
+
+    /// `trigger` for one that `event` fired.
+    pub fn trigger_of(&self, fired: &Fired, event: &Event) -> Option<minijinja::Value> {
+        let cause = match (self.triggers.get(fired.index)?, &event.data) {
+            (Trigger::State { attribute, .. }, EventData::StateChanged { entity_id, old_state, new_state }) => Cause::State {
+                entity_id,
+                from: old_state.as_ref(),
+                to: new_state.as_ref(),
+                hold: fired.hold.as_ref().map(|h| h.period),
+                attribute: attribute.as_deref(),
+            },
+            _ => Cause::Event(event),
+        };
+        self.trigger(fired.index, &fired.source, &cause)
+    }
+
+    /// Whether every condition holds. `render` gives a template's text, or
+    /// None where it fails, which holds for nothing.
+    pub fn conditions_hold(
+        &self, state_of: &dyn Fn(&str) -> Option<String>, render: &mut dyn FnMut(&str) -> Option<String>,
+    ) -> bool {
         self.conditions.iter().all(|c| match c {
+            Condition::Template(source) => render(source).is_some_and(|text| text.to_lowercase() == "true"),
             Condition::State { entity_ids, states } => {
                 entity_ids.iter().all(|e| state_of(e).is_some_and(|s| states.contains(&s)))
             }
@@ -310,15 +368,15 @@ impl Automation {
     }
 }
 
-/// The times of day among `triggers`.
-pub fn times(triggers: &[Trigger]) -> Vec<TimeOfDay> {
+/// The times of day among `triggers`, with their triggers' places.
+pub fn times(triggers: &[Trigger]) -> Vec<(usize, TimeOfDay)> {
     let of = |t: &Trigger| if let Trigger::Time { at } = t { at.clone() } else { Vec::new() };
-    triggers.iter().flat_map(of).collect()
+    triggers.iter().enumerate().flat_map(|(i, t)| of(t).into_iter().map(move |at| (i, at))).collect()
 }
 
 /// Which of `triggers` the event fires, in order.
 pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
-    triggers.iter().filter_map(|t| match (t, &event.data) {
+    triggers.iter().enumerate().filter_map(|(index, t)| match (t, &event.data) {
         (
             Trigger::State { entity_ids, from, to, attribute, hold },
             EventData::StateChanged { entity_id, old_state, new_state },
@@ -328,6 +386,7 @@ pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
             }
             let source = format!("state of {entity_id}");
             let fired = |new: Option<Value>, away: Option<Value>| Fired {
+                index,
                 source: source.clone(),
                 hold: hold.map(|period| Hold {
                     entity_id: entity_id.clone(),
@@ -366,7 +425,7 @@ pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
             Some(fired(new, away))
         }
         (Trigger::Event { event_type }, _) if *event_type == event.event_type => {
-            Some(Fired { source: format!("event '{event_type}'"), hold: None })
+            Some(Fired { index, source: format!("event '{event_type}'"), hold: None })
         }
         _ => None,
     }).collect()
@@ -444,7 +503,26 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
     }
 }
 
+/// A trigger, with its id and alias.
+fn parse_named_trigger(v: &Value) -> Result<(Named, Trigger), String> {
+    let Some(obj) = v.as_object() else { return parse_trigger(v).map(|t| (Named::default(), t)) };
+    let mut obj = obj.clone();
+    let mut text = |key: &str| match obj.remove(key) {
+        None => Ok(None),
+        Some(Value::String(s)) if !is_template(&s) => Ok(Some(s)),
+        Some(other) => Err(format!("trigger: {key} {other} other than plain text is not implemented")),
+    };
+    let named = Named { id: text("id")?, alias: text("alias")? };
+    Ok((named, parse_trigger(&Value::Object(obj))?))
+}
+
 fn parse_condition(v: &Value) -> Result<Condition, String> {
+    // A template by itself.
+    if let Value::String(source) = v
+        && is_template(source)
+    {
+        return parse_template_condition(source);
+    }
     let obj = v.as_object().ok_or("condition is not a mapping")?;
     match obj.get("condition").and_then(Value::as_str) {
         Some("state") => {
@@ -458,15 +536,38 @@ fn parse_condition(v: &Value) -> Result<Condition, String> {
             }
             Ok(Condition::State { entity_ids: entity_ids(ids).map_err(|e| format!("state condition: {e}"))?, states })
         }
+        Some("template") => {
+            only_keys(obj, &["condition", "value_template"], "template condition")?;
+            let source = obj.get("value_template").and_then(Value::as_str);
+            parse_template_condition(source.ok_or("template condition has no value_template that is text")?)
+        }
         Some(other) => Err(format!("condition `{other}` is not implemented")),
         None => Err("condition has no `condition` key".into()),
     }
 }
 
-/// Whether any text in `v` would be read as a template.
-fn has_template(v: &Value) -> bool {
+fn parse_template_condition(source: &str) -> Result<Condition, String> {
+    vet_in_automation(source).map_err(|e| format!("template condition: {e}"))?;
+    Ok(Condition::Template(source.to_string()))
+}
+
+/// Check every template in a value. One in a key is not implemented.
+fn vet_all(v: &Value) -> Result<(), String> {
     match v {
-        Value::String(s) => s.contains("{{") || s.contains("{%") || s.contains("{#"),
+        Value::String(s) if is_template(s) => vet_in_automation(s),
+        Value::Array(a) => a.iter().try_for_each(vet_all),
+        Value::Object(m) => match m.keys().find(|k| is_template(k)) {
+            Some(k) => Err(format!("a template in the key `{k}` is not implemented")),
+            None => m.values().try_for_each(vet_all),
+        },
+        _ => Ok(()),
+    }
+}
+
+/// Whether any text in `v` would be read as a template.
+pub fn has_template(v: &Value) -> bool {
+    match v {
+        Value::String(s) => is_template(s),
         Value::Array(a) => a.iter().any(has_template),
         Value::Object(m) => m.values().any(has_template),
         _ => false,
@@ -502,7 +603,7 @@ fn parse_action(v: &Value) -> Result<Action, String> {
     if obj.contains_key("wait_for_trigger") {
         return parse_wait(obj).map(Action::WaitForTrigger).map_err(|e| format!("wait_for_trigger: {e}"));
     }
-    parse_call(obj).map(Action::Call)
+    parse_call(obj).map(|call| Action::Call(Box::new(call)))
 }
 
 /// A period (a delay, or a trigger's `for:`) as the oracle reads a fixed one: seconds, `H:M` or `H:M:S`, or
@@ -565,8 +666,18 @@ fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
     only_keys(&obj, &["action", "target", "data", "data_template", "entity_id"], "action")?;
     let name = obj.get("action").and_then(Value::as_str).ok_or("action has no `action` key")?.to_lowercase();
     let (domain, service) = name.split_once('.').ok_or(format!("action `{name}` is not domain.service"))?;
-    if let Some((at, _)) = obj.iter().find(|(_, v)| has_template(v)) {
+    // The oracle renders one in the action's name; which service it would
+    // be, and so whether Marge has it, is not known until then. It takes
+    // none in an `entity_id` beside the action.
+    if let Some(at) = ["action", "entity_id"].iter().find(|k| obj.get(**k).is_some_and(has_template)) {
         return Err(format!("action `{at}` with a template in it is not implemented"));
+    }
+    let mut templated = false;
+    for key in ["data", "data_template", "target"] {
+        if let Some(v) = obj.get(key) {
+            vet_all(v).map_err(|e| format!("action {name}: {key}: {e}"))?;
+            templated |= has_template(v);
+        }
     }
     let mut data = Map::new();
     // `data_template` is from when `data` took no templates; it wins.
@@ -588,13 +699,67 @@ fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
     if let Some(ids) = obj.get("entity_id") {
         target.insert("entity_id".into(), ids.clone());
     }
-    if let Some(ids) = target.get("entity_id") {
-        let named = called_ids(ids).map_err(|e| format!("action {name}: {e}"))?;
-        // `all` and `none` go into the call as words, ids as a list.
-        let word = ids.as_str().map(str::to_lowercase).filter(|w| w == "all" || w == "none");
-        data.insert("entity_id".into(), word.map_or(json!(named), Value::String));
+    let mut rendered_target = None;
+    if let Some(ids) = target.get("entity_id").filter(|ids| has_template(ids)) {
+        rendered_target = Some(ids.clone());
+    } else if let Some(ids) = target.get("entity_id") {
+        data.insert("entity_id".into(), target_ids(ids).map_err(|e| format!("action {name}: {e}"))?);
     }
-    Ok(ServiceAction { domain: domain.to_string(), service: service.to_string(), data })
+    Ok(ServiceAction {
+        domain: domain.to_string(),
+        service: service.to_string(),
+        data,
+        target: rendered_target,
+        templated,
+        printed: Map::new(),
+    })
+}
+
+/// The entities a target names, as they go into the call: `all` and `none`
+/// as words, ids as a list.
+fn target_ids(ids: &Value) -> Result<Value, String> {
+    let named = called_ids(ids)?;
+    let word = ids.as_str().map(str::to_lowercase).filter(|w| w == "all" || w == "none");
+    Ok(word.map_or(json!(named), Value::String))
+}
+
+impl ServiceAction {
+    /// The call with its templates rendered: the target first, then the
+    /// data, as on the oracle.
+    pub fn rendered(mut self, render: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<ServiceAction, String> {
+        fn value(v: &mut Value, render: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<Option<String>, String> {
+            match v {
+                Value::String(s) if is_template(s) => {
+                    let text = render(s)?;
+                    *v = literal::value(&text)?;
+                    return Ok(Some(text));
+                }
+                Value::Array(a) => a.iter_mut().try_for_each(|x| value(x, render).map(drop))?,
+                Value::Object(m) => m.values_mut().try_for_each(|x| value(x, render).map(drop))?,
+                _ => {}
+            }
+            Ok(None)
+        }
+        let target = match self.target.take() {
+            None => None,
+            Some(mut ids) => {
+                value(&mut ids, render)?;
+                Some(target_ids(&ids)?)
+            }
+        };
+        for (k, v) in self.data.iter_mut() {
+            if let Some(text) = value(v, render)?
+                && (v.is_array() || v.is_object())
+            {
+                self.printed.insert(k.clone(), Value::String(text));
+            }
+        }
+        if let Some(ids) = target {
+            self.data.insert("entity_id".into(), ids);
+        }
+        self.templated = false;
+        Ok(self)
+    }
 }
 
 #[cfg(test)]
@@ -641,11 +806,11 @@ mod tests {
             let a = automation(json!({"trigger": "time", "at": format!("{h}:{m:02}:{s:02}")}));
             let now = Utc.timestamp_millis_opt(now).unwrap();
             let zone = Zone::named(zone).unwrap();
-            let next = a.times()[0].next(now, &zone);
+            let next = a.times()[0].1.next(now, &zone);
             let shown = zone.shown(next);
             prop_assert_eq!((shown.hour(), shown.minute(), shown.second(), shown.nanosecond()), (h, m, s, 0));
             prop_assert!(next.timestamp() >= now.timestamp());
-            prop_assert!(a.times()[0].next(now, &Zone::utc()).timestamp() - 86_400 < now.timestamp());
+            prop_assert!(a.times()[0].1.next(now, &Zone::utc()).timestamp() - 86_400 < now.timestamp());
         }
     }
 
@@ -653,8 +818,8 @@ mod tests {
     fn a_time_within_the_present_second_is_now_not_tomorrow() {
         let a = automation(json!({"trigger": "time", "at": "12:00"}));
         let noon = Utc.with_ymd_and_hms(2026, 12, 25, 12, 0, 0).unwrap();
-        assert_eq!(a.times()[0].next(noon + TimeDelta::milliseconds(900), &Zone::utc()), noon);
-        assert_eq!(a.times()[0].next(noon + TimeDelta::seconds(1), &Zone::utc()), noon + TimeDelta::days(1));
+        assert_eq!(a.times()[0].1.next(noon + TimeDelta::milliseconds(900), &Zone::utc()), noon);
+        assert_eq!(a.times()[0].1.next(noon + TimeDelta::seconds(1), &Zone::utc()), noon + TimeDelta::days(1));
     }
 
     #[test]
@@ -673,7 +838,13 @@ mod tests {
             json!({"alias": "A", "triggers": [{"trigger": "time", "at": "12:00", "weekday": "monday"}]}),
             json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": "{{ 5 }}"}]}),
             json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "a.b", "for": -5}]}),
-            json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ true }}"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "template", "value_template": "{{ this.state }}"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "template", "value_template": true}]}),
+            json!({"alias": "A", "conditions": [{"condition": "template"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "event", "event_type": "e", "id": 5}]}),
+            json!({"alias": "A", "actions": [{"action": "light.{{ 'turn_on' }}"}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"{{ 'a' }}": 1}}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": "{{ {} }}"}]}),
             json!({"alias": "A", "actions": [{"delay": "{{ 5 }}"}]}),
             json!({"alias": "A", "actions": [{"delay": "-00:00:05"}]}),
             json!({"alias": "A", "actions": [{"delay": -5}]}),
@@ -693,7 +864,7 @@ mod tests {
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"area_id": "kitchen"}}]}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"device_id": ["d"]}}]}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "target": {"entity_id": "{{ x }}"}}]}),
-            json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"brightness": "{{ 3 }}"}}]}),
+            json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"brightness": "{{ x }}"}}]}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "data": {"a": ["{% if 1 %}"]}}]}),
         ] {
             assert!(Automation::parse(&bad).is_err(), "{bad}");
@@ -711,12 +882,12 @@ mod tests {
             json!({"alias": "A", "triggers": [], "action": [], "actions": []}),
             json!({"alias": "A", "triggers": [{"trigger": "event", "platform": "event", "event_type": "e"}]}),
             json!({"alias": "A", "actions": [{"action": "light.turn_on", "service": "light.turn_on"}]}),
-            json!({"alias": "A", "actions": [{"service": "light.turn_on", "data_template": {"brightness": "{{ 3 }}"}}]}),
+            json!({"alias": "A", "actions": [{"service": "light.turn_on", "data_template": {"brightness": "{{ wait.x }}"}}]}),
             json!({"alias": "A", "actions": [{"service": "light.turn_on", "entity_id": "{{ x }}"}]}),
             json!({"alias": "A", "actions": [{"service": "light.turn_on", "entity_id": "light"}]}),
             json!({"alias": "A", "actions": [{"service": "light.turn_on", "target": {"entity_id": ["all"]}}]}),
             json!({"alias": "A", "triggers": [{"trigger": "state", "entity_id": "all"}]}),
-            json!({"alias": "A", "conditions": ["{{ true }}"]}),
+            json!({"alias": "A", "conditions": ["true"]}),
             json!({"alias": "A", "conditions": {"condition": "state", "entity_id": "a.b", "state": "input_text.c"}}),
         ] {
             assert!(Automation::parse(&bad).is_err(), "{bad}");

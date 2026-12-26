@@ -21,7 +21,7 @@ one Marge plays next.
 | 1 | A run starts in the iteration its trigger fires in, and goes on until it has to wait | `async_run` is an eager task | `automation_runs_interleaved` |
 | 2 | An MQTT message handed over is written at the end of the next iteration, after the work queued | The socket is watched with `add_writer`, and the loop looks at sockets once an iteration | `automation_restart_wait`, `automation_runs_interleaved` |
 | 3 | The call goes on in the iteration after that: another message, or it writes the state it assumed | The publish waits on a future that the writing sets | the same |
-| 4 | The run goes on two iterations after its call ended | The call is a task of its own, which the run awaits (`_async_run_long_action`) | the same |
+| 4 | The run goes on two iterations after its call ended | The call is a task of its own, which the run awaits (`_async_run_long_action`) | the same; after `mqtt.publish`, `automation_publish` |
 | 5 | When the call reached several entities: they start an iteration late, and the run goes on four after | `asyncio.gather` makes a task of each | the same |
 | 6 | A call that sends nothing does not make its run wait | Eager tasks that never suspend finish at once | the same |
 | 7 | A run goes on two iterations after its delay, its wait or its wait's timeout ended | `asyncio.wait` hears of the future in one iteration and wakes the run in the next | `automation_wake_order` |

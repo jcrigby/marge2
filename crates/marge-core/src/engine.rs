@@ -43,6 +43,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::automation::{Action, Automation, Fired, Hold, ServiceAction, TimeOfDay, Trigger, Wait, times, triggered_by};
+use crate::template::Templates;
+use crate::template::home::{self, Cause, Home};
 use crate::zone::Zone;
 use crate::{Context, Event, EventData, State, format_ts, valid_entity_id};
 
@@ -94,6 +96,8 @@ pub trait Host: Send {
     /// 128 bits for ids the oracle makes at random.
     fn random(&self) -> u128;
     fn state_of(&self, entity_id: &str) -> Option<String>;
+    /// What templates read the home through.
+    fn home(&self) -> Arc<dyn Home>;
     /// Write a state; the stored state if this changed it.
     fn write(&mut self, entity_id: &str, state: &str, attributes: Map<String, Value>, context: Context) -> Option<Arc<State>>;
     fn fire(&mut self, event: Event);
@@ -196,7 +200,11 @@ struct Runtime {
     gone: bool,
 }
 
+/// The variable `trigger`, where the automation has templates to read it.
+type TriggerVar = Option<minijinja::Value>;
+
 struct Run<C, O> {
+    trigger: TriggerVar,
     /// Index of its automation.
     rt: usize,
     context: Context,
@@ -260,7 +268,8 @@ enum Due {
     /// the wait ends.
     Hold(Box<Waiting>),
     /// The clock shows, or is about to show, a time trigger's time.
-    Time { owner: Owner, of_day: TimeOfDay, at: DateTime<Utc> },
+    /// `of_day` comes with its trigger's place.
+    Time { owner: Owner, of_day: (usize, TimeOfDay), at: DateTime<Utc> },
 }
 
 struct Waiting {
@@ -268,6 +277,7 @@ struct Waiting {
     hold: Hold,
     source: String,
     context: Context,
+    trigger: TriggerVar,
 }
 
 /// An `automation.trigger` call, answered once its runs have finished.
@@ -307,6 +317,15 @@ pub struct Engine<H: Host> {
     /// The wall clock's reading when the monotonic one was at zero, as of
     /// when the time triggers' timers were last known to agree with it.
     origin: DateTime<Utc>,
+    /// The automations' templates, compiled as they are first used; None
+    /// until one is, as most homes' automations have none.
+    templates: Option<Templates>,
+}
+
+/// Render an automation's template with its run's `trigger`.
+fn render(templates: &mut Option<Templates>, source: &str, home: Arc<dyn Home>, trigger: &TriggerVar) -> Result<String, String> {
+    let templates = templates.get_or_insert_with(Templates::for_automations);
+    templates.render_in_automation(source, home, trigger.clone().unwrap_or_else(home::called))
 }
 
 impl<H: Host> Engine<H> {
@@ -339,6 +358,7 @@ impl<H: Host> Engine<H> {
             unheard: HashSet::new(),
             timers: BinaryHeap::new(),
             due: HashMap::new(),
+            templates: None,
         };
         // Registered automations are where a reload leaves removed ones.
         for r in registered {
@@ -443,6 +463,7 @@ impl<H: Host> Engine<H> {
     /// Then `automation_reloaded` is fired in the call's context. Every
     /// write has a context of its own, so the call reports no change.
     pub async fn reload(&mut self, automations: Vec<Automation>, context: Context, reply: H::Reply) {
+        self.templates = None;
         let mut by_id: HashMap<String, usize> = HashMap::new();
         let mut without_id: Vec<usize> = Vec::new();
         for (c, a) in automations.iter().enumerate() {
@@ -629,21 +650,23 @@ impl<H: Host> Engine<H> {
             if self.runtimes[i].gone || !self.runtimes[i].enabled {
                 continue;
             }
-            for Fired { source, hold } in self.runtimes[i].automation.triggered_by(event) {
+            for fired in self.runtimes[i].automation.triggered_by(event) {
+                let trigger = self.runtimes[i].automation.trigger_of(&fired, event);
+                let Fired { source, hold, .. } = fired;
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
-                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Automation(i), hold, source, context: event.context.clone() })));
-                } else if self.conditions_hold(i) {
-                    self.start(i, Some(source), Some(&event.context), None).await;
+                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Automation(i), hold, source, context: event.context.clone(), trigger })));
+                } else if self.conditions_hold(i, &trigger) {
+                    self.start(i, Some(source), Some(&event.context), None, trigger).await;
                 }
             }
         }
         for id in waits {
             let Some(waiting) = self.runs.get(&id).and_then(|r| r.waiting.as_ref()) else { continue };
-            for Fired { source, hold } in triggered_by(&waiting.triggers, event) {
+            for Fired { source, hold, .. } in triggered_by(&waiting.triggers, event) {
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
-                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Run(id), hold, source, context: event.context.clone() })));
+                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Run(id), hold, source, context: event.context.clone(), trigger: None })));
                 } else {
                     self.end_wait(id, false);
                 }
@@ -718,9 +741,9 @@ impl<H: Host> Engine<H> {
         self.watch_times(Owner::Automation(i), self.runtimes[i].automation.times());
     }
 
-    fn watch_times(&mut self, owner: Owner, times: Vec<TimeOfDay>) {
+    fn watch_times(&mut self, owner: Owner, times: Vec<(usize, TimeOfDay)>) {
         for of_day in times {
-            let at = of_day.next(self.host.now(), &self.host.time_zone());
+            let at = of_day.1.next(self.host.now(), &self.host.time_zone());
             self.set_time(owner, of_day, at);
         }
     }
@@ -775,7 +798,7 @@ impl<H: Host> Engine<H> {
         });
     }
 
-    fn set_time(&mut self, owner: Owner, of_day: TimeOfDay, at: DateTime<Utc>) {
+    fn set_time(&mut self, owner: Owner, of_day: (usize, TimeOfDay), at: DateTime<Utc>) {
         let wait = (at - self.host.now()).to_std().unwrap_or_default();
         self.set_timer(self.host.monotonic().saturating_add(wait), Due::Time { owner, of_day, at });
     }
@@ -798,8 +821,8 @@ impl<H: Host> Engine<H> {
                 Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 1)),
                 Some(Due::Hold(w)) => match w.owner {
                     Owner::Run(id) => self.end_wait(id, false),
-                    Owner::Automation(i) if self.conditions_hold(i) => {
-                        self.start(i, Some(w.source), Some(&w.context), None).await;
+                    Owner::Automation(i) if self.conditions_hold(i, &w.trigger) => {
+                        self.start(i, Some(w.source), Some(&w.context), None, w.trigger).await;
                     }
                     Owner::Automation(_) => {}
                 },
@@ -811,16 +834,18 @@ impl<H: Host> Engine<H> {
                         continue;
                     }
                     // However many times passed at once, one start.
-                    self.set_time(owner, of_day, of_day.next(shown + TimeDelta::seconds(1), &zone));
-                    if !of_day.on_day(shown, &zone) {
+                    self.set_time(owner, of_day, of_day.1.next(shown + TimeDelta::seconds(1), &zone));
+                    if !of_day.1.on_day(shown, &zone) {
                         continue;
                     }
                     match owner {
                         Owner::Run(id) => self.end_wait(id, false),
-                        Owner::Automation(i) if self.conditions_hold(i) => {
-                            self.start(i, Some("time".into()), None, None).await;
+                        Owner::Automation(i) => {
+                            let trigger = self.runtimes[i].automation.trigger(of_day.0, "time", &Cause::Time { at: shown, zone: &zone });
+                            if self.conditions_hold(i, &trigger) {
+                                self.start(i, Some("time".into()), None, None, trigger).await;
+                            }
                         }
-                        Owner::Automation(_) => {}
                     }
                 }
                 None => {}
@@ -851,7 +876,7 @@ impl<H: Host> Engine<H> {
         for (at, timer, owner, of_day) in times {
             self.due.remove(&timer);
             let passed = at <= now && moved > MADE_UP_FOR;
-            let at = if passed { of_day.next(now, &self.host.time_zone()) } else { at };
+            let at = if passed { of_day.1.next(now, &self.host.time_zone()) } else { at };
             self.set_time(owner, of_day, at);
         }
     }
@@ -907,14 +932,28 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    fn conditions_hold(&self, i: usize) -> bool {
-        let host = &self.host;
-        self.runtimes[i].automation.conditions_hold(&|entity_id| host.state_of(entity_id))
+    fn conditions_hold(&mut self, i: usize, trigger: &TriggerVar) -> bool {
+        let (host, templates) = (&self.host, &mut self.templates);
+        let automation = &self.runtimes[i].automation;
+        let mut failed = None;
+        let holds = automation.conditions_hold(&|entity_id| host.state_of(entity_id), &mut |source| {
+            match render(templates, source, host.home(), trigger) {
+                Ok(text) => Some(text),
+                Err(e) => {
+                    failed = Some(format!("{}: a condition's template failed, so it does not hold: {e}", automation.alias));
+                    None
+                }
+            }
+        });
+        if let Some(message) = failed {
+            self.host.log(message);
+        }
+        holds
     }
 
     /// Start a run, if the automation's mode allows another, the way the
     /// oracle's script does.
-    async fn start(&mut self, i: usize, source: Option<String>, cause: Option<&Context>, waiter: Option<u64>) {
+    async fn start(&mut self, i: usize, source: Option<String>, cause: Option<&Context>, waiter: Option<u64>, trigger: TriggerVar) {
         let context = Context { parent_id: cause.map(|c| c.id.clone()), ..self.host.context() };
         // Set before the mode is consulted, so even a refused run's context
         // is the one the next write carries.
@@ -941,6 +980,7 @@ impl<H: Host> Engine<H> {
         let id = self.new_id();
         let queued = busy && mode == "queued";
         self.runs.insert(id, Run {
+            trigger,
             rt: i,
             context,
             next: 0,
@@ -1068,7 +1108,7 @@ impl<H: Host> Engine<H> {
                 };
                 run.next += 1;
                 let action = match action {
-                    Action::Call(call) => call,
+                    Action::Call(call) => *call,
                     // An empty delay goes straight on, as on the oracle.
                     Action::Delay(d) if d.is_zero() => return true,
                     Action::Delay(d) => {
@@ -1079,7 +1119,13 @@ impl<H: Host> Engine<H> {
                     Action::WaitForTrigger(wait) => return self.begin_wait(id, wait).await,
                 };
                 let (index, context) = (run.next - 1, run.context.clone());
-                match self.host.prepare(action, context) {
+                let action = if action.templated {
+                    let (templates, home, trigger) = (&mut self.templates, self.host.home(), &run.trigger);
+                    action.rendered(&mut |source| render(templates, source, home.clone(), trigger))
+                } else {
+                    Ok(action)
+                };
+                match action.and_then(|action| self.host.prepare(action, context)) {
                     Err(why) => {
                         self.failed(id, index, &why);
                         return false;
@@ -1193,11 +1239,12 @@ impl<H: Host> Engine<H> {
             let w = self.new_id();
             self.waiters.insert(w, Waiter { left: 1, reply: cmd.reply });
             for i in targets {
-                if skip || self.conditions_hold(i) {
+                let trigger = self.runtimes[i].automation.templated.then(home::called);
+                if skip || self.conditions_hold(i, &trigger) {
                     if let Some(entry) = self.waiters.get_mut(&w) {
                         entry.left += 1;
                     }
-                    self.start(i, None, Some(&cmd.context), Some(w)).await;
+                    self.start(i, None, Some(&cmd.context), Some(w), trigger).await;
                 }
             }
             self.release(Some(w));
@@ -1340,6 +1387,24 @@ mod tests {
         }
     }
 
+    /// The home as it was when asked for.
+    struct Snapshot {
+        states: HashMap<String, Arc<State>>,
+        now: DateTime<Utc>,
+    }
+
+    impl Home for Snapshot {
+        fn state(&self, entity_id: &str) -> Option<Arc<State>> {
+            self.states.get(entity_id).cloned()
+        }
+        fn now(&self) -> DateTime<Utc> {
+            self.now
+        }
+        fn zone(&self) -> Zone {
+            Zone::utc()
+        }
+    }
+
     impl Host for Fake {
         type Call = (String, Vec<String>);
         type Outcome = Done;
@@ -1362,6 +1427,9 @@ mod tests {
         }
         fn state_of(&self, entity_id: &str) -> Option<String> {
             self.states.get(entity_id).map(|s| s.state.clone())
+        }
+        fn home(&self) -> Arc<dyn Home> {
+            Arc::new(Snapshot { states: self.states.all().into_iter().map(|s| (s.entity_id.clone(), s.clone())).collect(), now: self.now() })
         }
         fn write(&mut self, entity_id: &str, state: &str, attributes: Map<String, Value>, context: Context) -> Option<Arc<State>> {
             let out = self.states.set(entity_id, state, attributes, context, at()).unwrap();

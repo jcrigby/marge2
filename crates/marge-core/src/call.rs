@@ -22,6 +22,8 @@ pub enum Call {
     SelectNext { cycle: bool },
     /// `select.select_previous`: before the first option, on to the last.
     SelectPrevious { cycle: bool },
+    /// `mqtt.publish`, which is to no entity.
+    Publish { topic: String, payload: String, qos: u8, retain: bool },
 }
 
 impl Call {
@@ -37,6 +39,7 @@ impl Call {
             Call::SelectLast => "select_last",
             Call::SelectNext { .. } => "select_next",
             Call::SelectPrevious { .. } => "select_previous",
+            Call::Publish { .. } => "publish",
         }
     }
 }

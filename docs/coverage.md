@@ -2,13 +2,14 @@
 
 The scenarios say whether what Marge does is right. This says how much of
 what people have it does at all, and so what to build next. Measured with
-`tools/corpus` on 25 December 2026.
+`tools/corpus` on 26 December 2026, with templates in actions and
+conditions and `mqtt.publish` in place.
 
 | Automations from | Load | Of |
 |---|---|---|
-| Five people's published configurations | 15 | 827 |
+| Five people's published configurations | 19 | 827 |
 | Marge's first demonstration (`jcrigby/marge`) | 0 | 6 |
-| Home Assistant's documentation, whole examples | 51 | 1,806 |
+| Home Assistant's documentation, whole examples | 58 | 1,806 |
 
 Before the older spellings were taken (`automation_spellings`) it was 4 of
 the 833 in the first two rows: 691 of them use `trigger:`, `platform:`,
@@ -23,36 +24,42 @@ are there. An automation counts for more the less else it needs.
 
 | | Need it | Load once it is there |
 |---|---|---|
-| `script.*` actions, so scripts | 289 | 6.7% |
-| Templates in an action's data or target | 302 | 11.8% |
-| Template conditions | 221 | 14.8% |
-| `input_boolean.*` actions, so that helper | 100 | 17.8% |
-| `webhook` trigger | 88 | 18.5% |
-| `input_text.*` actions | 81 | 27.1% |
-| `media_player.*` actions | 54 | 30.7% |
-| `choose` | 114 | 31.5% |
-| `event_data` in an event trigger | 59 | 33.5% |
-| `time_pattern` trigger | 75 | 34.7% |
-| `variables`, of the automation | 66 | 36.1% |
-| `numeric_state` trigger | 50 | 37.9% |
-| `notify.*` actions | 42 | 40.3% |
+| `script.*` actions, so scripts | 411 | 9.0% |
+| `input_boolean.*` actions, so that helper | 102 | 11.8% |
+| `notify.*` actions | 81 | 14.2% |
+| `webhook` trigger | 88 | 14.4% |
+| `input_text.*` actions | 94 | 23.2% |
+| `media_player.*` actions | 62 | 27.1% |
+| `choose` | 114 | 27.9% |
+| `event_data` in an event trigger | 59 | 30.0% |
+| `trigger` condition | 67 | 32.1% |
+| `numeric_state` trigger | 50 | 34.3% |
+| `{% set %}` and `{% for %}` | 64 | 36.0% |
+| `time_pattern` trigger | 75 | 37.2% |
 
-`if` (63), `repeat` (27) and `wait_template` (18) come well after these, and
-an automation that calls `automation.*` does not reach the first thirty.
+Templates in actions and conditions headed this list the day before, wanted
+by 302 and 221. By themselves they made only four more of the 833 load, and
+seven of the examples: nearly every automation that has them needs
+something further down as well. The counts of actions rose because an
+action with a template is now also asked whether Marge has its service.
 
-**So: templates that read other entities' states come first**, for actions
-and conditions together. They are wanted by more automations than anything
-else, scripts pass templates to their actions too, and neither needs an
-integration Marge would have to talk to. Scripts and helpers follow.
+**So: scripts next, then the helpers**, `input_boolean` first. Half of the
+automations call a script, and none of these needs an integration Marge
+would have to talk to.
 
-In the documentation's examples actions of `notify.*` come first (365), then
-templates (263) and the `numeric_state` trigger (147).
+In the documentation's examples actions of `notify.*` come first (516),
+then the `numeric_state` trigger (147).
 
 ## What the templates use
 
-Of the 833, 408 have templates outside their triggers: 1,834 of them. In
-order of what is most worth having next, with how many of the 408 then have
-all that their templates need:
+Of the 833, 408 have templates outside their triggers: 1,834 of them. Marge
+takes 576, and every one in 163 of the 408 automations. In the
+documentation it takes 297 of 454, and every one in 208 of 304 automations.
+Most of those refused use a variable the automation or a script sets,
+`{% set %}`, or the filter `random`.
+
+This is the order in which things were most worth having before any were
+there, with how many of the 408 then have all that their templates need:
 
 | | Need it | Have all |
 |---|---|---|

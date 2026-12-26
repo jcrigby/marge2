@@ -42,3 +42,5 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-24 | time zones on jiff | 500x20 | 8.5 | 15.1 | 17.0 | 0.072 | 0.54 | 5.69 | 318.2 | 1.76 |
 | 2026-12-24 | rerun: time zones on jiff | 500x20 | 8.2 | 14.8 | 16.9 | 0.102 | 0.53 | 4.85 | 316.3 | 1.86 |
 | 2026-12-25 | states written straight to JSON | 500x20 | 8.4 | 15.2 | 16.5 | 0.047 | 0.28 | 1.59 | 316.8 | 1.09 |
+| 2026-12-26 | templates in automations, mqtt.publish | 500x20 | 8.3 | 14.9 | 16.6 | 0.058 | 0.25 | 1.88 | 318.0 | 0.93 |
+| 2026-12-26 | templates in automations, mqtt.publish (repeat) | 500x20 | 8.6 | 15.0 | 16.4 | 0.051 | 0.24 | 1.55 | 315.8 | 0.96 |

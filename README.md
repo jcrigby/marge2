@@ -74,7 +74,10 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   MQTT templates (`oracle/src/oracle/template_vectors.py`: about 22,000
   hand-written renders, and 39,300 renders of templates generated with a
   fixed seed from the grammar Marge accepts, with the number of vectors
-  checked and refused pinned) and the slugify that makes entity ids
+  checked and refused pinned), templates in automations and what their text
+  becomes (`oracle/src/oracle/automation_template_vectors.py`, 14,371
+  templates over a small home, more than half of which Home Assistant fails
+  too, and 986 texts) and the slugify that makes entity ids
   (`oracle/src/oracle/slug_vectors.py`, about 3,600 names) and what YAML
   means (`oracle/src/oracle/yaml_vectors.py`, about 20,000 texts), and when
   a time of day next comes (`oracle/src/oracle/time_vectors.py`, 12,000

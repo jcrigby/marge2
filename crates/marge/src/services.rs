@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use marge_core::automation::{ServiceAction, has_template};
 use marge_core::call::Call;
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
 use marge_core::number::{py_float, py_repr_float};
@@ -66,16 +67,12 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
         ("select", "select_option") => {
             only(data, &["option"])?;
             // The oracle's `cv.string`: text, or a number or boolean as Python writes it.
-            let option = match data.get("option") {
-                None => return Err(ServiceError::Invalid("required key not provided @ data['option']".into())),
-                Some(Value::String(s)) => s.clone(),
-                Some(Value::Bool(b)) => if *b { "True" } else { "False" }.into(),
-                Some(Value::Number(n)) if n.is_f64() => py_repr_float(n.as_f64().unwrap_or_default()),
-                Some(Value::Number(n)) => n.to_string(),
-                Some(_) => return Err(ServiceError::Invalid("string value is None for dictionary value @ data['option']".into())),
-            };
+            let option = data.get("option").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['option']".into()))?;
+            let option = text(option)
+                .ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['option']".into()))?;
             Ok(Some(Call::SelectOption(option)))
         }
+        ("mqtt", "publish") => publish(data).map(Some),
         ("select", "select_next" | "select_previous") => {
             only(data, &["cycle"])?;
             let cycle = match data.get("cycle") {
@@ -91,6 +88,63 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
     }
 }
 
+/// The oracle's `cv.string`: text, or a number or boolean as Python writes
+/// it.
+fn text(v: &Value) -> Option<String> {
+    Some(match v {
+        Value::String(s) => s.clone(),
+        Value::Bool(b) => if *b { "True" } else { "False" }.into(),
+        Value::Number(n) if n.is_f64() => py_repr_float(n.as_f64().unwrap_or_default()),
+        Value::Number(n) => n.to_string(),
+        _ => return None,
+    })
+}
+
+/// The oracle's `cv.boolean`.
+fn boolean(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::Number(n) => n.as_f64().map(|n| n != 0.0),
+        Value::String(s) => match s.trim().to_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" | "enable" => Some(true),
+            "0" | "false" | "no" | "off" | "disable" => Some(false),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The data of `mqtt.publish`.
+fn publish(data: &Map<String, Value>) -> Result<Call, ServiceError> {
+    let bad = |key: &str, why: &str| ServiceError::Invalid(format!("{why} for dictionary value @ data['{key}']"));
+    let topic = data.get("topic").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['topic']".into()))?;
+    let topic = text(topic).ok_or_else(|| bad("topic", "string value is None"))?;
+    if topic.is_empty() || topic.len() > 65535 || topic.contains(['+', '#']) || topic.chars().any(char::is_control) {
+        return Err(bad("topic", "not a topic that can be published to"));
+    }
+    let (mut payload, mut qos, mut retain) = (String::new(), 0, false);
+    for (k, v) in data {
+        match k.as_str() {
+            "topic" => {}
+            "payload" if v.is_null() => {}
+            "payload" => payload = text(v).ok_or_else(|| bad(k, "value should be a string"))?,
+            "qos" => {
+                let n = v.as_str().map_or_else(|| marge_core::number::py_int_json(v), |s| s.trim().parse().ok());
+                qos = n.and_then(|n| u8::try_from(n).ok()).filter(|n| *n <= 2).ok_or_else(|| bad(k, "value must be one of [0, 1, 2]"))?;
+            }
+            "retain" => retain = boolean(v).ok_or_else(|| bad(k, "invalid boolean value"))?,
+            "evaluate_payload" => {
+                if boolean(v).ok_or_else(|| bad(k, "invalid boolean value"))? {
+                    return Err(ServiceError::Unimplemented("mqtt.publish with evaluate_payload".into()));
+                }
+            }
+            "message_expiry_interval" => return Err(ServiceError::Unimplemented("mqtt.publish with message_expiry_interval".into())),
+            _ => return Err(ServiceError::Invalid(format!("extra keys not allowed @ data['{k}']"))),
+        }
+    }
+    Ok(Call::Publish { topic, payload, qos, retain })
+}
+
 /// Refuse keys other than the target and `allowed`.
 fn only(data: &Map<String, Value>, allowed: &[&str]) -> Result<(), ServiceError> {
     match data.keys().find(|k| !TARGET_FIELDS.contains(&k.as_str()) && !allowed.contains(&k.as_str())) {
@@ -99,10 +153,13 @@ fn only(data: &Map<String, Value>, allowed: &[&str]) -> Result<(), ServiceError>
     }
 }
 
-/// Whether an automation may call `domain.service` with `data`: the service
+/// Whether an automation may make a call: the service
 /// exists, the data passes its checks, and Marge can carry it out from an
-/// automation. The text says why not.
-pub fn check_for_automation(domain: &str, service: &str, data: &Map<String, Value>) -> Result<(), String> {
+/// automation. The text says why not. Of data that is a template only the
+/// key can be checked before it is rendered.
+pub fn check_for_automation(call: &ServiceAction) -> Result<(), String> {
+    let ServiceAction { domain, service, data, .. } = call;
+    let (domain, service) = (domain.as_str(), service.as_str());
     if !exists(domain, service) {
         return Err(format!("action {domain}.{service}: no such service"));
     }
@@ -110,19 +167,35 @@ pub fn check_for_automation(domain: &str, service: &str, data: &Map<String, Valu
         // It would have to re-enter the automation task.
         return Err(format!("action {domain}.{service}: calling automation services from an action is not implemented"));
     }
+    let (rendered, data): (Map<_, _>, Map<_, _>) = data.clone().into_iter().partition(|(_, v)| has_template(v));
     if let Some(ids) = data.get("entity_id") {
         called_ids(ids).map_err(|e| format!("action {domain}.{service}: {e}"))?;
     }
-    validate(domain, service, data).map(|_| ()).map_err(|e| match e {
+    let why = |e| match e {
         ServiceError::Invalid(m) | ServiceError::Unimplemented(m) => format!("action {domain}.{service}: {m}"),
         other => format!("action {domain}.{service}: {other:?}"),
-    })
+    };
+    for key in rendered.keys() {
+        // A key the service knows is refused for its value here, if at all.
+        let alone = Map::from_iter([(key.clone(), Value::Null)]);
+        match validate(domain, service, &alone) {
+            Err(e @ ServiceError::Unimplemented(_)) => return Err(why(e)),
+            Err(ServiceError::Invalid(m)) if m.contains("not a valid option") || m.contains("extra keys") => return Err(why(ServiceError::Invalid(m))),
+            _ => {}
+        }
+    }
+    match validate(domain, service, &data) {
+        // It is there, as a template.
+        Err(ServiceError::Invalid(m)) if rendered.keys().any(|k| m == format!("required key not provided @ data['{k}']")) => Ok(()),
+        checked => checked.map(drop).map_err(why),
+    }
 }
 
 fn exists(domain: &str, service: &str) -> bool {
     match domain {
         "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
         "number" => service == "set_value",
+        "mqtt" => service == "publish",
         "select" => matches!(service, "select_option" | "select_first" | "select_last" | "select_next" | "select_previous"),
         "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle" | "reload"),
         _ => false,
@@ -131,11 +204,14 @@ fn exists(domain: &str, service: &str) -> bool {
 
 /// The checks every call passes, then its `call_service` event. Returns the
 /// entities named and what the call asks of them.
+/// `printed` is the text of data that templates made lists or mappings of,
+/// for a service that takes text.
 fn announce(
     hub: &Hub,
     domain: &str,
     service: &str,
     data: &Map<String, Value>,
+    printed: &Map<String, Value>,
     context: &Context,
 ) -> Result<(Vec<String>, Option<Call>), ServiceError> {
     if !exists(domain, service) {
@@ -152,10 +228,18 @@ fn announce(
             }
             Vec::new()
         }
+        // Nor does publishing, for which `entity_id` is a key like any other.
+        _ if domain == "mqtt" => Vec::new(),
         None | Some(Value::Null) => return Err(ServiceError::NoTarget),
         Some(ids) => called_ids(ids).map_err(ServiceError::Invalid)?,
     };
-    let call = validate(domain, service, data)?;
+    let call = if !printed.is_empty() && matches!((domain, service), ("mqtt", "publish") | ("select", "select_option")) {
+        let mut as_text = data.clone();
+        as_text.extend(printed.clone());
+        validate(domain, service, &as_text)?
+    } else {
+        validate(domain, service, data)?
+    };
     if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
         // As on an oracle install with no devices, areas, floors or labels:
         // the target names nothing. Marge has none of them to name.
@@ -180,7 +264,7 @@ pub async fn call(
     data: Map<String, Value>,
     context: Context,
 ) -> Result<Vec<Arc<State>>, ServiceError> {
-    let (entity_ids, call) = announce(hub, domain, service, &data, &context)?;
+    let (entity_ids, call) = announce(hub, domain, service, &data, &Map::new(), &context)?;
     let (reply, changed) = oneshot::channel();
     // A task that was never started has no entities, so a call to it
     // changes nothing. One that was started but is gone is a failure, and
@@ -228,8 +312,15 @@ pub struct Prepared {
 /// The first half of a call that runs alongside others, as an automation's
 /// does: the checks and the `call_service` event. Not for `automation.*`
 /// services, which `load` refuses.
-pub fn prepare(hub: &Hub, domain: &str, service: &str, data: Map<String, Value>, context: Context) -> Result<Prepared, ServiceError> {
-    let (entity_ids, call) = announce(hub, domain, service, &data, &context)?;
+pub fn prepare(
+    hub: &Hub,
+    domain: &str,
+    service: &str,
+    data: Map<String, Value>,
+    printed: &Map<String, Value>,
+    context: Context,
+) -> Result<Prepared, ServiceError> {
+    let (entity_ids, call) = announce(hub, domain, service, &data, printed, &context)?;
     let Some(call) = call else { return Err(ServiceError::NotFound) };
     Ok(Prepared { domain: domain.to_string(), service: service.to_string(), entity_ids, call, context })
 }

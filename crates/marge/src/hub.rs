@@ -124,6 +124,21 @@ pub fn token_matches(given: &str, expected: &str) -> bool {
     std::hint::black_box(diff) == 0 && !e.is_empty()
 }
 
+/// What automations' templates read.
+impl marge_core::template::home::Home for Hub {
+    fn state(&self, entity_id: &str) -> Option<Arc<State>> {
+        self.get(entity_id)
+    }
+
+    fn now(&self) -> DateTime<Utc> {
+        Hub::now(self)
+    }
+
+    fn zone(&self) -> Zone {
+        self.time_zone.clone()
+    }
+}
+
 impl Hub {
     #[cfg(test)]
     pub fn new(token: String) -> Self {

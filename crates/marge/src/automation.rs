@@ -14,6 +14,7 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use marge_core::automation::{Action, Automation, ServiceAction};
 use marge_core::engine::{Command, Engine, Host, Registered};
+use marge_core::template::home::Home;
 use marge_core::{Context, Event, State};
 use serde_json::{Map, Value};
 use tokio::sync::{mpsc, oneshot};
@@ -87,7 +88,7 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         .filter_map(|(at, v)| match v.as_ref().map_err(String::clone).and_then(Automation::parse).and_then(|a| {
             for action in &a.actions {
                 if let Action::Call(call) = action {
-                    services::check_for_automation(&call.domain, &call.service, &call.data)?;
+                    services::check_for_automation(call)?;
                 }
             }
             Ok(a)
@@ -164,6 +165,10 @@ impl Host for HubHost {
         self.hub.get(entity_id).map(|s| s.state.clone())
     }
 
+    fn home(&self) -> Arc<dyn Home> {
+        self.hub.clone()
+    }
+
     fn write(&mut self, entity_id: &str, state: &str, attributes: Map<String, Value>, context: Context) -> Option<Arc<State>> {
         match self.hub.set(entity_id, state, attributes, context) {
             Ok((state, Change::Created | Change::Updated)) => Some(state),
@@ -205,7 +210,7 @@ impl Host for HubHost {
 
     fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<Prepared, String> {
         // `load` refused automation services, which would re-enter this task.
-        services::prepare(&self.hub, &action.domain, &action.service, action.data, context).map_err(|e| format!("{e:?}"))
+        services::prepare(&self.hub, &action.domain, &action.service, action.data, &action.printed, context).map_err(|e| format!("{e:?}"))
     }
 
     fn begin(&mut self, call: &Prepared, hold_several: bool) -> impl Future<Output = Result<Begun, String>> + Send {

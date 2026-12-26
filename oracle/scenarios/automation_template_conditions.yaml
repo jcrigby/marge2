@@ -1,0 +1,41 @@
+# Conditions that are templates: true only where the text printed is `true`
+# in any case, so neither `1` nor `yes`; one that fails does not hold; one
+# written by itself, in a list and alone; one that reads `trigger`; several
+# together; one for a run started by hand, with `trigger` nearly empty; and
+# one read when a trigger's `for:` ends rather than when it begins.
+description: Conditions that are templates
+record_events: [automation_triggered]
+config:
+  automations:
+  - {id: t_true, alias: T true, triggers: &go [{trigger: event, event_type: go}], conditions: [{condition: template, value_template: "{{ true }}"}], actions: []}
+  - {id: t_upper, alias: T upper, triggers: *go, conditions: [{condition: template, value_template: " {{ 'TRUE' }} "}], actions: []}
+  - {id: t_one, alias: T one, triggers: *go, conditions: [{condition: template, value_template: "{{ 1 }}"}], actions: []}
+  - {id: t_yes, alias: T yes, triggers: *go, conditions: [{condition: template, value_template: "{{ 'yes' }}"}], actions: []}
+  - {id: t_plain, alias: T plain, triggers: *go, conditions: [{condition: template, value_template: "true"}], actions: []}
+  - {id: t_fails, alias: T fails, triggers: *go, conditions: [{condition: template, value_template: "{{ 'x' | int }}"}], actions: []}
+  - {id: t_alone, alias: T alone, triggers: *go, conditions: "{{ is_state('switch.a', 'on') }}", actions: []}
+  - {id: t_listed, alias: T listed, triggers: *go, conditions: ["{{ is_state('switch.a', ['on', 'off']) }}", "{{ states('switch.a') != 'off' }}"], actions: []}
+  - {id: t_data, alias: T data, triggers: *go, conditions: ["{{ trigger.event.data.n > 3 and trigger.id == '0' }}"], actions: []}
+  - {id: t_hand, alias: T hand, triggers: *go, conditions: ["{{ trigger.platform is none and trigger.id is not defined }}"], actions: []}
+  - {id: t_held, alias: T held, triggers: [{trigger: state, entity_id: switch.a, to: "on", for: 10}], conditions: ["{{ is_state('switch.b', 'on') and trigger.to_state.state == 'on' }}"], actions: []}
+steps:
+- id: discover_a
+  mqtt: {topic: homeassistant/switch/a/config, payload: {name: A, unique_id: a, command_topic: a/set, state_topic: a/state}}
+- id: discover_b
+  mqtt: {topic: homeassistant/switch/b/config, payload: {name: B, unique_id: b, command_topic: b/set, state_topic: b/state}}
+- id: a_off
+  mqtt: {topic: a/state, payload: "OFF"}
+- id: go_off
+  rest: {method: POST, path: /api/events/go, body: {n: 3}}
+- id: a_on
+  mqtt: {topic: a/state, payload: "ON"}
+- id: go_on
+  rest: {method: POST, path: /api/events/go, body: {n: 4}}
+- id: b_on_meanwhile
+  mqtt: {topic: b/state, payload: "ON"}
+- id: held
+  advance: 11
+- id: by_hand
+  rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.t_hand, skip_condition: false}}
+- id: by_hand_does_not_hold
+  rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.t_data, skip_condition: false}}

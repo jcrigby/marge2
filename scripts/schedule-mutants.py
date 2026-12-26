@@ -28,12 +28,18 @@ NEXT_QUEUED = "self.next.push_back(Item::Wake(next, 0));"
 AFTER_DELAY = "Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 1)),"
 RESTART = "RESTART_WAIT: u8 = 8;"
 
+PUBLISHED = 'matches!(&self.runtimes[run.rt].automation.actions[run.next - 1], Action::Call(c) if c.service == "publish")'
+AFTER_PUBLISH = f"if {PUBLISHED} {{ %d }} else {{ {WAKE_AFTER_CALL} }}"
+
 # Name, what is replaced, by what, and why no recording tells it apart, for
 # those where that is so. One of these being caught is worth knowing too.
 MUTANTS = [
     ("client writes first in an iteration", "now.push_back(Item::Write);", "now.push_front(Item::Write);", None),
     ("run one sooner after a call", WAKE_AFTER_CALL, "if run.gathered { 3 } else { 0 }", None),
     ("run one later after a call", WAKE_AFTER_CALL, "if run.gathered { 3 } else { 2 }", None),
+    ("run one sooner after a publish", WAKE_AFTER_CALL, AFTER_PUBLISH % 0, None),
+    ("run one later after a publish", WAKE_AFTER_CALL, AFTER_PUBLISH % 2, None),
+    ("run two later after a publish", WAKE_AFTER_CALL, AFTER_PUBLISH % 3, None),
     ("run one sooner after a gathered call", WAKE_AFTER_CALL, "if run.gathered { 2 } else { 1 }", None),
     ("run one later after a gathered call", WAKE_AFTER_CALL, "if run.gathered { 4 } else { 1 }", None),
     ("gathered call starts at once", "self.host.begin(&call, !held)", "self.host.begin(&call, false && !held)", None),

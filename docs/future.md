@@ -87,7 +87,7 @@ payload rather than approximate, so each is a candidate for a later rung:
 - Names that are not ASCII. Home Assistant transliterates them into entity
   ids (`Küche` becomes `kuche`).
 - Templates longer than 4,096 bytes, nested deeper than 32 (a chain of 32
-  attributes or sums; 75 parentheses are refused by MiniJinja's parser), or
+  attributes or sums, or 32 brackets in one another), or
   with more than 8 signs or `not`s in a row. MiniJinja's parser recurses without a
   bound on these, and Zigbee2MQTT's longest template is under 500 bytes.
   At render, any text or list over 1 MiB from `+`, `*`, `join` or `tojson`
@@ -113,16 +113,23 @@ payload rather than approximate, so each is a candidate for a later rung:
   constants (`12`, `2.5`, `'text'`), `.name` and `[constant]` lookups,
   `+ - * /`, `"text" in x`, `a if b else c`, and the filters `int`, `float`,
   `round`, `join`, `tojson`, `default`, `string` and `truncate` with
-  constant arguments, inside `{% if %}`, `{% elif %}` and `{% else %}`.
+  constant arguments, comparisons, `and`, `or`, `not`, `~`, the tests
+  `defined`, `undefined` and `none`, lists, the filters `lower`, `upper`,
+  `trim`, `length`, `count` and `list`, and the methods listed under
+  "Automations that Marge refuses for now", inside `{% if %}`, `{% elif %}` and `{% else %}`.
   These follow the oracle's Python and Jinja, checked against the template
   vectors. Everything else is refused at discovery with the reason: other
-  statements (`{% set %}`, `{% for %}`), tests (`is defined`), calls
-  (`now()`, `.get(...)`), lookups by a variable, comparisons,
-  `and`/`or`/`not`, `~`, `//`, `%`, `**`, unary minus, other filters
-  (`lower`, `is_number`, ...), filter keyword arguments, names starting
+  statements (`{% set %}`, `{% for %}`), other tests, functions
+  (`now()`), lookups by a variable, `//`, `%`, `**`, unary minus, other
+  filters (`is_number`, ...), filter keyword arguments, names starting
   with `_`, and literals such as `1e-7` or `007` that Jinja and MiniJinja
-  read differently. Comparisons, `~` and `is defined` are the commonest in
-  real configurations and the next to verify.
+  read differently.
+- What a template in an automation prints becomes a value as Python reads
+  it (`5` a number, `['a', 'b']` a list). Some spellings that Python reads
+  and no ordinary template prints end the run with the reason instead:
+  numbers such as `0x10` or `1_000` in a list, whole numbers beyond 64
+  bits, complex numbers, comments, prefixed or adjoining texts, and
+  escapes such as `\u0041`.
 - Printing a Python method. Jinja's `x.name` finds a Python attribute
   before a key (`value_json.items` is the dict's method), and `x["name"]`
   falls back to one when the key is missing. The oracle prints the method
@@ -191,7 +198,24 @@ Marge refuses these or has not yet checked them against the oracle:
 with its place in the file, its name and the reason, and is not loaded,
 where the oracle would load it:
 
-- Actions whose `data` or `target` holds a template.
+- Templates that use what is not yet checked against the oracle. In
+  actions (`data`, `target`'s `entity_id`) and conditions they may use
+  what MQTT templates may (above), and
+  - `trigger`, with all the oracle puts in it for the triggers Marge has
+    (`automation_trigger_variable`);
+  - `states('x.y')`, `states.domain.name` and its fields, `is_state`,
+    `state_attr`, `is_state_attr`, `has_value`, `now()`, `as_timestamp`;
+  - the methods `get`, `split`, `lower`, `upper`, `strip`, `startswith`,
+    `endswith`, `replace`, `weekday`, `isoweekday`, `strftime` and
+    `timestamp`.
+
+  Refused at load, with the reason: `{% set %}`, `{% for %}` and macros,
+  `variables:` and `this`, `states` as a whole or by domain, the filter
+  `random` and others, comparisons in a chain (`1 < x < 3`), a test of a
+  test, a template in a key, in the action's name or as the whole target,
+  and one in a trigger. Ordering lists or mappings with `<` is refused when
+  rendered.
+- `mqtt.publish` with `evaluate_payload` or `message_expiry_interval`.
 - Actions that target by `area_id`, `device_id`, `floor_id` or `label_id`.
   Service calls over REST and WebSocket accept these, as the oracle does on
   an install with none of them, and log that they were ignored.
@@ -317,7 +341,8 @@ Not pinned, or approximated:
 - An entity announced again or removed while a call to it is in flight
   takes nothing from that call. No scenario can reach this: each step
   settles before the next.
-- `wait_template` is refused; `wait_for_trigger` (recorded in
+- `wait_template` is refused, as it is rendered again whenever something it
+  reads changes; `wait_for_trigger` (recorded in
   `automation_wait_for_trigger`) and `delay` are
   implemented (see "Time and ids"). `delay: "1:99:99"` loads as 1 hour,
   99 minutes and 99 seconds, as the oracle's parser reads it (read in its
@@ -490,10 +515,11 @@ Not yet:
 - The oracle starts a time trigger 50 to 500 ms after the second, at
   random, so automations with the same time start in no fixed order there.
   Marge starts them on the second, in the order they were loaded.
-- `wait_template`, which needs templates that read other entities' states.
+- `wait_template`, which has to be rendered again whenever something it
+  reads changes.
 - A `wait_for_trigger` with an empty list of triggers, and one with
-  `enabled` or `alias`, are refused. The `wait` variable is not kept, as
-  no template in an automation could read it yet.
+  `enabled` or `alias`, are refused. A template that reads the `wait`
+  variable is refused too.
 - An automation cannot call `automation.*` services
   (`gap_automation_calls_automation`).
 - Across a restart (recorded in `restart_timers`) a pending delay is

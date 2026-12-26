@@ -792,6 +792,28 @@ impl Platform {
         let all = entity_ids.iter().any(|e| e == "all");
         let mut outcome = Outcome { targets: entity_ids.join(", "), ..Outcome::default() };
         let mut tokens = Vec::new();
+        // Published for no entity, so its part writes nothing at the end.
+        if let Call::Publish { topic, payload, qos, retain } = call {
+            let qos = quality(*qos);
+            if publish(&self.client, topic, qos, *retain, payload.clone()) {
+                self.next_token += 1;
+                self.pending.insert(self.next_token, Pending {
+                    id: String::new(),
+                    messages: VecDeque::new(),
+                    qos,
+                    retain: *retain,
+                    assumed: None,
+                    error: None,
+                    stale: false,
+                    dropped: false,
+                });
+                tokens.push(self.next_token);
+            } else {
+                outcome.targets.clone_from(topic);
+                outcome.dropped = true;
+            }
+            return Begun { tokens, outcome, ..Begun::default() };
+        }
         for (id, slot) in self.slots.iter_mut() {
             if slot.entity.kind().domain() != domain || !(all || entity_ids.contains(&slot.entity_id)) {
                 continue;
@@ -812,11 +834,7 @@ impl Platform {
                 continue;
             }
             slot.context = Some((context.clone(), self.hub.monotonic()));
-            let qos = match cmd.qos {
-                0 => QoS::AtMostOnce,
-                1 => QoS::AtLeastOnce,
-                _ => QoS::ExactlyOnce,
-            };
+            let qos = quality(cmd.qos);
             if let Some(e) = &cmd.error {
                 tracing::warn!(entity_id = %slot.entity_id, service = %format_args!("{domain}.{service}"), error = %e, "call failed");
             }
@@ -1067,6 +1085,14 @@ impl Platform {
                 let _ = self.client.unsubscribe(topic).await;
             }
         }
+    }
+}
+
+fn quality(qos: u8) -> QoS {
+    match qos {
+        0 => QoS::AtMostOnce,
+        1 => QoS::AtLeastOnce,
+        _ => QoS::ExactlyOnce,
     }
 }
 

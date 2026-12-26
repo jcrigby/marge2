@@ -145,9 +145,6 @@ def pieces(automation):
         reasons.append("no alias")
 
     def visit(kind, piece):
-        if isinstance(piece, str):
-            reasons.append(f"a template as the whole {kind}")
-            return
         if not isinstance(piece, dict):
             tries.append({"alias": "x", kind + "s": [piece]})
             return
@@ -156,7 +153,8 @@ def pieces(automation):
             return visit("condition", piece)
         piece = respelled(kind, piece)
         if kind == "action" and templated([piece.get("data"), piece.get("target")]):
-            reasons.append("templates in an action's data or target")
+            # A template Marge refuses hides whether it has the service.
+            tries.append({"alias": "x", "actions": [{"action": piece.get("action"), "data": {}}]})
         inner = False
         for word in ("choose", "if", "repeat", "parallel", "sequence"):
             if kind == "action" and word in piece:
@@ -273,13 +271,13 @@ COULD = {"alarm_control_panel", "button", "camera", "climate", "cover", "device_
 
 def short(reason):
     """One reason for all that lack the same thing."""
-    if re.match(r"action `(data|data_template|target|entity_id)` with a template", reason) or "templates in an action" in reason:
-        return "templates in an action's data or target"
-    if reason.startswith(("a template as the whole condition", "condition `template`")):
-        return "template conditions"
+    if "@ data[" in reason and "required key" in reason:
+        return None  # of an action tried without its data
+    if m := re.match(r"(?:action \S+: (?:data|data_template|target)|template condition): (.*)", reason, re.S):
+        return "a template: " + re.sub(r"[\"'{].*| \(in .*", "…", m[1], flags=re.S)
     if m := re.match(r"action (\w+)\.(\w+): no such service", reason):
         return f"actions of `{m[1]}.*`"
-    if "has a template" in reason or "template" in reason or "{{" in reason or "{%" in reason:
+    if "{{" in reason or "{%" in reason:
         return "a template: " + re.sub(r'["\'{].*', "…", reason)
     reason = re.sub(r"^trigger `(\w+)\.\w+`", r"trigger `\1.*`", reason)
     reason = re.sub(r"^condition `(\w+)\.\w+`", r"condition `\1.*`", reason)
@@ -348,6 +346,7 @@ def main():
         whole = [next(answers) for _ in found]
         for automation, said, (reasons, tries) in zip(found, whole, looked):
             needs = set(map(short, reasons)) | {short(r) for r in [next(answers) for _ in tries] if r}
+            needs.discard(None)
             if said and not needs:
                 needs = {short(said)}
             if not said and needs:
@@ -366,13 +365,17 @@ def main():
 
 def look_inside(title, found):
     """What the templates use, and what entities are named."""
-    rows, count = [], 0
+    rows, count, held = [], 0, []
     for automation in found:
         sources = [t for t in texts(automation) if "{{" in t or "{%" in t]
         count += len(sources)
         if sources:
             rows.append(frozenset().union(*map(template_needs, sources)))
-    print(f"\n{title}: {count} templates outside triggers, in {len(rows)} automations")
+            held.append(sources)
+    said = iter(ask_marge([{"alias": "x", "conditions": [{"condition": "template", "value_template": t}]} for t in sum(held, [])]))
+    taken = [[next(said) is None for _ in sources] for sources in held]
+    print(f"\n{title}: {count} templates outside triggers, in {len(rows)} automations; "
+          f"Marge takes {sum(map(sum, taken))} of them, and all in {sum(map(all, taken))} automations")
     rank(f"{title}, templates", rows, "have all their templates need")
     kinds = collections.Counter()
     named = collections.Counter()

@@ -1,0 +1,97 @@
+# `mqtt.publish`: how soon the run goes on after it, seen by racing runs
+# that publish against runs of a switch, as in `automation_wake_order`;
+# JSON written around a template, which stands for a mapping and is still
+# sent as printed; payloads of other types; and the same call over REST,
+# with what it refuses.
+description: Publishing a message, from an automation and by a call
+record_events: [call_service]
+config:
+  automations:
+  - id: single
+    alias: Single
+    triggers: &go [{trigger: event, event_type: go}]
+    actions:
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: publishes
+    alias: Publishes
+    triggers: *go
+    actions:
+    - {action: mqtt.publish, data: {topic: x/y, payload: "1"}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: mqtt.publish, data: {topic: x/y, payload: "2"}}
+    - {action: mqtt.publish, data: {topic: x/y, payload: "3"}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  - id: pair
+    alias: Pair
+    triggers: *go
+    actions:
+    - {action: switch.toggle, target: {entity_id: [switch.a, switch.b]}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+    - {action: switch.toggle, target: {entity_id: switch.a}}
+  # Two that start together and meet at every second call on one topic: the
+  # second would come first if a publish held the first back even a step.
+  - id: level_publishes
+    alias: Level publishes
+    triggers: &level [{trigger: event, event_type: level}]
+    actions:
+    - {action: mqtt.publish, data: {topic: x/else, payload: "1"}}
+    - {action: mqtt.publish, data: {topic: x/level, payload: "after a publish"}}
+    - {action: mqtt.publish, data: {topic: x/else, payload: "2"}}
+    - {action: mqtt.publish, data: {topic: x/level, payload: "after three"}}
+  - id: level_switches
+    alias: Level switches
+    triggers: *level
+    actions:
+    - {action: switch.turn_on, target: {entity_id: switch.b}}
+    - {action: mqtt.publish, data: {topic: x/level, payload: "after a switch"}}
+    - {action: switch.turn_off, target: {entity_id: switch.b}}
+    - {action: mqtt.publish, data: {topic: x/level, payload: "after a switch, twice"}}
+  - id: json
+    alias: Json
+    triggers: [{trigger: event, event_type: json}]
+    actions:
+    - {action: mqtt.publish, data: {topic: x/json, payload: '{"n": {{ trigger.event.data.n + 1 }},  "on": "{{ states("switch.b") }}"}'}}
+    - {action: mqtt.publish, data: {topic: x/json, payload: '{"on": {{ true | tojson }}}'}}
+    - {action: mqtt.publish, data: {topic: x/json, payload: "[{{ 1 }}, 2]", qos: "{{ 1 }}", retain: "{{ true }}"}}
+    - {action: mqtt.publish, data: {topic: x/json, payload: "{{ 1 }}, 2"}}
+    # As printed, and not as a mapping would be written back.
+    - {action: mqtt.publish, data: {topic: x/json, payload: "{'a':  {{ 1 }},'b' : 'c'}"}}
+    - {action: mqtt.publish, data: {topic: x/json, payload: "{{ none }}"}}
+    - {action: mqtt.publish, data: {topic: x/json}}
+    - {action: mqtt.publish, data: {topic: "x/{{ '#' }}", payload: "refused, so the run ends"}}
+    - {action: mqtt.publish, data: {topic: x/json, payload: "never"}}
+steps:
+- id: discover_a
+  mqtt: {topic: homeassistant/switch/a/config, payload: {name: A, unique_id: a, command_topic: a/set}}
+- id: discover_b
+  mqtt: {topic: homeassistant/switch/b/config, payload: {name: B, unique_id: b, command_topic: b/set}}
+- id: race
+  rest: {method: POST, path: /api/events/go}
+- id: level
+  rest: {method: POST, path: /api/events/level}
+- id: json
+  rest: {method: POST, path: /api/events/json, body: {n: 4}}
+- id: by_rest
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: x/rest, payload: hello, qos: 1, retain: true}}
+- id: by_rest_number
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: x/rest, payload: 2.0, qos: "0", retain: "no"}}
+- id: the_retained_one
+  mqtt: {topic: homeassistant/sensor/late/config, payload: {name: Late, unique_id: late, state_topic: x/rest}}
+- id: the_retained_list
+  mqtt: {topic: homeassistant/sensor/late2/config, payload: {name: Late 2, unique_id: late2, state_topic: x/json}}
+- id: by_ws
+  ws: {type: call_service, domain: mqtt, service: publish, service_data: {topic: x/ws, payload: hi}}
+- id: no_topic
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {payload: hello}}
+- id: wildcard
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: "x/+", payload: hello}}
+- id: a_list
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: x/rest, payload: [1]}}
+- id: bad_qos
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: x/rest, payload: hello, qos: 3}}
+- id: to_an_entity
+  rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: x/rest, payload: hello, entity_id: switch.a}}
