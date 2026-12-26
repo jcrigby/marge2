@@ -1,0 +1,89 @@
+# What `trigger` holds for each kind of trigger Marge has, by printing it
+# from an action. The `v ` in front keeps the text from being read as a list.
+# Covered: the keys, in order; ids given and not; a state, with the states
+# either side; an attribute; `for`; an entity made and removed (no state
+# before, none after); an event with data; a time. No two automations share
+# a time of day: Home Assistant starts those in no fixed order.
+description: What the trigger variable holds in an action's templates
+record_events: [automation_triggered, call_service]
+config: {}
+steps:
+- id: noon
+  advance: {to: "mon 12:00:00"}
+- id: write_automations
+  config:
+    automations:
+    - id: keys
+      alias: Keys
+      triggers:
+      - {trigger: state, entity_id: switch.a, id: given}
+      - {trigger: event, event_type: ping}
+      - {trigger: time, at: "12:10:00"}
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/keys, payload: "v {{ trigger | list }}"}
+      - action: mqtt.publish
+        data: {topic: out/who, payload: "v {{ [trigger.id, trigger.idx, trigger.alias, trigger.platform, trigger.description, trigger.entity_id] }}"}
+    - id: states
+      alias: States
+      triggers:
+      - {trigger: state, entity_id: switch.a}
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/from, payload: "v {{ trigger.from_state.state }}"}
+      - action: mqtt.publish
+        data: {topic: out/to, payload: "v {{ trigger.to_state.state }}"}
+      - action: mqtt.publish
+        data: {topic: out/state, payload: "v {{ [trigger.to_state.entity_id, trigger.to_state.domain, trigger.to_state.object_id, trigger.to_state.name, trigger.to_state.attributes.friendly_name, trigger.attribute, trigger.for] }}"}
+    - id: gone
+      alias: Gone
+      triggers:
+      - {trigger: state, entity_id: switch.b}
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/none, payload: "v {{ [trigger.from_state is none, trigger.to_state is none] }}"}
+    - id: held
+      alias: Held
+      triggers:
+      - {trigger: state, entity_id: switch.a, to: "on", for: "00:00:30"}
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/for, payload: "v {{ trigger.for }}"}
+    - id: event
+      alias: Event
+      triggers:
+      - {trigger: event, event_type: ping}
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/event, payload: "v {{ [trigger.event.event_type, trigger.event.data.n, trigger.event.data.who, trigger.event.data] }}"}
+    - id: time
+      alias: Time
+      triggers:
+      - {trigger: time, at: "12:11:00"}
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/time, payload: "v {{ [trigger.now.hour, trigger.now.minute] }}"}
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set, state_topic: a/state}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set, state_topic: b/state}
+- id: a_on
+  mqtt: {topic: a/state, payload: "ON"}
+- id: held_30s
+  advance: 31
+- id: a_off
+  mqtt: {topic: a/state, payload: "OFF"}
+- id: remove_b
+  mqtt: {topic: homeassistant/switch/b/config, payload: ""}
+- id: ping
+  rest: {method: POST, path: /api/events/ping, body: {n: 5, who: me}}
+- id: at_12_10
+  advance: {to: "12:10:01"}
+- id: at_12_11
+  advance: {to: "12:11:01"}

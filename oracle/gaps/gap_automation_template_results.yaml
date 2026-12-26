@@ -1,0 +1,66 @@
+# Text a template prints becomes a value: `5` a number, `on` a text, `None`
+# nothing. The call_service event shows the value before the service checks
+# it. Covered: numbers, words, spaces around, quoted text, a list of entity
+# ids, a template in a nested key and in the target, one that fails (the run
+# stops there), and one reading states: known, unknown, attributes.
+description: What templates in action data turn into
+record_events: [automation_triggered, call_service]
+config:
+  automations:
+  - id: results
+    alias: Results
+    triggers: [{trigger: event, event_type: go}]
+    actions:
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ 5 }}"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ 5.0 }}"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ '05' }}"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ '1e3' }}"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: " {{ 7 }} "}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ true }}"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ 'on' }}"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "{{ \"'q'\" }}"}}
+    - {action: mqtt.publish, data: {topic: "out/{{ 'nested' }}", payload: "plain 5"}}
+    - {action: mqtt.publish, data: {topic: out/r, payload: "5"}}
+  - id: reads
+    alias: Reads
+    triggers: [{trigger: event, event_type: read}]
+    actions:
+    - {action: mqtt.publish, data: {topic: out/s, payload: "{{ states('light.l') }}"}}
+    - {action: mqtt.publish, data: {topic: out/s, payload: "{{ states('light.nowhere') }}"}}
+    - {action: mqtt.publish, data: {topic: out/s, payload: "{{ states.light.l.state }}"}}
+    - {action: mqtt.publish, data: {topic: out/s, payload: "{{ is_state('light.l', 'on') }}"}}
+    - {action: mqtt.publish, data: {topic: out/s, payload: "{{ state_attr('light.l', 'brightness') }}"}}
+    - {action: mqtt.publish, data: {topic: out/s, payload: "v {{ state_attr('light.l', 'nothing') }}"}}
+  - id: light
+    alias: Light
+    triggers: [{trigger: event, event_type: dim}]
+    actions:
+    - action: light.turn_on
+      target: {entity_id: "{{ ['light.l', 'light.m'] }}"}
+      data: {brightness: "{{ 100 + 28 }}"}
+  - id: fails
+    alias: Fails
+    triggers: [{trigger: event, event_type: fail}]
+    actions:
+    - {action: mqtt.publish, data: {topic: out/f, payload: "before"}}
+    - {action: mqtt.publish, data: {topic: out/f, payload: "{{ 'x' | int }}"}}
+    - {action: mqtt.publish, data: {topic: out/f, payload: "after"}}
+steps:
+- id: discover_l
+  mqtt:
+    topic: homeassistant/light/l/config
+    payload: {name: L, unique_id: l, schema: json, brightness: true, command_topic: l/set, state_topic: l/state}
+- id: discover_m
+  mqtt:
+    topic: homeassistant/light/m/config
+    payload: {name: M, unique_id: m, schema: json, brightness: true, command_topic: m/set}
+- id: l_on
+  mqtt: {topic: l/state, payload: {state: "ON", brightness: 42}}
+- id: go
+  rest: {method: POST, path: /api/events/go}
+- id: read
+  rest: {method: POST, path: /api/events/read}
+- id: dim
+  rest: {method: POST, path: /api/events/dim}
+- id: fail
+  rest: {method: POST, path: /api/events/fail}

@@ -1,0 +1,1315 @@
+{
+ "metrics": {
+  "boot_s": 5.249,
+  "cpu_s": 5.13,
+  "idle_rss_mb": 309.9,
+  "peak_rss_mb": 311.6,
+  "step_max_ms": 9.4,
+  "step_median_ms": 7.28
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "02babbf30f4346f4",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Fails",
+     "id": "fails",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx12",
+     "parent_id": "ctx13",
+     "user_id": null
+    },
+    "entity_id": "automation.fails",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Light",
+     "id": "light",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx9",
+     "parent_id": "ctx10",
+     "user_id": null
+    },
+    "entity_id": "automation.light",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Reads",
+     "id": "reads",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": "ctx7",
+     "user_id": null
+    },
+    "entity_id": "automation.reads",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Results",
+     "id": "results",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": "ctx4",
+     "user_id": null
+    },
+    "entity_id": "automation.results",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "brightness": 42,
+     "color_mode": "brightness",
+     "friendly_name": "L",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.l",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": 128,
+     "color_mode": "brightness",
+     "friendly_name": "M",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx9",
+     "parent_id": "ctx10",
+     "user_id": null
+    },
+    "entity_id": "light.m",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "l/set",
+       "name": "L",
+       "schema": "json",
+       "state_topic": "l/state",
+       "unique_id": "l"
+      },
+      "topic": "homeassistant/light/l/config"
+     }
+    },
+    "events": [],
+    "id": "discover_l",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.l",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "L",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.l",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": true,
+       "command_topic": "m/set",
+       "name": "M",
+       "schema": "json",
+       "unique_id": "m"
+      },
+      "topic": "homeassistant/light/m/config"
+     }
+    },
+    "events": [],
+    "id": "discover_m",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.m",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "M",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.m",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness": 42,
+       "state": "ON"
+      },
+      "topic": "l/state"
+     }
+    },
+    "events": [],
+    "id": "l_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.l",
+      "new_state": {
+       "attributes": {
+        "brightness": 42,
+        "color_mode": "brightness",
+        "friendly_name": "L",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.l",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "L",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.l",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.results",
+       "item_id": "results",
+       "name": "Results",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": 5,
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": 5.0,
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "05",
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1e3",
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": 7,
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": true,
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "on",
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "'q'",
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "plain 5",
+        "topic": "out/nested"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "5",
+        "topic": "out/r"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "go",
+    "mqtt": [
+     {
+      "payload": "plain 5",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested"
+     },
+     {
+      "payload": "5",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "5.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "05",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "1e3",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "7",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "True",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "on",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "'q'",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     },
+     {
+      "payload": "5",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/r"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.results",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Results",
+        "id": "results",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.results",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Results",
+        "id": "results",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.results",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.results",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Results",
+        "id": "results",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.results",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Results",
+        "id": "results",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.results",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/read"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.reads",
+       "item_id": "reads",
+       "name": "Reads",
+       "run_id": "<run_id>",
+       "source": "event 'read'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "on",
+        "topic": "out/s"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "unknown",
+        "topic": "out/s"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "on",
+        "topic": "out/s"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": true,
+        "topic": "out/s"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": 42,
+        "topic": "out/s"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "v None",
+        "topic": "out/s"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "read",
+    "mqtt": [
+     {
+      "payload": "on",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/s"
+     },
+     {
+      "payload": "unknown",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/s"
+     },
+     {
+      "payload": "on",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/s"
+     },
+     {
+      "payload": "True",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/s"
+     },
+     {
+      "payload": "42",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/s"
+     },
+     {
+      "payload": "v None",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/s"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event read fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.reads",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Reads",
+        "id": "reads",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.reads",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Reads",
+        "id": "reads",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.reads",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.reads",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Reads",
+        "id": "reads",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.reads",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Reads",
+        "id": "reads",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.reads",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/dim"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.light",
+       "item_id": "light",
+       "name": "Light",
+       "run_id": "<run_id>",
+       "source": "event 'dim'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 128,
+        "entity_id": [
+         "light.l",
+         "light.m"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "dim",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 128,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "l/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "brightness": 128,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "m/set"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event dim fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "entity_id": "automation.light",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Light",
+        "id": "light",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.light",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Light",
+        "id": "light",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.light",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "entity_id": "automation.light",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Light",
+        "id": "light",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.light",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Light",
+        "id": "light",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.light",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "entity_id": "light.m",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 128,
+        "color_mode": "brightness",
+        "friendly_name": "M",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "light.m",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "M",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.m",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/fail"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx13",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.fails",
+       "item_id": "fails",
+       "name": "Fails",
+       "run_id": "<run_id>",
+       "source": "event 'fail'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx13",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "before",
+        "topic": "out/f"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "fail",
+    "mqtt": [
+     {
+      "payload": "before",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/f"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event fail fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx13",
+       "user_id": null
+      },
+      "entity_id": "automation.fails",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Fails",
+        "id": "fails",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx13",
+        "user_id": null
+       },
+       "entity_id": "automation.fails",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Fails",
+        "id": "fails",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.fails",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": "ctx13",
+       "user_id": null
+      },
+      "entity_id": "automation.fails",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Fails",
+        "id": "fails",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx13",
+        "user_id": null
+       },
+       "entity_id": "automation.fails",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Fails",
+        "id": "fails",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": "ctx13",
+        "user_id": null
+       },
+       "entity_id": "automation.fails",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
