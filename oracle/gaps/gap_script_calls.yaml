@@ -1,0 +1,82 @@
+# Calling a script: `script.name` waits for it to end and `script.turn_on`
+# does not; what the script sees of what it is given; its own `mode`; one
+# that fails or stops; the state it shows; and a script calling another.
+# The two ways of calling race for one topic.
+description: Scripts, and the two ways of calling one
+record_events: [call_service, script_started, automation_triggered]
+config:
+  scripts:
+    slow:
+      alias: Slow
+      sequence:
+      - {action: mqtt.publish, data: {topic: x/log, payload: "slow begins for {{ who }}"}}
+      - delay: 10
+      - {action: mqtt.publish, data: {topic: x/log, payload: "slow ends for {{ who }}"}}
+    quick:
+      sequence:
+      - {action: mqtt.publish, data: {topic: x/log, payload: "quick for {{ who | default('nobody') }}, {{ trigger is defined }}, {{ mine is defined }}"}}
+    with_variables:
+      variables: {who: fallback, twice: "{{ who * 2 }}"}
+      fields: {who: {default: from fields}}
+      sequence:
+      - {action: mqtt.publish, data: {topic: x/log, payload: "{{ who }} {{ twice }}"}}
+    fails:
+      sequence:
+      - {action: mqtt.publish, data: {topic: x/log, payload: "{{ 'x' | int }}"}}
+    calls:
+      sequence:
+      - {action: script.quick, data: {who: inner}}
+      - {action: mqtt.publish, data: {topic: x/log, payload: after inner}}
+  automations:
+  - id: waits
+    alias: Waits
+    triggers: [{trigger: event, event_type: waits}]
+    actions:
+    - {action: script.slow, data: {who: waits}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: waits goes on}}
+  - id: goes_on
+    alias: Goes on
+    triggers: [{trigger: event, event_type: goes_on}]
+    actions:
+    - {action: script.turn_on, target: {entity_id: script.slow}, data: {variables: {who: goes_on}}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: goes_on goes on}}
+  - id: race_direct
+    alias: Race direct
+    triggers: &race [{trigger: event, event_type: race}]
+    actions:
+    - {action: script.quick, data: {who: direct}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: direct 1}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: direct 2}}
+  - id: race_plain
+    alias: Race plain
+    triggers: *race
+    actions:
+    - {action: mqtt.publish, data: {topic: x/log, payload: plain 1}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: plain 2}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: plain 3}}
+    - {action: mqtt.publish, data: {topic: x/log, payload: plain 4}}
+  - id: after_failure
+    alias: After failure
+    triggers: [{trigger: event, event_type: fail}]
+    actions:
+    - {action: script.fails}
+    - {action: mqtt.publish, data: {topic: x/log, payload: went on after a failure}}
+  - id: nested
+    alias: Nested
+    triggers: [{trigger: event, event_type: nested}]
+    actions:
+    - {action: script.calls}
+    - {action: mqtt.publish, data: {topic: x/log, payload: after both}}
+steps:
+- {id: at_first, rest: {method: GET, path: /api/states/script.slow}}
+- {id: waits, rest: {method: POST, path: /api/events/waits}}
+- {id: called_again_while_running, rest: {method: POST, path: /api/services/script/slow, body: {who: second}}}
+- {id: waits_ends, advance: 11}
+- {id: goes_on, rest: {method: POST, path: /api/events/goes_on}}
+- {id: turned_off, rest: {method: POST, path: /api/services/script/turn_off, body: {entity_id: script.slow}}}
+- {id: race, rest: {method: POST, path: /api/events/race}}
+- {id: variables_default, rest: {method: POST, path: /api/services/script/with_variables}}
+- {id: variables_given, rest: {method: POST, path: /api/services/script/with_variables, body: {who: ab}}}
+- {id: fail, rest: {method: POST, path: /api/events/fail}}
+- {id: nested, rest: {method: POST, path: /api/events/nested}}
+- {id: toggle, rest: {method: POST, path: /api/services/script/toggle, body: {entity_id: script.quick}}}

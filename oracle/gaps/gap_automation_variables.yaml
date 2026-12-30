@@ -1,0 +1,70 @@
+# What `variables:` gives an automation's templates, and when each is worked
+# out. In order, before the conditions, each seeing those before it and
+# `trigger`; a value keeps its type; none changes during the run, except by
+# a `variables:` among the actions, from there on. `this` is the automation
+# as it was when triggered; a name not set prints nothing. One that fails
+# keeps the automation from running; among the actions it ends the run.
+# `variables` are laid over `trigger_variables` before either is worked out,
+# so one that builds on its namesake (`early`) finds nothing there. None may
+# take the place of `trigger`.
+description: Variables of an automation and among its actions
+record_events: [call_service, automation_triggered]
+config:
+  automations:
+  - id: order
+    alias: Order
+    triggers: &go [{trigger: event, event_type: go, id: gone}]
+    variables:
+      plain: 5
+      text: "5"
+      first: "{{ trigger.event.data.n + 1 }}"
+      second: "{{ first * 2 }}"
+      ahead: "{{ later is defined }}"
+      later: "{{ [first, second] }}"
+      nested: {a: "{{ first }}", b: ["{{ trigger.id }}", x]}
+      state: "{{ states('switch.a') }}"
+    conditions: ["{{ second > 4 }}"]
+    actions:
+    - {action: switch.turn_on, target: {entity_id: switch.a}}
+    - {action: mqtt.publish, data: {topic: x/order, payload: "{{ [plain, text, first, second, ahead, later, nested, state, states('switch.a')] }}"}}
+    - variables: {first: "{{ first + 10 }}", added: "{{ first }}"}
+    - {action: mqtt.publish, data: {topic: x/order, payload: "{{ [first, second, added] }}"}}
+    - {action: mqtt.publish, data: {topic: x/order, payload: "<{{ not_set }}> {{ this.entity_id }} {{ this.state }} {{ this.attributes.current }} {{ context.parent_id is none }}"}}
+  - id: early
+    alias: Early
+    triggers: *go
+    trigger_variables: {base: 7, sum: "{{ 3 + 4 }}"}
+    variables: {base: "{{ base + 1 }}", both: "{{ [base, sum] }}"}
+    actions:
+    - {action: mqtt.publish, data: {topic: x/early, payload: "{{ [base, sum, both] }}"}}
+  - id: early_apart
+    alias: Early apart
+    triggers: *go
+    trigger_variables: {base: 7, sum: "{{ 3 + 4 }}"}
+    variables: {more: "{{ base + 1 }}", both: "{{ [base, sum] }}"}
+    actions:
+    - {action: mqtt.publish, data: {topic: x/early, payload: "{{ [base, sum, more, both] }}"}}
+  - id: fails
+    alias: Fails
+    triggers: *go
+    variables: {bad: "{{ 'x' | int }}", good: 1}
+    actions:
+    - {action: mqtt.publish, data: {topic: x/fails, payload: "{{ good }} {{ bad is defined }}"}}
+  - id: fails_midway
+    alias: Fails midway
+    triggers: *go
+    actions:
+    - {action: mqtt.publish, data: {topic: x/midway, payload: before}}
+    - variables: {bad: "{{ 'x' | int }}"}
+    - {action: mqtt.publish, data: {topic: x/midway, payload: "after, {{ bad is defined }}"}}
+  - id: shadows
+    alias: Shadows
+    triggers: *go
+    variables: {trigger: mine, now: 3}
+    actions:
+    - {action: mqtt.publish, data: {topic: x/shadows, payload: "{{ trigger }} {{ now }}"}}
+steps:
+- {id: discover_a, mqtt: {topic: homeassistant/switch/a/config, payload: {name: A, unique_id: a, command_topic: a/set}}}
+- {id: go, rest: {method: POST, path: /api/events/go, body: {n: 2}}}
+- {id: condition_reads_one, rest: {method: POST, path: /api/events/go, body: {n: 1}}}
+- {id: by_hand, rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.early_apart}}}

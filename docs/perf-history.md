@@ -45,3 +45,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-26 | templates in automations, mqtt.publish | 500x20 | 8.3 | 14.9 | 16.6 | 0.058 | 0.25 | 1.88 | 318.0 | 0.93 |
 | 2026-12-26 | templates in automations, mqtt.publish (repeat) | 500x20 | 8.6 | 15.0 | 16.4 | 0.051 | 0.24 | 1.55 | 315.8 | 0.96 |
 | 2026-12-30 | topics checked before use | 500x20 | 8.4 | 14.9 | 16.5 | 0.056 | 0.28 | 1.73 | 343.8 | 1.0 |
+| 2026-12-30 | topics checked before use (repeat) | 500x20 | 8.5 | 14.9 | 16.2 | 0.053 | 0.26 | 1.76 | 342.6 | 0.98 |

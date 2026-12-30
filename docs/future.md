@@ -215,6 +215,12 @@ where the oracle would load it:
   test, a template in a key, in the action's name or as the whole target,
   and one in a trigger. Ordering lists or mappings with `<` is refused when
   rendered.
+- `variables:`, of an automation or among its actions, and scripts. How
+  the oracle has them is recorded in `gap_automation_variables` and
+  `gap_script_calls`: `script.name` waits for the script to end and
+  `script.turn_on` does not; a script sees what it is given and nothing
+  else of its caller's, `trigger` included; one that fails ends its
+  caller's run too.
 - `mqtt.publish` with `evaluate_payload` or `message_expiry_interval`. A
   topic whose template prints a list ends the run, as on the oracle; so
   does one that prints `1, 2`, which the oracle would publish to.
