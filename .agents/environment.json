@@ -1,0 +1,3 @@
+{
+  "install": "bash -c 'set -euo pipefail; command -v mosquitto >/dev/null || (DEBIAN_FRONTEND=noninteractive sudo apt-get update -q && DEBIAN_FRONTEND=noninteractive sudo apt-get install -y -q mosquitto); ./scripts/ci-allow-mosquitto.sh; (cd oracle && unset UV_NATIVE_TLS && UV_SYSTEM_CERTS=1 uv sync --frozen --quiet)'"
+}
