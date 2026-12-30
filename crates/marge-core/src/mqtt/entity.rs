@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use serde_json::{Map, Value, json};
 
+use super::topic;
 use super::fields::{Fields, scalar_text};
 use super::json_light::Crash;
 use super::light_entity::Light;
@@ -177,6 +178,23 @@ fn normalise(payload: &Value) -> Result<Map<String, Value>, String> {
                     *topic = with_base(&base, topic);
                 }
             }
+        }
+    }
+    // All of them, here, so that no kind of entity can forget to.
+    for (k, v) in &obj {
+        let Value::String(t) = v else { continue };
+        if k.ends_with("command_topic") && !topic::can_publish(t) {
+            return Err(format!("{k} {t:?} is not a topic that can be published to"));
+        }
+        if k.ends_with("topic") && !topic::can_subscribe(t) {
+            return Err(format!("{k} {t:?} is not a topic that can be subscribed to"));
+        }
+    }
+    for item in obj.get("availability").and_then(Value::as_array).into_iter().flatten() {
+        if let Some(t) = item.get("topic").and_then(Value::as_str)
+            && !topic::can_subscribe(t)
+        {
+            return Err(format!("availability topic {t:?} is not a topic that can be subscribed to"));
         }
     }
     Ok(obj)

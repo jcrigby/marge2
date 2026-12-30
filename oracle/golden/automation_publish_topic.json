@@ -1,0 +1,4641 @@
+{
+ "metrics": {
+  "boot_s": 12.647,
+  "cpu_s": 4.97,
+  "idle_rss_mb": 336.5,
+  "peak_rss_mb": 338.5,
+  "step_max_ms": 43.7,
+  "step_median_ms": 6.05
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "749cdaf8b69b0e3c",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Given",
+     "id": "given",
+     "last_triggered": "<ts>",
+     "max": 10,
+     "mode": "queued"
+    },
+    "context": {
+     "id": "ctx60",
+     "parent_id": "ctx61",
+     "user_id": null
+    },
+    "entity_id": "automation.given",
+    "last_changed": "t0",
+    "last_reported": "t56",
+    "last_updated": "t56",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Long",
+     "id": "long",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx58",
+     "parent_id": "ctx59",
+     "user_id": null
+    },
+    "entity_id": "automation.long",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/plain"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "x/plain"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plain",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     },
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/plain"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": null,
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/+/y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plus",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/a+b"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx6",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plus_inside",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx6",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx6",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": "ctx6",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx6",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx6",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "#"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "hash",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": "ctx6",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/a#b"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "hash_inside",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx10",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": ""
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "empty",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx10",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "  "
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "only_spaces",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/\u0000y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "null_character",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": "ctx16",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t16",
+       "last_updated": "t16",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/\ny"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "newline_inside",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t17",
+       "last_updated": "t17",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": "ctx16",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t16",
+       "last_updated": "t16",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t18",
+       "last_updated": "t18",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t17",
+       "last_updated": "t17",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/trimmed\n"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "x/trimmed"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "newline_after",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     },
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/trimmed"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t19",
+       "last_updated": "t19",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t18",
+       "last_updated": "t18",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t20",
+       "last_updated": "t20",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t19",
+       "last_updated": "t19",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "delete",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t21",
+       "last_updated": "t21",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t20",
+       "last_updated": "t20",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t22",
+       "last_updated": "t22",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t21",
+       "last_updated": "t21",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx24",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "c1_control",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx24",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx24",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t23",
+       "last_updated": "t23",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t22",
+       "last_updated": "t22",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx24",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx24",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t24",
+       "last_updated": "t24",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx24",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t23",
+       "last_updated": "t23",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/ y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": "ctx26",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": "ctx26",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "x/ y"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": "ctx26",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "after_c1",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     },
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/ y"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": "ctx26",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": "ctx26",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t25",
+       "last_updated": "t25",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx24",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t24",
+       "last_updated": "t24",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": "ctx26",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": "ctx26",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t26",
+       "last_updated": "t26",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": "ctx26",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t25",
+       "last_updated": "t25",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/﷐"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "noncharacter",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": "ctx28",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t27",
+       "last_updated": "t27",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": "ctx26",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t26",
+       "last_updated": "t26",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": "ctx28",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t28",
+       "last_updated": "t28",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": "ctx28",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t27",
+       "last_updated": "t27",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/﷯y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "last_noncharacter",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t29",
+       "last_updated": "t29",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": "ctx28",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t28",
+       "last_updated": "t28",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t30",
+       "last_updated": "t30",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t29",
+       "last_updated": "t29",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/ﷰ"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "x/ﷰ"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "after_noncharacters",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     },
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/ﷰ"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t31",
+       "last_updated": "t31",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t30",
+       "last_updated": "t30",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t32",
+       "last_updated": "t32",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t31",
+       "last_updated": "t31",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/￿y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": "ctx34",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plane_end",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": "ctx34",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": "ctx34",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t33",
+       "last_updated": "t33",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t32",
+       "last_updated": "t32",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": "ctx34",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": "ctx34",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t34",
+       "last_updated": "t34",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": "ctx34",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t33",
+       "last_updated": "t33",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/🿾y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": "ctx36",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "higher_plane_end",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": "ctx36",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": "ctx36",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t35",
+       "last_updated": "t35",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": "ctx34",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t34",
+       "last_updated": "t34",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": "ctx36",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": "ctx36",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t36",
+       "last_updated": "t36",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": "ctx36",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t35",
+       "last_updated": "t35",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/�y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": "ctx38",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": "ctx38",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "x/�y"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": "ctx38",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "before_plane_end",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     },
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/�y"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": "ctx38",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": "ctx38",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t37",
+       "last_updated": "t37",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": "ctx36",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t36",
+       "last_updated": "t36",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": "ctx38",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": "ctx38",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t38",
+       "last_updated": "t38",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": "ctx38",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t37",
+       "last_updated": "t37",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": 5
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": "ctx40",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": "ctx40",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": 5
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": "ctx40",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "number",
+    "mqtt": [
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "5"
+     },
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": "ctx40",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": "ctx40",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t39",
+       "last_updated": "t39",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": "ctx38",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t38",
+       "last_updated": "t38",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx39",
+       "parent_id": "ctx40",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": "ctx40",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t40",
+       "last_updated": "t40",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": "ctx40",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t39",
+       "last_updated": "t39",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": 5.0
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": "ctx42",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": "ctx42",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": 5.0
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": "ctx42",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "fraction",
+    "mqtt": [
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "5.0"
+     },
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": "ctx42",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": "ctx42",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t41",
+       "last_updated": "t41",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx39",
+        "parent_id": "ctx40",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t40",
+       "last_updated": "t40",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx41",
+       "parent_id": "ctx42",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": "ctx42",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t42",
+       "last_updated": "t42",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": "ctx42",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t41",
+       "last_updated": "t41",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": true
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": "ctx44",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": "ctx44",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": true
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": "ctx44",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "boolean",
+    "mqtt": [
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "True"
+     },
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": "ctx44",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": "ctx44",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t43",
+       "last_updated": "t43",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx41",
+        "parent_id": "ctx42",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t42",
+       "last_updated": "t42",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx43",
+       "parent_id": "ctx44",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": "ctx44",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t44",
+       "last_updated": "t44",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": "ctx44",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t43",
+       "last_updated": "t43",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": null
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": "ctx46",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "none",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": "ctx46",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": "ctx46",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t45",
+       "last_updated": "t45",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx43",
+        "parent_id": "ctx44",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t44",
+       "last_updated": "t44",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx45",
+       "parent_id": "ctx46",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": "ctx46",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t46",
+       "last_updated": "t46",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": "ctx46",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t45",
+       "last_updated": "t45",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": [
+        1,
+        2
+       ]
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": "ctx48",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "a_list",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": "ctx48",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": "ctx48",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t47",
+       "last_updated": "t47",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx45",
+        "parent_id": "ctx46",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t46",
+       "last_updated": "t46",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx47",
+       "parent_id": "ctx48",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": "ctx48",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t48",
+       "last_updated": "t48",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": "ctx48",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t47",
+       "last_updated": "t47",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": "ctx50",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "missing",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": "ctx50",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": "ctx50",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t49",
+       "last_updated": "t49",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx47",
+        "parent_id": "ctx48",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t48",
+       "last_updated": "t48",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx49",
+       "parent_id": "ctx50",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": "ctx50",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t50",
+       "last_updated": "t50",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": "ctx50",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t49",
+       "last_updated": "t49",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "/"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": "ctx52",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": "ctx52",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "/"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": "ctx52",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "slash",
+    "mqtt": [
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "/"
+     },
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": "ctx52",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": "ctx52",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t51",
+       "last_updated": "t51",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx49",
+        "parent_id": "ctx50",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t50",
+       "last_updated": "t50",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx51",
+       "parent_id": "ctx52",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": "ctx52",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t52",
+       "last_updated": "t52",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": "ctx52",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t51",
+       "last_updated": "t51",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "$x/y"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": "ctx54",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": "ctx54",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "$x/y"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": "ctx54",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "dollar",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": "ctx54",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": "ctx54",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t53",
+       "last_updated": "t53",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx51",
+        "parent_id": "ctx52",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t52",
+       "last_updated": "t52",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx53",
+       "parent_id": "ctx54",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": "ctx54",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t54",
+       "last_updated": "t54",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": "ctx54",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t53",
+       "last_updated": "t53",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 32768,
+       "t": "é"
+      },
+      "method": "POST",
+      "path": "/api/events/long"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": "ctx56",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.long",
+       "item_id": "long",
+       "name": "Long",
+       "run_id": "<run_id>",
+       "source": "event 'long'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "letters_in_bytes",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event long fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": "ctx56",
+       "user_id": null
+      },
+      "entity_id": "automation.long",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": "ctx56",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx57",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx55",
+       "parent_id": "ctx56",
+       "user_id": null
+      },
+      "entity_id": "automation.long",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": "ctx56",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": "ctx56",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 70000,
+       "t": "a"
+      },
+      "method": "POST",
+      "path": "/api/events/long"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx58",
+       "parent_id": "ctx59",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.long",
+       "item_id": "long",
+       "name": "Long",
+       "run_id": "<run_id>",
+       "source": "event 'long'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "too_long",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event long fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx58",
+       "parent_id": "ctx59",
+       "user_id": null
+      },
+      "entity_id": "automation.long",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx58",
+        "parent_id": "ctx59",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx55",
+        "parent_id": "ctx56",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx58",
+       "parent_id": "ctx59",
+       "user_id": null
+      },
+      "entity_id": "automation.long",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx58",
+        "parent_id": "ctx59",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Long",
+        "id": "long",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx58",
+        "parent_id": "ctx59",
+        "user_id": null
+       },
+       "entity_id": "automation.long",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "t": "x/plain"
+      },
+      "method": "POST",
+      "path": "/api/events/go"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": "ctx61",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.given",
+       "item_id": "given",
+       "name": "Given",
+       "run_id": "<run_id>",
+       "source": "event 'go'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": "ctx61",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sent",
+        "topic": "x/plain"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": "ctx61",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "went on",
+        "topic": "x/after"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "plain_again",
+    "mqtt": [
+     {
+      "payload": "went on",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/after"
+     },
+     {
+      "payload": "sent",
+      "qos": 0,
+      "retain": false,
+      "topic": "x/plain"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event go fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": "ctx61",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": "ctx61",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t55",
+       "last_updated": "t55",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx53",
+        "parent_id": "ctx54",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t54",
+       "last_updated": "t54",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx60",
+       "parent_id": "ctx61",
+       "user_id": null
+      },
+      "entity_id": "automation.given",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": "ctx61",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t56",
+       "last_updated": "t56",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Given",
+        "id": "given",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx60",
+        "parent_id": "ctx61",
+        "user_id": null
+       },
+       "entity_id": "automation.given",
+       "last_changed": "t0",
+       "last_reported": "t55",
+       "last_updated": "t55",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "payload": "sent",
+       "topic": "x/﷐"
+      },
+      "method": "POST",
+      "path": "/api/services/mqtt/publish"
+     }
+    },
+    "events": [],
+    "id": "by_call",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

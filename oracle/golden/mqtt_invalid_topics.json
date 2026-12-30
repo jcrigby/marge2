@@ -1,0 +1,752 @@
+{
+ "metrics": {
+  "boot_s": 3.104,
+  "cpu_s": 4.37,
+  "idle_rss_mb": 336.8,
+  "peak_rss_mb": 337.7,
+  "step_max_ms": 8.64,
+  "step_median_ms": 6.53
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "6f477ee647e7e55c",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "T10"
+    },
+    "context": {
+     "id": "ctx4",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.t10",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "heard"
+   },
+   {
+    "attributes": {
+     "friendly_name": "T22"
+    },
+    "context": {
+     "id": "ctx5",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.t22",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "heard"
+   },
+   {
+    "attributes": {
+     "friendly_name": "T9"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.t9",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "heard"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T1",
+       "state_topic": "t/﷐",
+       "unique_id": "t1"
+      },
+      "topic": "homeassistant/sensor/t1/config"
+     }
+    },
+    "events": [],
+    "id": "listens_noncharacter",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T2",
+       "state_topic": "t/\u0001",
+       "unique_id": "t2"
+      },
+      "topic": "homeassistant/sensor/t2/config"
+     }
+    },
+    "events": [],
+    "id": "listens_control",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T3",
+       "state_topic": "t/\u0000",
+       "unique_id": "t3"
+      },
+      "topic": "homeassistant/sensor/t3/config"
+     }
+    },
+    "events": [],
+    "id": "listens_null",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T4",
+       "state_topic": "",
+       "unique_id": "t4"
+      },
+      "topic": "homeassistant/sensor/t4/config"
+     }
+    },
+    "events": [],
+    "id": "listens_empty",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T5",
+       "state_topic": "t/a+",
+       "unique_id": "t5"
+      },
+      "topic": "homeassistant/sensor/t5/config"
+     }
+    },
+    "events": [],
+    "id": "listens_half_plus",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T6",
+       "state_topic": "+a/t",
+       "unique_id": "t6"
+      },
+      "topic": "homeassistant/sensor/t6/config"
+     }
+    },
+    "events": [],
+    "id": "listens_plus_first",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T7",
+       "state_topic": "t/a#",
+       "unique_id": "t7"
+      },
+      "topic": "homeassistant/sensor/t7/config"
+     }
+    },
+    "events": [],
+    "id": "listens_half_hash",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T8",
+       "state_topic": "t/#/b",
+       "unique_id": "t8"
+      },
+      "topic": "homeassistant/sensor/t8/config"
+     }
+    },
+    "events": [],
+    "id": "listens_hash_midway",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T9",
+       "state_topic": "t/+/nine",
+       "unique_id": "t9"
+      },
+      "topic": "homeassistant/sensor/t9/config"
+     }
+    },
+    "events": [],
+    "id": "listens_plus",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.t9",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "T9"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t9",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T10",
+       "state_topic": "ten/#",
+       "unique_id": "t10"
+      },
+      "topic": "homeassistant/sensor/t10/config"
+     }
+    },
+    "events": [],
+    "id": "listens_hash",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.t10",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "T10"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t10",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "t/￿",
+       "name": "T11",
+       "state_topic": "t/11",
+       "unique_id": "t11"
+      },
+      "topic": "homeassistant/sensor/t11/config"
+     }
+    },
+    "events": [],
+    "id": "availability",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability": [
+        {
+         "topic": "t/a#"
+        }
+       ],
+       "name": "T12",
+       "state_topic": "t/12",
+       "unique_id": "t12"
+      },
+      "topic": "homeassistant/sensor/t12/config"
+     }
+    },
+    "events": [],
+    "id": "availability_list",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "json_attributes_topic": "t/",
+       "name": "T13",
+       "state_topic": "t/13",
+       "unique_id": "t13"
+      },
+      "topic": "homeassistant/sensor/t13/config"
+     }
+    },
+    "events": [],
+    "id": "attributes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T14",
+       "state_topic": "~/s",
+       "unique_id": "t14",
+       "~": "t/﷐"
+      },
+      "topic": "homeassistant/sensor/t14/config"
+     }
+    },
+    "events": [],
+    "id": "base_makes_it",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "t/+/set",
+       "name": "T15",
+       "unique_id": "t15"
+      },
+      "topic": "homeassistant/switch/t15/config"
+     }
+    },
+    "events": [],
+    "id": "publishes_plus",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "t/﷐",
+       "name": "T16",
+       "unique_id": "t16"
+      },
+      "topic": "homeassistant/switch/t16/config"
+     }
+    },
+    "events": [],
+    "id": "publishes_noncharacter",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "t/#",
+       "name": "T17",
+       "unique_id": "t17"
+      },
+      "topic": "homeassistant/number/t17/config"
+     }
+    },
+    "events": [],
+    "id": "number_publishes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "t/#",
+       "name": "T18",
+       "options": [
+        "a"
+       ],
+       "unique_id": "t18"
+      },
+      "topic": "homeassistant/select/t18/config"
+     }
+    },
+    "events": [],
+    "id": "select_publishes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_command_topic": "t/+",
+       "command_topic": "t/19",
+       "name": "T19",
+       "unique_id": "t19"
+      },
+      "topic": "homeassistant/light/t19/config"
+     }
+    },
+    "events": [],
+    "id": "light_publishes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_state_topic": "t/a+",
+       "command_topic": "t/20",
+       "name": "T20",
+       "unique_id": "t20"
+      },
+      "topic": "homeassistant/light/t20/config"
+     }
+    },
+    "events": [],
+    "id": "light_listens",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "t/+",
+       "name": "T21",
+       "schema": "json",
+       "unique_id": "t21"
+      },
+      "topic": "homeassistant/light/t21/config"
+     }
+    },
+    "events": [],
+    "id": "json_light_publishes",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "T22",
+       "state_topic": 5,
+       "unique_id": "t22"
+      },
+      "topic": "homeassistant/sensor/t22/config"
+     }
+    },
+    "events": [],
+    "id": "number_topic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.t22",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "T22"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t22",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "heard",
+      "topic": "t/x/nine"
+     }
+    },
+    "events": [],
+    "id": "plus_hears",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.t9",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "T9"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t9",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heard"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "T9"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t9",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "heard",
+      "topic": "ten/a/b"
+     }
+    },
+    "events": [],
+    "id": "hash_hears",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.t10",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "T10"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t10",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heard"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "T10"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t10",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "heard",
+      "topic": "5"
+     }
+    },
+    "events": [],
+    "id": "number_topic_hears",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.t22",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "T22"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t22",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heard"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "T22"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t22",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "the_end",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "friendly_name": "T10"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t10",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heard"
+      },
+      {
+       "attributes": {
+        "friendly_name": "T22"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t22",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heard"
+      },
+      {
+       "attributes": {
+        "friendly_name": "T9"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.t9",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heard"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,52 @@
+# Topics that only turn out to be invalid once a template is rendered. Each
+# ends its own run before the second message, and the next run is unhurt.
+# Beside them, what is unusual and allowed: a number, a boolean, a list as
+# printed, spaces, a leading slash and `$`. Bytes are counted, not letters.
+description: Publishing to a topic that a template gives
+config:
+  automations:
+  - id: given
+    alias: Given
+    mode: queued
+    triggers: [{trigger: event, event_type: go}]
+    actions:
+    - {action: mqtt.publish, data: {topic: "{{ trigger.event.data.t }}", payload: sent}}
+    - {action: mqtt.publish, data: {topic: x/after, payload: went on}}
+  - id: long
+    alias: Long
+    triggers: [{trigger: event, event_type: long}]
+    actions:
+    - {action: mqtt.publish, data: {topic: "{{ trigger.event.data.t * trigger.event.data.n }}", payload: sent}}
+    - {action: mqtt.publish, data: {topic: x/after, payload: went on}}
+steps:
+- {id: plain, rest: {method: POST, path: /api/events/go, body: {t: x/plain}}}
+- {id: plus, rest: {method: POST, path: /api/events/go, body: {t: x/+/y}}}
+- {id: plus_inside, rest: {method: POST, path: /api/events/go, body: {t: x/a+b}}}
+- {id: hash, rest: {method: POST, path: /api/events/go, body: {t: "#"}}}
+- {id: hash_inside, rest: {method: POST, path: /api/events/go, body: {t: x/a#b}}}
+- {id: empty, rest: {method: POST, path: /api/events/go, body: {t: ""}}}
+- {id: only_spaces, rest: {method: POST, path: /api/events/go, body: {t: "  "}}}
+- {id: "null_character", rest: {method: POST, path: /api/events/go, body: {t: "x/\0y"}}}
+- {id: newline_inside, rest: {method: POST, path: /api/events/go, body: {t: "x/\ny"}}}
+- {id: newline_after, rest: {method: POST, path: /api/events/go, body: {t: "x/trimmed\n"}}}
+- {id: delete, rest: {method: POST, path: /api/events/go, body: {t: "x/\x7Fy"}}}
+- {id: c1_control, rest: {method: POST, path: /api/events/go, body: {t: "x/\x9Fy"}}}
+- {id: after_c1, rest: {method: POST, path: /api/events/go, body: {t: "x/\xA0y"}}}
+- {id: noncharacter, rest: {method: POST, path: /api/events/go, body: {t: "x/\uFDD0"}}}
+- {id: last_noncharacter, rest: {method: POST, path: /api/events/go, body: {t: "x/\uFDEFy"}}}
+- {id: after_noncharacters, rest: {method: POST, path: /api/events/go, body: {t: "x/\uFDF0"}}}
+- {id: plane_end, rest: {method: POST, path: /api/events/go, body: {t: "x/\uFFFFy"}}}
+- {id: higher_plane_end, rest: {method: POST, path: /api/events/go, body: {t: "x/\U0001FFFEy"}}}
+- {id: before_plane_end, rest: {method: POST, path: /api/events/go, body: {t: "x/\uFFFDy"}}}
+- {id: number, rest: {method: POST, path: /api/events/go, body: {t: 5}}}
+- {id: fraction, rest: {method: POST, path: /api/events/go, body: {t: 5.0}}}
+- {id: "boolean", rest: {method: POST, path: /api/events/go, body: {t: true}}}
+- {id: "none", rest: {method: POST, path: /api/events/go, body: {t: null}}}
+- {id: a_list, rest: {method: POST, path: /api/events/go, body: {t: [1, 2]}}}
+- {id: missing, rest: {method: POST, path: /api/events/go, body: {}}}
+- {id: slash, rest: {method: POST, path: /api/events/go, body: {t: /}}}
+- {id: dollar, rest: {method: POST, path: /api/events/go, body: {t: $x/y}}}
+- {id: letters_in_bytes, rest: {method: POST, path: /api/events/long, body: {t: "\xE9", n: 32768}}}
+- {id: too_long, rest: {method: POST, path: /api/events/long, body: {t: a, n: 70000}}}
+- {id: plain_again, rest: {method: POST, path: /api/events/go, body: {t: x/plain}}}
+- {id: by_call, rest: {method: POST, path: /api/services/mqtt/publish, body: {topic: "x/\uFDD0", payload: sent}}}

@@ -190,16 +190,6 @@ fn text(f: &Fields, key: &str) -> Result<Option<String>, String> {
     }
 }
 
-/// A topic the light publishes to: no wildcards, as in the original.
-fn publish_topic(f: &Fields, key: &str) -> Result<Option<String>, String> {
-    let t = text(f, key)?;
-    if let Some(t) = &t
-        && (t.is_empty() || t.contains(['+', '#'])) {
-            return Err(format!("{key} {t:?} is not a topic that can be published to"));
-        }
-    Ok(t)
-}
-
 /// Read a basic light's discovery payload, with abbreviations expanded.
 /// Returns the config, its capability attributes and its fixed attributes.
 pub(super) fn parse(f: &Fields) -> Result<Parsed, String> {
@@ -213,7 +203,7 @@ pub(super) fn parse(f: &Fields) -> Result<Parsed, String> {
                 state_topics.push((p, t));
             }
         if let Some(k) = p.command_topic_key()
-            && let Some(t) = publish_topic(f, &k)? {
+            && let Some(t) = text(f, &k)? {
                 command_topics.push((p, t));
             }
         if p.value_template_key().is_some_and(|k| f.has(&k)) {
@@ -223,7 +213,7 @@ pub(super) fn parse(f: &Fields) -> Result<Parsed, String> {
             command_templates.push(p);
         }
     }
-    publish_topic(f, "command_topic")?;
+    text(f, "command_topic")?;
     let on_command = match text(f, "on_command_type")?.as_deref() {
         None | Some("last") => OnCommand::Last,
         Some("first") => OnCommand::First,

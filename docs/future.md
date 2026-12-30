@@ -215,7 +215,9 @@ where the oracle would load it:
   test, a template in a key, in the action's name or as the whole target,
   and one in a trigger. Ordering lists or mappings with `<` is refused when
   rendered.
-- `mqtt.publish` with `evaluate_payload` or `message_expiry_interval`.
+- `mqtt.publish` with `evaluate_payload` or `message_expiry_interval`. A
+  topic whose template prints a list ends the run, as on the oracle; so
+  does one that prints `1, 2`, which the oracle would publish to.
 - Actions that target by `area_id`, `device_id`, `floor_id` or `label_id`.
   Service calls over REST and WebSocket accept these, as the oracle does on
   an install with none of them, and log that they were ignored.

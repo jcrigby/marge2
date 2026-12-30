@@ -13,6 +13,7 @@ mod platform;
 pub mod number_entity;
 pub mod select;
 pub mod sensor;
+pub mod topic;
 
 pub use entity::{Assumed, AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, MqttEntity};
 pub use light_entity::Light;

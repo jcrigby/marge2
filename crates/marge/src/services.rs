@@ -119,7 +119,7 @@ fn publish(data: &Map<String, Value>) -> Result<Call, ServiceError> {
     let bad = |key: &str, why: &str| ServiceError::Invalid(format!("{why} for dictionary value @ data['{key}']"));
     let topic = data.get("topic").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['topic']".into()))?;
     let topic = text(topic).ok_or_else(|| bad("topic", "string value is None"))?;
-    if topic.is_empty() || topic.len() > 65535 || topic.contains(['+', '#']) || topic.chars().any(char::is_control) {
+    if !marge_core::mqtt::topic::can_publish(&topic) {
         return Err(bad("topic", "not a topic that can be published to"));
     }
     let (mut payload, mut qos, mut retain) = (String::new(), 0, false);
@@ -235,7 +235,9 @@ fn announce(
     };
     let call = if !printed.is_empty() && matches!((domain, service), ("mqtt", "publish") | ("select", "select_option")) {
         let mut as_text = data.clone();
-        as_text.extend(printed.clone());
+        // Not the topic: the oracle's check of one takes no list, not even
+        // as text.
+        as_text.extend(printed.clone().into_iter().filter(|(k, _)| k != "topic"));
         validate(domain, service, &as_text)?
     } else {
         validate(domain, service, data)?

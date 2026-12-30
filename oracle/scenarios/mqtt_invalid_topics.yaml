@@ -1,0 +1,31 @@
+# Topics in discovery that no one may publish or subscribe to: the entity is
+# refused, and the connection, which a broker cuts at such a topic, goes on.
+# A wildcard is fine where the entity listens and not where it publishes.
+description: Discovery with topics that are not valid
+steps:
+- {id: listens_noncharacter, mqtt: {topic: homeassistant/sensor/t1/config, payload: {name: T1, unique_id: t1, state_topic: "t/\uFDD0"}}}
+- {id: listens_control, mqtt: {topic: homeassistant/sensor/t2/config, payload: {name: T2, unique_id: t2, state_topic: "t/\x01"}}}
+- {id: listens_null, mqtt: {topic: homeassistant/sensor/t3/config, payload: {name: T3, unique_id: t3, state_topic: "t/\0"}}}
+- {id: listens_empty, mqtt: {topic: homeassistant/sensor/t4/config, payload: {name: T4, unique_id: t4, state_topic: ""}}}
+- {id: listens_half_plus, mqtt: {topic: homeassistant/sensor/t5/config, payload: {name: T5, unique_id: t5, state_topic: t/a+}}}
+- {id: listens_plus_first, mqtt: {topic: homeassistant/sensor/t6/config, payload: {name: T6, unique_id: t6, state_topic: +a/t}}}
+- {id: listens_half_hash, mqtt: {topic: homeassistant/sensor/t7/config, payload: {name: T7, unique_id: t7, state_topic: t/a#}}}
+- {id: listens_hash_midway, mqtt: {topic: homeassistant/sensor/t8/config, payload: {name: T8, unique_id: t8, state_topic: t/#/b}}}
+- {id: listens_plus, mqtt: {topic: homeassistant/sensor/t9/config, payload: {name: T9, unique_id: t9, state_topic: t/+/nine}}}
+- {id: listens_hash, mqtt: {topic: homeassistant/sensor/t10/config, payload: {name: T10, unique_id: t10, state_topic: ten/#}}}
+- {id: availability, mqtt: {topic: homeassistant/sensor/t11/config, payload: {name: T11, unique_id: t11, state_topic: t/11, availability_topic: "t/\uFFFF"}}}
+- {id: availability_list, mqtt: {topic: homeassistant/sensor/t12/config, payload: {name: T12, unique_id: t12, state_topic: t/12, availability: [{topic: t/a#}]}}}
+- {id: attributes, mqtt: {topic: homeassistant/sensor/t13/config, payload: {name: T13, unique_id: t13, state_topic: t/13, json_attributes_topic: "t/\x7F"}}}
+- {id: base_makes_it, mqtt: {topic: homeassistant/sensor/t14/config, payload: {"~": "t/\uFDD0", name: T14, unique_id: t14, state_topic: ~/s}}}
+- {id: publishes_plus, mqtt: {topic: homeassistant/switch/t15/config, payload: {name: T15, unique_id: t15, command_topic: t/+/set}}}
+- {id: publishes_noncharacter, mqtt: {topic: homeassistant/switch/t16/config, payload: {name: T16, unique_id: t16, command_topic: "t/\uFDD0"}}}
+- {id: number_publishes, mqtt: {topic: homeassistant/number/t17/config, payload: {name: T17, unique_id: t17, command_topic: t/#}}}
+- {id: select_publishes, mqtt: {topic: homeassistant/select/t18/config, payload: {name: T18, unique_id: t18, command_topic: t/#, options: [a]}}}
+- {id: light_publishes, mqtt: {topic: homeassistant/light/t19/config, payload: {name: T19, unique_id: t19, command_topic: t/19, brightness_command_topic: t/+}}}
+- {id: light_listens, mqtt: {topic: homeassistant/light/t20/config, payload: {name: T20, unique_id: t20, command_topic: t/20, brightness_state_topic: t/a+}}}
+- {id: json_light_publishes, mqtt: {topic: homeassistant/light/t21/config, payload: {name: T21, unique_id: t21, schema: json, command_topic: t/+}}}
+- {id: number_topic, mqtt: {topic: homeassistant/sensor/t22/config, payload: {name: T22, unique_id: t22, state_topic: 5}}}
+- {id: plus_hears, mqtt: {topic: t/x/nine, payload: heard}}
+- {id: hash_hears, mqtt: {topic: ten/a/b, payload: heard}}
+- {id: number_topic_hears, mqtt: {topic: "5", payload: heard}}
+- {id: the_end, rest: {method: GET, path: /api/states}}
