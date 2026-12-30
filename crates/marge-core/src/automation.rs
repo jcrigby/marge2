@@ -4,6 +4,7 @@
 //! state. Anything in a config that is not implemented is a parse error, so
 //! an automation either behaves like the oracle's or does not load.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Datelike, NaiveTime, TimeDelta, Timelike, Utc};
@@ -146,6 +147,19 @@ pub struct ServiceAction {
     pub printed: Map<String, Value>,
 }
 
+/// A sequence of actions shared across runs without cloning.
+pub type Sequence = Arc<[Action]>;
+
+/// Deepest nesting of `if` / `choose` sequences accepted at load time.
+const MAX_ACTION_DEPTH: usize = 64;
+
+/// One branch of a `choose` action.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Choice {
+    pub conditions: Vec<Condition>,
+    pub sequence: Sequence,
+}
+
 /// One step of an automation's run.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
@@ -154,6 +168,19 @@ pub enum Action {
     Delay(Duration),
     /// Wait until one of the triggers fires.
     WaitForTrigger(Wait),
+    /// Check a condition; if it does not hold, end the current sequence.
+    Condition(Condition),
+    /// Run `then` if every condition holds, else `otherwise` if present.
+    If {
+        conditions: Vec<Condition>,
+        then: Sequence,
+        otherwise: Option<Sequence>,
+    },
+    /// Run the first choice whose conditions all hold, else `default` if present.
+    Choose {
+        choices: Vec<Choice>,
+        default: Option<Sequence>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -182,7 +209,7 @@ pub struct Automation {
     /// The triggers' ids and aliases.
     pub names: Vec<Named>,
     pub conditions: Vec<Condition>,
-    pub actions: Vec<Action>,
+    pub actions: Sequence,
     /// Whether a condition or action is a template, which may read
     /// `trigger`.
     pub templated: bool,
@@ -232,23 +259,108 @@ fn rename(obj: &mut Map<String, Value>, old: &str, new: &str) -> Result<(), Stri
     Ok(())
 }
 
+/// Normalize `service` -> `action` recursively across a sequence value.
+fn normalize_actions(v: &mut Value, depth: usize) {
+    if depth > MAX_ACTION_DEPTH {
+        return;
+    }
+    let actions: &mut [Value] = match v {
+        Value::Array(several) => several,
+        one => std::slice::from_mut(one),
+    };
+    for action in actions.iter_mut().filter_map(Value::as_object_mut) {
+        // Parsing refuses an action that has both.
+        let _ = rename(action, "service", "action");
+        for key in ["then", "else", "default"] {
+            if let Some(sub) = action.get_mut(key) {
+                normalize_actions(sub, depth + 1);
+            }
+        }
+        if let Some(choose) = action.get_mut("choose") {
+            let choices: &mut [Value] = match choose {
+                Value::Array(several) => several,
+                one => std::slice::from_mut(one),
+            };
+            for choice in choices.iter_mut().filter_map(Value::as_object_mut) {
+                if let Some(seq) = choice.get_mut("sequence") {
+                    normalize_actions(seq, depth + 1);
+                }
+            }
+        }
+    }
+}
+
 /// The configuration two loads are compared by. The oracle renames an
 /// action's `service` in the very mapping it compares, so that spelling
 /// makes no difference to a reload; the others do.
 fn compared(v: &Value) -> Value {
     let mut v = v.clone();
     for key in ["action", "actions"] {
-        let actions: &mut [Value] = match v.get_mut(key) {
-            Some(Value::Array(several)) => several,
-            Some(one) => std::slice::from_mut(one),
-            None => continue,
-        };
-        for action in actions.iter_mut().filter_map(Value::as_object_mut) {
-            // Parsing refuses an action that has both.
-            let _ = rename(action, "service", "action");
+        if let Some(sub) = v.get_mut(key) {
+            normalize_actions(sub, 0);
         }
     }
     v
+}
+
+fn conditions_templated(conditions: &[Condition]) -> bool {
+    conditions.iter().any(|c| matches!(c, Condition::Template(_)))
+}
+
+fn actions_templated(actions: &[Action]) -> bool {
+    actions.iter().any(|a| match a {
+        Action::Call(c) => c.templated,
+        Action::Delay(_) | Action::WaitForTrigger(_) => false,
+        Action::Condition(c) => matches!(c, Condition::Template(_)),
+        Action::If { conditions, then, otherwise } => {
+            conditions_templated(conditions)
+                || actions_templated(then)
+                || otherwise.as_deref().is_some_and(actions_templated)
+        }
+        Action::Choose { choices, default } => {
+            choices.iter().any(|c| conditions_templated(&c.conditions) || actions_templated(&c.sequence))
+                || default.as_deref().is_some_and(actions_templated)
+        }
+    })
+}
+
+fn visit_sequence_calls(actions: &[Action], f: &mut impl FnMut(&ServiceAction) -> Result<(), String>) -> Result<(), String> {
+    for action in actions {
+        match action {
+            Action::Call(call) => f(call)?,
+            Action::Delay(_) | Action::WaitForTrigger(_) | Action::Condition(_) => {}
+            Action::If { then, otherwise, .. } => {
+                visit_sequence_calls(then, f)?;
+                if let Some(else_seq) = otherwise {
+                    visit_sequence_calls(else_seq, f)?;
+                }
+            }
+            Action::Choose { choices, default } => {
+                for choice in choices {
+                    visit_sequence_calls(&choice.sequence, f)?;
+                }
+                if let Some(default_seq) = default {
+                    visit_sequence_calls(default_seq, f)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Whether every condition in `conditions` holds. `render` gives a template's
+/// text, or None where it fails, which holds for nothing.
+pub fn conditions_hold(
+    conditions: &[Condition],
+    state_of: &dyn Fn(&str) -> Option<String>,
+    render: &mut dyn FnMut(&str) -> Option<String>,
+) -> bool {
+    conditions.iter().all(|c| match c {
+        Condition::Template(source) => render(source).is_some_and(|text| text.to_lowercase() == "true"),
+        Condition::State { entity_ids, states } => {
+            entity_ids.iter().all(|e| state_of(e).is_some_and(|s| states.contains(&s)))
+        }
+    })
 }
 
 impl Automation {
@@ -274,9 +386,8 @@ impl Automation {
         let triggers = list(obj, "triggers").iter().map(parse_named_trigger).collect::<Result<Vec<_>, _>>()?;
         let (names, triggers) = triggers.into_iter().unzip();
         let conditions = list(obj, "conditions").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
-        let actions = list(obj, "actions").iter().map(parse_action).collect::<Result<Vec<_>, _>>()?;
-        let templated = conditions.iter().any(|c| matches!(c, Condition::Template(_)))
-            || actions.iter().any(|a| matches!(a, Action::Call(c) if c.templated));
+        let actions = parse_sequence(list(obj, "actions"), 0)?;
+        let templated = conditions_templated(&conditions) || actions_templated(&actions);
         Ok(Automation {
             raw: compared(v),
             id,
@@ -319,6 +430,11 @@ impl Automation {
         })
     }
 
+    /// Visit every service call in this automation, including nested branches.
+    pub fn visit_calls(&self, f: &mut impl FnMut(&ServiceAction) -> Result<(), String>) -> Result<(), String> {
+        visit_sequence_calls(&self.actions, f)
+    }
+
     /// The times of day that start this automation, with their triggers'
     /// places.
     pub fn times(&self) -> Vec<(usize, TimeOfDay)> {
@@ -359,12 +475,7 @@ impl Automation {
     pub fn conditions_hold(
         &self, state_of: &dyn Fn(&str) -> Option<String>, render: &mut dyn FnMut(&str) -> Option<String>,
     ) -> bool {
-        self.conditions.iter().all(|c| match c {
-            Condition::Template(source) => render(source).is_some_and(|text| text.to_lowercase() == "true"),
-            Condition::State { entity_ids, states } => {
-                entity_ids.iter().all(|e| state_of(e).is_some_and(|s| states.contains(&s)))
-            }
-        })
+        conditions_hold(&self.conditions, state_of, render)
     }
 }
 
@@ -594,7 +705,51 @@ fn parse_wait(obj: &Map<String, Value>) -> Result<Wait, String> {
     })
 }
 
+fn parse_sequence(items: &[Value], depth: usize) -> Result<Sequence, String> {
+    if depth > MAX_ACTION_DEPTH {
+        return Err(format!("actions nested deeper than {MAX_ACTION_DEPTH} are not implemented"));
+    }
+    let actions = items.iter().map(|v| parse_action_at(v, depth)).collect::<Result<Vec<_>, _>>()?;
+    Ok(Arc::from(actions))
+}
+
+fn parse_if(obj: &Map<String, Value>, depth: usize) -> Result<Action, String> {
+    only_keys(obj, &["if", "then", "else"], "if")?;
+    if !obj.contains_key("then") {
+        return Err("if: missing `then`".into());
+    }
+    let conditions = list(obj, "if").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
+    let then = parse_sequence(list(obj, "then"), depth + 1)?;
+    let otherwise = obj.contains_key("else").then(|| parse_sequence(list(obj, "else"), depth + 1)).transpose()?;
+    Ok(Action::If { conditions, then, otherwise })
+}
+
+fn parse_choose(obj: &Map<String, Value>, depth: usize) -> Result<Action, String> {
+    only_keys(obj, &["choose", "default"], "choose")?;
+    let mut choices = Vec::new();
+    for item in list(obj, "choose") {
+        let choice = item.as_object().ok_or("choose option is not a mapping")?;
+        only_keys(choice, &["conditions", "sequence"], "choose option")?;
+        if !choice.contains_key("conditions") {
+            return Err("choose option has no `conditions`".into());
+        }
+        if !choice.contains_key("sequence") {
+            return Err("choose option has no `sequence`".into());
+        }
+        let conditions = list(choice, "conditions").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
+        let sequence = parse_sequence(list(choice, "sequence"), depth + 1)?;
+        choices.push(Choice { conditions, sequence });
+    }
+    let default = obj.contains_key("default").then(|| parse_sequence(list(obj, "default"), depth + 1)).transpose()?;
+    Ok(Action::Choose { choices, default })
+}
+
+#[cfg(test)]
 fn parse_action(v: &Value) -> Result<Action, String> {
+    parse_action_at(v, 0)
+}
+
+fn parse_action_at(v: &Value, depth: usize) -> Result<Action, String> {
     let obj = v.as_object().ok_or("action is not a mapping")?;
     if let Some(delay) = obj.get("delay") {
         only_keys(obj, &["delay"], "delay")?;
@@ -602,6 +757,15 @@ fn parse_action(v: &Value) -> Result<Action, String> {
     }
     if obj.contains_key("wait_for_trigger") {
         return parse_wait(obj).map(Action::WaitForTrigger).map_err(|e| format!("wait_for_trigger: {e}"));
+    }
+    if obj.contains_key("if") {
+        return parse_if(obj, depth);
+    }
+    if obj.contains_key("choose") {
+        return parse_choose(obj, depth);
+    }
+    if obj.contains_key("condition") {
+        return parse_condition(v).map(Action::Condition);
     }
     parse_call(obj).map(|call| Action::Call(Box::new(call)))
 }
@@ -1066,5 +1230,62 @@ mod tests {
         assert_eq!(hold(json!(0)), None);
         assert_eq!(hold(json!("00:00:00")), None);
         assert_eq!(hold(json!(5)), Some(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn branching_actions_validate_and_normalize_recursively() {
+        for bad in [
+            json!({"if": [], "else": []}),
+            json!({"if": [], "then": [], "alias": "a"}),
+            json!({"if": [], "then": [], "enabled": false}),
+            json!({"choose": [{"conditions": []}]}),
+            json!({"choose": [{"sequence": []}]}),
+            json!({"choose": [{"conditions": [], "sequence": [], "alias": "c"}]}),
+            json!({"choose": [], "alias": "c"}),
+            json!({"choose": "not_a_mapping"}),
+            json!({"condition": "state", "entity_id": "switch.a", "state": "on", "alias": "c"}),
+            json!({"if": [], "then": [{"action": "light.turn_on", "service": "light.turn_on"}]}),
+        ] {
+            assert!(parse_action(&bad).is_err(), "{bad}");
+        }
+        // Nesting beyond MAX_ACTION_DEPTH is refused.
+        let mut deep = json!({"action": "switch.turn_on", "target": {"entity_id": "switch.a"}});
+        for _ in 0..=MAX_ACTION_DEPTH {
+            deep = json!({"if": [], "then": [deep]});
+        }
+        assert!(parse_action(&deep).is_err());
+
+        // `service` -> `action` is normalized inside nested branches, and
+        // `visit_calls` reaches every branch, and `templated` sees nested templates.
+        let old = Automation::parse(&json!({
+            "alias": "A",
+            "actions": [{
+                "if": "{{ true }}",
+                "then": {"service": "switch.turn_on", "target": {"entity_id": "switch.a"}},
+                "else": {
+                    "choose": [{"conditions": [], "sequence": {"service": "switch.turn_off", "target": {"entity_id": "switch.b"}}}],
+                    "default": {"service": "switch.toggle", "target": {"entity_id": "switch.c"}}
+                }
+            }]
+        })).unwrap();
+        let modern = Automation::parse(&json!({
+            "alias": "A",
+            "actions": [{
+                "if": "{{ true }}",
+                "then": {"action": "switch.turn_on", "target": {"entity_id": "switch.a"}},
+                "else": {
+                    "choose": [{"conditions": [], "sequence": {"action": "switch.turn_off", "target": {"entity_id": "switch.b"}}}],
+                    "default": {"action": "switch.toggle", "target": {"entity_id": "switch.c"}}
+                }
+            }]
+        })).unwrap();
+        assert_eq!(old.raw, modern.raw);
+        assert!(old.templated);
+        let mut seen = Vec::new();
+        old.visit_calls(&mut |c| {
+            seen.push(format!("{}.{}", c.domain, c.service));
+            Ok(())
+        }).unwrap();
+        assert_eq!(seen, ["switch.turn_on", "switch.turn_off", "switch.toggle"]);
     }
 }

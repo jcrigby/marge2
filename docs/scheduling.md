@@ -30,6 +30,7 @@ one Marge plays next.
 | 10 | What starting a run fires reaches the triggers before the run's first action | `started_action` and `_changed` come before `run.async_run` | `automation_state_trigger_on_automation` |
 | 11 | A queued run goes on the iteration after the one before it ends | `asyncio.Lock` wakes its next waiter | `automation_runs_interleaved`, within one |
 | 12 | A restarting run goes on, and announces itself, nine iterations after it began (`RESTART_WAIT`) | The stop signal, the stopped run's wait, the cancelling of its call, its end, and three futures in turn (`Script.async_stop`) | `automation_restart_wait`, `automation_runs_interleaved`, within one |
+| 13 | Entering a branch (`if`, `choose`) takes no iteration; exiting one that suspended wakes the parent in the next iteration | Each branch runs in an eager child task (`_async_run_script`); `await` yields only when the task suspended | `automation_branching` |
 
 "Within one": one iteration later gives the same trace in every recording,
 because steps fall on alternate iterations there. The number used is the

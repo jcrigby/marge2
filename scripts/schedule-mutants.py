@@ -28,7 +28,7 @@ NEXT_QUEUED = "self.next.push_back(Item::Wake(next, 0));"
 AFTER_DELAY = "Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 1)),"
 RESTART = "RESTART_WAIT: u8 = 8;"
 
-PUBLISHED = 'matches!(&self.runtimes[run.rt].automation.actions[run.next - 1], Action::Call(c) if c.service == "publish")'
+PUBLISHED = 'run.current_action.as_deref() == Some("mqtt.publish")'
 AFTER_PUBLISH = f"if {PUBLISHED} {{ %d }} else {{ {WAKE_AFTER_CALL} }}"
 
 # Name, what is replaced, by what, and why no recording tells it apart, for
@@ -65,6 +65,8 @@ MUTANTS = [
     ("a wait sees what its run did before it",
      "        if self.depth < NESTED_STARTS {\n            self.depth += 1;\n            Box::pin(self.take_events()).await;\n"
      "            self.depth -= 1;\n        }\n        // That may have ended the run.\n", "", None),
+    ("suspended branch exits without waiting an iteration",
+     "        if finished.suspended {\n            self.next.push_back(Item::Wake(id, 0));\n            return false;\n        }\n", "", None),
 ]
 
 

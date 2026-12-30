@@ -42,7 +42,7 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::automation::{Action, Automation, Fired, Hold, ServiceAction, TimeOfDay, Trigger, Wait, times, triggered_by};
+use crate::automation::{Action, Automation, Condition, Fired, Hold, Sequence, ServiceAction, TimeOfDay, Trigger, Wait, conditions_hold, times, triggered_by};
 use crate::template::Templates;
 use crate::template::home::{self, Cause, Home};
 use crate::zone::Zone;
@@ -203,13 +203,28 @@ struct Runtime {
 /// The variable `trigger`, where the automation has templates to read it.
 type TriggerVar = Option<minijinja::Value>;
 
+/// One active sequence on a run's execution stack (the automation's top-level
+/// actions, or a nested branch entered via `if` or `choose`).
+struct Frame {
+    actions: Sequence,
+    /// The next action to take in this sequence.
+    next: usize,
+    /// Whether execution suspended while this frame was on the stack. On the
+    /// oracle, each branch runs in an eager asyncio task: finishing
+    /// synchronously costs 0 iterations, while finishing after suspending
+    /// wakes the parent frame on the next iteration (`Wake(id, 0)`).
+    suspended: bool,
+}
+
 struct Run<C, O> {
     trigger: TriggerVar,
     /// Index of its automation.
     rt: usize,
     context: Context,
-    /// The next action to take.
-    next: usize,
+    /// Stack of active action sequences; bottom is the automation's actions.
+    frames: Vec<Frame>,
+    /// Name of the most recently started action, for error logging.
+    current_action: Option<String>,
     /// Tokens of the current call's parts still in flight.
     parts: Vec<u64>,
     /// The current call reaches several entities, which the oracle gathers.
@@ -551,7 +566,7 @@ impl<H: Host> Engine<H> {
         // Its id and alias are all that is asked of it from now on.
         rt.automation.triggers = Vec::new();
         rt.automation.conditions = Vec::new();
-        rt.automation.actions = Vec::new();
+        rt.automation.actions = Arc::from([]);
         rt.automation.raw = Value::Null;
         let entity_id = rt.entity_id.clone();
         self.host.untrack(&entity_id);
@@ -951,6 +966,52 @@ impl<H: Host> Engine<H> {
         holds
     }
 
+    fn eval_conditions(&mut self, i: usize, conditions: &[Condition], trigger: &TriggerVar) -> bool {
+        let (host, templates) = (&self.host, &mut self.templates);
+        let alias = &self.runtimes[i].automation.alias;
+        let mut failed = None;
+        let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
+            match render(templates, source, host.home(), trigger) {
+                Ok(text) => Some(text),
+                Err(e) => {
+                    failed = Some(format!("{alias}: a condition's template failed, so it does not hold: {e}"));
+                    None
+                }
+            }
+        });
+        if let Some(message) = failed {
+            self.host.log(message);
+        }
+        holds
+    }
+
+    fn mark_suspended(&mut self, id: u64) {
+        if let Some(run) = self.runs.get_mut(&id) {
+            for frame in &mut run.frames {
+                frame.suspended = true;
+            }
+        }
+    }
+
+    /// Exit the current sequence frame. Returns whether the parent continues
+    /// in the same iteration (false if the run ended or must wake next turn).
+    fn pop_frame(&mut self, id: u64) -> bool {
+        let Some(run) = self.runs.get_mut(&id) else { return false };
+        let Some(finished) = run.frames.pop() else {
+            self.finish(id);
+            return false;
+        };
+        if run.frames.is_empty() {
+            self.finish(id);
+            return false;
+        }
+        if finished.suspended {
+            self.next.push_back(Item::Wake(id, 0));
+            return false;
+        }
+        true
+    }
+
     /// Start a run, if the automation's mode allows another, the way the
     /// oracle's script does.
     async fn start(&mut self, i: usize, source: Option<String>, cause: Option<&Context>, waiter: Option<u64>, trigger: TriggerVar) {
@@ -977,13 +1038,15 @@ impl<H: Host> Engine<H> {
                 return;
             }
         }
+        let actions = Arc::clone(&rt.automation.actions);
         let id = self.new_id();
         let queued = busy && mode == "queued";
         self.runs.insert(id, Run {
             trigger,
             rt: i,
             context,
-            next: 0,
+            frames: vec![Frame { actions, next: 0, suspended: false }],
+            current_action: None,
             parts: Vec::new(),
             gathered: false,
             prepared: None,
@@ -1061,14 +1124,10 @@ impl<H: Host> Engine<H> {
         while self.step(id).await {}
     }
 
-    fn failed(&mut self, id: u64, index: usize, why: &str) {
+    fn failed(&mut self, id: u64, why: &str) {
         if let Some(run) = self.runs.get(&id) {
             let rt = &self.runtimes[run.rt];
-            let name = match &rt.automation.actions[index] {
-                Action::Call(c) => format!("{}.{}", c.domain, c.service),
-                Action::Delay(_) => "delay".into(),
-                Action::WaitForTrigger(_) => "wait_for_trigger".into(),
-            };
+            let name = run.current_action.as_deref().unwrap_or("action");
             let message = format!("{}: action {name} failed, so the run ends: {why}", rt.automation.alias);
             self.host.log(message);
         }
@@ -1095,30 +1154,80 @@ impl<H: Host> Engine<H> {
         if let Some(outcome) = run.outcome.take()
             && let Some(why) = outcome.failure()
         {
-            let index = run.next - 1;
-            self.failed(id, index, &why);
+            self.failed(id, &why);
             return false;
         }
         let (call, held) = match run.prepared.take() {
             Some(call) => (call, true),
             None => {
-                let Some(action) = self.runtimes[i].automation.actions.get(run.next).cloned() else {
+                let Some(frame) = run.frames.last_mut() else {
                     self.finish(id);
                     return false;
                 };
-                run.next += 1;
+                let Some(action) = frame.actions.get(frame.next).cloned() else {
+                    return self.pop_frame(id);
+                };
+                frame.next += 1;
                 let action = match action {
-                    Action::Call(call) => *call,
+                    Action::Call(call) => {
+                        run.current_action = Some(format!("{}.{}", call.domain, call.service));
+                        *call
+                    }
                     // An empty delay goes straight on, as on the oracle.
                     Action::Delay(d) if d.is_zero() => return true,
                     Action::Delay(d) => {
+                        run.current_action = Some("delay".into());
+                        self.mark_suspended(id);
                         let at = self.host.monotonic().saturating_add(d);
                         self.set_timer(at, Due::Run(id));
                         return false;
                     }
-                    Action::WaitForTrigger(wait) => return self.begin_wait(id, wait).await,
+                    Action::WaitForTrigger(wait) => {
+                        run.current_action = Some("wait_for_trigger".into());
+                        let cont = self.begin_wait(id, wait).await;
+                        if !cont {
+                            self.mark_suspended(id);
+                        }
+                        return cont;
+                    }
+                    Action::Condition(cond) => {
+                        run.current_action = Some("condition".into());
+                        let trigger = run.trigger.clone();
+                        if self.eval_conditions(i, &[cond], &trigger) {
+                            return true;
+                        }
+                        return self.pop_frame(id);
+                    }
+                    Action::If { conditions, then, otherwise } => {
+                        run.current_action = Some("if".into());
+                        let trigger = run.trigger.clone();
+                        let branch = if self.eval_conditions(i, &conditions, &trigger) { Some(then) } else { otherwise };
+                        if let Some(seq) = branch
+                            && let Some(run) = self.runs.get_mut(&id)
+                        {
+                            run.frames.push(Frame { actions: seq, next: 0, suspended: false });
+                        }
+                        return true;
+                    }
+                    Action::Choose { choices, default } => {
+                        run.current_action = Some("choose".into());
+                        let trigger = run.trigger.clone();
+                        let mut chosen = None;
+                        for choice in choices {
+                            if self.eval_conditions(i, &choice.conditions, &trigger) {
+                                chosen = Some(choice.sequence);
+                                break;
+                            }
+                        }
+                        if let Some(seq) = chosen.or(default)
+                            && let Some(run) = self.runs.get_mut(&id)
+                        {
+                            run.frames.push(Frame { actions: seq, next: 0, suspended: false });
+                        }
+                        return true;
+                    }
                 };
-                let (index, context) = (run.next - 1, run.context.clone());
+                let context = run.context.clone();
                 let action = if action.templated {
                     let (templates, home, trigger) = (&mut self.templates, self.host.home(), &run.trigger);
                     action.rendered(&mut |source| render(templates, source, home.clone(), trigger))
@@ -1127,20 +1236,20 @@ impl<H: Host> Engine<H> {
                 };
                 match action.and_then(|action| self.host.prepare(action, context)) {
                     Err(why) => {
-                        self.failed(id, index, &why);
+                        self.failed(id, &why);
                         return false;
                     }
                     Ok(call) => (call, false),
                 }
             }
         };
-        let index = self.runs.get(&id).map_or(0, |r| r.next - 1);
         match self.host.begin(&call, !held).await {
             Err(why) => {
-                self.failed(id, index, &why);
+                self.failed(id, &why);
                 false
             }
             Ok(Begun { held: true, .. }) => {
+                self.mark_suspended(id);
                 if let Some(run) = self.runs.get_mut(&id) {
                     run.prepared = Some(call);
                     self.next.push_back(Item::Wake(id, 0));
@@ -1153,6 +1262,11 @@ impl<H: Host> Engine<H> {
                 run.gathered = several;
                 // Nothing sent, nothing to wait for: the run goes straight on.
                 let waits = !tokens.is_empty();
+                if waits {
+                    for frame in &mut run.frames {
+                        frame.suspended = true;
+                    }
+                }
                 for token in tokens {
                     run.parts.push(token);
                     self.unwritten.push((id, token));
@@ -2332,6 +2446,140 @@ mod tests {
                 expected += usize::from(came(now) > seen && days.contains(&today));
                 seen = came(now);
                 proptest::prop_assert_eq!(engine.host().triggered(), expected);
+            }
+        }
+
+        /// The frame stack evaluates arbitrary nested `if`, `choose`, and
+        /// inline `condition` trees identically to a direct recursive
+        /// evaluator, and always leaves no runs behind.
+        #[test]
+        fn frame_stack_matches_recursive_branching_semantics(
+            init in proptest::array::uniform3(proptest::bool::ANY),
+            tree in proptest::collection::vec(0u8..128, 1..24),
+        ) {
+            #[derive(Clone)]
+            enum Node {
+                Toggle(usize),
+                Cond(usize, bool),
+                If(usize, bool, Vec<Node>, Option<Vec<Node>>),
+                Choose(Vec<(usize, bool, Vec<Node>)>, Option<Vec<Node>>),
+            }
+            fn build(bytes: &[u8], pos: &mut usize, depth: usize) -> Vec<Node> {
+                let mut out = Vec::new();
+                while *pos < bytes.len() && out.len() < 4 {
+                    let b = bytes[*pos];
+                    *pos += 1;
+                    let sw = (b % 3) as usize;
+                    let want = (b & 4) != 0;
+                    match (b >> 3) & 3 {
+                        0 => out.push(Node::Toggle(sw)),
+                        1 => out.push(Node::Cond(sw, want)),
+                        2 if depth < 3 => {
+                            let then = build(bytes, pos, depth + 1);
+                            let otherwise = ((b & 32) != 0).then(|| build(bytes, pos, depth + 1));
+                            out.push(Node::If(sw, want, then, otherwise));
+                        }
+                        3 if depth < 3 => {
+                            let mut choices = Vec::new();
+                            let count = 1 + ((b >> 5) & 1) as usize;
+                            for c in 0..count {
+                                let seq = build(bytes, pos, depth + 1);
+                                choices.push(((sw + c) % 3, want ^ (c == 1), seq));
+                            }
+                            let default = ((b & 64) != 0).then(|| build(bytes, pos, depth + 1));
+                            out.push(Node::Choose(choices, default));
+                        }
+                        _ => out.push(Node::Toggle(sw)),
+                    }
+                }
+                out
+            }
+            fn to_json(nodes: &[Node]) -> Vec<Value> {
+                let names = ["switch.a", "switch.b", "switch.c"];
+                let cond = |sw: usize, want: bool| {
+                    let st = if want { "on" } else { "off" };
+                    if sw == 2 {
+                        json!({"condition": "template", "value_template": format!("{{{{ is_state('{}', '{st}') }}}}", names[sw])})
+                    } else {
+                        json!({"condition": "state", "entity_id": names[sw], "state": st})
+                    }
+                };
+                nodes.iter().map(|n| match n {
+                    Node::Toggle(sw) => json!({"action": "switch.toggle", "target": {"entity_id": names[*sw]}}),
+                    Node::Cond(sw, want) => cond(*sw, *want),
+                    Node::If(sw, want, then, otherwise) => {
+                        let mut m = Map::new();
+                        m.insert("if".into(), json!([cond(*sw, *want)]));
+                        m.insert("then".into(), json!(to_json(then)));
+                        if let Some(el) = otherwise {
+                            m.insert("else".into(), json!(to_json(el)));
+                        }
+                        Value::Object(m)
+                    }
+                    Node::Choose(choices, default) => {
+                        let mut m = Map::new();
+                        let list: Vec<Value> = choices.iter().map(|(sw, want, seq)| {
+                            json!({"conditions": [cond(*sw, *want)], "sequence": to_json(seq)})
+                        }).collect();
+                        m.insert("choose".into(), Value::Array(list));
+                        if let Some(def) = default {
+                            m.insert("default".into(), json!(to_json(def)));
+                        }
+                        Value::Object(m)
+                    }
+                }).collect()
+            }
+            fn eval(nodes: &[Node], state: &mut [bool; 3], trace: &mut Vec<&'static str>) {
+                let names = ["switch.a", "switch.b", "switch.c"];
+                for n in nodes {
+                    match n {
+                        Node::Toggle(sw) => {
+                            state[*sw] = !state[*sw];
+                            trace.push(names[*sw]);
+                        }
+                        Node::Cond(sw, want) => {
+                            if state[*sw] != *want {
+                                return;
+                            }
+                        }
+                        Node::If(sw, want, then, otherwise) => {
+                            if state[*sw] == *want {
+                                eval(then, state, trace);
+                            } else if let Some(el) = otherwise {
+                                eval(el, state, trace);
+                            }
+                        }
+                        Node::Choose(choices, default) => {
+                            if let Some((_, _, seq)) = choices.iter().find(|(sw, want, _)| state[*sw] == *want) {
+                                eval(seq, state, trace);
+                            } else if let Some(def) = default {
+                                eval(def, state, trace);
+                            }
+                        }
+                    }
+                }
+            }
+
+            let mut pos = 0;
+            let nodes = build(&tree, &mut pos, 0);
+            let mut expected_state = init;
+            let mut expected_trace = Vec::new();
+            eval(&nodes, &mut expected_state, &mut expected_trace);
+
+            let auto = automation("B", "single", "switch.go", Value::Array(to_json(&nodes)));
+            let mut engine = Engine::new(Fake::new(), vec![auto]);
+            let names = ["switch.a", "switch.b", "switch.c"];
+            for (idx, on) in init.iter().enumerate() {
+                engine.host_mut().set(names[idx], if *on { "on" } else { "off" });
+            }
+            poke(&mut engine, "switch.go", "on");
+            block_on(engine.settle());
+
+            proptest::prop_assert_eq!(engine.host().begun.as_slice(), expected_trace.as_slice());
+            proptest::prop_assert_eq!(engine.running(), 0);
+            for (idx, on) in expected_state.iter().enumerate() {
+                let got = engine.host().state_of(names[idx]);
+                proptest::prop_assert_eq!(got.as_deref(), Some(if *on { "on" } else { "off" }));
             }
         }
     }

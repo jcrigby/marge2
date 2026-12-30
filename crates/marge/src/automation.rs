@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use marge_core::automation::{Action, Automation, ServiceAction};
+use marge_core::automation::{Automation, ServiceAction};
 use marge_core::engine::{Command, Engine, Host, Registered};
 use marge_core::template::home::Home;
 use marge_core::{Context, Event, State};
@@ -86,11 +86,7 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         .iter()
         .enumerate()
         .filter_map(|(at, v)| match v.as_ref().map_err(String::clone).and_then(Automation::parse).and_then(|a| {
-            for action in &a.actions {
-                if let Action::Call(call) = action {
-                    services::check_for_automation(call)?;
-                }
-            }
+            a.visit_calls(&mut services::check_for_automation)?;
             Ok(a)
         }) {
             Ok(a) => Some(a),

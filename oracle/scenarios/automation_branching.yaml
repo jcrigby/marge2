@@ -1,0 +1,377 @@
+# Branching actions (`if`/`then`/`else`, `choose`/`default`) and inline
+# `condition` actions: matching order, nested branches with delays and waits,
+# single-item shorthands, failing calls and failing condition templates inside
+# branches, inline `condition` inside vs outside a branch, and whether
+# entering/exiting branches adds event-loop iterations beside another run.
+description: Branching actions (if, choose, inline condition) in automations
+record_events: [automation_triggered]
+config:
+  automations:
+  # 1. `if` / `then` / `else` and single-action shorthands
+  - id: if_branch
+    alias: If branch
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_if
+    actions:
+    - if:
+      - condition: state
+        entity_id: switch.flag_a
+        state: "on"
+      then:
+        action: mqtt.publish
+        data:
+          topic: out/if
+          payload: then_a
+      else:
+        action: mqtt.publish
+        data:
+          topic: out/if
+          payload: else_a
+    - if: "{{ is_state('switch.flag_b', 'on') }}"
+      then:
+      - action: mqtt.publish
+        data:
+          topic: out/if
+          payload: then_b
+    - action: mqtt.publish
+      data:
+        topic: out/if
+        payload: after_if
+
+  # 2. `choose` with multiple choices, first match wins, default, and no default
+  - id: choose_branch
+    alias: Choose branch
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_choose
+    actions:
+    - choose:
+      - conditions:
+        - condition: state
+          entity_id: switch.flag_a
+          state: "on"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/choose
+            payload: choice_1
+      - conditions:
+        - "{{ is_state('switch.flag_a', 'on') or is_state('switch.flag_b', 'on') }}"
+        sequence:
+          action: mqtt.publish
+          data:
+            topic: out/choose
+            payload: choice_2
+      default:
+      - action: mqtt.publish
+        data:
+          topic: out/choose
+          payload: default_hit
+    - choose:
+      - conditions: "{{ is_state('switch.flag_b', 'on') }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/choose
+            payload: second_choose_hit
+    - action: mqtt.publish
+      data:
+        topic: out/choose
+        payload: after_choose
+
+  # 3. Single-dict `choose` shorthand and empty `conditions: []`
+  - id: choose_shorthand
+    alias: Choose shorthand
+    triggers:
+    - trigger: event
+      event_type: test_shorthand
+    actions:
+    - choose:
+        conditions: []
+        sequence:
+          action: mqtt.publish
+          data:
+            topic: out/short
+            payload: empty_conds_hit
+    - action: mqtt.publish
+      data:
+        topic: out/short
+        payload: after_short
+
+  # 4. Nested branches with delay, and unwinding back to outer sequence
+  - id: nested_delay
+    alias: Nested delay
+    triggers:
+    - trigger: event
+      event_type: test_nested_delay
+    actions:
+    - if:
+      - condition: state
+        entity_id: switch.flag_a
+        state: "on"
+      then:
+      - choose:
+        - conditions:
+          - condition: state
+            entity_id: switch.flag_b
+            state: "on"
+          sequence:
+          - action: mqtt.publish
+            data:
+              topic: out/nested
+              payload: before_delay
+          - delay: 20
+          - action: mqtt.publish
+            data:
+              topic: out/nested
+              payload: after_delay
+      - action: mqtt.publish
+        data:
+          topic: out/nested
+          payload: after_inner_choose
+    - action: mqtt.publish
+      data:
+        topic: out/nested
+        payload: after_outer_if
+
+  # 5. wait_for_trigger timeout (continue_on_timeout: false) inside a branch
+  - id: branch_wait_timeout
+    alias: Branch wait timeout
+    triggers:
+    - trigger: event
+      event_type: test_wait_timeout
+    actions:
+    - if: "{{ true }}"
+      then:
+      - wait_for_trigger:
+        - trigger: event
+          event_type: never_happens
+        timeout: 20
+        continue_on_timeout: false
+      - action: mqtt.publish
+        data:
+          topic: out/wait
+          payload: inside_after_timeout
+    - action: mqtt.publish
+      data:
+        topic: out/wait
+        payload: outside_after_timeout
+
+  # 6. Failing service call inside a branch stops the whole run
+  - id: branch_fail_call
+    alias: Branch fail call
+    triggers:
+    - trigger: event
+      event_type: test_fail_call
+    actions:
+    - choose:
+      - conditions: "{{ true }}"
+        sequence:
+        - action: number.set_value
+          target:
+            entity_id: number.bad
+          data:
+            value: 3
+        - action: mqtt.publish
+          data:
+            topic: out/fail
+            payload: inside_after_fail
+    - action: mqtt.publish
+      data:
+        topic: out/fail
+        payload: outside_after_fail
+
+  # 7. Failing template inside an `if` / `choose` condition
+  - id: branch_fail_cond
+    alias: Branch fail cond
+    triggers:
+    - trigger: event
+      event_type: test_fail_cond
+    actions:
+    - if: "{{ 'x' | int }}"
+      then:
+      - action: mqtt.publish
+        data:
+          topic: out/fail_cond
+          payload: if_then
+      else:
+      - action: mqtt.publish
+        data:
+          topic: out/fail_cond
+          payload: if_else
+    - choose:
+      - conditions: "{{ 'x' | int }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/fail_cond
+            payload: choose_1
+      default:
+      - action: mqtt.publish
+        data:
+          topic: out/fail_cond
+          payload: choose_default
+    - action: mqtt.publish
+      data:
+        topic: out/fail_cond
+        payload: after_fail_cond
+
+  # 8. Inline `condition` action at top level vs inside `if` and `choose`
+  - id: inline_condition_top
+    alias: Inline condition top
+    triggers:
+    - trigger: event
+      event_type: test_inline_cond
+    actions:
+    - action: mqtt.publish
+      data:
+        topic: out/cond_top
+        payload: before
+    - condition: state
+      entity_id: switch.flag_a
+      state: "on"
+    - action: mqtt.publish
+      data:
+        topic: out/cond_top
+        payload: after
+
+  - id: inline_condition_nested
+    alias: Inline condition nested
+    triggers:
+    - trigger: event
+      event_type: test_inline_cond
+    actions:
+    - if: "{{ true }}"
+      then:
+      - action: mqtt.publish
+        data:
+          topic: out/cond_nested
+          payload: in_if_before
+      - condition: state
+        entity_id: switch.flag_a
+        state: "on"
+      - action: mqtt.publish
+        data:
+          topic: out/cond_nested
+          payload: in_if_after
+    - action: mqtt.publish
+      data:
+        topic: out/cond_nested
+        payload: after_if
+    - choose:
+      - conditions: "{{ true }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/cond_nested
+            payload: in_choose_before
+        - condition: template
+          value_template: "{{ is_state('switch.flag_a', 'on') }}"
+        - action: mqtt.publish
+          data:
+            topic: out/cond_nested
+            payload: in_choose_after
+    - action: mqtt.publish
+      data:
+        topic: out/cond_nested
+        payload: after_choose
+
+  # 9. Scheduling order: nested branch vs flat run on same trigger
+  - id: sched_branched
+    alias: Sched branched
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_sched
+    actions:
+    - if: "{{ true }}"
+      then:
+      - choose:
+        - conditions: "{{ true }}"
+          sequence:
+          - action: switch.toggle
+            target:
+              entity_id: switch.race_x
+    - action: switch.toggle
+      target:
+        entity_id: switch.race_y
+
+  - id: sched_flat
+    alias: Sched flat
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_sched
+    actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.race_y
+    - action: switch.toggle
+      target:
+        entity_id: switch.race_x
+
+steps:
+- id: discover_flag_a
+  mqtt: {topic: homeassistant/switch/flag_a/config, payload: {name: Flag A, unique_id: flag_a, command_topic: flag_a/set, state_topic: flag_a/state}}
+- id: discover_flag_b
+  mqtt: {topic: homeassistant/switch/flag_b/config, payload: {name: Flag B, unique_id: flag_b, command_topic: flag_b/set, state_topic: flag_b/state}}
+- id: discover_bad_number
+  mqtt: {topic: homeassistant/number/bad/config, payload: {name: Bad, unique_id: bad, command_topic: cmd/bad, command_template: "{{ value + 'x' }}"}}
+- id: discover_race_x
+  mqtt: {topic: homeassistant/switch/race_x/config, payload: {name: Race X, unique_id: race_x, command_topic: cmd/race_x}}
+- id: discover_race_y
+  mqtt: {topic: homeassistant/switch/race_y/config, payload: {name: Race Y, unique_id: race_y, command_topic: cmd/race_y}}
+
+- id: flags_off
+  mqtt: {topic: flag_a/state, payload: "OFF"}
+- id: flag_b_off
+  mqtt: {topic: flag_b/state, payload: "OFF"}
+
+- id: if_both_off
+  rest: {method: POST, path: /api/events/test_if, body: {}}
+- id: choose_both_off
+  rest: {method: POST, path: /api/events/test_choose, body: {}}
+- id: shorthand_run
+  rest: {method: POST, path: /api/events/test_shorthand, body: {}}
+
+- id: flag_b_on
+  mqtt: {topic: flag_b/state, payload: "ON"}
+- id: if_b_only
+  rest: {method: POST, path: /api/events/test_if, body: {}}
+- id: choose_b_only
+  rest: {method: POST, path: /api/events/test_choose, body: {}}
+
+- id: flag_a_on
+  mqtt: {topic: flag_a/state, payload: "ON"}
+- id: if_both_on
+  rest: {method: POST, path: /api/events/test_if, body: {}}
+- id: choose_both_on
+  rest: {method: POST, path: /api/events/test_choose, body: {}}
+
+- id: nested_delay_start
+  rest: {method: POST, path: /api/events/test_nested_delay, body: {}}
+- id: nested_delay_advance
+  advance: 21
+
+- id: wait_timeout_start
+  rest: {method: POST, path: /api/events/test_wait_timeout, body: {}}
+- id: wait_timeout_advance
+  advance: 21
+
+- id: fail_call_run
+  rest: {method: POST, path: /api/events/test_fail_call, body: {}}
+- id: fail_cond_run
+  rest: {method: POST, path: /api/events/test_fail_cond, body: {}}
+
+- id: inline_cond_true
+  rest: {method: POST, path: /api/events/test_inline_cond, body: {}}
+- id: flag_a_off_for_cond
+  mqtt: {topic: flag_a/state, payload: "OFF"}
+- id: inline_cond_false
+  rest: {method: POST, path: /api/events/test_inline_cond, body: {}}
+
+- id: sched_race
+  rest: {method: POST, path: /api/events/test_sched, body: {}}
