@@ -1,0 +1,1380 @@
+{
+ "metrics": {
+  "boot_s": 3.617,
+  "cpu_s": 3.46,
+  "idle_rss_mb": 234.8,
+  "peak_rss_mb": 235.2,
+  "step_max_ms": 13.52,
+  "step_median_ms": 10.01
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "b4d0b345e960fc76",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Added",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.added",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Change Renamed",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.change",
+    "last_changed": "t7",
+    "last_reported": "t7",
+    "last_updated": "t7",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Drop Me",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.drop_me",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Keep",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.keep",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "unavailable"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/keep"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "keep",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.keep",
+       "item_id": "keep",
+       "name": "Keep",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "keep_v1",
+        "topic": "out/reload"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "run_keep_before",
+    "mqtt": [
+     {
+      "payload": "keep_v1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/reload"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Keep",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Keep",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.keep",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Keep",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Keep",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.keep",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Keep",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Keep",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.change"
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.change"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.change",
+       "item_id": "change",
+       "name": "Change",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "change_v1",
+        "topic": "out/reload"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "start_change_delay",
+    "mqtt": [
+     {
+      "payload": "change_v1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/reload"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Change",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "config": {
+      "scripts": {
+       "added": {
+        "alias": "Added",
+        "sequence": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "added_v1",
+           "topic": "out/reload"
+          }
+         }
+        ]
+       },
+       "change": {
+        "alias": "Change Renamed",
+        "sequence": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "change_v2",
+           "topic": "out/reload"
+          }
+         }
+        ]
+       },
+       "keep": {
+        "alias": "Keep",
+        "sequence": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "keep_v1",
+           "topic": "out/reload"
+          }
+         }
+        ]
+       }
+      }
+     }
+    },
+    "events": [],
+    "id": "edit_scripts",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/reload"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "reload",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reload_scripts",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.added",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Added",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.added",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Change",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Change",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.drop_me",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Drop Me",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.drop_me",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Drop Me",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.drop_me",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/change"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "change",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.change",
+       "item_id": "change",
+       "name": "Change Renamed",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "change_v2",
+        "topic": "out/reload"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_changed",
+    "mqtt": [
+     {
+      "payload": "change_v2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/reload"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/added"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "added",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.added",
+       "item_id": "added",
+       "name": "Added",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "added_v1",
+        "topic": "out/reload"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_added",
+    "mqtt": [
+     {
+      "payload": "added_v1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/reload"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Added",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.added",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Added",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.added",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.added",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Added",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.added",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Added",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.added",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.added",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Added",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.added",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Added",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.added",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/drop_me"
+     }
+    },
+    "events": [],
+    "id": "call_dropped_400",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "config": {
+      "empty": [
+       "scripts"
+      ]
+     }
+    },
+    "events": [],
+    "id": "empty_scripts",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/reload"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "reload",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reload_empty",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.added",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Added",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.added",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Added",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.added",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.change",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Change Renamed",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Change Renamed",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.change",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.keep",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Keep",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Keep",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "states_after_empty",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "friendly_name": "Added",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.added",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Change Renamed",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.change",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Drop Me",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.drop_me",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      {
+       "attributes": {
+        "friendly_name": "Keep",
+        "restored": true,
+        "supported_features": 0
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.keep",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unavailable"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

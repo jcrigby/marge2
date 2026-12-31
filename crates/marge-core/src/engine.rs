@@ -46,6 +46,7 @@ use crate::automation::{
     Action, Automation, Condition, Fired, Hold, RepeatKind, Sequence, ServiceAction, TimeOfDay, Trigger, Wait, conditions_hold,
     render_value, times, triggered_by, value_bytes,
 };
+use crate::script::{Script, py_timedelta};
 use crate::template::Templates;
 use crate::template::home::{self, Cause, Home};
 use crate::zone::Zone;
@@ -148,8 +149,9 @@ pub trait Host: Send {
     fn cancel(&mut self, token: u64) -> impl Future<Output = ()> + Send;
 }
 
-/// A call to one of the `automation.*` services.
+/// A call to one of the `automation.*` or `script.*` services.
 pub struct Command<R> {
+    pub domain: String,
     pub service: String,
     pub entity_ids: Vec<String>,
     pub data: Map<String, Value>,
@@ -209,6 +211,14 @@ const MAX_STEPS_PER_TURN: usize = 256;
 /// `automation.trigger` on another automation or itself).
 const MAX_CALL_DEPTH: usize = 64;
 
+/// Global cap on concurrent active/queued runs across all automations and
+/// scripts, bounding worst-case memory and scheduling work.
+const MAX_ACTIVE_RUNS: usize = 1024;
+
+/// Global cap on total variable storage across all active runs, preventing
+/// parallel runs with large caller-supplied variables from exhausting memory.
+const MAX_TOTAL_RUN_VARS_BYTES: usize = 32 << 20;
+
 /// Coerce a JSON value to bool following Home Assistant's `cv.boolean`.
 fn coerced_bool(v: &Value) -> Option<bool> {
     match v {
@@ -233,11 +243,18 @@ pub struct Registered {
     pub alias: String,
 }
 
+enum RuntimeKind {
+    Automation(Automation),
+    Script(Script),
+}
+
 struct Runtime {
     entity_id: String,
-    automation: Automation,
+    kind: RuntimeKind,
     enabled: bool,
     last_triggered: Option<DateTime<Utc>>,
+    /// For scripts: description of the last executed action, cleared when idle.
+    last_action: Option<String>,
     /// Its runs, oldest first, queued ones included.
     runs: Vec<u64>,
     /// The context of the latest trigger or call, and when, by the host's
@@ -245,10 +262,76 @@ struct Runtime {
     /// while, whichever run writes.
     context: Option<(Context, Duration)>,
     /// Removed by a reload. It stays in place, so that the indices runs
-    /// hold stay valid, and remembers what an automation created in its
-    /// place takes back: on or off and its last run, and, with an id, its
+    /// hold stay valid, and remembers what an automation or script created in
+    /// its place takes back: on or off and its last run, and, with an id, its
     /// entity id, as the oracle's entity registry keeps it.
     gone: bool,
+}
+
+impl Runtime {
+    fn is_automation(&self) -> bool {
+        matches!(self.kind, RuntimeKind::Automation(_))
+    }
+
+    fn is_script(&self) -> bool {
+        matches!(self.kind, RuntimeKind::Script(_))
+    }
+
+    fn automation(&self) -> Option<&Automation> {
+        match &self.kind {
+            RuntimeKind::Automation(a) => Some(a),
+            RuntimeKind::Script(_) => None,
+        }
+    }
+
+    fn script(&self) -> Option<&Script> {
+        match &self.kind {
+            RuntimeKind::Script(s) => Some(s),
+            RuntimeKind::Automation(_) => None,
+        }
+    }
+
+    fn alias(&self) -> &str {
+        match &self.kind {
+            RuntimeKind::Automation(a) => &a.alias,
+            RuntimeKind::Script(s) => &s.alias,
+        }
+    }
+
+    fn mode(&self) -> &str {
+        match &self.kind {
+            RuntimeKind::Automation(a) => &a.mode,
+            RuntimeKind::Script(s) => &s.mode,
+        }
+    }
+
+    fn max(&self) -> u32 {
+        match &self.kind {
+            RuntimeKind::Automation(a) => a.max,
+            RuntimeKind::Script(s) => s.max,
+        }
+    }
+
+    fn log_refused_runs(&self) -> bool {
+        match &self.kind {
+            RuntimeKind::Automation(a) => a.log_refused_runs,
+            RuntimeKind::Script(s) => s.log_refused_runs,
+        }
+    }
+
+    fn actions(&self) -> &Sequence {
+        match &self.kind {
+            RuntimeKind::Automation(a) => &a.actions,
+            RuntimeKind::Script(s) => &s.sequence,
+        }
+    }
+
+    fn variables(&self) -> &Map<String, Value> {
+        match &self.kind {
+            RuntimeKind::Automation(a) => &a.variables,
+            RuntimeKind::Script(s) => &s.variables,
+        }
+    }
 }
 
 /// The variable `trigger`, where the automation has templates to read it.
@@ -278,14 +361,15 @@ struct Frame {
 
 struct Run<C, O> {
     trigger: TriggerVar,
-    /// Run-level variables (trigger-level, automation-level, and `variables:` actions).
+    /// Run-level variables (trigger-level, automation-level, script call-data,
+    /// and `variables:` actions).
     vars: Map<String, Value>,
     /// Total repeat iterations executed across all loops in this run.
     repeat_steps: usize,
-    /// Index of its automation.
+    /// Index of its automation or script runtime.
     rt: usize,
     context: Context,
-    /// Stack of active action sequences and repeat frames; bottom is the automation's actions.
+    /// Stack of active action sequences and repeat frames; bottom is the runtime's actions.
     frames: Vec<Frame>,
     /// Name of the most recently started action, for error logging.
     current_action: Option<String>,
@@ -297,13 +381,21 @@ struct Run<C, O> {
     prepared: Option<C>,
     /// How the current call has gone so far.
     outcome: Option<O>,
-    /// The `automation.trigger` call waiting for this run.
+    /// The `automation.trigger` or `script.<id>` call waiting for this run to finish.
     waiter: Option<u64>,
+    /// For `script.turn_on` on a busy `mode: restart` script: released once the
+    /// restarting run announces its state change after `RESTART_WAIT`.
+    announce_waiter: Option<u64>,
     /// The internal call waiter this run is currently suspended on (e.g. an
-    /// `automation.trigger` call made by this run).
+    /// `automation.trigger` or `script.<id>` call made by this run).
     waiting_on: Option<u64>,
     /// Nesting depth of in-engine calls that started this run.
     call_depth: usize,
+    /// Synchronous (`wait=True`) call stack of runtime indices leading to this run
+    /// (including `self.rt`), used to detect disallowed `queued`/`restart` script recursion.
+    call_stack: Vec<usize>,
+    /// Approximate byte size of `vars`, for enforcing `MAX_TOTAL_RUN_VARS_BYTES`.
+    vars_bytes: usize,
     /// A `queued` run waiting for the ones before it.
     queued: bool,
     /// What it is waiting for, if it is at a wait.
@@ -402,12 +494,14 @@ enum WaiterTarget<R> {
     Run(u64),
 }
 
-/// An `automation.trigger` call, answered once its runs have finished.
+/// An `automation.trigger` or `script.*` call waiting on runs to finish or announce.
 struct Waiter<R> {
     left: usize,
     /// Child runs started under this waiter, so stopping a waiting parent run
     /// cancels its active child runs too.
     children: Vec<u64>,
+    /// State changes collected for an external caller (e.g. `script.turn_on` announce).
+    changed: Vec<Arc<State>>,
     target: WaiterTarget<R>,
 }
 
@@ -480,6 +574,17 @@ impl<H: Host> Engine<H> {
     /// longer configured shows as unavailable, keeping its entity id from
     /// others, as on the oracle (`restart_config_changed`).
     pub fn with_registry(host: H, automations: Vec<Automation>, registered: Vec<Registered>) -> Self {
+        Self::with_registry_and_scripts(host, automations, Vec::new(), registered)
+    }
+
+    /// Create both automation and script entities, restoring registered
+    /// automation entity ids and saved `last_triggered` / enabled states.
+    pub fn with_registry_and_scripts(
+        host: H,
+        automations: Vec<Automation>,
+        scripts: Vec<Script>,
+        registered: Vec<Registered>,
+    ) -> Self {
         let mut engine = Engine {
             origin: host.now() - host.monotonic(),
             host,
@@ -507,9 +612,10 @@ impl<H: Host> Engine<H> {
             let (was_on, last_triggered) = engine.saved(&r.entity_id);
             engine.runtimes.push(Runtime {
                 entity_id: r.entity_id,
-                automation,
+                kind: RuntimeKind::Automation(automation),
                 enabled: was_on.unwrap_or(true),
                 last_triggered,
+                last_action: None,
                 runs: Vec::new(),
                 context: None,
                 gone: true,
@@ -519,11 +625,17 @@ impl<H: Host> Engine<H> {
         for automation in automations {
             engine.add(automation);
         }
+        for script in scripts {
+            engine.add_script(script);
+        }
         for i in 0..engine.runtimes.len() {
             let rt = &engine.runtimes[i];
             let written = if !rt.gone {
                 engine.write_state(i)
-            } else if i < kept && !engine.runtimes.iter().any(|o| !o.gone && o.automation.id == rt.automation.id) {
+            } else if i < kept
+                && let Some(auto) = rt.automation()
+                && !engine.runtimes.iter().any(|o| !o.gone && o.automation().is_some_and(|a| a.id == auto.id))
+            {
                 engine.show_unavailable(i)
             } else {
                 None
@@ -533,6 +645,41 @@ impl<H: Host> Engine<H> {
             }
         }
         engine
+    }
+
+    /// The `object_id`s of all currently loaded scripts.
+    pub fn script_names(&self) -> Vec<String> {
+        self.runtimes
+            .iter()
+            .filter(|rt| !rt.gone)
+            .filter_map(|rt| rt.script().map(|s| s.object_id.clone()))
+            .collect()
+    }
+
+    /// Add a script runtime without writing its state yet.
+    fn add_script(&mut self, script: Script) -> Option<usize> {
+        let entity_id = format!("script.{}", script.object_id);
+        if self.runtimes.iter().any(|r| !r.gone && r.entity_id == entity_id) {
+            self.host.log(format!("script `{}`: already loaded; skipping duplicate", script.object_id));
+            return None;
+        }
+        let before = self.runtimes.iter().rev().find(|r| r.gone && r.entity_id == entity_id);
+        let last_triggered = match before {
+            Some(r) => r.last_triggered,
+            None => self.saved(&entity_id).1,
+        };
+        self.host.track(&entity_id);
+        self.runtimes.push(Runtime {
+            entity_id,
+            kind: RuntimeKind::Script(script),
+            enabled: false,
+            last_triggered,
+            last_action: None,
+            runs: Vec::new(),
+            context: None,
+            gone: false,
+        });
+        Some(self.runtimes.len() - 1)
     }
 
     /// Give an automation its entity id and its runtime, without writing
@@ -547,7 +694,7 @@ impl<H: Host> Engine<H> {
         }
         let runtimes = &self.runtimes;
         if let Some(id) = &automation.id
-            && let Some(first) = runtimes.iter().find(|r| !r.gone && r.automation.id.as_ref() == Some(id))
+            && let Some(first) = runtimes.iter().find(|r| !r.gone && r.automation().is_some_and(|a| a.id.as_ref() == Some(id)))
         {
             let message = format!(
                 "automation `{}`: id {id:?} is already {}'s; not loaded",
@@ -559,9 +706,15 @@ impl<H: Host> Engine<H> {
         // One removed by a reload gets its entity id back if it has an id,
         // and keeps it from others meanwhile, as the registry does.
         let returning = automation.id.as_ref().and_then(|id| {
-            runtimes.iter().rev().find(|r| r.gone && r.automation.id.as_ref() == Some(id)).map(|r| r.entity_id.clone())
+            runtimes
+                .iter()
+                .rev()
+                .find(|r| r.gone && r.automation().is_some_and(|a| a.id.as_ref() == Some(id)))
+                .map(|r| r.entity_id.clone())
         });
-        let taken = |c: &str| runtimes.iter().any(|r| r.entity_id == c && (!r.gone || r.automation.id.is_some()));
+        let taken = |c: &str| {
+            runtimes.iter().any(|r| r.entity_id == c && (!r.gone || r.automation().is_some_and(|a| a.id.is_some())))
+        };
         let entity_id = match returning {
             Some(entity_id) => entity_id,
             None if taken(&base) => (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded"),
@@ -578,9 +731,10 @@ impl<H: Host> Engine<H> {
         self.host.track(&entity_id);
         self.runtimes.push(Runtime {
             entity_id,
-            automation,
+            kind: RuntimeKind::Automation(automation),
             enabled,
             last_triggered,
+            last_action: None,
             runs: Vec::new(),
             context: None,
             gone: false,
@@ -616,14 +770,14 @@ impl<H: Host> Engine<H> {
         let same = |a: &Automation, b: &Automation| a.alias == b.alias && a.raw == b.raw;
         let mut matched = vec![false; automations.len()];
         let mut removed = Vec::new();
-        for i in 0..self.runtimes.len() {
-            let rt = &self.runtimes[i];
+        for (i, rt) in self.runtimes.iter().enumerate() {
             if rt.gone {
                 continue;
             }
-            let found = match &rt.automation.id {
-                Some(id) => by_id.remove(id).filter(|&c| same(&rt.automation, &automations[c])),
-                None => without_id.iter().copied().find(|&c| !matched[c] && same(&rt.automation, &automations[c])),
+            let Some(auto) = rt.automation() else { continue };
+            let found = match &auto.id {
+                Some(id) => by_id.remove(id).filter(|&c| same(auto, &automations[c])),
+                None => without_id.iter().copied().find(|&c| !matched[c] && same(auto, &automations[c])),
             };
             match found {
                 Some(c) => matched[c] = true,
@@ -650,6 +804,40 @@ impl<H: Host> Engine<H> {
         self.host.answer(reply, Ok(Vec::new()));
     }
 
+    /// `script.reload`: keep unchanged scripts (with their active runs),
+    /// mark removed/changed scripts as `unavailable`, and add new/changed ones
+    /// inheriting `last_triggered`. Fires no reload event, matching the oracle.
+    /// Caller updates its script service registry before answering the HTTP/WS call.
+    pub async fn reload_scripts(&mut self, scripts: Vec<Script>) {
+        self.templates = None;
+        let mut by_key: HashMap<String, usize> = HashMap::new();
+        for (c, s) in scripts.iter().enumerate() {
+            by_key.insert(s.object_id.clone(), c);
+        }
+        let same = |a: &Script, b: &Script| a.alias == b.alias && a.raw == b.raw;
+        let mut matched = vec![false; scripts.len()];
+        let mut removed = Vec::new();
+        for (i, rt) in self.runtimes.iter().enumerate() {
+            if rt.gone {
+                continue;
+            }
+            let Some(script) = rt.script() else { continue };
+            match by_key.remove(&script.object_id).filter(|&c| same(script, &scripts[c])) {
+                Some(c) => matched[c] = true,
+                None => removed.push(i),
+            }
+        }
+        for i in removed {
+            self.remove(i).await;
+        }
+        self.forget_superseded();
+        for (script, matched) in scripts.into_iter().zip(matched) {
+            if !matched && let Some(i) = self.add_script(script) {
+                self.write_state(i);
+            }
+        }
+    }
+
     /// Take an automation out at a reload: see [`reload`](Self::reload).
     /// Drop removed automations whose entity a later one has taken over:
     /// what they remember has been handed on.
@@ -666,6 +854,14 @@ impl<H: Host> Engine<H> {
         self.runtimes.retain(|_| *kept.next().unwrap_or(&true));
         for run in self.runs.values_mut() {
             run.rt = moved[run.rt];
+            run.call_stack.retain_mut(|idx| {
+                if keep.get(*idx).copied().unwrap_or(false) {
+                    *idx = moved[*idx];
+                    true
+                } else {
+                    false
+                }
+            });
         }
         for due in self.due.values_mut() {
             let owner = match due {
@@ -686,24 +882,33 @@ impl<H: Host> Engine<H> {
         self.drop_timers(i);
         let rt = &mut self.runtimes[i];
         rt.gone = true;
-        // Its id and alias are all that is asked of it from now on.
-        rt.automation.triggers = Vec::new();
-        rt.automation.variables = Map::new();
-        rt.automation.conditions = Vec::new();
-        rt.automation.actions = Arc::from([]);
-        rt.automation.raw = Value::Null;
+        rt.last_action = None;
+        let show_unavailable = match &mut rt.kind {
+            RuntimeKind::Automation(auto) => {
+                // Its id and alias are all that is asked of it from now on.
+                auto.triggers = Vec::new();
+                auto.variables = Map::new();
+                auto.conditions = Vec::new();
+                auto.actions = Arc::from([]);
+                auto.raw = Value::Null;
+                auto.id.is_some()
+            }
+            RuntimeKind::Script(script) => {
+                script.variables = Map::new();
+                script.sequence = Arc::from([]);
+                script.raw = Value::Null;
+                true
+            }
+        };
         let entity_id = rt.entity_id.clone();
         self.host.untrack(&entity_id);
-        match rt.automation.id {
-            Some(_) => {
-                self.show_unavailable(i);
-            }
-            None => {
-                // The context it last ran or was called in, however long
-                // ago, unless a later write has forgotten it.
-                let context = self.runtimes[i].context.take().map_or_else(|| self.host.context(), |(context, _)| context);
-                self.host.remove(&entity_id, context);
-            }
+        if show_unavailable {
+            self.show_unavailable(i);
+        } else {
+            // The context it last ran or was called in, however long
+            // ago, unless a later write has forgotten it.
+            let context = self.runtimes[i].context.take().map_or_else(|| self.host.context(), |(context, _)| context);
+            self.host.remove(&entity_id, context);
         }
     }
 
@@ -718,12 +923,14 @@ impl<H: Host> Engine<H> {
         (saved.map(|(s, _)| s == "on"), last_triggered)
     }
 
-    /// Show a removed automation with an id as its registry entry: unavailable.
+    /// Show a removed automation (with id) or script as its registry entry: unavailable.
     fn show_unavailable(&mut self, i: usize) -> Option<Arc<State>> {
         let rt = &self.runtimes[i];
         let mut attrs = Map::new();
-        attrs.insert("friendly_name".into(), json!(rt.automation.alias));
-        attrs.insert("id".into(), json!(rt.automation.id));
+        attrs.insert("friendly_name".into(), json!(rt.alias()));
+        if let Some(auto) = rt.automation() {
+            attrs.insert("id".into(), json!(auto.id));
+        }
         attrs.insert("restored".into(), json!(true));
         attrs.insert("supported_features".into(), json!(0));
         let entity_id = rt.entity_id.clone();
@@ -738,9 +945,10 @@ impl<H: Host> Engine<H> {
     pub fn registered(&self) -> Vec<Registered> {
         let mut out: Vec<Registered> = Vec::new();
         for rt in self.runtimes.iter().rev() {
-            let Some(id) = &rt.automation.id else { continue };
+            let Some(auto) = rt.automation() else { continue };
+            let Some(id) = &auto.id else { continue };
             if !out.iter().any(|r| &r.id == id) {
-                out.push(Registered { id: id.clone(), entity_id: rt.entity_id.clone(), alias: rt.automation.alias.clone() });
+                out.push(Registered { id: id.clone(), entity_id: rt.entity_id.clone(), alias: auto.alias.clone() });
             }
         }
         out.sort_by(|a, b| a.id.cmp(&b.id));
@@ -789,9 +997,16 @@ impl<H: Host> Engine<H> {
             if self.runtimes[i].gone || !self.runtimes[i].enabled {
                 continue;
             }
-            for fired in self.runtimes[i].automation.triggered_by(event) {
-                let trigger = self.runtimes[i].automation.trigger_of(&fired, event);
-                let Fired { index, source, hold } = fired;
+            let Some(auto) = self.runtimes[i].automation() else { continue };
+            let fired_list: Vec<_> = auto
+                .triggered_by(event)
+                .into_iter()
+                .map(|f| {
+                    let trigger = auto.trigger_of(&f, event);
+                    (f, trigger)
+                })
+                .collect();
+            for (Fired { index, source, hold }, trigger) in fired_list {
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
                     self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Automation(i), trigger_index: index, hold, source, context: event.context.clone(), trigger })));
@@ -888,7 +1103,10 @@ impl<H: Host> Engine<H> {
 
     /// Set the timers of an automation's time triggers.
     fn set_times(&mut self, i: usize) {
-        self.watch_times(Owner::Automation(i), self.runtimes[i].automation.times());
+        if let Some(auto) = self.runtimes[i].automation() {
+            let list = auto.times();
+            self.watch_times(Owner::Automation(i), list);
+        }
     }
 
     fn watch_times(&mut self, owner: Owner, times: Vec<(usize, TimeOfDay)>) {
@@ -994,7 +1212,8 @@ impl<H: Host> Engine<H> {
                     match owner {
                         Owner::Run(id) => self.end_wait(id, false),
                         Owner::Automation(i) => {
-                            let trigger = self.runtimes[i].automation.trigger(of_day.0, "time", &Cause::Time { at: shown, zone: &zone });
+                            let Some(auto) = self.runtimes[i].automation() else { continue };
+                            let trigger = auto.trigger(of_day.0, "time", &Cause::Time { at: shown, zone: &zone });
                             if let Ok(vars) = self.prepare_run_vars(i, Some(of_day.0), &trigger)
                                 && self.conditions_hold(i, &trigger, &vars)
                             {
@@ -1094,10 +1313,10 @@ impl<H: Host> Engine<H> {
         trigger: &TriggerVar,
     ) -> Result<Map<String, Value>, ()> {
         let trig_vars = trigger_index
-            .and_then(|ti| self.runtimes[i].automation.names.get(ti))
+            .and_then(|ti| self.runtimes[i].automation().and_then(|a| a.names.get(ti)))
             .map(|n| n.variables.clone())
             .unwrap_or_default();
-        let auto_vars = self.runtimes[i].automation.variables.clone();
+        let auto_vars = self.runtimes[i].variables().clone();
         if trig_vars.is_empty() && auto_vars.is_empty() {
             return Ok(Map::new());
         }
@@ -1115,7 +1334,7 @@ impl<H: Host> Engine<H> {
                     vars.insert(k, v);
                 }
                 Err(e) => {
-                    let alias = self.runtimes[i].automation.alias.clone();
+                    let alias = self.runtimes[i].alias().to_string();
                     self.host.log(format!("{alias}: error rendering trigger variables: {e}"));
                     return Err(());
                 }
@@ -1132,7 +1351,43 @@ impl<H: Host> Engine<H> {
                     vars.insert(k, v);
                 }
                 Err(e) => {
-                    let alias = self.runtimes[i].automation.alias.clone();
+                    let alias = self.runtimes[i].alias().to_string();
+                    self.host.log(format!("{alias}: error rendering variables: {e}"));
+                    return Err(());
+                }
+            }
+        }
+        Ok(vars)
+    }
+
+    /// Build initial run variables for a script: caller-provided variables take
+    /// precedence over config-level `variables:`, all bounded by `MAX_RUN_VARS_BYTES`.
+    fn prepare_script_vars(&mut self, i: usize, passed: &Map<String, Value>) -> Result<Map<String, Value>, ()> {
+        let passed_size = vars_bytes(passed);
+        if passed_size > MAX_RUN_VARS_BYTES {
+            let alias = self.runtimes[i].alias().to_string();
+            self.host.log(format!("{alias}: passed variables exceed memory limit"));
+            return Err(());
+        }
+        let mut vars = passed.clone();
+        let config_vars = self.runtimes[i].variables().clone();
+        if config_vars.is_empty() {
+            return Ok(vars);
+        }
+        let empty = Map::new();
+        let trigger = None;
+        let mut budget = MAX_RUN_VARS_BYTES - passed_size;
+        for (k, val) in config_vars {
+            if vars.contains_key(&k) {
+                continue;
+            }
+            let (host, templates) = (&self.host, &mut self.templates);
+            match render_value(&val, &mut budget, &mut |s| render_with(templates, s, host.home(), &trigger, &vars, &empty, None)) {
+                Ok(v) => {
+                    vars.insert(k, v);
+                }
+                Err(e) => {
+                    let alias = self.runtimes[i].alias().to_string();
                     self.host.log(format!("{alias}: error rendering variables: {e}"));
                     return Err(());
                 }
@@ -1151,7 +1406,7 @@ impl<H: Host> Engine<H> {
     ) -> Result<bool, ()> {
         let empty = Map::new();
         let (host, templates) = (&self.host, &mut self.templates);
-        let alias = &self.runtimes[i].automation.alias;
+        let alias = self.runtimes[i].alias();
         let mut failed = None;
         let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
             match render_with(templates, source, host.home(), trigger, vars, &empty, repeat) {
@@ -1173,7 +1428,7 @@ impl<H: Host> Engine<H> {
     fn eval_run_conditions(&mut self, id: u64, conditions: &[Condition], repeat: Option<&minijinja::Value>) -> Result<bool, ()> {
         let Some(run) = self.runs.get(&id) else { return Ok(false) };
         let empty = Map::new();
-        let alias = &self.runtimes[run.rt].automation.alias;
+        let alias = self.runtimes[run.rt].alias();
         let (host, templates) = (&self.host, &mut self.templates);
         let mut failed = None;
         let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
@@ -1193,7 +1448,8 @@ impl<H: Host> Engine<H> {
     }
 
     fn conditions_hold(&mut self, i: usize, trigger: &TriggerVar, vars: &Map<String, Value>) -> bool {
-        let conditions = self.runtimes[i].automation.conditions.clone();
+        let Some(auto) = self.runtimes[i].automation() else { return true };
+        let conditions = auto.conditions.clone();
         self.eval_conditions_checked(i, &conditions, trigger, vars, None).unwrap_or(false)
     }
 
@@ -1337,8 +1593,8 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// Start a run, if the automation's mode allows another, the way the
-    /// oracle's script does.
+    /// Start a run, if the automation or script's mode allows another, the way
+    /// the oracle's script does.
     async fn start(
         &mut self,
         i: usize,
@@ -1348,7 +1604,7 @@ impl<H: Host> Engine<H> {
         trigger: TriggerVar,
         vars: Map<String, Value>,
     ) {
-        self.start_at(i, source, cause, waiter, trigger, vars, 0, false).await;
+        self.start_at(i, source, cause, waiter, None, trigger, vars, 0, Vec::new(), false).await;
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1358,37 +1614,84 @@ impl<H: Host> Engine<H> {
         source: Option<String>,
         cause: Option<&Context>,
         waiter: Option<u64>,
+        announce_waiter: Option<u64>,
         trigger: TriggerVar,
         vars: Map<String, Value>,
         call_depth: usize,
+        mut call_stack: Vec<usize>,
         defer_advance: bool,
     ) {
-        let context = Context { parent_id: cause.map(|c| c.id.clone()), ..self.host.context() };
+        let is_script = self.runtimes[i].is_script();
+        // Scripts reuse the calling context directly; automations allocate a
+        // child context whose parent is the trigger/call context.
+        let context = if is_script {
+            cause.cloned().unwrap_or_else(|| self.host.context())
+        } else {
+            Context { parent_id: cause.map(|c| c.id.clone()), ..self.host.context() }
+        };
         // Set before the mode is consulted, so even a refused run's context
         // is the one the next write carries.
         self.runtimes[i].context = Some((context.clone(), self.host.monotonic()));
+        // On the oracle, `ScriptEntity._async_run` fires `script_started`
+        // BEFORE checking run mode (`single`/`max`) or `RESTART_WAIT`.
+        if let Some(script) = self.runtimes[i].script() {
+            let now = self.host.now();
+            let run_id = format!("{:032x}", self.host.random());
+            let mut data = Map::new();
+            data.insert("name".into(), json!(script.alias));
+            data.insert("entity_id".into(), json!(self.runtimes[i].entity_id));
+            data.insert("item_id".into(), json!(script.object_id));
+            data.insert("run_id".into(), json!(run_id));
+            self.host.fire(Event {
+                event_type: "script_started".into(),
+                data: EventData::Custom(Value::Object(data)),
+                origin: "LOCAL",
+                time_fired: now,
+                context: context.clone(),
+            });
+        }
         let rt = &self.runtimes[i];
         let busy = !rt.runs.is_empty();
-        let mode = rt.automation.mode.clone();
+        let mode = rt.mode().to_string();
+        // Match HA's `script_stack_cv`: synchronous (`wait=True`) recursion into a
+        // `queued` or `restart` script already on the active call stack is disallowed.
+        if is_script && call_stack.contains(&i) && matches!(mode.as_str(), "queued" | "restart") {
+            let message = format!("{}: Disallowed recursion detected", rt.alias());
+            self.host.log(message);
+            self.release(waiter);
+            self.release(announce_waiter);
+            return;
+        }
         if busy {
             let refused = match mode.as_str() {
                 "single" => Some("Already running"),
                 "restart" => None,
-                _ if rt.runs.len() >= rt.automation.max as usize => Some("Maximum number of runs exceeded"),
+                _ if rt.runs.len() >= rt.max() as usize => Some("Maximum number of runs exceeded"),
                 _ => None,
             };
             if let Some(why) = refused {
-                if rt.automation.log_refused_runs {
-                    let message = format!("{}: {why}", rt.automation.alias);
+                if rt.log_refused_runs() {
+                    let message = format!("{}: {why}", rt.alias());
                     self.host.log(message);
                 }
                 self.release(waiter);
+                self.release(announce_waiter);
                 return;
             }
         }
-        let actions = Arc::clone(&rt.automation.actions);
+        let run_vars_bytes = vars_bytes(&vars);
+        let total_vars_bytes: usize = self.runs.values().map(|r| r.vars_bytes).sum();
+        if self.runs.len() >= MAX_ACTIVE_RUNS || total_vars_bytes.saturating_add(run_vars_bytes) > MAX_TOTAL_RUN_VARS_BYTES {
+            let message = format!("{}: global active run or memory limit exceeded", self.runtimes[i].alias());
+            self.host.log(message);
+            self.release(waiter);
+            self.release(announce_waiter);
+            return;
+        }
+        let actions = Arc::clone(self.runtimes[i].actions());
         let id = self.new_id();
         let queued = busy && mode == "queued";
+        call_stack.push(i);
         self.runs.insert(id, Run {
             trigger,
             vars,
@@ -1402,8 +1705,11 @@ impl<H: Host> Engine<H> {
             prepared: None,
             outcome: None,
             waiter,
+            announce_waiter,
             waiting_on: None,
             call_depth,
+            call_stack,
+            vars_bytes: run_vars_bytes,
             queued,
             waiting: None,
             unannounced: None,
@@ -1411,9 +1717,9 @@ impl<H: Host> Engine<H> {
         self.runtimes[i].runs.push(id);
         if busy && mode == "restart" {
             // The new run is counted first, as on the oracle, so the
-            // automation never shows as idle in between. Stop previous runs
-            // before registering `id` on `waiter.children`, so restarting a
-            // run that triggered this very restart does not cancel `id`.
+            // automation/script never shows as idle in between. Stop previous
+            // runs before registering `id` on `waiter.children`, so restarting
+            // a run that triggered this very restart does not cancel `id`.
             for other in self.runtimes[i].runs.clone() {
                 if other != id {
                     self.stop_inner(other, true, &[i]).await;
@@ -1442,7 +1748,7 @@ impl<H: Host> Engine<H> {
             }
         }
         self.announce(id, source);
-        // What the start fired, the automation's state among it, reaches
+        // What the start fired, the entity's state among it, reaches
         // the triggers now, and runs it starts go first.
         if self.depth < NESTED_STARTS {
             self.depth += 1;
@@ -1454,43 +1760,63 @@ impl<H: Host> Engine<H> {
                 // Schedule child execution via the event loop rather than
                 // recursing on the native stack, so deep/branching call trees
                 // stay O(1) stack and yield for `turn_off` / `SIGTERM`.
+                let w = self.runs.get_mut(&id).and_then(|r| r.announce_waiter.take());
+                self.release(w);
                 self.next.push_back(Item::Wake(id, 0));
             } else {
                 Box::pin(self.advance(id)).await;
             }
+        } else {
+            let w = self.runs.get_mut(&id).and_then(|r| r.announce_waiter.take());
+            self.release(w);
         }
     }
 
-    /// Fire `automation_triggered` for the run and show it started.
+    /// Fire `automation_triggered` (for automations) and write the started state.
     fn announce(&mut self, id: u64, source: Option<String>) {
-        let Some(run) = self.runs.get(&id) else { return };
-        let (i, context) = (run.rt, run.context.clone());
+        let Some((i, context, announce_waiter)) =
+            self.runs.get(&id).map(|r| (r.rt, r.context.clone(), r.announce_waiter))
+        else {
+            return;
+        };
         let now = self.host.now();
-        // The oracle keeps traces by an automation's id, and only a run
-        // with a trace has a run id.
-        let run_id = self.runtimes[i].automation.id.is_some().then(|| format!("{:032x}", self.host.random()));
-        let rt = &mut self.runtimes[i];
-        let mut data = Map::new();
-        data.insert("name".into(), json!(rt.automation.alias));
-        data.insert("entity_id".into(), json!(rt.entity_id));
-        if let Some(source) = source {
-            data.insert("source".into(), json!(source));
+        if let Some(auto) = self.runtimes[i].automation() {
+            // The oracle keeps traces by an automation's id, and only a run
+            // with a trace has a run id.
+            let has_id = auto.id.is_some();
+            let run_id = has_id.then(|| format!("{:032x}", self.host.random()));
+            let rt = &mut self.runtimes[i];
+            let Some(auto) = rt.automation() else { return };
+            let mut data = Map::new();
+            data.insert("name".into(), json!(auto.alias));
+            data.insert("entity_id".into(), json!(rt.entity_id));
+            if let Some(source) = source {
+                data.insert("source".into(), json!(source));
+            }
+            if let Some(item) = &auto.id {
+                data.insert("item_id".into(), json!(item));
+            }
+            if let Some(run_id) = run_id {
+                data.insert("run_id".into(), json!(run_id));
+            }
+            rt.last_triggered = Some(now);
+            self.host.fire(Event {
+                event_type: "automation_triggered".into(),
+                data: EventData::Custom(Value::Object(data)),
+                origin: "LOCAL",
+                time_fired: now,
+                context,
+            });
+        } else {
+            self.runtimes[i].last_triggered = Some(now);
         }
-        if let Some(item) = &rt.automation.id {
-            data.insert("item_id".into(), json!(item));
+        let written = self.write_state(i);
+        if let Some(w) = announce_waiter
+            && let Some(state) = written
+            && let Some(entry) = self.waiters.get_mut(&w)
+        {
+            entry.changed.push(state);
         }
-        if let Some(run_id) = run_id {
-            data.insert("run_id".into(), json!(run_id));
-        }
-        rt.last_triggered = Some(now);
-        self.host.fire(Event {
-            event_type: "automation_triggered".into(),
-            data: EventData::Custom(Value::Object(data)),
-            origin: "LOCAL",
-            time_fired: now,
-            context,
-        });
-        self.write_state(i);
     }
 
     /// Take the run's next actions until one sends a message, the iteration's
@@ -1506,16 +1832,36 @@ impl<H: Host> Engine<H> {
                 break;
             }
         }
+        // Release any `script.turn_on` / `toggle` announce waiter once the run
+        // reaches its first suspension point (matching HA's `eager_start=True`).
+        if let Some(w) = self.runs.get_mut(&id).and_then(|r| r.announce_waiter.take()) {
+            self.release(Some(w));
+        }
     }
 
     fn failed(&mut self, id: u64, why: &str) {
         if let Some(run) = self.runs.get(&id) {
             let rt = &self.runtimes[run.rt];
             let name = run.current_action.as_deref().unwrap_or("action");
-            let message = format!("{}: action {name} failed, so the run ends: {why}", rt.automation.alias);
+            let message = format!("{}: action {name} failed, so the run ends: {why}", rt.alias());
             self.host.log(message);
         }
         self.finish(id);
+    }
+
+    fn set_script_last_action(&mut self, id: u64, rt_idx: usize, label: String, notify: bool) {
+        if self.runtimes[rt_idx].is_script() {
+            self.runtimes[rt_idx].last_action = Some(label);
+            if notify {
+                let written = self.write_state(rt_idx);
+                if let Some(w) = self.runs.get(&id).and_then(|r| r.announce_waiter)
+                    && let Some(state) = written
+                    && let Some(entry) = self.waiters.get_mut(&w)
+                {
+                    entry.changed.push(state);
+                }
+            }
+        }
     }
 
     /// Take the run's next action. Returns whether the run goes straight on,
@@ -1543,6 +1889,7 @@ impl<H: Host> Engine<H> {
         let (call, held) = match run.prepared.take() {
             Some(call) => (call, true),
             None => {
+                let rt_idx = run.rt;
                 let repeat_var = run.repeat_var();
                 let Some(frame) = run.frames.last_mut() else {
                     self.finish(id);
@@ -1561,12 +1908,19 @@ impl<H: Host> Engine<H> {
                 let action = match action {
                     Action::Call(call) => {
                         run.current_action = Some(format!("{}.{}", call.domain, call.service));
+                        if self.runtimes[rt_idx].is_script() {
+                            self.runtimes[rt_idx].last_action = Some("call service".into());
+                        }
                         *call
                     }
                     // An empty delay goes straight on, as on the oracle.
-                    Action::Delay(d) if d.is_zero() => return true,
+                    Action::Delay(d) if d.is_zero() => {
+                        self.set_script_last_action(id, rt_idx, format!("delay {}", py_timedelta(d)), true);
+                        return true;
+                    }
                     Action::Delay(d) => {
                         run.current_action = Some("delay".into());
+                        self.set_script_last_action(id, rt_idx, format!("delay {}", py_timedelta(d)), true);
                         self.mark_suspended(id);
                         let at = self.host.monotonic().saturating_add(d);
                         self.set_timer(at, Due::Run(id));
@@ -1574,6 +1928,7 @@ impl<H: Host> Engine<H> {
                     }
                     Action::WaitForTrigger(wait) => {
                         run.current_action = Some("wait_for_trigger".into());
+                        self.set_script_last_action(id, rt_idx, "wait for trigger".into(), true);
                         let cont = self.begin_wait(id, wait).await;
                         if !cont {
                             self.mark_suspended(id);
@@ -1582,6 +1937,11 @@ impl<H: Host> Engine<H> {
                     }
                     Action::Condition(cond) => {
                         run.current_action = Some("condition".into());
+                        let cond_label = match &cond {
+                            Condition::State { .. } => "state",
+                            Condition::Template(_) => "template",
+                        };
+                        self.set_script_last_action(id, rt_idx, cond_label.into(), false);
                         if self.eval_run_conditions(id, &[cond], repeat_var.as_ref()).unwrap_or(false) {
                             return true;
                         }
@@ -1619,6 +1979,7 @@ impl<H: Host> Engine<H> {
                     }
                     Action::Variables(defs) => {
                         run.current_action = Some("variables".into());
+                        self.set_script_last_action(id, rt_idx, "assigning variables".into(), false);
                         let mut staged = Map::new();
                         let mut step_budget = MAX_RUN_VARS_BYTES;
                         let render_res = {
@@ -1645,7 +2006,12 @@ impl<H: Host> Engine<H> {
                                     .filter(|(k, _)| !staged.contains_key(*k))
                                     .map(|(k, v)| 24 + k.len() + value_bytes(v))
                                     .sum();
-                                if kept + vars_bytes(&staged) > MAX_RUN_VARS_BYTES {
+                                let new_run_bytes = kept + vars_bytes(&staged);
+                                let other_bytes: usize =
+                                    self.runs.iter().filter(|(rid, _)| **rid != id).map(|(_, r)| r.vars_bytes).sum();
+                                if new_run_bytes > MAX_RUN_VARS_BYTES
+                                    || other_bytes.saturating_add(new_run_bytes) > MAX_TOTAL_RUN_VARS_BYTES
+                                {
                                     err = Some("variables exceed memory limit".into());
                                 }
                             }
@@ -1657,6 +2023,7 @@ impl<H: Host> Engine<H> {
                         }
                         if let Some(run) = self.runs.get_mut(&id) {
                             run.vars.extend(staged);
+                            run.vars_bytes = vars_bytes(&run.vars);
                         }
                         return true;
                     }
@@ -1789,90 +2156,301 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// Execute an in-engine service call (`automation.*`) from run `id`.
+    /// Execute an in-engine service call (`automation.*` or `script.*`) from run `id`.
     /// Returns whether run `id` continues in this iteration.
     async fn exec_internal(&mut self, id: u64, call: InternalCall) -> bool {
-        if call.domain != "automation" {
-            self.failed(id, &format!("unsupported internal call {}.{}", call.domain, call.service));
-            return false;
-        }
-        let targets = self.matching_targets(&call.entity_ids);
-        if call.service == "trigger" {
-            let caller_depth = self.runs.get(&id).map_or(0, |r| r.call_depth);
-            if caller_depth >= MAX_CALL_DEPTH {
-                self.failed(id, "maximum nested call depth exceeded");
-                return false;
-            }
-            let skip = call.data.get("skip_condition").and_then(Value::as_bool).unwrap_or(true);
-            let w = self.new_id();
-            self.waiters.insert(w, Waiter { left: 1, children: Vec::new(), target: WaiterTarget::Run(id) });
-            if let Some(run) = self.runs.get_mut(&id) {
-                run.waiting_on = Some(w);
-            }
-            for i in targets {
-                if !self.runs.contains_key(&id) || !self.waiters.contains_key(&w) {
-                    break;
-                }
-                let trigger = self.runtimes[i].automation.templated.then(home::called);
-                let Ok(vars) = self.prepare_run_vars(i, None, &trigger) else { continue };
-                if skip || self.conditions_hold(i, &trigger, &vars) {
-                    if let Some(entry) = self.waiters.get_mut(&w) {
-                        entry.left += 1;
+        match call.domain.as_str() {
+            "automation" => {
+                let targets = self.matching_targets("automation", &call.entity_ids);
+                if call.service == "trigger" {
+                    let caller_depth = self.runs.get(&id).map_or(0, |r| r.call_depth);
+                    if caller_depth >= MAX_CALL_DEPTH {
+                        self.failed(id, "maximum nested call depth exceeded");
+                        return false;
                     }
-                    self.start_at(i, None, Some(&call.context), Some(w), trigger, vars, caller_depth + 1, true).await;
-                }
-            }
-            if let Some(entry) = self.waiters.get_mut(&w) {
-                entry.left -= 1;
-                if entry.left == 0 {
-                    self.waiters.remove(&w);
+                    let skip = call.data.get("skip_condition").and_then(Value::as_bool).unwrap_or(true);
+                    let w = self.new_id();
+                    self.waiters.insert(
+                        w,
+                        Waiter { left: 1, children: Vec::new(), changed: Vec::new(), target: WaiterTarget::Run(id) },
+                    );
                     if let Some(run) = self.runs.get_mut(&id) {
-                        run.waiting_on = None;
+                        run.waiting_on = Some(w);
                     }
-                    return self.runs.contains_key(&id);
+                    for i in targets {
+                        if !self.runs.contains_key(&id) || !self.waiters.contains_key(&w) {
+                            break;
+                        }
+                        let trigger = self.runtimes[i].automation().is_some_and(|a| a.templated).then(home::called);
+                        let Ok(vars) = self.prepare_run_vars(i, None, &trigger) else { continue };
+                        if skip || self.conditions_hold(i, &trigger, &vars) {
+                            if let Some(entry) = self.waiters.get_mut(&w) {
+                                entry.left += 1;
+                            }
+                            let stack = self.runs.get(&id).map_or_else(Vec::new, |r| r.call_stack.clone());
+                            self.start_at(i, None, Some(&call.context), Some(w), None, trigger, vars, caller_depth + 1, stack, true)
+                                .await;
+                        }
+                    }
+                    if let Some(entry) = self.waiters.get_mut(&w) {
+                        entry.left -= 1;
+                        if entry.left == 0 {
+                            self.waiters.remove(&w);
+                            if let Some(run) = self.runs.get_mut(&id) {
+                                run.waiting_on = None;
+                            }
+                            return self.runs.contains_key(&id);
+                        }
+                        // At least one child run started; caller waits until release(Some(w)).
+                        self.mark_suspended(id);
+                        return false;
+                    }
+                    // Waiter was already cancelled (e.g. a child stopped this caller run).
+                    return false;
                 }
-                // At least one child run started; caller waits until release(Some(w)).
-                self.mark_suspended(id);
-                return false;
-            }
-            // Waiter was already cancelled (e.g. a child stopped this caller run).
-            return false;
-        }
-        let stop_actions = call.data.get("stop_actions").and_then(coerced_bool).unwrap_or(true);
-        for (idx, &i) in targets.iter().enumerate() {
-            let enabled = self.runtimes[i].enabled;
-            let enable = match call.service.as_str() {
-                "turn_on" => true,
-                "turn_off" => false,
-                "toggle" => !enabled,
-                _ => continue,
-            };
-            if !enable && stop_actions {
-                for run_id in self.runtimes[i].runs.clone() {
-                    self.stop_inner(run_id, true, &targets[idx..]).await;
+                let stop_actions = call.data.get("stop_actions").and_then(coerced_bool).unwrap_or(true);
+                for (idx, &i) in targets.iter().enumerate() {
+                    let enabled = self.runtimes[i].enabled;
+                    let enable = match call.service.as_str() {
+                        "turn_on" => true,
+                        "turn_off" => false,
+                        "toggle" => !enabled,
+                        _ => continue,
+                    };
+                    if !enable && stop_actions {
+                        for run_id in self.runtimes[i].runs.clone() {
+                            self.stop_inner(run_id, true, &targets[idx..]).await;
+                        }
+                    }
+                    if !enable {
+                        self.drop_timers(i);
+                    } else if !enabled {
+                        self.set_times(i);
+                    }
+                    self.runtimes[i].enabled = enable;
+                    self.runtimes[i].context = Some((call.context.clone(), self.host.monotonic()));
+                    self.write_state(i);
                 }
+                if self.depth < NESTED_STARTS {
+                    self.depth += 1;
+                    Box::pin(self.take_events()).await;
+                    self.depth -= 1;
+                }
+                self.runs.contains_key(&id)
             }
-            if !enable {
-                self.drop_timers(i);
-            } else if !enabled {
-                self.set_times(i);
+            "script" => match call.service.as_str() {
+                "turn_on" => {
+                    let caller_depth = self.runs.get(&id).map_or(0, |r| r.call_depth);
+                    if caller_depth >= MAX_CALL_DEPTH {
+                        self.failed(id, "maximum nested call depth exceeded");
+                        return false;
+                    }
+                    let targets = self.matching_targets("script", &call.entity_ids);
+                    let empty = Map::new();
+                    let passed = call.data.get("variables").and_then(Value::as_object).unwrap_or(&empty);
+                    for i in targets {
+                        if !self.runs.contains_key(&id) {
+                            break;
+                        }
+                        let Ok(vars) = self.prepare_script_vars(i, passed) else {
+                            self.failed(id, "failed to prepare script variables");
+                            return false;
+                        };
+                        // Fire-and-forget (`wait=False`) resets the synchronous
+                        // recursion stack and runs eagerly up to its first suspend
+                        // when within `NESTED_STARTS`, deferring beyond that.
+                        if self.depth < NESTED_STARTS {
+                            self.depth += 1;
+                            Box::pin(self.start_at(
+                                i,
+                                None,
+                                Some(&call.context),
+                                None,
+                                None,
+                                TriggerVar::None,
+                                vars,
+                                caller_depth + 1,
+                                Vec::new(),
+                                false,
+                            ))
+                            .await;
+                            self.depth -= 1;
+                        } else {
+                            self.start_at(
+                                i,
+                                None,
+                                Some(&call.context),
+                                None,
+                                None,
+                                TriggerVar::None,
+                                vars,
+                                caller_depth + 1,
+                                Vec::new(),
+                                true,
+                            )
+                            .await;
+                        }
+                    }
+                    self.runs.contains_key(&id)
+                }
+                "turn_off" => {
+                    let targets = self.matching_targets("script", &call.entity_ids);
+                    for (idx, &i) in targets.iter().enumerate() {
+                        for run_id in self.runtimes[i].runs.clone() {
+                            self.stop_inner(run_id, true, &targets[idx..]).await;
+                        }
+                        self.runtimes[i].last_action = None;
+                        self.runtimes[i].context = Some((call.context.clone(), self.host.monotonic()));
+                        self.write_state(i);
+                    }
+                    if self.depth < NESTED_STARTS {
+                        self.depth += 1;
+                        Box::pin(self.take_events()).await;
+                        self.depth -= 1;
+                    }
+                    self.runs.contains_key(&id)
+                }
+                "toggle" => {
+                    let caller_depth = self.runs.get(&id).map_or(0, |r| r.call_depth);
+                    let targets = self.matching_targets("script", &call.entity_ids);
+                    // Snapshot which targets were running before stopping any, so
+                    // toggling [parent, child] does not cancel child and then restart it.
+                    let was_running: Vec<bool> = targets.iter().map(|&i| !self.runtimes[i].runs.is_empty()).collect();
+                    let empty = Map::new();
+                    let passed = call.data.get("variables").and_then(Value::as_object).unwrap_or(&empty);
+                    for (idx, &i) in targets.iter().enumerate() {
+                        if !self.runs.contains_key(&id) {
+                            break;
+                        }
+                        if was_running[idx] {
+                            for run_id in self.runtimes[i].runs.clone() {
+                                self.stop_inner(run_id, true, &targets[idx..]).await;
+                            }
+                            self.runtimes[i].last_action = None;
+                            self.write_state(i);
+                        } else {
+                            if caller_depth >= MAX_CALL_DEPTH {
+                                self.failed(id, "maximum nested call depth exceeded");
+                                return false;
+                            }
+                            let Ok(vars) = self.prepare_script_vars(i, passed) else {
+                                self.failed(id, "failed to prepare script variables");
+                                return false;
+                            };
+                            if self.depth < NESTED_STARTS {
+                                self.depth += 1;
+                                Box::pin(self.start_at(
+                                    i,
+                                    None,
+                                    Some(&call.context),
+                                    None,
+                                    None,
+                                    TriggerVar::None,
+                                    vars,
+                                    caller_depth + 1,
+                                    Vec::new(),
+                                    false,
+                                ))
+                                .await;
+                                self.depth -= 1;
+                            } else {
+                                self.start_at(
+                                    i,
+                                    None,
+                                    Some(&call.context),
+                                    None,
+                                    None,
+                                    TriggerVar::None,
+                                    vars,
+                                    caller_depth + 1,
+                                    Vec::new(),
+                                    true,
+                                )
+                                .await;
+                            }
+                        }
+                    }
+                    if self.depth < NESTED_STARTS {
+                        self.depth += 1;
+                        Box::pin(self.take_events()).await;
+                        self.depth -= 1;
+                    }
+                    self.runs.contains_key(&id)
+                }
+                object_id => {
+                    let caller_depth = self.runs.get(&id).map_or(0, |r| r.call_depth);
+                    if caller_depth >= MAX_CALL_DEPTH {
+                        self.failed(id, "maximum nested call depth exceeded");
+                        return false;
+                    }
+                    let Some(target) = self
+                        .runtimes
+                        .iter()
+                        .position(|rt| !rt.gone && rt.script().is_some_and(|s| s.object_id == object_id))
+                    else {
+                        self.failed(id, &format!("script.{object_id}: no such script"));
+                        return false;
+                    };
+                    let Ok(vars) = self.prepare_script_vars(target, &call.data) else {
+                        self.failed(id, "failed to prepare script variables");
+                        return false;
+                    };
+                    let stack = self.runs.get(&id).map_or_else(Vec::new, |r| r.call_stack.clone());
+                    let w = self.new_id();
+                    self.waiters.insert(
+                        w,
+                        Waiter { left: 2, children: Vec::new(), changed: Vec::new(), target: WaiterTarget::Run(id) },
+                    );
+                    if let Some(run) = self.runs.get_mut(&id) {
+                        run.waiting_on = Some(w);
+                    }
+                    self.start_at(
+                        target,
+                        None,
+                        Some(&call.context),
+                        Some(w),
+                        None,
+                        TriggerVar::None,
+                        vars,
+                        caller_depth + 1,
+                        stack,
+                        true,
+                    )
+                    .await;
+                    if let Some(entry) = self.waiters.get_mut(&w) {
+                        entry.left -= 1;
+                        if entry.left == 0 {
+                            self.waiters.remove(&w);
+                            if let Some(run) = self.runs.get_mut(&id) {
+                                run.waiting_on = None;
+                            }
+                            return self.runs.contains_key(&id);
+                        }
+                        self.mark_suspended(id);
+                        return false;
+                    }
+                    false
+                }
+            },
+            _ => {
+                self.failed(id, &format!("unsupported internal call {}.{}", call.domain, call.service));
+                false
             }
-            self.runtimes[i].enabled = enable;
-            self.runtimes[i].context = Some((call.context.clone(), self.host.monotonic()));
-            self.write_state(i);
         }
-        if self.depth < NESTED_STARTS {
-            self.depth += 1;
-            Box::pin(self.take_events()).await;
-            self.depth -= 1;
-        }
-        self.runs.contains_key(&id)
     }
 
-    fn matching_targets(&self, entity_ids: &[String]) -> Vec<usize> {
+    fn matching_targets(&self, domain: &str, entity_ids: &[String]) -> Vec<usize> {
         let all = entity_ids.iter().any(|e| e == "all");
         (0..self.runtimes.len())
-            .filter(|&i| !self.runtimes[i].gone && (all || entity_ids.contains(&self.runtimes[i].entity_id)))
+            .filter(|&i| {
+                let rt = &self.runtimes[i];
+                let kind_ok = match domain {
+                    "automation" => rt.is_automation(),
+                    "script" => rt.is_script(),
+                    _ => false,
+                };
+                kind_ok && !rt.gone && (all || entity_ids.contains(&rt.entity_id))
+            })
             .collect()
     }
 
@@ -1890,8 +2468,18 @@ impl<H: Host> Engine<H> {
         let Some(run) = self.runs.remove(&id) else { return };
         let rt = &mut self.runtimes[run.rt];
         rt.runs.retain(|r| *r != id);
-        self.write_state(run.rt);
+        if rt.runs.is_empty() {
+            rt.last_action = None;
+        }
+        let written = self.write_state(run.rt);
+        if let Some(w) = run.announce_waiter
+            && let Some(state) = written
+            && let Some(entry) = self.waiters.get_mut(&w)
+        {
+            entry.changed.push(state);
+        }
         self.release(run.waiter);
+        self.release(run.announce_waiter);
         self.wake_next_queued(run.rt);
     }
 
@@ -1906,6 +2494,9 @@ impl<H: Host> Engine<H> {
         while let Some((id, is_child)) = stack.pop() {
             let Some(run) = self.runs.remove(&id) else { continue };
             self.runtimes[run.rt].runs.retain(|r| *r != id);
+            if self.runtimes[run.rt].runs.is_empty() {
+                self.runtimes[run.rt].last_action = None;
+            }
             if is_child && write_children && !touched_children.contains(&run.rt) {
                 touched_children.push(run.rt);
             }
@@ -1923,6 +2514,7 @@ impl<H: Host> Engine<H> {
                 self.host.cancel(token).await;
             }
             self.release(run.waiter);
+            self.release(run.announce_waiter);
         }
         for child_rt in touched_children {
             if !pending_writes.contains(&child_rt) {
@@ -1948,7 +2540,7 @@ impl<H: Host> Engine<H> {
         waiters.sort_unstable_by_key(|(id, _)| *id);
         for (_, waiter) in waiters {
             if let WaiterTarget::External(reply) = waiter.target {
-                self.host.answer(reply, Ok(Vec::new()));
+                self.host.answer(reply, Ok(waiter.changed));
             }
         }
     }
@@ -1961,7 +2553,7 @@ impl<H: Host> Engine<H> {
                 && let Some(entry) = self.waiters.remove(&w)
             {
                 match entry.target {
-                    WaiterTarget::External(reply) => self.host.answer(reply, Ok(Vec::new())),
+                    WaiterTarget::External(reply) => self.host.answer(reply, Ok(entry.changed)),
                     WaiterTarget::Run(caller_id) => {
                         if let Some(run) = self.runs.get_mut(&caller_id) {
                             run.waiting_on = None;
@@ -1973,9 +2565,121 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// A call to `automation.turn_on`, `turn_off`, `toggle` or `trigger`.
+    /// A call to `automation.*` or `script.*` (except `reload`, handled by the host).
     pub async fn command(&mut self, cmd: Command<H::Reply>) {
-        let targets = self.matching_targets(&cmd.entity_ids);
+        if cmd.domain == "script" {
+            match cmd.service.as_str() {
+                "turn_on" => {
+                    let targets = self.matching_targets("script", &cmd.entity_ids);
+                    let empty = Map::new();
+                    let passed = cmd.data.get("variables").and_then(Value::as_object).unwrap_or(&empty);
+                    let mut prepared = Vec::with_capacity(targets.len());
+                    for i in targets {
+                        let Ok(vars) = self.prepare_script_vars(i, passed) else {
+                            self.host.answer(cmd.reply, Err("failed to prepare script variables".into()));
+                            return;
+                        };
+                        prepared.push((i, vars));
+                    }
+                    let w = self.new_id();
+                    self.waiters.insert(
+                        w,
+                        Waiter { left: 1, children: Vec::new(), changed: Vec::new(), target: WaiterTarget::External(cmd.reply) },
+                    );
+                    for (i, vars) in prepared {
+                        if let Some(entry) = self.waiters.get_mut(&w) {
+                            entry.left += 1;
+                        }
+                        self.start_at(i, None, Some(&cmd.context), None, Some(w), TriggerVar::None, vars, 0, Vec::new(), false)
+                            .await;
+                    }
+                    self.release(Some(w));
+                }
+                "turn_off" => {
+                    let targets = self.matching_targets("script", &cmd.entity_ids);
+                    let mut changed = Vec::new();
+                    for (idx, &i) in targets.iter().enumerate() {
+                        for id in self.runtimes[i].runs.clone() {
+                            self.stop_inner(id, true, &targets[idx..]).await;
+                        }
+                        self.runtimes[i].last_action = None;
+                        self.runtimes[i].context = Some((cmd.context.clone(), self.host.monotonic()));
+                        if let Some(state) = self.write_state(i) {
+                            changed.push(state);
+                        }
+                    }
+                    self.host.answer(cmd.reply, Ok(changed));
+                }
+                "toggle" => {
+                    let targets = self.matching_targets("script", &cmd.entity_ids);
+                    // Snapshot which targets were running before stopping any, so
+                    // toggling [parent, child] does not cancel child and then restart it.
+                    let was_running: Vec<bool> = targets.iter().map(|&i| !self.runtimes[i].runs.is_empty()).collect();
+                    let empty = Map::new();
+                    let passed = cmd.data.get("variables").and_then(Value::as_object).unwrap_or(&empty);
+                    let mut prepared: Vec<Option<Map<String, Value>>> = Vec::with_capacity(targets.len());
+                    for (&i, &running) in targets.iter().zip(&was_running) {
+                        if running {
+                            prepared.push(None);
+                        } else {
+                            let Ok(vars) = self.prepare_script_vars(i, passed) else {
+                                self.host.answer(cmd.reply, Err("failed to prepare script variables".into()));
+                                return;
+                            };
+                            prepared.push(Some(vars));
+                        }
+                    }
+                    let w = self.new_id();
+                    self.waiters.insert(
+                        w,
+                        Waiter { left: 1, children: Vec::new(), changed: Vec::new(), target: WaiterTarget::External(cmd.reply) },
+                    );
+                    for (idx, (&i, vars)) in targets.iter().zip(prepared).enumerate() {
+                        if let Some(vars) = vars {
+                            if let Some(entry) = self.waiters.get_mut(&w) {
+                                entry.left += 1;
+                            }
+                            self.start_at(i, None, Some(&cmd.context), None, Some(w), TriggerVar::None, vars, 0, Vec::new(), false)
+                                .await;
+                        } else {
+                            for id in self.runtimes[i].runs.clone() {
+                                self.stop_inner(id, true, &targets[idx..]).await;
+                            }
+                            self.runtimes[i].last_action = None;
+                            // HA's `ToggleEntity.async_toggle` calls `async_turn_off`
+                            // without overwriting `self._context`, so state_changed keeps
+                            // the existing context and is excluded from the REST response.
+                            self.write_state(i);
+                        }
+                    }
+                    self.release(Some(w));
+                }
+                object_id => {
+                    let Some(target) = self
+                        .runtimes
+                        .iter()
+                        .position(|rt| !rt.gone && rt.script().is_some_and(|s| s.object_id == object_id))
+                    else {
+                        self.host.answer(cmd.reply, Err(format!("script.{object_id}: no such script")));
+                        return;
+                    };
+                    let Ok(vars) = self.prepare_script_vars(target, &cmd.data) else {
+                        self.host.answer(cmd.reply, Err("failed to prepare script variables".into()));
+                        return;
+                    };
+                    let w = self.new_id();
+                    self.waiters.insert(
+                        w,
+                        Waiter { left: 2, children: Vec::new(), changed: Vec::new(), target: WaiterTarget::External(cmd.reply) },
+                    );
+                    self.start_at(target, None, Some(&cmd.context), Some(w), None, TriggerVar::None, vars, 0, Vec::new(), true)
+                        .await;
+                    self.release(Some(w));
+                }
+            }
+            return;
+        }
+        let targets = self.matching_targets("automation", &cmd.entity_ids);
         if cmd.service == "trigger" {
             // A manual trigger runs even when the automation is off, and
             // skips the conditions unless told otherwise. The call returns
@@ -1983,9 +2687,12 @@ impl<H: Host> Engine<H> {
             // every run is started, so none can answer it early.
             let skip = cmd.data.get("skip_condition").and_then(Value::as_bool).unwrap_or(true);
             let w = self.new_id();
-            self.waiters.insert(w, Waiter { left: 1, children: Vec::new(), target: WaiterTarget::External(cmd.reply) });
+            self.waiters.insert(
+                w,
+                Waiter { left: 1, children: Vec::new(), changed: Vec::new(), target: WaiterTarget::External(cmd.reply) },
+            );
             for i in targets {
-                let trigger = self.runtimes[i].automation.templated.then(home::called);
+                let trigger = self.runtimes[i].automation().is_some_and(|a| a.templated).then(home::called);
                 let Ok(vars) = self.prepare_run_vars(i, None, &trigger) else { continue };
                 if skip || self.conditions_hold(i, &trigger, &vars) {
                     if let Some(entry) = self.waiters.get_mut(&w) {
@@ -2033,17 +2740,37 @@ impl<H: Host> Engine<H> {
         rt.context.take_if(|(_, at)| now.saturating_sub(*at) >= CONTEXT_RECENT);
         let context = rt.context.as_ref().map_or_else(|| self.host.context(), |(context, _)| context.clone());
         let mut attrs = Map::new();
-        if let Some(id) = &rt.automation.id {
-            attrs.insert("id".into(), json!(id));
-        }
-        attrs.insert("last_triggered".into(), json!(rt.last_triggered.as_ref().map(format_ts)));
-        attrs.insert("mode".into(), json!(rt.automation.mode));
-        attrs.insert("current".into(), json!(rt.runs.len()));
-        if matches!(rt.automation.mode.as_str(), "queued" | "parallel") {
-            attrs.insert("max".into(), json!(rt.automation.max));
-        }
-        attrs.insert("friendly_name".into(), json!(rt.automation.alias));
-        let (entity_id, state) = (rt.entity_id.clone(), if rt.enabled { "on" } else { "off" });
+        let (entity_id, state) = match &rt.kind {
+            RuntimeKind::Automation(auto) => {
+                if let Some(id) = &auto.id {
+                    attrs.insert("id".into(), json!(id));
+                }
+                attrs.insert("last_triggered".into(), json!(rt.last_triggered.as_ref().map(format_ts)));
+                attrs.insert("mode".into(), json!(auto.mode));
+                attrs.insert("current".into(), json!(rt.runs.len()));
+                if matches!(auto.mode.as_str(), "queued" | "parallel") {
+                    attrs.insert("max".into(), json!(auto.max));
+                }
+                attrs.insert("friendly_name".into(), json!(auto.alias));
+                (rt.entity_id.clone(), if rt.enabled { "on" } else { "off" })
+            }
+            RuntimeKind::Script(script) => {
+                attrs.insert("last_triggered".into(), json!(rt.last_triggered.as_ref().map(format_ts)));
+                attrs.insert("mode".into(), json!(script.mode));
+                attrs.insert("current".into(), json!(rt.runs.len()));
+                if matches!(script.mode.as_str(), "queued" | "parallel") {
+                    attrs.insert("max".into(), json!(script.max));
+                }
+                if let Some(last_action) = &rt.last_action {
+                    attrs.insert("last_action".into(), json!(last_action));
+                }
+                attrs.insert("friendly_name".into(), json!(script.alias));
+                if let Some(icon) = &script.icon {
+                    attrs.insert("icon".into(), json!(icon));
+                }
+                (rt.entity_id.clone(), if rt.runs.is_empty() { "off" } else { "on" })
+            }
+        };
         self.host.write(&entity_id, state, attrs, context)
     }
 }
@@ -2216,7 +2943,7 @@ mod tests {
                 Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
                 v => vec![v.as_str().unwrap_or_default().to_string()],
             }).unwrap_or_default();
-            if action.domain == "automation" {
+            if matches!(action.domain.as_str(), "automation" | "script") {
                 return Ok(PreparedCall::Internal(Box::new(InternalCall {
                     domain: action.domain,
                     service: action.service,
@@ -2280,7 +3007,7 @@ mod tests {
 
     fn command(engine: &mut Engine<Fake>, service: &str, reply: u32) {
         let context = engine.host().context();
-        block_on(engine.command(Command { service: service.into(), entity_ids: vec!["all".into()], data: Map::new(), context, reply }));
+        block_on(engine.command(Command { domain: "automation".into(), service: service.into(), entity_ids: vec!["all".into()], data: Map::new(), context, reply }));
     }
 
     fn current(engine: &Engine<Fake>, id: &str) -> u64 {
@@ -2458,7 +3185,7 @@ mod tests {
         block_on(engine.settle());
         let context = engine.host().context();
         let entity_ids = vec!["automation.keep".into(), "automation.change".into()];
-        block_on(engine.command(Command { service: "turn_off".into(), entity_ids, data: Map::new(), context, reply: 1 }));
+        block_on(engine.command(Command { domain: "automation".into(), service: "turn_off".into(), entity_ids, data: Map::new(), context, reply: 1 }));
         let before = engine.host().fired.len();
         reload(&mut engine, vec![
             with_id("keep", "Keep", "switch.k", "switch.x"),
@@ -2914,6 +3641,7 @@ mod tests {
             let service = if n % 2 == 0 { "turn_off" } else { "turn_on" };
             let context = engine.host().context();
             block_on(engine.command(Command {
+                domain: "automation".into(),
                 service: service.into(),
                 entity_ids: vec!["all".into()],
                 data: Map::new(),
@@ -3060,7 +3788,7 @@ mod tests {
         assert!(matches!(&started[0].data, EventData::Custom(d) if d["entity_id"] == "automation.b"));
         let context = engine.host().context();
         block_on(engine.reload(Vec::new(), context, 0));
-        assert!(engine.runtimes.iter().all(|r| r.gone && r.automation.raw.is_null()));
+        assert!(engine.runtimes.iter().all(|r| r.gone && r.automation().is_some_and(|a| a.raw.is_null())));
         assert_eq!(engine.registered().len(), 2, "their entity ids are still theirs");
     }
 
@@ -3401,6 +4129,7 @@ mod tests {
         // Turn off caller -> cancels child's run 1 and wakes queued run 2
         let ctx = engine.host().context();
         block_on(engine.command(Command {
+            domain: "automation".into(),
             service: "turn_off".into(),
             entity_ids: vec!["automation.caller".into()],
             data: Map::new(),
@@ -3441,6 +4170,7 @@ mod tests {
         // Turn off child directly -> unblocks caller so switch.after toggles
         let ctx = engine.host().context();
         block_on(engine.command(Command {
+            domain: "automation".into(),
             service: "turn_off".into(),
             entity_ids: vec!["automation.child".into()],
             data: Map::new(),
@@ -3506,6 +4236,7 @@ mod tests {
             // Mid-flight turn_off on one automation
             let ctx = engine.host().context();
             block_on(engine.command(Command {
+                domain: "automation".into(),
                 service: "turn_off".into(),
                 entity_ids: vec![format!("automation.a{}", stop_target % n)],
                 data: Map::new(),
@@ -3581,6 +4312,7 @@ mod tests {
         assert!(block_on(engine.iterate()));
         let ctx = engine.host().context();
         block_on(engine.command(Command {
+            domain: "automation".into(),
             service: "turn_off".into(),
             entity_ids: vec!["automation.boom".into()],
             data: Map::new(),
@@ -3626,6 +4358,7 @@ mod tests {
         assert_eq!(engine.host().states.get("automation.child_off").unwrap().attributes["current"], json!(1));
         let ctx = engine.host().context();
         block_on(engine.command(Command {
+            domain: "automation".into(),
             service: "turn_off".into(),
             entity_ids: vec!["automation.child_off".into(), "automation.caller_a".into()],
             data: Map::new(),
@@ -3656,6 +4389,7 @@ mod tests {
         // Queue a second independent run on child_q
         let ctx = engine.host().context();
         block_on(engine.command(Command {
+            domain: "automation".into(),
             service: "trigger".into(),
             entity_ids: vec!["automation.child_q".into()],
             data: Map::new(),
@@ -3667,6 +4401,7 @@ mod tests {
         // Toggle both caller_q (on->off, stopping run 1 of child_q) and child_q (off->on)
         let ctx = engine.host().context();
         block_on(engine.command(Command {
+            domain: "automation".into(),
             service: "toggle".into(),
             entity_ids: vec!["automation.caller_q".into(), "automation.child_q".into()],
             data: Map::new(),
@@ -3708,5 +4443,273 @@ mod tests {
         assert_eq!(engine.running(), 0);
         assert!(engine.waiters.is_empty());
         assert_eq!(engine.host().states.get("automation.second").unwrap().attributes["current"], json!(0));
+    }
+
+    #[test]
+    fn scripts_call_wait_cancel_reload_and_bound_recursion() {
+        let slow = Script::parse("slow", &json!({
+            "alias": "Slow",
+            "sequence": [
+                {"delay": 10},
+                {"action": "switch.turn_on", "target": {"entity_id": "switch.done"}}
+            ]
+        })).unwrap();
+        let outer = Script::parse("outer", &json!({
+            "alias": "Outer",
+            "sequence": [
+                {"action": "script.slow"},
+                {"action": "switch.turn_on", "target": {"entity_id": "switch.after"}}
+            ]
+        })).unwrap();
+        let rec = Script::parse("rec", &json!({
+            "alias": "Recursive",
+            "mode": "parallel",
+            "max": 100,
+            "sequence": [{"action": "script.rec"}]
+        })).unwrap();
+        let mut engine = Engine::with_registry_and_scripts(Fake::new(), vec![], vec![slow, outer, rec], vec![]);
+        assert_eq!(engine.host().states.get("script.slow").unwrap().state, "off");
+
+        // Direct call to outer waits on slow; turning off outer cancels slow and clears last_action.
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "script".into(),
+            service: "turn_on".into(),
+            entity_ids: vec!["script.outer".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.host().states.get("script.outer").unwrap().state, "on");
+        assert_eq!(engine.host().states.get("script.slow").unwrap().state, "on");
+        assert_eq!(engine.host().states.get("script.slow").unwrap().attributes["last_action"], json!("delay 0:00:10"));
+
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "script".into(),
+            service: "turn_off".into(),
+            entity_ids: vec!["script.outer".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 2,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+        assert_eq!(engine.host().states.get("script.outer").unwrap().state, "off");
+        assert_eq!(engine.host().states.get("script.slow").unwrap().state, "off");
+        assert!(!engine.host().states.get("script.slow").unwrap().attributes.contains_key("last_action"));
+
+        // Recursive parallel script hits MAX_CALL_DEPTH cleanly without overflowing stack or leaking waiters.
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "script".into(),
+            service: "rec".into(),
+            entity_ids: vec![],
+            data: Map::new(),
+            context: ctx,
+            reply: 3,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+        assert!(engine.host().answers.iter().any(|(r, _)| *r == 3));
+        assert!(engine.host().log.iter().any(|m| m.contains("maximum nested call depth")));
+
+        // Reload removes dropped scripts (unavailable, no id) and keeps unchanged ones.
+        let keep = Script::parse("slow", &json!({
+            "alias": "Slow",
+            "sequence": [
+                {"delay": 10},
+                {"action": "switch.turn_on", "target": {"entity_id": "switch.done"}}
+            ]
+        })).unwrap();
+        block_on(engine.reload_scripts(vec![keep]));
+        assert_eq!(engine.script_names(), vec!["slow".to_string()]);
+        let dropped = engine.host().states.get("script.outer").unwrap();
+        assert_eq!(dropped.state, "unavailable");
+        assert_eq!(dropped.attributes["restored"], json!(true));
+        assert!(!dropped.attributes.contains_key("id"));
+    }
+
+    #[test]
+    fn script_queued_and_restart_recursion_and_multitarget_toggle() {
+        // Defect #1: direct & mutual queued recursion + restart self-recursion are refused cleanly.
+        let qself = Script::parse("qself", &json!({
+            "alias": "QSelf",
+            "mode": "queued",
+            "max": 2,
+            "sequence": [{"action": "script.qself"}]
+        })).unwrap();
+        let qa = Script::parse("qa", &json!({
+            "alias": "QA",
+            "mode": "queued",
+            "max": 2,
+            "sequence": [{"action": "script.qb"}]
+        })).unwrap();
+        let qb = Script::parse("qb", &json!({
+            "alias": "QB",
+            "mode": "single",
+            "sequence": [{"action": "script.qa"}]
+        })).unwrap();
+        let rself = Script::parse("rself", &json!({
+            "alias": "RSelf",
+            "mode": "restart",
+            "sequence": [{"action": "script.rself"}]
+        })).unwrap();
+        let inner = Script::parse("inner", &json!({
+            "alias": "Inner",
+            "sequence": [{"delay": 60}]
+        })).unwrap();
+        let outer = Script::parse("outer", &json!({
+            "alias": "Outer",
+            "sequence": [{"action": "script.inner"}]
+        })).unwrap();
+        let mut engine =
+            Engine::with_registry_and_scripts(Fake::new(), vec![], vec![qself, qa, qb, rself, outer, inner], vec![]);
+
+        for (reply, svc) in [(1, "qself"), (2, "qa"), (3, "rself")] {
+            let ctx = engine.host().context();
+            block_on(engine.command(Command {
+                domain: "script".into(),
+                service: svc.into(),
+                entity_ids: vec![],
+                data: Map::new(),
+                context: ctx,
+                reply,
+            }));
+            block_on(engine.settle());
+            assert_eq!(engine.running(), 0, "{svc} must not deadlock or spin");
+            assert!(engine.waiters.is_empty(), "{svc} leaked waiter");
+            assert!(engine.host().answers.iter().any(|(r, _)| *r == reply));
+        }
+        assert!(engine.host().log.iter().filter(|m| m.contains("Disallowed recursion detected")).count() >= 3);
+
+        // Defect #3: toggling [outer, inner] while both running leaves BOTH off.
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "script".into(),
+            service: "turn_on".into(),
+            entity_ids: vec!["script.outer".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 4,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.host().states.get("script.outer").unwrap().state, "on");
+        assert_eq!(engine.host().states.get("script.inner").unwrap().state, "on");
+
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "script".into(),
+            service: "toggle".into(),
+            entity_ids: vec!["script.outer".into(), "script.inner".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 5,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert_eq!(engine.host().states.get("script.outer").unwrap().state, "off");
+        assert_eq!(engine.host().states.get("script.inner").unwrap().state, "off");
+    }
+
+    proptest::proptest! {
+        /// Any random graph of script calls (`script.<id>`, `turn_on`, `turn_off`,
+        /// `toggle`) across all four modes terminates cleanly without panicking,
+        /// leaking waiters/runs, or leaving stale `state`/`current`/`last_action`.
+        #[test]
+        fn random_script_call_graphs_never_leak_or_panic(
+            modes in proptest::collection::vec(0usize..4, 2..5),
+            edges in proptest::collection::vec((0usize..4, 0usize..4, 0usize..4), 1..10),
+            stop_target in 0usize..4,
+        ) {
+            let mode_names = ["single", "restart", "queued", "parallel"];
+            let n = modes.len();
+            let mut scripts = Vec::new();
+            for (i, &m) in modes.iter().enumerate() {
+                let mut seq = Vec::new();
+                for &(src, dst, kind) in &edges {
+                    if src % n == i {
+                        let target = format!("s{}", dst % n);
+                        match kind {
+                            0 => seq.push(json!({"action": format!("script.{target}")})),
+                            1 => seq.push(json!({"action": "script.turn_on", "target": {"entity_id": format!("script.{target}")}})),
+                            2 => seq.push(json!({"action": "script.turn_off", "target": {"entity_id": format!("script.{target}")}})),
+                            _ => seq.push(json!({"action": "script.toggle", "target": {"entity_id": format!("script.{target}")}})),
+                        }
+                    }
+                }
+                seq.push(json!({"delay": 1}));
+                let mut obj = Map::new();
+                obj.insert("alias".into(), json!(format!("S{i}")));
+                obj.insert("mode".into(), json!(mode_names[m]));
+                if matches!(mode_names[m], "queued" | "parallel") {
+                    obj.insert("max".into(), json!(3));
+                }
+                obj.insert("sequence".into(), Value::Array(seq));
+                scripts.push(Script::parse(&format!("s{i}"), &Value::Object(obj)).unwrap());
+            }
+            let mut engine = Engine::with_registry_and_scripts(Fake::new(), vec![], scripts, vec![]);
+            let ctx = engine.host().context();
+            block_on(engine.command(Command {
+                domain: "script".into(),
+                service: "turn_on".into(),
+                entity_ids: vec!["script.s0".into()],
+                data: Map::new(),
+                context: ctx,
+                reply: 1,
+            }));
+            for _ in 0..4 {
+                if !block_on(engine.iterate()) {
+                    break;
+                }
+            }
+            let ctx = engine.host().context();
+            block_on(engine.command(Command {
+                domain: "script".into(),
+                service: "turn_off".into(),
+                entity_ids: vec![format!("script.s{}", stop_target % n)],
+                data: Map::new(),
+                context: ctx,
+                reply: 2,
+            }));
+            for _ in 0..5 {
+                engine.host_mut().elapsed += Duration::from_secs(2);
+                block_on(engine.settle());
+            }
+            // Mid-flight invariants hold even when a queued script deadlocks waiting on itself.
+            let total_rt_runs: usize = engine.runtimes.iter().map(|rt| rt.runs.len()).sum();
+            proptest::prop_assert_eq!(total_rt_runs, engine.running());
+            for (i, rt) in engine.runtimes.iter().enumerate() {
+                let st = engine.host().states.get(&format!("script.s{i}")).unwrap();
+                let expected_state = if rt.runs.is_empty() { "off" } else { "on" };
+                proptest::prop_assert_eq!(st.state.as_str(), expected_state);
+                proptest::prop_assert_eq!(&st.attributes["current"], &json!(rt.runs.len()));
+                if rt.runs.is_empty() {
+                    proptest::prop_assert!(!st.attributes.contains_key("last_action"));
+                }
+            }
+            // Turning off all scripts breaks any queued self-wait deadlocks cleanly.
+            let ctx = engine.host().context();
+            block_on(engine.command(Command {
+                domain: "script".into(),
+                service: "turn_off".into(),
+                entity_ids: vec!["all".into()],
+                data: Map::new(),
+                context: ctx,
+                reply: 3,
+            }));
+            block_on(engine.settle());
+            proptest::prop_assert_eq!(engine.running(), 0);
+            proptest::prop_assert!(engine.waiters.is_empty());
+            for i in 0..n {
+                let st = engine.host().states.get(&format!("script.s{i}")).unwrap();
+                proptest::prop_assert_eq!(st.state.as_str(), "off");
+                proptest::prop_assert_eq!(&st.attributes["current"], &json!(0));
+                proptest::prop_assert!(!st.attributes.contains_key("last_action"));
+            }
+        }
     }
 }

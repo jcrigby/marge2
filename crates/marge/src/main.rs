@@ -123,6 +123,18 @@ async fn main() {
     };
     let hub = Arc::new(hub::Hub::with(token, storage, restore, clock, ids, time_zone));
 
+    // No scripts.yaml is none, as on a fresh install. One that is there and
+    // cannot be used stops Marge, matching automations.yaml.
+    let scripts = match config_dir.as_deref() {
+        Some(dir) if !dir.join("scripts.yaml").exists() => {
+            tracing::warn!(dir = %dir.display(), "no scripts.yaml, so no scripts");
+            Vec::new()
+        }
+        Some(dir) => automation::read_scripts(dir).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
+        None => Vec::new(),
+    };
+    let known_scripts: std::collections::HashSet<String> = scripts.iter().map(|s| s.object_id.clone()).collect();
+
     // No automations.yaml is none, as on a fresh install, where the
     // oracle writes an empty one. One that is there and cannot be used
     // stops Marge, as it puts the oracle in recovery mode, running none of
@@ -132,14 +144,14 @@ async fn main() {
             tracing::warn!(dir = %dir.display(), "no automations.yaml, so no automations");
             Vec::new()
         }
-        Some(dir) => automation::read(dir).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
+        Some(dir) => automation::read(dir, &known_scripts).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
         None => Vec::new(),
     };
     let registered = match &hub.storage {
         Some(s) => s.load(automation::REGISTRY_FILE).unwrap_or_else(|e| unreadable(e)).unwrap_or_default(),
         None => Vec::new(),
     };
-    let mut core = vec![("automation", automation::spawn(hub.clone(), automations, registered, config_dir))];
+    let mut core = vec![("automation", automation::spawn(hub.clone(), automations, scripts, registered, config_dir))];
 
     if let Some(settings) = mqtt_settings {
         let (network, platform) = mqtt::spawn(hub.clone(), settings, registry, save_states);

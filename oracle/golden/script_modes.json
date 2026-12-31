@@ -1,0 +1,1964 @@
+{
+ "metrics": {
+  "boot_s": 3.287,
+  "cpu_s": 4.42,
+  "idle_rss_mb": 288.9,
+  "peak_rss_mb": 289.1,
+  "step_max_ms": 10.48,
+  "step_median_ms": 8.76
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "c21f713ac30a93f9",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "S Parallel",
+     "last_triggered": "<ts>",
+     "max": 2,
+     "mode": "parallel"
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.s_parallel",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "S Queued",
+     "last_triggered": "<ts>",
+     "max": 2,
+     "mode": "queued"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.s_queued",
+    "last_changed": "t6",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "S Restart",
+     "last_triggered": "<ts>",
+     "mode": "restart"
+    },
+    "context": {
+     "id": "ctx18",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.s_restart",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "S Single",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "script.s_single",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "off"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_single",
+       "variables": {
+        "n": 1
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_single",
+        "variables": {
+         "n": 1
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_single",
+       "item_id": "s_single",
+       "name": "S Single",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:1",
+        "topic": "out/single"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "single_1",
+    "mqtt": [
+     {
+      "payload": "start:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/single"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_single",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Single",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_single",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Single",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 2
+      },
+      "method": "POST",
+      "path": "/api/services/script/s_single"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "s_single",
+       "service_data": {
+        "n": 2
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_single",
+       "item_id": "s_single",
+       "name": "S Single",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "single_2_refused",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_restart",
+       "variables": {
+        "n": 1
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_restart",
+        "variables": {
+         "n": 1
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_restart",
+       "item_id": "s_restart",
+       "name": "S Restart",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:1",
+        "topic": "out/restart"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "restart_1",
+    "mqtt": [
+     {
+      "payload": "start:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/restart"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_restart",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Restart",
+        "last_triggered": null,
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_restart",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_restart",
+       "variables": {
+        "n": 2
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_restart",
+        "variables": {
+         "n": 2
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_restart",
+       "item_id": "s_restart",
+       "name": "S Restart",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:2",
+        "topic": "out/restart"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "restart_2",
+    "mqtt": [
+     {
+      "payload": "start:2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/restart"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_restart",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_queued",
+       "variables": {
+        "n": 1
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_queued",
+        "variables": {
+         "n": 1
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_queued",
+       "item_id": "s_queued",
+       "name": "S Queued",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:1",
+        "topic": "out/queued"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "queued_1",
+    "mqtt": [
+     {
+      "payload": "start:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/queued"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_queued",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Queued",
+        "last_triggered": null,
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_queued",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_queued",
+       "variables": {
+        "n": 2
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_queued",
+        "variables": {
+         "n": 2
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_queued",
+       "item_id": "s_queued",
+       "name": "S Queued",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "queued_2",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 2,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_queued",
+      "new_state": {
+       "attributes": {
+        "current": 2,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 3
+      },
+      "method": "POST",
+      "path": "/api/services/script/s_queued"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "s_queued",
+       "service_data": {
+        "n": 3
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_queued",
+       "item_id": "s_queued",
+       "name": "S Queued",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "queued_3_refused",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_parallel",
+       "variables": {
+        "n": 1
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_parallel",
+        "variables": {
+         "n": 1
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_parallel",
+       "item_id": "s_parallel",
+       "name": "S Parallel",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:1",
+        "topic": "out/parallel"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "parallel_1",
+    "mqtt": [
+     {
+      "payload": "start:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/parallel"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_parallel",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Parallel",
+        "last_triggered": null,
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_parallel",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.s_parallel",
+       "variables": {
+        "n": 2
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.s_parallel",
+        "variables": {
+         "n": 2
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_parallel",
+       "item_id": "s_parallel",
+       "name": "S Parallel",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:2",
+        "topic": "out/parallel"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "parallel_2",
+    "mqtt": [
+     {
+      "payload": "start:2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/parallel"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 2,
+        "friendly_name": "S Parallel",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.s_parallel",
+      "new_state": {
+       "attributes": {
+        "current": 2,
+        "friendly_name": "S Parallel",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 3
+      },
+      "method": "POST",
+      "path": "/api/services/script/s_parallel"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "s_parallel",
+       "service_data": {
+        "n": 3
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.s_parallel",
+       "item_id": "s_parallel",
+       "name": "S Parallel",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "parallel_3_refused",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "advance": 60
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:1",
+        "topic": "out/single"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:2",
+        "topic": "out/restart"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:1",
+        "topic": "out/queued"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:1",
+        "topic": "out/parallel"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:2",
+        "topic": "out/parallel"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:2",
+        "topic": "out/queued"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "advance_first_60s",
+    "mqtt": [
+     {
+      "payload": "end:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/parallel"
+     },
+     {
+      "payload": "end:2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/parallel"
+     },
+     {
+      "payload": "end:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/queued"
+     },
+     {
+      "payload": "start:2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/queued"
+     },
+     {
+      "payload": "end:2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/restart"
+     },
+     {
+      "payload": "end:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/single"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_parallel",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_action": "call service",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 2,
+        "friendly_name": "S Parallel",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_parallel",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Parallel",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Parallel",
+        "last_action": "call service",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_parallel",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_queued",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_action": "call service",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 2,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_queued",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_action": "call service",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_restart",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Restart",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Restart",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "restart"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_restart",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_single",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Single",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Single",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.s_single",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 60
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:2",
+        "topic": "out/queued"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "advance_second_60s",
+    "mqtt": [
+     {
+      "payload": "end:2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/queued"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.s_queued",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "S Queued",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "S Queued",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "max": 2,
+        "mode": "queued"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.s_queued",
+       "last_changed": "t1",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

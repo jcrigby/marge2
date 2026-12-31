@@ -29,6 +29,15 @@ pub enum Document {
     Other,
 }
 
+/// What a file holds, as far as a mapping of named entries (`scripts.yaml`) is concerned.
+#[derive(Debug, PartialEq)]
+pub enum MappingDocument {
+    Empty,
+    /// Ordered `(key, entry)` pairs; per-entry YAML errors only fail that entry.
+    Mapping(Vec<(String, Result<Value, String>)>),
+    Other,
+}
+
 /// How deep lists and mappings may nest, aliases followed.
 const DEEPEST: usize = 128;
 /// How much a file may come to with its aliases written out: one for each
@@ -99,6 +108,52 @@ pub fn read(text: &str) -> Result<Document, String> {
         });
     }
     Ok(Document::List(out))
+}
+
+/// Read a top-level YAML mapping (such as `scripts.yaml`) with per-entry error
+/// isolation: an unheld tag or unsupported scalar inside one entry only fails
+/// that entry, not the whole file. Duplicate keys keep the last value in the
+/// place of the first, matching PyYAML.
+pub fn read_mapping(text: &str) -> Result<MappingDocument, String> {
+    let mut budget = Budget(LARGEST);
+    let Some(root) = tree(text, &mut budget)? else { return Ok(MappingDocument::Empty) };
+    let entries = match &*root {
+        Node::Held(Value::Null) => return Ok(MappingDocument::Empty),
+        Node::Mapping(entries, _) => entries,
+        Node::Unheld(why) => return Err(why.clone()),
+        _ => return Ok(MappingDocument::Other),
+    };
+    let mut last: HashMap<String, &Node> = HashMap::with_capacity(entries.len());
+    let mut order: Vec<Result<String, String>> = Vec::with_capacity(entries.len());
+    for (k, v) in entries {
+        let key = match &**k {
+            Node::Held(Value::String(s)) => s.clone(),
+            Node::Equals => "=".to_string(),
+            _ => {
+                order.push(Err("a mapping key that is not text is not implemented".into()));
+                continue;
+            }
+        };
+        if last.insert(key.clone(), v).is_none() {
+            order.push(Ok(key));
+        }
+    }
+    let mut out = Vec::with_capacity(order.len());
+    for item in order {
+        match item {
+            Ok(key) => {
+                let node = last[&key];
+                let entry = match value(node, &mut budget) {
+                    Ok(v) => Ok(v),
+                    Err(Stop::Entry(why)) => Err(why),
+                    Err(Stop::File(why)) => return Err(why),
+                };
+                out.push((key, entry));
+            }
+            Err(why) => out.push(("<invalid key>".into(), Err(why))),
+        }
+    }
+    Ok(MappingDocument::Mapping(out))
 }
 
 /// The file's one document, if it has one.
@@ -526,11 +581,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn read_mapping_isolates_entries_and_resolves_duplicate_keys() {
+        assert_eq!(read_mapping(""), Ok(MappingDocument::Empty));
+        assert_eq!(read_mapping("~\n"), Ok(MappingDocument::Empty));
+        assert_eq!(read_mapping("- a\n- b\n"), Ok(MappingDocument::Other));
+        let Ok(MappingDocument::Mapping(entries)) =
+            read_mapping("good:\n  sequence: []\n123:\n  sequence: []\nbad:\n  x: !secret foo\ngood:\n  alias: Second\n")
+        else {
+            panic!("expected mapping");
+        };
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0].0, "good");
+        assert_eq!(entries[0].1, Ok(json!({"alias": "Second"})));
+        assert!(entries[1].1.is_err());
+        assert_eq!(entries[2].0, "bad");
+        assert!(entries[2].1.is_err());
+    }
+
     proptest! {
         /// No text stops the reader with a panic.
         #[test]
         fn any_text_is_read_or_refused(text in "[-a-z0-9 :\n\\[\\]{}&*!|>'\"#,.<~?%@\t]{0,60}") {
             let _ = read(&text);
+            let _ = read_mapping(&text);
         }
 
         /// JSON is YAML, so what is quoted or a number comes back.

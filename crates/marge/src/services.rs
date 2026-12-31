@@ -106,6 +106,17 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
             }
             Ok(None)
         }
+        ("script", "turn_on" | "toggle") => {
+            only(data, &["variables"])?;
+            if let Some(v) = data.get("variables")
+                && !v.is_object()
+            {
+                return Err(ServiceError::Invalid("expected a dictionary for dictionary value @ data['variables']".into()));
+            }
+            Ok(None)
+        }
+        ("script", "turn_off") => only(data, &[]).map(|_| None),
+        ("script", _) => Ok(None),
         _ => Ok(None),
     }
 }
@@ -175,21 +186,28 @@ fn only(data: &Map<String, Value>, allowed: &[&str]) -> Result<(), ServiceError>
     }
 }
 
-/// Whether an automation may make a call: the service
+fn is_direct_script(domain: &str, service: &str) -> bool {
+    domain == "script" && !matches!(service, "turn_on" | "turn_off" | "toggle" | "reload")
+}
+
+/// Whether an automation or script may make a call: the service
 /// exists, the data passes its checks, and Marge can carry it out from an
-/// automation. The text says why not. Of data that is a template only the
+/// action. The text says why not. Of data that is a template only the
 /// key can be checked before it is rendered.
-pub fn check_for_automation(call: &ServiceAction) -> Result<(), String> {
+pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collections::HashSet<String>) -> Result<(), String> {
     let ServiceAction { domain, service, data, .. } = call;
     let (domain, service) = (domain.as_str(), service.as_str());
-    if !exists(domain, service) {
+    if !exists_with(domain, service, |s| known_scripts.contains(s)) {
         return Err(format!("action {domain}.{service}: no such service"));
     }
-    if domain == "automation" && service == "reload" {
-        return Err(format!("action {domain}.{service}: calling automation.reload from an action is not implemented"));
+    if matches!((domain, service), ("automation", "reload") | ("script", "reload")) {
+        return Err(format!("action {domain}.{service}: calling {domain}.reload from an action is not implemented"));
     }
     let (rendered, data): (Map<_, _>, Map<_, _>) = data.clone().into_iter().partition(|(_, v)| has_template(v));
-    if let Some(ids) = data.get("entity_id") {
+    if domain != "mqtt"
+        && !is_direct_script(domain, service)
+        && let Some(ids) = data.get("entity_id")
+    {
         called_ids(ids).map_err(|e| format!("action {domain}.{service}: {e}"))?;
     }
     let why = |e| match e {
@@ -212,13 +230,14 @@ pub fn check_for_automation(call: &ServiceAction) -> Result<(), String> {
     }
 }
 
-fn exists(domain: &str, service: &str) -> bool {
+fn exists_with(domain: &str, service: &str, has_script: impl FnOnce(&str) -> bool) -> bool {
     match domain {
         "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
         "number" => service == "set_value",
         "mqtt" => service == "publish",
         "select" => matches!(service, "select_option" | "select_first" | "select_last" | "select_next" | "select_previous"),
         "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle" | "reload"),
+        "script" => matches!(service, "turn_on" | "turn_off" | "toggle" | "reload") || has_script(service),
         _ => false,
     }
 }
@@ -235,11 +254,11 @@ fn announce(
     printed: &Map<String, Value>,
     context: &Context,
 ) -> Result<(Vec<String>, Option<Call>), ServiceError> {
-    if !exists(domain, service) {
+    if !exists_with(domain, service, |s| hub.has_script(s)) {
         return Err(ServiceError::NotFound);
     }
     let entity_ids: Vec<String> = match data.get("entity_id") {
-        // Reloading takes no target, and no data but an `id`.
+        // Reloading takes no target, and no data (except automation's `id`).
         _ if (domain, service) == ("automation", "reload") => {
             if data.contains_key("id") {
                 return Err(ServiceError::Unimplemented("automation.reload of one automation, by id".into()));
@@ -249,6 +268,14 @@ fn announce(
             }
             Vec::new()
         }
+        _ if (domain, service) == ("script", "reload") => {
+            if let Some(k) = data.keys().next() {
+                return Err(ServiceError::Invalid(format!("extra keys not allowed @ data['{k}']")));
+            }
+            Vec::new()
+        }
+        // Direct `script.<object_id>` calls take arbitrary variables as data, not targets.
+        _ if is_direct_script(domain, service) => Vec::new(),
         // Nor does publishing, for which `entity_id` is a key like any other.
         _ if domain == "mqtt" => Vec::new(),
         None | Some(Value::Null) => return Err(ServiceError::NoTarget),
@@ -261,7 +288,9 @@ fn announce(
     } else {
         validate(domain, service, data)?
     };
-    if let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k)) {
+    if !is_direct_script(domain, service)
+        && let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k))
+    {
         // As on an oracle install with no devices, areas, floors or labels:
         // the target names nothing. Marge has none of them to name.
         tracing::warn!(service = %format_args!("{domain}.{service}"), target_kind = %k, "target ignored: Marge has no such registry");
@@ -285,13 +314,23 @@ pub async fn call(
     data: Map<String, Value>,
     context: Context,
 ) -> Result<Vec<Arc<State>>, ServiceError> {
+    let collect_bus = is_direct_script(domain, service);
+    let mut bus = collect_bus.then(|| hub.subscribe());
+    let ctx_id = context.id.clone();
     let (entity_ids, call) = announce(hub, domain, service, &data, &Map::new(), &context)?;
-    let (reply, changed) = oneshot::channel();
+    let (reply, mut changed) = oneshot::channel();
     // A task that was never started has no entities, so a call to it
     // changes nothing. One that was started but is gone is a failure, and
     // must not look like a call that worked.
-    let sent = if domain == "automation" {
-        let cmd = automation::Cmd { service: service.to_string(), entity_ids, data, context, reply };
+    let sent = if matches!(domain, "automation" | "script") {
+        let cmd = automation::Cmd {
+            domain: domain.to_string(),
+            service: service.to_string(),
+            entity_ids,
+            data,
+            context,
+            reply,
+        };
         match hub.automation.get() {
             None => return Ok(Vec::new()),
             Some(tx) => tx.send(automation::Msg::Call(cmd)).await.is_ok(),
@@ -315,6 +354,53 @@ pub async fn call(
         tracing::error!(service = %format_args!("{domain}.{service}"), "the task that carries out the call has stopped");
         return Err(ServiceError::Internal);
     }
+    if let Some(mut rx) = bus.take() {
+        let mut collected = Vec::new();
+        let res = loop {
+            tokio::select! {
+                res = &mut changed => break res,
+                ev = rx.recv() => match ev {
+                    Ok(ev) => {
+                        if ev.context.id == ctx_id
+                            && let EventData::StateChanged { new_state: Some(s), .. } = &ev.data
+                        {
+                            collected.push(s.clone());
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(skipped)) => {
+                        tracing::warn!(skipped, service = %format_args!("{domain}.{service}"), "event bus lagged while collecting script state changes");
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => {}
+                }
+            }
+        };
+        loop {
+            match rx.try_recv() {
+                Ok(ev) => {
+                    if ev.context.id == ctx_id
+                        && let EventData::StateChanged { new_state: Some(s), .. } = &ev.data
+                    {
+                        collected.push(s.clone());
+                    }
+                }
+                Err(tokio::sync::broadcast::error::TryRecvError::Lagged(skipped)) => {
+                    tracing::warn!(skipped, service = %format_args!("{domain}.{service}"), "event bus lagged while draining script state changes");
+                }
+                Err(
+                    tokio::sync::broadcast::error::TryRecvError::Empty
+                    | tokio::sync::broadcast::error::TryRecvError::Closed,
+                ) => break,
+            }
+        }
+        return match res {
+            Ok(Ok(_)) => Ok(collected),
+            Ok(Err(e)) => Err(e),
+            Err(_) => {
+                tracing::error!(service = %format_args!("{domain}.{service}"), "the task that carries out the call stopped mid-call");
+                Err(ServiceError::Internal)
+            }
+        };
+    }
     changed.await.unwrap_or_else(|_| {
         tracing::error!(service = %format_args!("{domain}.{service}"), "the task that carries out the call stopped mid-call");
         Err(ServiceError::Internal)
@@ -331,8 +417,8 @@ pub struct Prepared {
 }
 
 /// The first half of a call that runs alongside others, as an automation's
-/// does: the checks and the `call_service` event. `automation.*` calls
-/// (except `reload`) are returned as `PreparedCall::Internal` to execute
+/// does: the checks and the `call_service` event. `automation.*` and `script.*`
+/// calls (except `reload`) are returned as `PreparedCall::Internal` to execute
 /// directly inside the engine without re-entering its mailbox.
 pub fn prepare(
     hub: &Hub,
@@ -342,11 +428,11 @@ pub fn prepare(
     printed: &Map<String, Value>,
     context: Context,
 ) -> Result<marge_core::engine::PreparedCall<Prepared>, ServiceError> {
-    if domain == "automation" && service == "reload" {
-        return Err(ServiceError::Unimplemented("calling automation.reload from an action".into()));
+    if matches!((domain, service), ("automation", "reload") | ("script", "reload")) {
+        return Err(ServiceError::Unimplemented(format!("calling {domain}.reload from an action")));
     }
     let (entity_ids, call) = announce(hub, domain, service, &data, printed, &context)?;
-    if domain == "automation" {
+    if matches!(domain, "automation" | "script") {
         return Ok(marge_core::engine::PreparedCall::Internal(Box::new(marge_core::engine::InternalCall {
             domain: domain.to_string(),
             service: service.to_string(),

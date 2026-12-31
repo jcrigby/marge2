@@ -1,0 +1,2669 @@
+{
+ "metrics": {
+  "boot_s": 3.19,
+  "cpu_s": 4.31,
+  "idle_rss_mb": 289.7,
+  "peak_rss_mb": 289.8,
+  "step_max_ms": 50.95,
+  "step_median_ms": 9.62
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "1889b5da10038949",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Auto Fire Forget",
+     "id": "auto_fire_forget",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": "ctx18",
+     "user_id": null
+    },
+    "entity_id": "automation.auto_fire_forget",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Auto Wait Script",
+     "id": "auto_wait_script",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.auto_wait_script",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Friendly Greeter",
+     "icon": "mdi:hand-wave",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "script.greeter",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "minimal",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "script.minimal",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Outer Caller",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "script.outer_caller",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Slow Task",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "script.slow_task",
+    "last_changed": "t15",
+    "last_reported": "t15",
+    "last_updated": "t15",
+    "state": "off"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "method": "GET",
+      "path": "/api/states"
+     }
+    },
+    "events": [],
+    "id": "initial_states",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Auto Fire Forget",
+        "id": "auto_fire_forget",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.auto_fire_forget",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Auto Wait Script",
+        "id": "auto_wait_script",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.auto_wait_script",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "minimal",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Outer Caller",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/minimal"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "minimal",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.minimal",
+       "item_id": "minimal",
+       "name": "minimal",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "minimal_ran",
+        "topic": "out/script"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_minimal",
+    "mqtt": [
+     {
+      "payload": "minimal_ran",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/script"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "minimal",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "minimal",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.minimal",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "minimal",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "minimal",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.minimal",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "minimal",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "minimal",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.minimal",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/script/greeter"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "greeter",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.greeter",
+       "item_id": "greeter",
+       "name": "Friendly Greeter",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "hello, world!",
+        "topic": "out/greet"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_greeter_defaults",
+    "mqtt": [
+     {
+      "payload": "hello, world!",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/greet"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.greeter",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.greeter",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "greeting": "hi",
+       "target": "marge"
+      },
+      "method": "POST",
+      "path": "/api/services/script/greeter"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "greeter",
+       "service_data": {
+        "greeting": "hi",
+        "target": "marge"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.greeter",
+       "item_id": "greeter",
+       "name": "Friendly Greeter",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "hi, marge!",
+        "topic": "out/greet"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "call_greeter_override",
+    "mqtt": [
+     {
+      "payload": "hi, marge!",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/greet"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.greeter",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.greeter",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Friendly Greeter",
+        "icon": "mdi:hand-wave",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.greeter",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.slow_task",
+       "variables": {
+        "tag": "turn_on"
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.slow_task",
+        "variables": {
+         "tag": "turn_on"
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.slow_task",
+       "item_id": "slow_task",
+       "name": "Slow Task",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:turn_on",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "turn_on_slow",
+    "mqtt": [
+     {
+      "payload": "start:turn_on",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.slow_task"
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "script.slow_task"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "turn_off_slow",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.slow_task"
+      },
+      "method": "POST",
+      "path": "/api/services/script/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "script.slow_task"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.slow_task",
+       "item_id": "slow_task",
+       "name": "Slow Task",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:default",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_slow_on",
+    "mqtt": [
+     {
+      "payload": "start:default",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.slow_task"
+      },
+      "method": "POST",
+      "path": "/api/services/script/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "script.slow_task"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_slow_off",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/run_wait"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.auto_wait_script",
+       "item_id": "auto_wait_script",
+       "name": "Auto Wait Script",
+       "run_id": "<run_id>",
+       "source": "event 'run_wait'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "before_wait",
+        "topic": "out/auto"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "domain": "script",
+       "service": "slow_task",
+       "service_data": {
+        "tag": "waited"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "script.slow_task",
+       "item_id": "slow_task",
+       "name": "Slow Task",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:waited",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "auto_waits_for_script",
+    "mqtt": [
+     {
+      "payload": "before_wait",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/auto"
+     },
+     {
+      "payload": "start:waited",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event run_wait fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "automation.auto_wait_script",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Auto Wait Script",
+        "id": "auto_wait_script",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.auto_wait_script",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Auto Wait Script",
+        "id": "auto_wait_script",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.auto_wait_script",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t7",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 60
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:waited",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": "ctx14",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "after_wait",
+        "topic": "out/auto"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "advance_wait",
+    "mqtt": [
+     {
+      "payload": "after_wait",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/auto"
+     },
+     {
+      "payload": "end:waited",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.auto_wait_script",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Auto Wait Script",
+        "id": "auto_wait_script",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.auto_wait_script",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Auto Wait Script",
+        "id": "auto_wait_script",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "automation.auto_wait_script",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": "ctx14",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t7",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/run_bg"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.auto_fire_forget",
+       "item_id": "auto_fire_forget",
+       "name": "Auto Fire Forget",
+       "run_id": "<run_id>",
+       "source": "event 'run_bg'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "before_bg",
+        "topic": "out/auto"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "script.slow_task"
+        ],
+        "variables": {
+         "tag": "bg"
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "script.slow_task",
+       "item_id": "slow_task",
+       "name": "Slow Task",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:bg",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "after_bg",
+        "topic": "out/auto"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "auto_does_not_wait_for_turn_on",
+    "mqtt": [
+     {
+      "payload": "before_bg",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/auto"
+     },
+     {
+      "payload": "after_bg",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/auto"
+     },
+     {
+      "payload": "start:bg",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event run_bg fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.auto_fire_forget",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Auto Fire Forget",
+        "id": "auto_fire_forget",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.auto_fire_forget",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Auto Fire Forget",
+        "id": "auto_fire_forget",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.auto_fire_forget",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.auto_fire_forget",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Auto Fire Forget",
+        "id": "auto_fire_forget",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.auto_fire_forget",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Auto Fire Forget",
+        "id": "auto_fire_forget",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.auto_fire_forget",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t10",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 60
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "end:bg",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "advance_bg",
+    "mqtt": [
+     {
+      "payload": "end:bg",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t10",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.outer_caller"
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "script.outer_caller"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.outer_caller",
+       "item_id": "outer_caller",
+       "name": "Outer Caller",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "before_inner",
+        "topic": "out/outer"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "slow_task",
+       "service_data": {
+        "tag": "from_outer"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "entity_id": "script.slow_task",
+       "item_id": "slow_task",
+       "name": "Slow Task",
+       "run_id": "<run_id>"
+      },
+      "event_type": "script_started",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "start:from_outer",
+        "topic": "out/slow"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "start_outer",
+    "mqtt": [
+     {
+      "payload": "before_inner",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/outer"
+     },
+     {
+      "payload": "start:from_outer",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/slow"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Outer Caller",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.outer_caller",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Outer Caller",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Outer Caller",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t13",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "script.outer_caller"
+      },
+      "method": "POST",
+      "path": "/api/services/script/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "script",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "script.outer_caller"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "stop_outer_mid_wait",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Outer Caller",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.outer_caller",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Outer Caller",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Outer Caller",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.outer_caller",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "script.slow_task",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Slow Task",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Slow Task",
+        "last_action": "delay 0:01:00",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "script.slow_task",
+       "last_changed": "t13",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 60
+    },
+    "events": [],
+    "id": "advance_after_stop",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   }
+  ]
+ }
+}

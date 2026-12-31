@@ -92,12 +92,62 @@ async fn flush_registry(
 /// well under one MiB.
 const LARGEST_FILE: u64 = 4 << 20;
 
+/// Read `scripts.yaml` from the config directory. A file that is missing,
+/// cannot be read, or is not a mapping is an error, as the oracle's
+/// `script: !include scripts.yaml` makes it; an empty file is no scripts.
+/// Entries that use anything unimplemented are reported and left out.
+pub fn read_scripts(config_dir: &Path) -> Result<Vec<marge_core::script::Script>, String> {
+    let path = config_dir.join("scripts.yaml");
+    let text = std::fs::metadata(&path)
+        .and_then(|m| if m.len() > LARGEST_FILE { Err(std::io::Error::other("larger than 4 MiB")) } else { Ok(()) })
+        .and_then(|()| std::fs::read_to_string(&path))
+        .map_err(|e| {
+            tracing::error!(path = %path.display(), error = %e, "scripts cannot be read");
+            format!("Failed to load configuration: Unable to read file {}", path.display())
+        })?;
+    let entries = match marge_core::yaml::read_mapping(&text) {
+        Ok(marge_core::yaml::MappingDocument::Mapping(m)) => m,
+        Ok(marge_core::yaml::MappingDocument::Empty) => Vec::new(),
+        Ok(marge_core::yaml::MappingDocument::Other) => {
+            return Err(format!("Failed to load configuration: {}: expected a mapping of scripts", path.display()));
+        }
+        Err(e) => return Err(format!("Failed to load configuration: {}: not valid YAML: {e}", path.display())),
+    };
+    let mut parsed: Vec<marge_core::script::Script> = entries
+        .into_iter()
+        .filter_map(|(key, v)| match v.and_then(|val| marge_core::script::Script::parse(&key, &val)) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                tracing::warn!(path = %path.display(), script = %key, error = %e, "script not loaded");
+                None
+            }
+        })
+        .collect();
+    // Validate action calls to a fixed point so scripts can call each other in
+    // any order while rejecting calls to scripts that failed to load.
+    loop {
+        let known: std::collections::HashSet<String> = parsed.iter().map(|s| s.object_id.clone()).collect();
+        let before = parsed.len();
+        parsed.retain(|s| match s.visit_calls(&mut |c| services::check_for_automation(c, &known)) {
+            Ok(()) => true,
+            Err(e) => {
+                tracing::warn!(path = %path.display(), script = %s.object_id, error = %e, "script not loaded");
+                false
+            }
+        });
+        if parsed.len() == before {
+            break;
+        }
+    }
+    Ok(parsed)
+}
+
 /// Read `automations.yaml` from the config directory. A file that is
 /// missing, cannot be read, or is not a list is an error, as the oracle's
 /// `automation: !include automations.yaml` makes it; an empty file is no
 /// automations. Entries that use anything unimplemented are reported and
 /// left out.
-pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
+pub fn read(config_dir: &Path, known_scripts: &std::collections::HashSet<String>) -> Result<Vec<Automation>, String> {
     let path = config_dir.join("automations.yaml");
     let text = std::fs::metadata(&path)
         .and_then(|m| if m.len() > LARGEST_FILE { Err(std::io::Error::other("larger than 4 MiB")) } else { Ok(()) })
@@ -118,7 +168,7 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         .iter()
         .enumerate()
         .filter_map(|(at, v)| match v.as_ref().map_err(String::clone).and_then(Automation::parse).and_then(|a| {
-            a.visit_calls(&mut services::check_for_automation)?;
+            a.visit_calls(&mut |c| services::check_for_automation(c, known_scripts))?;
             Ok(a)
         }) {
             Ok(a) => Some(a),
@@ -132,9 +182,9 @@ pub fn read(config_dir: &Path) -> Result<Vec<Automation>, String> {
         .collect())
 }
 
-/// Carry out an `automation.*` call. A reload reads the configuration
-/// again first; if the file cannot be used the call fails and the
-/// automations stay as they were.
+/// Carry out an `automation.*` or `script.*` call. A reload reads the
+/// configuration again first; if the file cannot be used the call fails and
+/// the entities stay as they were.
 async fn command(engine: &mut Engine<HubHost>, cmd: Cmd, config_dir: Option<&Path>) {
     if cmd.service != "reload" {
         return engine.command(cmd).await;
@@ -143,10 +193,30 @@ async fn command(engine: &mut Engine<HubHost>, cmd: Cmd, config_dir: Option<&Pat
         let _ = cmd.reply.send(Err(ServiceError::Failed("MARGE_CONFIG_DIR is not set, so there is nothing to reload".into())));
         return;
     };
+    if cmd.domain == "script" {
+        tracing::info!("reading scripts to reload them");
+        match tokio::task::spawn_blocking(move || read_scripts(&dir)).await {
+            Ok(Ok(scripts)) => {
+                engine.reload_scripts(scripts).await;
+                let names = engine.script_names();
+                engine.host().hub.set_scripts(names);
+                let _ = cmd.reply.send(Ok(Vec::new()));
+            }
+            Ok(Err(e)) => {
+                tracing::error!("{e}; scripts not reloaded");
+                let _ = cmd.reply.send(Err(ServiceError::Failed(e)));
+            }
+            Err(_) => {
+                let _ = cmd.reply.send(Err(ServiceError::Internal));
+            }
+        }
+        return;
+    }
     // Reading blocks on the disk; the engine waits for it, as the oracle's
     // automations wait for their configuration.
     tracing::info!("reading automations to reload them");
-    match tokio::task::spawn_blocking(move || read(&dir)).await {
+    let known_scripts: std::collections::HashSet<String> = engine.script_names().into_iter().collect();
+    match tokio::task::spawn_blocking(move || read(&dir, &known_scripts)).await {
         Ok(Ok(automations)) => engine.reload(automations, cmd.context, cmd.reply).await,
         Ok(Err(e)) => {
             tracing::error!("{e}; automations not reloaded");
@@ -256,12 +326,13 @@ impl Host for HubHost {
     }
 }
 
-/// Create the automation entities, then start reacting. The entities exist
-/// when this returns.
+/// Create the automation and script entities, then start reacting. The entities
+/// exist when this returns.
 /// `registered` is the automations' entity registry as saved.
 pub fn spawn(
     hub: Arc<Hub>,
     automations: Vec<Automation>,
+    scripts: Vec<marge_core::script::Script>,
     registered: Vec<Registered>,
     config_dir: Option<std::path::PathBuf>,
 ) -> tokio::task::JoinHandle<()> {
@@ -270,7 +341,8 @@ pub fn spawn(
     let _ = hub.automation.set(tx);
     let mut saved = registered.clone();
     let retry = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let mut engine = Engine::with_registry(HubHost { hub, feed }, automations, registered);
+    let mut engine = Engine::with_registry_and_scripts(HubHost { hub: hub.clone(), feed }, automations, scripts, registered);
+    hub.set_scripts(engine.script_names());
     tokio::spawn(async move {
         let mut pending_saves: Vec<tokio::task::JoinHandle<()>> = save_registry_bg(&engine, &mut saved, &retry).into_iter().collect();
         enum Next {

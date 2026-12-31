@@ -20,6 +20,7 @@ pub mod mqtt;
 pub mod color;
 pub mod engine;
 pub mod number;
+pub mod script;
 mod state;
 pub mod template;
 #[cfg(feature = "yaml")]

@@ -31,8 +31,10 @@ const MAX_DEPTH: usize = 32;
 /// The names a template may read.
 #[derive(Clone, Copy)]
 struct Scope<'a> {
-    /// Its variables; any name when None.
+    /// Its variables; any name (except `refused`) when None.
     variables: Option<&'a [&'a str]>,
+    /// Variable names explicitly refused even when `variables` is None.
+    refused: &'a [&'a str],
     /// Whether it may read entities' states and the time (see [`home`]).
     home: bool,
 }
@@ -40,7 +42,7 @@ struct Scope<'a> {
 /// Check that a template uses only what has been checked against the
 /// oracle, with `variables` as the names it may read. See [`translate`].
 pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
-    translate(source, Scope { variables: Some(variables), home: false }).map(drop)
+    translate(source, Scope { variables: Some(variables), refused: &[], home: false }).map(drop)
 }
 
 /// Check a template of an automation's, which may read `trigger`, the
@@ -52,8 +54,21 @@ pub fn vet_in_automation(source: &str) -> Result<(), String> {
 /// Check a template of an automation's with an explicit list of variable names
 /// in scope (`trigger`, declared `variables:`, and `repeat` inside loops).
 pub fn vet_in_automation_with(source: &str, variables: &[&str]) -> Result<(), String> {
-    let source = translate(source, Scope { variables: Some(variables), home: true })?;
+    let source = translate(source, Scope { variables: Some(variables), refused: &[], home: true })?;
     // Without the filters: compiling looks none up.
+    Environment::empty().template_from_str(&source).map(drop).map_err(|e| e.to_string())
+}
+
+/// Check a template of a script's, which may read arbitrary call-time variables
+/// and the home's states/time, while still loudly refusing internal/unimplemented
+/// built-in variables (`this`, `trigger`, `states`, `context`, and `repeat` outside a loop).
+pub fn vet_in_script(source: &str, allow_repeat: bool) -> Result<(), String> {
+    let refused: &[&str] = if allow_repeat {
+        &["this", "trigger", "states", "context"]
+    } else {
+        &["this", "trigger", "states", "context", "repeat"]
+    };
+    let source = translate(source, Scope { variables: None, refused, home: true })?;
     Environment::empty().template_from_str(&source).map(drop).map_err(|e| e.to_string())
 }
 
@@ -247,7 +262,13 @@ fn translate(source: &str, variables: Scope) -> Result<String, String> {
         deep_enough(depth)?;
         use ast::Expr::*;
         Ok(match e {
-            Var(v) if vars.variables.is_none_or(|vars| vars.contains(&v.id)) => v.id.to_string(),
+            Var(v)
+                if !v.id.starts_with('_')
+                    && !vars.refused.contains(&v.id)
+                    && vars.variables.is_none_or(|vars| vars.contains(&v.id)) =>
+            {
+                v.id.to_string()
+            }
             Var(v) => return Err(format!("the variable `{}` is not implemented", v.id)),
             Const(c) => {
                 plain_literal(source, c)?;
@@ -1516,7 +1537,7 @@ impl Templates {
         repeat: Option<&Value>,
     ) -> Result<String, String> {
         if self.env.get_template(source).is_err() {
-            let compiled = translate(source, Scope { variables: None, home: true })?;
+            let compiled = translate(source, Scope { variables: None, refused: &[], home: true })?;
             self.env.add_template_owned(source.to_string(), compiled).map_err(|e| e.to_string())?;
         }
         let tmpl = self.env.get_template(source).map_err(|e| e.to_string())?;
@@ -1542,13 +1563,13 @@ impl Templates {
 
     /// Compile `source` under `key`, replacing any previous template.
     pub fn set(&mut self, key: &str, source: &str) -> Result<(), String> {
-        let source = translate(source, Scope { variables: None, home: false })?;
+        let source = translate(source, Scope { variables: None, refused: &[], home: false })?;
         self.env.add_template_owned(key.to_string(), source).map_err(|e| e.to_string())
     }
 
     /// Whether `source` compiles, without keeping it.
     pub fn check(&self, source: &str) -> Result<(), String> {
-        let source = translate(source, Scope { variables: None, home: false })?;
+        let source = translate(source, Scope { variables: None, refused: &[], home: false })?;
         self.env.template_from_str(&source).map(|_| ()).map_err(|e| e.to_string())
     }
 

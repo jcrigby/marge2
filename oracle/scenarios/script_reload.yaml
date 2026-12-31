@@ -1,0 +1,62 @@
+# Reloading scripts.yaml via script.reload: keeping unchanged scripts (and
+# their active runs), replacing changed scripts, removing deleted scripts (and
+# their services), adding new scripts (and their services), and empty file.
+description: Reloading scripts via script.reload
+record_events: [script_started]
+config:
+  scripts:
+    keep:
+      alias: Keep
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/reload, payload: keep_v1}
+    change:
+      alias: Change
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/reload, payload: change_v1}
+      - delay: 60
+    drop_me:
+      alias: Drop Me
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/reload, payload: dropped}
+
+steps:
+- id: run_keep_before
+  rest: {method: POST, path: /api/services/script/keep}
+- id: start_change_delay
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.change}}
+- id: edit_scripts
+  config:
+    scripts:
+      keep:
+        alias: Keep
+        sequence:
+        - action: mqtt.publish
+          data: {topic: out/reload, payload: keep_v1}
+      change:
+        alias: Change Renamed
+        sequence:
+        - action: mqtt.publish
+          data: {topic: out/reload, payload: change_v2}
+      added:
+        alias: Added
+        sequence:
+        - action: mqtt.publish
+          data: {topic: out/reload, payload: added_v1}
+- id: reload_scripts
+  rest: {method: POST, path: /api/services/script/reload}
+- id: call_changed
+  rest: {method: POST, path: /api/services/script/change}
+- id: call_added
+  rest: {method: POST, path: /api/services/script/added}
+- id: call_dropped_400
+  rest: {method: POST, path: /api/services/script/drop_me}
+- id: empty_scripts
+  config:
+    empty: [scripts]
+- id: reload_empty
+  rest: {method: POST, path: /api/services/script/reload}
+- id: states_after_empty
+  rest: {method: GET, path: /api/states}

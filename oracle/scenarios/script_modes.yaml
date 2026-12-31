@@ -1,0 +1,77 @@
+# Script execution modes (single, restart, queued, parallel) and max limits.
+description: Script modes (single, restart, queued, parallel) and max run limits
+record_events: [script_started]
+config:
+  scripts:
+    s_single:
+      alias: S Single
+      mode: single
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/single, payload: "start:{{ n }}"}
+      - delay: 60
+      - action: mqtt.publish
+        data: {topic: out/single, payload: "end:{{ n }}"}
+
+    s_restart:
+      alias: S Restart
+      mode: restart
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/restart, payload: "start:{{ n }}"}
+      - delay: 60
+      - action: mqtt.publish
+        data: {topic: out/restart, payload: "end:{{ n }}"}
+
+    s_queued:
+      alias: S Queued
+      mode: queued
+      max: 2
+      max_exceeded: silent
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/queued, payload: "start:{{ n }}"}
+      - delay: 60
+      - action: mqtt.publish
+        data: {topic: out/queued, payload: "end:{{ n }}"}
+
+    s_parallel:
+      alias: S Parallel
+      mode: parallel
+      max: 2
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/parallel, payload: "start:{{ n }}"}
+      - delay: 60
+      - action: mqtt.publish
+        data: {topic: out/parallel, payload: "end:{{ n }}"}
+
+steps:
+- id: single_1
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_single, variables: {n: 1}}}
+- id: single_2_refused
+  rest: {method: POST, path: /api/services/script/s_single, body: {n: 2}}
+
+- id: restart_1
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_restart, variables: {n: 1}}}
+- id: restart_2
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_restart, variables: {n: 2}}}
+
+- id: queued_1
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_queued, variables: {n: 1}}}
+- id: queued_2
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_queued, variables: {n: 2}}}
+- id: queued_3_refused
+  rest: {method: POST, path: /api/services/script/s_queued, body: {n: 3}}
+
+- id: parallel_1
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_parallel, variables: {n: 1}}}
+- id: parallel_2
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.s_parallel, variables: {n: 2}}}
+- id: parallel_3_refused
+  rest: {method: POST, path: /api/services/script/s_parallel, body: {n: 3}}
+
+- id: advance_first_60s
+  advance: 60
+- id: advance_second_60s
+  advance: 60

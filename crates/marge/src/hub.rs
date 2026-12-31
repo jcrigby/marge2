@@ -62,6 +62,9 @@ pub struct Hub {
     pub clock_moved: tokio::sync::Notify,
     /// The home's time zone (`MARGE_TIME_ZONE`).
     pub time_zone: Zone,
+    /// Currently loaded script object ids (without `script.` prefix), updated on
+    /// startup and `script.reload` so service checks know which `script.<id>` exist.
+    scripts: std::sync::RwLock<std::collections::HashSet<String>>,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -171,6 +174,7 @@ impl Hub {
             mqtt: OnceLock::new(),
             automation: OnceLock::new(),
             automation_events: OnceLock::new(),
+            scripts: std::sync::RwLock::new(std::collections::HashSet::new()),
         }
     }
 
@@ -273,6 +277,16 @@ impl Hub {
             }
             None => false,
         }
+    }
+
+    pub fn has_script(&self, name: &str) -> bool {
+        self.scripts.read().unwrap_or_else(|e| e.into_inner()).contains(name)
+    }
+
+    pub fn set_scripts(&self, names: Vec<String>) {
+        let mut guard = self.scripts.write().unwrap_or_else(|e| e.into_inner());
+        guard.clear();
+        guard.extend(names);
     }
 }
 

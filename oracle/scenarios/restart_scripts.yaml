@@ -1,0 +1,30 @@
+# Script state across a restart: last_triggered is restored, while state
+# always boots off (current: 0), even if the script was running when stopped.
+description: Script last_triggered restored across restart and state always boots off
+record_events: [script_started]
+config:
+  scripts:
+    ran_once:
+      alias: Ran Once
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/restart, payload: ran}
+    never_ran:
+      alias: Never Ran
+      sequence:
+      - action: mqtt.publish
+        data: {topic: out/restart, payload: never}
+    was_running:
+      alias: Was Running
+      sequence:
+      - delay: 60
+
+steps:
+- id: call_ran_once
+  rest: {method: POST, path: /api/services/script/ran_once}
+- id: start_was_running
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.was_running}}
+- id: restart
+  restart: {}
+- id: states_after_restart
+  rest: {method: GET, path: /api/states}

@@ -1,0 +1,135 @@
+# Basic script behaviour: loading scripts.yaml (minimal, alias, icon,
+# variables, fields), calling script.<object_id> (waits, passes service data as
+# variables overriding defaults) vs script.turn_on (fire-and-forget, variables:
+# payload), script.turn_off, script.toggle, calling scripts from automations
+# and from other scripts, and cancelling a parent script while waiting on a
+# child script.
+description: Scripts called directly, via script.turn_on/off/toggle, and from automations
+record_events: [script_started, automation_triggered]
+config:
+  scripts:
+    minimal:
+      sequence:
+      - action: mqtt.publish
+        data:
+          topic: out/script
+          payload: minimal_ran
+
+    greeter:
+      alias: Friendly Greeter
+      description: Publishes a greeting
+      icon: mdi:hand-wave
+      variables:
+        greeting: hello
+        target: world
+      fields:
+        greeting:
+          description: Greeting word
+        target:
+          description: Who to greet
+      sequence:
+      - action: mqtt.publish
+        data:
+          topic: out/greet
+          payload: "{{ greeting }}, {{ target }}!"
+
+    slow_task:
+      alias: Slow Task
+      variables:
+        tag: default
+      sequence:
+      - action: mqtt.publish
+        data:
+          topic: out/slow
+          payload: "start:{{ tag }}"
+      - delay: 60
+      - action: mqtt.publish
+        data:
+          topic: out/slow
+          payload: "end:{{ tag }}"
+
+    outer_caller:
+      alias: Outer Caller
+      sequence:
+      - action: mqtt.publish
+        data:
+          topic: out/outer
+          payload: before_inner
+      - action: script.slow_task
+        data:
+          tag: from_outer
+      - action: mqtt.publish
+        data:
+          topic: out/outer
+          payload: after_inner
+
+  automations:
+  - id: auto_wait_script
+    alias: Auto Wait Script
+    triggers: [{trigger: event, event_type: run_wait}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/auto, payload: before_wait}
+    - action: script.slow_task
+      data: {tag: waited}
+    - action: mqtt.publish
+      data: {topic: out/auto, payload: after_wait}
+
+  - id: auto_fire_forget
+    alias: Auto Fire Forget
+    triggers: [{trigger: event, event_type: run_bg}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/auto, payload: before_bg}
+    - action: script.turn_on
+      target: {entity_id: script.slow_task}
+      data:
+        variables:
+          tag: bg
+    - action: mqtt.publish
+      data: {topic: out/auto, payload: after_bg}
+
+steps:
+# 1. Inspect initial script states
+- id: initial_states
+  rest: {method: GET, path: /api/states}
+
+# 2. Direct script.<object_id> calls (minimal, default vars, overridden vars)
+- id: call_minimal
+  rest: {method: POST, path: /api/services/script/minimal}
+- id: call_greeter_defaults
+  rest: {method: POST, path: /api/services/script/greeter}
+- id: call_greeter_override
+  rest: {method: POST, path: /api/services/script/greeter, body: {greeting: hi, target: marge}}
+
+# 3. script.turn_on with variables (fire-and-forget on delayed script) + script.turn_off
+- id: turn_on_slow
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.slow_task, variables: {tag: turn_on}}}
+- id: turn_off_slow
+  rest: {method: POST, path: /api/services/script/turn_off, body: {entity_id: script.slow_task}}
+
+# 4. script.toggle when off (starts) and when on (stops)
+- id: toggle_slow_on
+  rest: {method: POST, path: /api/services/script/toggle, body: {entity_id: script.slow_task}}
+- id: toggle_slow_off
+  rest: {method: POST, path: /api/services/script/toggle, body: {entity_id: script.slow_task}}
+
+# 5. Automation calling script.<object_id> waits for slow_task to finish
+- id: auto_waits_for_script
+  rest: {method: POST, path: /api/events/run_wait}
+- id: advance_wait
+  advance: 60
+
+# 6. Automation calling script.turn_on does NOT wait for slow_task
+- id: auto_does_not_wait_for_turn_on
+  rest: {method: POST, path: /api/events/run_bg}
+- id: advance_bg
+  advance: 60
+
+# 7. Script calling another script (outer_caller -> slow_task), then turning off outer_caller mid-wait
+- id: start_outer
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.outer_caller}}
+- id: stop_outer_mid_wait
+  rest: {method: POST, path: /api/services/script/turn_off, body: {entity_id: script.outer_caller}}
+- id: advance_after_stop
+  advance: 60
