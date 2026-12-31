@@ -1,0 +1,145 @@
+# numeric_state trigger and condition: above/below crossing, staying in range,
+# unavailable/unknown re-arming, attribute, value_template, entity threshold,
+# and for: hold (cancelled on drop, preserved while changing inside range).
+description: Numeric state trigger and condition
+record_events: [automation_triggered]
+config:
+  automations:
+  - id: temp_high
+    alias: Temp High
+    triggers:
+    - trigger: numeric_state
+      entity_id: sensor.temp
+      above: 20
+      below: 30
+    actions:
+    - action: mqtt.publish
+      data:
+        topic: out/num
+        payload: "band:{{ trigger.entity_id }}:{{ trigger.from_state.state }}->{{ trigger.to_state.state }}:{{ trigger.above }}:{{ trigger.below }}"
+
+  - id: temp_hold
+    alias: Temp Hold
+    triggers:
+    - trigger: numeric_state
+      entity_id: sensor.temp
+      above: 25
+      for: {seconds: 60}
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/hold, payload: "held:{{ trigger.to_state.state }}"}
+
+  - id: attr_trigger
+    alias: Attr Trigger
+    triggers:
+    - trigger: numeric_state
+      entity_id: sensor.temp
+      attribute: humidity
+      below: 40
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/attr, payload: "dry:{{ trigger.to_state.attributes.humidity }}"}
+
+  - id: entity_thresh_and_cond
+    alias: Entity Thresh And Cond
+    triggers:
+    - trigger: event
+      event_type: check_num
+    actions:
+    - if:
+      - condition: numeric_state
+        entity_id: sensor.temp
+        above: sensor.thresh
+      then:
+      - action: mqtt.publish
+        data: {topic: out/cond, payload: "above_thresh:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/cond, payload: "above_thresh:false"}
+    - if:
+      - condition: numeric_state
+        entity_id: sensor.temp
+        value_template: "{{ state.state | float * 2 }}"
+        above: 50
+      then:
+      - action: mqtt.publish
+        data: {topic: out/cond, payload: "doubled_gt50:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/cond, payload: "doubled_gt50:false"}
+
+  - id: tpl_trigger
+    alias: Tpl Trigger
+    triggers:
+    - trigger: numeric_state
+      entity_id: sensor.temp
+      value_template: "{{ state.state | float + 10 }}"
+      above: 35
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/tpl, payload: "tpl_fired:{{ trigger.to_state.state }}"}
+
+steps:
+- id: discover_temp
+  mqtt:
+    topic: homeassistant/sensor/temp/config
+    payload:
+      name: Temp
+      unique_id: temp
+      state_topic: s/temp
+      json_attributes_topic: s/temp/attr
+      availability_topic: s/temp/avail
+- id: discover_thresh
+  mqtt:
+    topic: homeassistant/sensor/thresh/config
+    payload: {name: Thresh, unique_id: thresh, state_topic: s/thresh}
+- id: online_and_init
+  mqtt: {topic: s/temp/avail, payload: online}
+- id: set_thresh_22
+  mqtt: {topic: s/thresh, payload: "22"}
+- id: set_temp_15_arms
+  mqtt: {topic: s/temp, payload: "15"}
+- id: set_attr_50_arms
+  mqtt: {topic: s/temp/attr, payload: '{"humidity": 50}'}
+- id: boundary_20_no_fire
+  mqtt: {topic: s/temp, payload: "20"}
+- id: cross_into_band_21
+  mqtt: {topic: s/temp, payload: "21"}
+- id: stay_in_band_24_no_refire
+  mqtt: {topic: s/temp, payload: "24"}
+- id: check_cond_24
+  rest: {method: POST, path: /api/events/check_num}
+- id: cross_above_25_starts_hold_and_tpl
+  mqtt: {topic: s/temp, payload: "26"}
+- id: check_cond_26
+  rest: {method: POST, path: /api/events/check_num}
+- id: advance_30_then_drop_cancels_hold
+  advance: 30
+- id: drop_to_25_cancels_hold
+  mqtt: {topic: s/temp, payload: "25"}
+- id: advance_40_no_hold_fire
+  advance: 40
+- id: cross_above_25_again_27
+  mqtt: {topic: s/temp, payload: "27"}
+- id: advance_30_stay_above_28
+  advance: 30
+- id: change_to_28_keeps_hold
+  mqtt: {topic: s/temp, payload: "28"}
+- id: advance_30_hold_fires
+  advance: 30
+- id: leave_band_above_30
+  mqtt: {topic: s/temp, payload: "30"}
+- id: reenter_band_29
+  mqtt: {topic: s/temp, payload: "29"}
+- id: go_offline_rearms
+  mqtt: {topic: s/temp/avail, payload: offline}
+- id: check_cond_offline
+  rest: {method: POST, path: /api/events/check_num}
+- id: back_online_fires
+  mqtt: {topic: s/temp/avail, payload: online}
+- id: set_temp_23_after_online
+  mqtt: {topic: s/temp, payload: "23"}
+- id: attr_below_40_fires
+  mqtt: {topic: s/temp/attr, payload: '{"humidity": 35}'}
+- id: attr_stay_below_no_refire
+  mqtt: {topic: s/temp/attr, payload: '{"humidity": 30}'}

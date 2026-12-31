@@ -28,6 +28,10 @@ const MAX_UNARY_RUN: usize = 8;
 /// (an attribute or `+` chain of 38), so this message is the one given.
 const MAX_DEPTH: usize = 32;
 
+/// Fuel budget per template render, bounding nested `{% for %}` loops that
+/// produce no output.
+const MAX_TEMPLATE_FUEL: u64 = 100_000;
+
 /// The names a template may read.
 #[derive(Clone, Copy)]
 struct Scope<'a> {
@@ -258,14 +262,61 @@ fn translate(source: &str, variables: Scope) -> Result<String, String> {
         Ok(())
     }
 
-    fn expr(source: &str, depth: usize, e: &ast::Expr, vars: Scope) -> Result<String, String> {
+    #[derive(Clone)]
+    struct ScopeState<'a> {
+        variables: Option<Vec<String>>,
+        refused: &'a [&'a str],
+        home: bool,
+        in_loop: bool,
+    }
+
+    impl ScopeState<'_> {
+        fn allow(&mut self, name: &str) {
+            if let Some(vars) = &mut self.variables
+                && !vars.iter().any(|existing| existing == name)
+            {
+                vars.push(name.to_string());
+            }
+        }
+
+        fn merge_from(&mut self, other: &Self) {
+            if let (Some(dst), Some(src)) = (&mut self.variables, &other.variables) {
+                for name in src {
+                    if !dst.iter().any(|existing| existing == name) {
+                        dst.push(name.clone());
+                    }
+                }
+            }
+        }
+
+        fn check_target(&self, target: &ast::Expr, what: &str) -> Result<String, String> {
+            match target {
+                ast::Expr::Var(v)
+                    if !v.id.starts_with('_')
+                        && !self.refused.contains(&v.id)
+                        && v.id != "loop"
+                        && (!self.home || (v.id != "states" && !home::FUNCTIONS.iter().any(|(f, _)| *f == v.id))) =>
+                {
+                    Ok(v.id.to_string())
+                }
+                ast::Expr::Var(v) => Err(format!("{what} target `{}` is not implemented", v.id)),
+                _ => Err(format!("{what} target other than a single variable name is not implemented")),
+            }
+        }
+    }
+
+    const LOOP_ATTRS: [&str; 9] =
+        ["index", "index0", "revindex", "revindex0", "first", "last", "length", "depth", "depth0"];
+
+    fn expr(source: &str, depth: usize, e: &ast::Expr, vars: &ScopeState) -> Result<String, String> {
         deep_enough(depth)?;
         use ast::Expr::*;
         Ok(match e {
             Var(v)
                 if !v.id.starts_with('_')
+                    && v.id != "loop"
                     && !vars.refused.contains(&v.id)
-                    && vars.variables.is_none_or(|vars| vars.contains(&v.id)) =>
+                    && vars.variables.as_ref().is_none_or(|list| list.iter().any(|x| x == v.id)) =>
             {
                 v.id.to_string()
             }
@@ -273,6 +324,13 @@ fn translate(source: &str, variables: Scope) -> Result<String, String> {
             Const(c) => {
                 plain_literal(source, c)?;
                 constant(&c.value)?
+            }
+            // `loop.index`, `loop.first`, etc. inside a `{% for %}` loop.
+            GetAttr(a) if vars.in_loop && matches!(&a.expr, Var(v) if v.id == "loop") => {
+                if !LOOP_ATTRS.contains(&a.name) {
+                    return Err(format!("`loop.{}` is not implemented", a.name));
+                }
+                format!("loop.{}", a.name)
             }
             // `states.light.lamp`: one entity, by its id.
             GetAttr(a) if vars.home && matches!(&a.expr, GetAttr(d) if matches!(&d.expr, Var(v) if v.id == "states")) => {
@@ -386,7 +444,7 @@ fn translate(source: &str, variables: Scope) -> Result<String, String> {
         })
     }
 
-    fn stmts(source: &str, depth: usize, body: &[ast::Stmt], vars: Scope, out: &mut String) -> Result<(), String> {
+    fn stmts(source: &str, depth: usize, body: &[ast::Stmt], vars: &mut ScopeState, out: &mut String) -> Result<(), String> {
         deep_enough(depth)?;
         for stmt in body {
             match stmt {
@@ -399,22 +457,56 @@ fn translate(source: &str, variables: Scope) -> Result<String, String> {
                 ast::Stmt::EmitExpr(e) => out.push_str(&format!("{{{{ {} }}}}", expr(source, depth + 1, &e.expr, vars)?)),
                 ast::Stmt::IfCond(i) => {
                     out.push_str(&format!("{{% if {} %}}", expr(source, depth + 1, &i.expr, vars)?));
-                    stmts(source, depth + 1, &i.true_body, vars, out)?;
+                    let mut tb = vars.clone();
+                    stmts(source, depth + 1, &i.true_body, &mut tb, out)?;
+                    let mut fb = vars.clone();
                     if !i.false_body.is_empty() {
                         out.push_str("{% else %}");
-                        stmts(source, depth + 1, &i.false_body, vars, out)?;
+                        stmts(source, depth + 1, &i.false_body, &mut fb, out)?;
                     }
                     out.push_str("{% endif %}");
+                    vars.merge_from(&tb);
+                    vars.merge_from(&fb);
                 }
-                _ => return Err("template statements other than if, elif and else are not implemented".into()),
+                ast::Stmt::Set(s) => {
+                    let name = vars.check_target(&s.target, "set")?;
+                    let rhs = expr(source, depth + 1, &s.expr, vars)?;
+                    out.push_str(&format!("{{% set {name} = {rhs} %}}"));
+                    vars.allow(&name);
+                }
+                ast::Stmt::ForLoop(f) => {
+                    if f.recursive || f.filter_expr.is_some() {
+                        return Err("recursive or filtered `for` loops are not implemented".into());
+                    }
+                    let name = vars.check_target(&f.target, "for")?;
+                    let iter = expr(source, depth + 1, &f.iter, vars)?;
+                    out.push_str(&format!("{{% for {name} in ({iter} | py_iter) %}}"));
+                    let mut body_vars = vars.clone();
+                    body_vars.in_loop = true;
+                    body_vars.allow(&name);
+                    stmts(source, depth + 1, &f.body, &mut body_vars, out)?;
+                    if !f.else_body.is_empty() {
+                        out.push_str("{% else %}");
+                        let mut else_vars = vars.clone();
+                        stmts(source, depth + 1, &f.else_body, &mut else_vars, out)?;
+                    }
+                    out.push_str("{% endfor %}");
+                }
+                _ => return Err("template statements other than if, elif, else, set and for are not implemented".into()),
             }
         }
         Ok(())
     }
 
     let ast::Stmt::Template(t) = &tree else { return Err("not a template".into()) };
+    let mut state = ScopeState {
+        variables: variables.variables.map(|v| v.iter().map(|s| (*s).to_string()).collect()),
+        refused: variables.refused,
+        home: variables.home,
+        in_loop: false,
+    };
     let mut out = String::new();
-    stmts(source, 0, &t.children, variables, &mut out)?;
+    stmts(source, 0, &t.children, &mut state, &mut out)?;
     Ok(out)
 }
 
@@ -1315,6 +1407,14 @@ mod py {
         }
         Ok(())
     }
+    /// Guard `{% for %}` iterables so `none` raises `TypeError` like Python Jinja2
+    /// while `Undefined` still iterates zero times.
+    pub fn iter(v: &Value) -> Result<Value, Error> {
+        if v.kind() == ValueKind::None {
+            return Err(fail("'NoneType' object is not iterable"));
+        }
+        Ok(v.clone())
+    }
 }
 
 /// Compiled templates, keyed by the entity that owns them, so a message
@@ -1344,6 +1444,7 @@ impl Default for Templates {
         env.add_filter("py_order", py::order);
         env.add_filter("py_concat", py::concat);
         env.add_filter("py_call", py::call);
+        env.add_filter("py_iter", py::iter);
         env.add_filter("lower", py::lower);
         env.add_filter("upper", py::upper);
         env.add_filter("trim", py::trim);
@@ -1353,6 +1454,7 @@ impl Default for Templates {
         env.add_filter("default", py::default);
         env.add_filter("string", py::string);
         env.add_filter("truncate", py::truncate);
+        env.set_fuel(Some(MAX_TEMPLATE_FUEL));
         env.set_formatter(|out, _state, value| {
             refuse_methods(value)?;
             let mut text = String::new();
@@ -1552,6 +1654,42 @@ impl Templates {
         if let Some(rep) = repeat {
             ctx_map.insert("repeat", rep.clone());
         }
+        ctx_map.insert(home::HOME, Value::from_object(home::Reader(home)));
+        let ctx = Value::from_iter(ctx_map);
+        let out = render_capped(&tmpl, ctx)?;
+        if out.chars().count() > MAX_RESULT {
+            return Err(format!("the template prints more than {MAX_RESULT} characters"));
+        }
+        Ok(out.trim_matches(crate::number::py_is_space).to_string())
+    }
+
+    /// Render a `numeric_state` `value_template` with `state` (the entity's
+    /// state object) and any active run/trigger variables.
+    pub fn render_state_template(
+        &mut self,
+        source: &str,
+        home: Arc<dyn Home>,
+        entity_state: &crate::State,
+        trigger: Option<&Value>,
+        vars: &serde_json::Map<String, serde_json::Value>,
+        repeat: Option<&Value>,
+    ) -> Result<String, String> {
+        if self.env.get_template(source).is_err() {
+            let compiled = translate(source, Scope { variables: None, refused: &[], home: true })?;
+            self.env.add_template_owned(source.to_string(), compiled).map_err(|e| e.to_string())?;
+        }
+        let tmpl = self.env.get_template(source).map_err(|e| e.to_string())?;
+        let mut ctx_map: std::collections::BTreeMap<&str, Value> = std::collections::BTreeMap::new();
+        if let Some(t) = trigger {
+            ctx_map.insert("trigger", t.clone());
+        }
+        for (k, v) in vars {
+            ctx_map.insert(k.as_str(), Value::from_serialize(v));
+        }
+        if let Some(rep) = repeat {
+            ctx_map.insert("repeat", rep.clone());
+        }
+        ctx_map.insert("state", home::state_value(entity_state));
         ctx_map.insert(home::HOME, Value::from_object(home::Reader(home)));
         let ctx = Value::from_iter(ctx_map);
         let out = render_capped(&tmpl, ctx)?;
@@ -1878,6 +2016,8 @@ mod tests {
                    "{{ value | round(2, 'floor', -1) }}", "{{ value | int(0, 16) }}", "{{ value | round }}",
                    r#"{% if "battery" in value_json %}{{ value_json["battery"] }}{% endif %}"#,
                    "{% if value %}a{% elif value_json.b %}b{% else %}c{% endif %}", "{{ value_json[-1] }}",
+                   "{% set x = value | int %}{{ x }}",
+                   "{% for x in value_json %}{{ loop.index }}:{{ x }}{% else %}empty{% endfor %}",
                    "{{ value_json.a | default('', true) | string | truncate(254, true, '', 0) }}"] {
             assert!(vet(ok, vars).is_ok(), "{ok}: {:?}", vet(ok, vars));
         }
@@ -1885,7 +2025,12 @@ mod tests {
             ("{{ value | regex_replace('a', 'b') }}", "regex_replace"), ("{{ this.state }}", "this"),
             ("{{ entity_id }}", "entity_id"), ("{{ states('sensor.x') }}", "calls"), ("{{ states.sensor.x.state }}", "states"),
             ("{{ now() }}", "calls"), ("{{ value.encode() }}", "encode"), ("{{ value.split(',', 1) }}", "split"), ("{{ value_json[value] }}", "[]"),
-            ("{% for x in value_json %}x{% endfor %}", "statements"), ("{% set x = 1 %}", "statements"),
+            ("{% set x %}hi{% endset %}", "statements"), ("{% macro f() %}{% endmacro %}", "statements"),
+            ("{% for a, b in value_json %}{{ a }}{% endfor %}", "single variable"),
+            ("{% for x in value_json if x %}{{ x }}{% endfor %}", "filtered"),
+            ("{% for x in value_json recursive %}{{ x }}{% endfor %}", "recursive"),
+            ("{{ loop.index }}", "loop"),
+            ("{% for x in value_json %}{{ loop.cycle('a', 'b') }}{% endfor %}", "cycle"),
             ("{{ value_json._private }}", "_private"), ("{{ value_json['_x'] }}", "[]"),
             ("{{ 1 < value < 3 }}", "chain"), ("{{ value is defined is none }}", "test of a test"), ("{{ value is number }}", "number"),
             ("{{ value | truncate(2) }}", "ending"), ("{{ value | truncate(-1) }}", "length"),
@@ -1915,6 +2060,56 @@ mod tests {
         assert!(t.check("{{ value").is_err());
     }
 
+    #[test]
+    fn set_and_for_loops_render_with_loop_vars_and_fuel_cap() {
+        let out = render(
+            "{% set doubled = value | int * 2 %}{% if doubled > 5 %}{% set tag = 'big' %}{% else %}{% set tag = 'small' %}{% endif %}{{ tag }}:{{ doubled }}",
+            "4",
+        )
+        .unwrap();
+        assert_eq!(out, "big:8");
+
+        let out = render(
+            "{% for item in value_json %}{{ loop.index }}/{{ loop.index0 }}/{{ loop.revindex }}/{{ loop.revindex0 }}/{{ loop.first }}/{{ loop.last }}/{{ loop.length }}:{{ item }}{% if not loop.last %};{% endif %}{% endfor %}",
+            r#"["a", "b", "c"]"#,
+        )
+        .unwrap();
+        assert_eq!(out, "1/0/3/2/True/False/3:a;2/1/2/1/False/False/3:b;3/2/1/0/False/True/3:c");
+
+        let out = render("{% for x in value_json %}{{ x }}{% else %}none{% endfor %}", "[]").unwrap();
+        assert_eq!(out, "none");
+
+        // Non-recursive nested loops report loop.depth=1 / loop.depth0=0 (matching Python Jinja2).
+        let out = render(
+            "{% for a in value_json %}{% for b in a %}{{ loop.depth }}:{{ loop.depth0 }}:{{ b }},{% endfor %}{% endfor %}",
+            "[[1, 2], [3]]",
+        )
+        .unwrap();
+        assert_eq!(out, "1:0:1,1:0:2,1:0:3,");
+
+        // Loop variable does not leak into outer scope after {% endfor %}.
+        assert!(vet("{% for x in value_json %}{{ x }}{% endfor %}{{ x }}", &["value_json"]).is_err());
+
+        // Iterating over `none` raises like Python Jinja2 (unlike `Undefined`, which hits `{% else %}`).
+        let err = render("{% for x in none %}{{ x }}{% else %}E{% endfor %}", "").unwrap_err();
+        assert!(err.contains("NoneType"), "expected NoneType error, got: {err}");
+        let err = render("{% for x in value_json.k %}{{ x }}{% else %}E{% endfor %}", r#"{"k": null}"#).unwrap_err();
+        assert!(err.contains("NoneType"), "expected NoneType error, got: {err}");
+        let out = render("{% for x in value_json.missing %}{{ x }}{% else %}E{% endfor %}", r#"{}"#).unwrap();
+        assert_eq!(out, "E");
+
+        // Shadowing `states` or home helpers in automation/script templates is refused loudly.
+        assert!(vet_in_automation("{% set states = 'hi' %}{{ states.switch.a.state }}").is_err());
+        assert!(vet_in_automation("{% set is_state = 'hi' %}{{ is_state('switch.a', 'on') }}").is_err());
+        assert!(vet_in_automation("{% for now in [1] %}{{ now() }}{% endfor %}").is_err());
+
+        // Silent O(N^3) loop bomb is terminated cleanly by MAX_TEMPLATE_FUEL.
+        let bomb = "{% for a in value_json %}{% for b in value_json %}{% for c in value_json %}{% endfor %}{% endfor %}{% endfor %}";
+        let payload = format!("[{}]", vec!["1"; 60].join(","));
+        let err = render(bomb, &payload).unwrap_err();
+        assert!(err.contains("fuel"), "expected fuel exhaustion error, got: {err}");
+    }
+
     proptest! {
         /// Whatever arrives, rendering returns or fails; it never panics, and
         /// the result never has surrounding whitespace.
@@ -1922,6 +2117,38 @@ mod tests {
         fn rendering_is_total(payload in "\\PC{0,40}|\\{\"v\": ?(-?[0-9]{1,20}(\\.[0-9]{1,5})?|true|null|\"\\PC{0,8}\"|\\[[0-9, ]{0,10}\\])\\}") {
             if let Ok(out) = render("{{ value_json.v }}", &payload) {
                 prop_assert_eq!(out.trim(), out.as_str());
+            }
+        }
+
+        /// `{% for %}` loop counters (`index`, `index0`, `revindex`, `revindex0`,
+        /// `first`, `last`, `length`) obey exact Python Jinja invariants for any list.
+        #[test]
+        fn for_loop_metadata_invariants(items in proptest::collection::vec(0i32..100, 0..12)) {
+            let payload = serde_json::to_string(&items).unwrap();
+            let tpl = "{% for x in value_json %}{{ loop.index }},{{ loop.index0 }},{{ loop.revindex }},{{ loop.revindex0 }},{{ loop.first }},{{ loop.last }},{{ loop.length }},{{ x }}|{% else %}EMPTY{% endfor %}";
+            let out = render(tpl, &payload).unwrap();
+            if items.is_empty() {
+                prop_assert_eq!(out, "EMPTY");
+            } else {
+                let n = items.len();
+                let expected: String = items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, x)| {
+                        format!(
+                            "{},{},{},{},{},{},{},{}|",
+                            i + 1,
+                            i,
+                            n - i,
+                            n - i - 1,
+                            if i == 0 { "True" } else { "False" },
+                            if i + 1 == n { "True" } else { "False" },
+                            n,
+                            x
+                        )
+                    })
+                    .collect();
+                prop_assert_eq!(out, expected);
             }
         }
     }

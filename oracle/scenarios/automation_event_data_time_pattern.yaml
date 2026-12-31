@@ -1,0 +1,82 @@
+# Event trigger event_data matching (flat subset, nested dict subset,
+# non-matching values, event_type list) and time_pattern trigger (seconds /10,
+# minutes /5 defaulting seconds to 0, explicit seconds).
+description: Event trigger event_data and time_pattern trigger
+record_events: [automation_triggered]
+config: {}
+steps:
+- id: monday_noon_05
+  advance: {to: "mon 12:00:05"}
+- id: write_automations
+  config:
+    automations:
+    - id: ev_flat
+      alias: Ev Flat
+      triggers:
+      - trigger: event
+        event_type: [custom_btn, custom_alt]
+        event_data:
+          button: 1
+          action: press
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/ev, payload: "flat:{{ trigger.event.event_type }}:{{ trigger.event.data.button }}"}
+
+    - id: ev_nested
+      alias: Ev Nested
+      triggers:
+      - trigger: event
+        event_type: custom_nested
+        event_data:
+          meta:
+            room: kitchen
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/ev, payload: "nested:{{ trigger.event.data.meta.room }}"}
+
+    - id: pat_sec
+      alias: Pat Sec
+      triggers:
+      - trigger: time_pattern
+        seconds: "/30"
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/pat, payload: "sec30:{{ trigger.platform }}"}
+
+    - id: pat_min
+      alias: Pat Min
+      triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/pat, payload: "min5"}
+
+    - id: pat_exact
+      alias: Pat Exact
+      triggers:
+      - trigger: time_pattern
+        hours: "*"
+        minutes: "/2"
+        seconds: 15
+      actions:
+      - action: mqtt.publish
+        data: {topic: out/pat, payload: "m2s15"}
+- id: load
+  rest: {method: POST, path: /api/services/automation/reload}
+- id: ev_miss_action
+  rest: {method: POST, path: /api/events/custom_btn, body: {button: 1, action: hold}}
+- id: ev_hit_extra_keys
+  rest: {method: POST, path: /api/events/custom_btn, body: {button: 1, action: press, extra: ok}}
+- id: ev_hit_second_type
+  rest: {method: POST, path: /api/events/custom_alt, body: {button: 1, action: press}}
+- id: ev_nested_miss
+  rest: {method: POST, path: /api/events/custom_nested, body: {meta: {room: hall, floor: 1}}}
+- id: ev_nested_hit
+  rest: {method: POST, path: /api/events/custom_nested, body: {meta: {room: kitchen, floor: 1}, src: wall}}
+- id: to_12_00_35
+  advance: {to: "12:00:35"}
+- id: to_12_02_20
+  advance: {to: "12:02:20"}
+- id: to_12_05_05
+  advance: {to: "12:05:05"}

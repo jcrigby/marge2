@@ -15,6 +15,198 @@ use crate::template::home::{self, Cause};
 use crate::template::{is_template, literal, vet_in_automation_with, vet_in_script};
 use crate::zone::Zone;
 
+/// A numeric threshold: a literal number or an entity id whose state supplies it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Threshold {
+    Number(f64),
+    Entity(String),
+}
+
+impl Threshold {
+    pub fn to_trigger_value(&self) -> minijinja::Value {
+        match self {
+            Threshold::Number(f) => minijinja::Value::from(*f),
+            Threshold::Entity(id) => minijinja::Value::from(id.as_str()),
+        }
+    }
+}
+
+/// Shared specification for `numeric_state` triggers and conditions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NumericStateSpec {
+    pub entity_ids: Vec<String>,
+    pub above: Option<Threshold>,
+    pub below: Option<Threshold>,
+    pub attribute: Option<String>,
+    pub value_template: Option<String>,
+}
+
+/// One field (`hours`, `minutes`, `seconds`) of a `time_pattern` trigger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatternField {
+    Any,
+    Step(u32),
+    Exact(u32),
+}
+
+impl PatternField {
+    fn matches(self, v: u32) -> bool {
+        match self {
+            PatternField::Any => true,
+            PatternField::Step(n) => v.is_multiple_of(n),
+            PatternField::Exact(x) => v == x,
+        }
+    }
+
+    fn first(self) -> u32 {
+        match self {
+            PatternField::Any | PatternField::Step(_) => 0,
+            PatternField::Exact(x) => x,
+        }
+    }
+
+    fn next_at_or_after(self, start: u32, max: u32) -> Option<u32> {
+        if start > max {
+            return None;
+        }
+        match self {
+            PatternField::Any => Some(start),
+            PatternField::Step(n) => {
+                let rem = start % n;
+                let next = if rem == 0 { start } else { start + (n - rem) };
+                (next <= max).then_some(next)
+            }
+            PatternField::Exact(x) => (x >= start && x <= max).then_some(x),
+        }
+    }
+}
+
+/// A `time_pattern` schedule, evaluated in the home's local time zone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TimePattern {
+    pub hours: PatternField,
+    pub minutes: PatternField,
+    pub seconds: PatternField,
+}
+
+impl TimePattern {
+    pub fn matches(&self, local: chrono::NaiveDateTime) -> bool {
+        self.hours.matches(local.hour()) && self.minutes.matches(local.minute()) && self.seconds.matches(local.second())
+    }
+
+    fn next_hms_from(&self, start_h: u32, start_m: u32, start_s: u32) -> Option<NaiveTime> {
+        let mut h = self.hours.next_at_or_after(start_h, 23)?;
+        loop {
+            let m_start = if h == start_h { start_m } else { 0 };
+            if let Some(mut m) = self.minutes.next_at_or_after(m_start, 59) {
+                loop {
+                    let s_start = if h == start_h && m == start_m { start_s } else { 0 };
+                    if let Some(s) = self.seconds.next_at_or_after(s_start, 59) {
+                        return NaiveTime::from_hms_opt(h, m, s);
+                    }
+                    let Some(next_m) = self.minutes.next_at_or_after(m + 1, 59) else { break };
+                    m = next_m;
+                }
+            }
+            h = self.hours.next_at_or_after(h + 1, 23)?;
+        }
+    }
+
+    fn first_on_day(
+        &self,
+        date: chrono::NaiveDate,
+        from: NaiveTime,
+        min_utc: DateTime<Utc>,
+        zone: &Zone,
+    ) -> Option<DateTime<Utc>> {
+        let mut cursor = from;
+        while let Some(hms) = self.next_hms_from(cursor.hour(), cursor.minute(), cursor.second()) {
+            if let Some(at) = zone.times(date.and_time(hms)).into_iter().flatten().find(|t| *t >= min_utc) {
+                return Some(at);
+            }
+            // Skipped DST gap (or earlier ambiguous occurrence). Skip the entire
+            // unmapped hour or minute at once so we never stall inside a gap.
+            let end_of_hour = NaiveTime::from_hms_opt(hms.hour(), 59, 59)?;
+            let end_of_min = NaiveTime::from_hms_opt(hms.hour(), hms.minute(), 59)?;
+            let next_sec = if !zone.times(date.and_time(end_of_hour)).into_iter().flatten().any(|t| t >= min_utc) {
+                (hms.hour() + 1) * 3600
+            } else if !zone.times(date.and_time(end_of_min)).into_iter().flatten().any(|t| t >= min_utc) {
+                hms.hour() * 3600 + (hms.minute() + 1) * 60
+            } else {
+                hms.num_seconds_from_midnight() + 1
+            };
+            if next_sec >= 86_400 {
+                return None;
+            }
+            cursor = NaiveTime::from_num_seconds_from_midnight_opt(next_sec, 0)?;
+        }
+        None
+    }
+
+    /// The next instant `>= now` (whole-second granularity) when local clocks
+    /// in `zone` match this pattern, handling DST gaps and folds accurately.
+    pub fn next(&self, now: DateTime<Utc>, zone: &Zone) -> DateTime<Utc> {
+        let base = now.with_nanosecond(0).unwrap_or(now);
+        let second = if now.nanosecond() > 0 { base + TimeDelta::seconds(1) } else { base };
+        if self.matches(zone.shown(second)) {
+            return second;
+        }
+        let local = zone.shown(second);
+        let today = local.date();
+        let mut best = self.first_on_day(today, local.time(), second, zone);
+        if best.is_none() {
+            for ahead in 1..=7 {
+                if let Some(date) = today.checked_add_signed(TimeDelta::days(ahead))
+                    && let Some(at) = self.first_on_day(date, NaiveTime::MIN, second, zone)
+                {
+                    best = Some(at);
+                    break;
+                }
+            }
+        }
+        let mut best = best.unwrap_or(second + TimeDelta::days(1));
+        // If a DST fall-back occurs between `second` and `best`, local clocks
+        // may repeat an earlier hour before `best` (e.g. 01:59:55 EDT -> 01:00:00 EST).
+        // Probe up to 3 hours of local rollback around `second` to catch any earlier match.
+        let shown_best = zone.shown(best);
+        let wall_delta = (shown_best - local).num_seconds();
+        let utc_delta = (best - second).num_seconds();
+        if wall_delta != utc_delta {
+            // A DST offset change occurred between `second` and `best`. Check
+            // the earlier local times that the fall-back brings into `[second, best)`.
+            let back_date = (local - TimeDelta::hours(3)).date();
+            let days = [if back_date != today { Some(back_date) } else { None }, Some(today)];
+            for day in days.into_iter().flatten() {
+                let (mut h, mut m, mut s) = if day == today {
+                    // Only earlier hours can be reached by fall-back.
+                    let back = local.time().num_seconds_from_midnight().saturating_sub(3 * 3600);
+                    let t = NaiveTime::from_num_seconds_from_midnight_opt(back, 0).unwrap_or(NaiveTime::MIN);
+                    (t.hour(), t.minute(), t.second())
+                } else {
+                    (21, 0, 0)
+                };
+                while let Some(hms) = self.next_hms_from(h, m, s) {
+                    if day == today && hms >= local.time() {
+                        break;
+                    }
+                    for at in zone.times(day.and_time(hms)).into_iter().flatten() {
+                        if at >= second && at < best {
+                            best = at;
+                        }
+                    }
+                    let next_sec = hms.num_seconds_from_midnight() + 1;
+                    if next_sec >= 86_400 {
+                        break;
+                    }
+                    let t = NaiveTime::from_num_seconds_from_midnight_opt(next_sec, 0).unwrap_or(NaiveTime::MIN);
+                    (h, m, s) = (t.hour(), t.minute(), t.second());
+                }
+            }
+        }
+        best
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Trigger {
     /// An entity's state, or one attribute of it, changed; removal counts,
@@ -29,9 +221,20 @@ pub enum Trigger {
         attribute: Option<String>,
         hold: Option<Duration>,
     },
-    Event { event_type: String },
+    /// An entity's numeric state (or attribute / value_template) crossed into
+    /// `(above, below)`.
+    NumericState {
+        spec: NumericStateSpec,
+        hold: Option<Duration>,
+    },
+    Event {
+        event_types: Vec<String>,
+        event_data: Option<Map<String, Value>>,
+    },
     /// The clock reached one of these times.
     Time { at: Vec<TimeOfDay> },
+    /// Local wall-clock time matched a `time_pattern`.
+    TimePattern(TimePattern),
 }
 
 const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -70,31 +273,41 @@ impl TimeOfDay {
     }
 }
 
-/// What a state trigger with `for:` waits on after a matching change:
-/// the entity must keep showing the value it changed to or, with `from`
-/// alone, must not go back to the value it left. Any change to the entity
-/// that breaks this, its removal included, cancels the wait.
+/// What a `state` or `numeric_state` trigger with `for:` waits on after a
+/// matching change.
+#[derive(Clone, Debug, PartialEq)]
+pub enum HoldKind {
+    State {
+        attribute: Option<String>,
+        /// Keep away from this value, rather than keep it.
+        away: bool,
+        value: Option<Value>,
+    },
+    Numeric {
+        spec: NumericStateSpec,
+    },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hold {
     pub entity_id: String,
-    pub attribute: Option<String>,
-    /// Keep away from this value, rather than keep it.
-    pub away: bool,
-    pub value: Option<Value>,
+    pub kind: HoldKind,
     pub period: Duration,
 }
 
 impl Hold {
-    /// Whether the entity, now `state` (None once removed), still holds.
-    pub fn holds(&self, state: Option<&State>) -> bool {
+    /// Whether the entity, now `state` (None once removed), still holds for a
+    /// `state` trigger hold.
+    pub fn holds_state(&self, state: Option<&State>) -> bool {
+        let HoldKind::State { attribute, away, value } = &self.kind else { return false };
         let Some(state) = state else { return false };
-        let now = value_of(state, self.attribute.as_deref());
-        let same = match (&now, &self.value) {
+        let now = value_of(state, attribute.as_deref());
+        let same = match (&now, value) {
             (None, None) => true,
             (Some(a), Some(b)) => py_eq(a, b),
             _ => false,
         };
-        same != self.away
+        same != *away
     }
 }
 
@@ -121,8 +334,33 @@ pub struct Fired {
 pub enum Condition {
     /// Every listed entity is in one of the listed states.
     State { entity_ids: Vec<String>, states: Vec<String> },
+    /// Every listed entity's numeric state/attribute/value_template falls in `(above, below)`.
+    NumericState(NumericStateSpec),
     /// The template prints `true`, in any case.
     Template(String),
+    /// The trigger's `id` matches one of `ids`.
+    Trigger { ids: Vec<String> },
+    /// All sub-conditions hold (empty -> true).
+    And(Vec<Condition>),
+    /// At least one sub-condition holds (empty -> false).
+    Or(Vec<Condition>),
+    /// No sub-condition holds (NOR, matching HA's `NotConditionChecker`; empty -> true).
+    Not(Vec<Condition>),
+}
+
+impl Condition {
+    /// Default label for `Script.last_action` when no `alias:` is set.
+    pub fn kind_name(&self) -> &'static str {
+        match self {
+            Condition::State { .. } => "state",
+            Condition::NumericState(_) => "numeric_state",
+            Condition::Template(_) => "template",
+            Condition::Trigger { .. } => "trigger",
+            Condition::And(_) => "and",
+            Condition::Or(_) => "or",
+            Condition::Not(_) => "not",
+        }
+    }
 }
 
 /// Variables declared in a `variables:` mapping, in insertion order.
@@ -151,11 +389,21 @@ pub struct ServiceAction {
     pub printed: Map<String, Value>,
 }
 
-/// A sequence of actions shared across runs without cloning.
-pub type Sequence = Arc<[Action]>;
+/// One step in a sequence, with its optional `alias:` (used for script `last_action`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    pub alias: Option<String>,
+    pub action: Action,
+}
+
+/// A sequence of steps shared across runs without cloning.
+pub type Sequence = Arc<[Step]>;
 
 /// Deepest nesting of `if` / `choose` / `repeat` sequences accepted at load time.
 const MAX_ACTION_DEPTH: usize = 64;
+
+/// Deepest nesting of `and` / `or` / `not` conditions accepted at load time.
+const MAX_CONDITION_DEPTH: usize = 64;
 
 /// One branch of a `choose` action.
 #[derive(Clone, Debug, PartialEq)]
@@ -338,15 +586,24 @@ pub(crate) fn compared(v: &Value) -> Value {
     v
 }
 
-fn conditions_templated(conditions: &[Condition]) -> bool {
-    conditions.iter().any(|c| matches!(c, Condition::Template(_)))
+fn condition_needs_trigger_or_template(c: &Condition) -> bool {
+    match c {
+        Condition::Template(_) | Condition::Trigger { .. } => true,
+        Condition::NumericState(spec) => spec.value_template.is_some(),
+        Condition::State { .. } => false,
+        Condition::And(cs) | Condition::Or(cs) | Condition::Not(cs) => conditions_templated(cs),
+    }
 }
 
-pub(crate) fn actions_templated(actions: &[Action]) -> bool {
-    actions.iter().any(|a| match a {
+fn conditions_templated(conditions: &[Condition]) -> bool {
+    conditions.iter().any(condition_needs_trigger_or_template)
+}
+
+pub(crate) fn actions_templated(steps: &[Step]) -> bool {
+    steps.iter().any(|s| match &s.action {
         Action::Call(c) => c.templated,
         Action::Delay(_) | Action::WaitForTrigger(_) => false,
-        Action::Condition(c) => matches!(c, Condition::Template(_)),
+        Action::Condition(c) => condition_needs_trigger_or_template(c),
         Action::If { conditions, then, otherwise } => {
             conditions_templated(conditions)
                 || actions_templated(then)
@@ -367,9 +624,9 @@ pub(crate) fn actions_templated(actions: &[Action]) -> bool {
     })
 }
 
-pub(crate) fn visit_sequence_calls(actions: &[Action], f: &mut impl FnMut(&ServiceAction) -> Result<(), String>) -> Result<(), String> {
-    for action in actions {
-        match action {
+pub(crate) fn visit_sequence_calls(steps: &[Step], f: &mut impl FnMut(&ServiceAction) -> Result<(), String>) -> Result<(), String> {
+    for step in steps {
+        match &step.action {
             Action::Call(call) => f(call)?,
             Action::Delay(_) | Action::WaitForTrigger(_) | Action::Condition(_) | Action::Variables(_) => {}
             Action::If { then, otherwise, .. } => {
@@ -449,18 +706,239 @@ pub fn render_value(
     }
 }
 
-/// Whether every condition in `conditions` holds. `render` gives a template's
-/// text, or None where it fails, which holds for nothing.
+/// Evaluate a single entity against a `NumericStateSpec`, matching HA's
+/// `async_numeric_state` (`conditions.py:314-437`).
+/// Returns `Err` on condition errors (missing entity, non-numeric value,
+/// failing `value_template`, missing/non-numeric threshold entity) and
+/// `Ok(false)` on `unknown`/`unavailable`/missing attribute/out-of-range.
+pub fn check_numeric_state(
+    spec: &NumericStateSpec,
+    entity_state: Option<&State>,
+    lookup_entity: &dyn Fn(&str) -> Option<Arc<State>>,
+    render_state: &mut dyn FnMut(&str, &State) -> Result<String, String>,
+) -> Result<bool, String> {
+    let Some(entity) = entity_state else {
+        return Err("entity not found".into());
+    };
+    if let Some(attr) = &spec.attribute
+        && !entity.attributes.contains_key(attr)
+    {
+        return Ok(false);
+    }
+    let fvalue = if let Some(tpl) = &spec.value_template {
+        let text = render_state(tpl, entity)?;
+        if matches!(text.as_str(), "unavailable" | "unknown" | "None") {
+            return Ok(false);
+        }
+        match text.as_str() {
+            "True" => 1.0,
+            "False" => 0.0,
+            _ => crate::number::py_float(&text)
+                .ok_or_else(|| format!("value template result {text:?} is not numeric"))?,
+        }
+    } else if let Some(attr) = &spec.attribute {
+        match entity.attributes.get(attr) {
+            None | Some(Value::Null) => return Ok(false),
+            Some(Value::String(s)) if matches!(s.as_str(), "unavailable" | "unknown") => return Ok(false),
+            Some(Value::Number(n)) => n.as_f64().ok_or_else(|| format!("attribute `{attr}` is not a float"))?,
+            Some(Value::Bool(b)) => f64::from(u8::from(*b)),
+            Some(Value::String(s)) => {
+                crate::number::py_float(s).ok_or_else(|| format!("attribute `{attr}` value {s:?} is not numeric"))?
+            }
+            Some(_) => return Err(format!("attribute `{attr}` is not numeric")),
+        }
+    } else {
+        if matches!(entity.state.as_str(), "unavailable" | "unknown") {
+            return Ok(false);
+        }
+        crate::number::py_float(&entity.state)
+            .ok_or_else(|| format!("state {:?} is not numeric", entity.state))?
+    };
+
+    let resolve = |t: &Threshold| -> Result<Option<f64>, String> {
+        match t {
+            Threshold::Number(f) => Ok(Some(*f)),
+            Threshold::Entity(id) => {
+                let Some(st) = lookup_entity(id) else {
+                    return Err(format!("threshold entity `{id}` not found"));
+                };
+                if matches!(st.state.as_str(), "unavailable" | "unknown") {
+                    return Ok(None);
+                }
+                let f = crate::number::py_float(&st.state)
+                    .ok_or_else(|| format!("threshold entity `{id}` state {:?} is not numeric", st.state))?;
+                Ok(Some(f))
+            }
+        }
+    };
+
+    if let Some(below) = &spec.below {
+        let Some(b) = resolve(below)? else { return Ok(false) };
+        if fvalue >= b {
+            return Ok(false);
+        }
+    }
+    if let Some(above) = &spec.above {
+        let Some(a) = resolve(above)? else { return Ok(false) };
+        if fvalue <= a {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Callback for rendering template conditions (`None`) and `numeric_state`
+/// `value_template`s (`Some(entity_state)`).
+pub type ConditionRender<'a> = &'a mut dyn FnMut(&str, Option<&State>) -> Result<String, String>;
+
+/// Evaluate one condition, returning `Err(msg)` on a condition error (matching
+/// HA's deferred-error semantics in `And`/`Or`/`Not`).
+fn eval_condition(
+    c: &Condition,
+    lookup: &dyn Fn(&str) -> Option<Arc<State>>,
+    trigger_id: Option<&str>,
+    render: ConditionRender<'_>,
+) -> Result<bool, String> {
+    match c {
+        Condition::State { entity_ids, states } => {
+            let mut first_err: Option<String> = None;
+            for eid in entity_ids {
+                match lookup(eid) {
+                    Some(s) if states.iter().any(|w| w == &s.state) => {}
+                    Some(_) => return Ok(false),
+                    None => {
+                        if first_err.is_none() {
+                            first_err = Some(format!("unknown entity {eid}"));
+                        }
+                    }
+                }
+            }
+            match first_err {
+                Some(e) => Err(e),
+                None => Ok(true),
+            }
+        }
+        Condition::NumericState(spec) => {
+            let mut first_err: Option<String> = None;
+            for eid in &spec.entity_ids {
+                let mut render_state = |src: &str, st: &State| render(src, Some(st));
+                match check_numeric_state(spec, lookup(eid).as_deref(), lookup, &mut render_state) {
+                    Ok(false) => return Ok(false),
+                    Ok(true) => {}
+                    Err(e) => {
+                        if first_err.is_none() {
+                            first_err = Some(e);
+                        }
+                    }
+                }
+            }
+            match first_err {
+                Some(e) => Err(e),
+                None => Ok(true),
+            }
+        }
+        Condition::Template(source) => Ok(render(source, None)?.to_lowercase() == "true"),
+        Condition::Trigger { ids } => Ok(trigger_id.is_some_and(|id| ids.iter().any(|w| w == id))),
+        Condition::And(children) => {
+            let mut first_err: Option<String> = None;
+            for child in children {
+                match eval_condition(child, lookup, trigger_id, render) {
+                    Ok(false) => return Ok(false),
+                    Ok(true) => {}
+                    Err(e) => {
+                        if first_err.is_none() {
+                            first_err = Some(e);
+                        }
+                    }
+                }
+            }
+            match first_err {
+                Some(e) => Err(e),
+                None => Ok(true),
+            }
+        }
+        Condition::Or(children) => {
+            let mut first_err: Option<String> = None;
+            for child in children {
+                match eval_condition(child, lookup, trigger_id, render) {
+                    Ok(true) => return Ok(true),
+                    Ok(false) => {}
+                    Err(e) => {
+                        if first_err.is_none() {
+                            first_err = Some(e);
+                        }
+                    }
+                }
+            }
+            match first_err {
+                Some(e) => Err(e),
+                None => Ok(false),
+            }
+        }
+        Condition::Not(children) => {
+            // HA's `NotConditionChecker` is NOR: true iff every sub-condition is false.
+            let mut first_err: Option<String> = None;
+            for child in children {
+                match eval_condition(child, lookup, trigger_id, render) {
+                    Ok(true) => return Ok(false),
+                    Ok(false) => {}
+                    Err(e) => {
+                        if first_err.is_none() {
+                            first_err = Some(e);
+                        }
+                    }
+                }
+            }
+            match first_err {
+                Some(e) => Err(e),
+                None => Ok(true),
+            }
+        }
+    }
+}
+
+/// Evaluate a list of conditions (implicit AND), returning `Err` if any
+/// non-short-circuited condition raised an error.
+pub fn eval_conditions_full(
+    conditions: &[Condition],
+    lookup: &dyn Fn(&str) -> Option<Arc<State>>,
+    trigger_id: Option<&str>,
+    render: ConditionRender<'_>,
+) -> Result<bool, String> {
+    eval_condition(&Condition::And(conditions.to_vec()), lookup, trigger_id, render)
+}
+
+/// Whether every condition in `conditions` holds (simplified helper for tests).
 pub fn conditions_hold(
     conditions: &[Condition],
     state_of: &dyn Fn(&str) -> Option<String>,
     render: &mut dyn FnMut(&str) -> Option<String>,
 ) -> bool {
-    conditions.iter().all(|c| match c {
-        Condition::Template(source) => render(source).is_some_and(|text| text.to_lowercase() == "true"),
-        Condition::State { entity_ids, states } => {
-            entity_ids.iter().all(|e| state_of(e).is_some_and(|s| states.contains(&s)))
-        }
+    let now = DateTime::from_timestamp(0, 0).unwrap_or_default();
+    let lookup = |e: &str| {
+        state_of(e).map(|s| {
+            Arc::new(State {
+                entity_id: e.to_string(),
+                state: s,
+                attributes: Map::new(),
+                last_changed: now,
+                last_reported: now,
+                last_updated: now,
+                context: crate::Context { id: String::new(), parent_id: None, user_id: None },
+            })
+        })
+    };
+    let mut r = |src: &str, _: Option<&State>| render(src).ok_or_else(|| "template error".to_string());
+    eval_conditions_full(conditions, &lookup, None, &mut r).unwrap_or(false)
+}
+
+/// Recursive dict subset match for `event_data` (matching HA's `probatio`
+/// `ALLOW_EXTRA` + `required=True` on nested dicts and `py_eq` on leaves).
+fn event_data_matches(expected: &Map<String, Value>, actual: &Map<String, Value>) -> bool {
+    expected.iter().all(|(k, ev)| match (ev, actual.get(k)) {
+        (Value::Object(exp_sub), Some(Value::Object(act_sub))) => event_data_matches(exp_sub, act_sub),
+        (_, Some(av)) => py_eq(ev, av),
+        (_, None) => false,
     })
 }
 
@@ -510,7 +988,7 @@ impl Automation {
         };
         let conditions = list(obj, "conditions")
             .iter()
-            .map(|c| parse_condition_with(c, &allowed))
+            .map(|c| parse_condition_at(c, 0, &allowed))
             .collect::<Result<Vec<_>, _>>()?;
         let actions = parse_sequence(list(obj, "actions"), 0, &mut allowed)?;
         let templated = names.iter().any(|n| n.variables.values().any(has_template))
@@ -549,6 +1027,11 @@ impl Automation {
         times(&self.triggers)
     }
 
+    /// The `time_pattern` triggers of this automation, with their triggers' places.
+    pub fn time_patterns(&self) -> Vec<(usize, TimePattern)> {
+        time_patterns(&self.triggers)
+    }
+
     /// The triggers `event` fires, in the order configured, each described
     /// the way the `automation_triggered` event reports it. Each one starts
     /// a run of its own, as on the oracle.
@@ -573,6 +1056,16 @@ impl Automation {
                 hold: fired.hold.as_ref().map(|h| h.period),
                 attribute: attribute.as_deref(),
             },
+            (Trigger::NumericState { spec, .. }, EventData::StateChanged { entity_id, old_state, new_state }) => {
+                Cause::NumericState {
+                    entity_id,
+                    from: old_state.as_ref(),
+                    to: new_state.as_ref(),
+                    above: spec.above.as_ref().map(Threshold::to_trigger_value),
+                    below: spec.below.as_ref().map(Threshold::to_trigger_value),
+                    hold: fired.hold.as_ref().map(|h| h.period),
+                }
+            }
             _ => Cause::Event(event),
         };
         self.trigger(fired.index, &fired.source, &cause)
@@ -593,7 +1086,20 @@ pub fn times(triggers: &[Trigger]) -> Vec<(usize, TimeOfDay)> {
     triggers.iter().enumerate().flat_map(|(i, t)| of(t).into_iter().map(move |at| (i, at))).collect()
 }
 
-/// Which of `triggers` the event fires, in order.
+/// The `time_pattern` schedules among `triggers`, with their triggers' places.
+pub fn time_patterns(triggers: &[Trigger]) -> Vec<(usize, TimePattern)> {
+    triggers
+        .iter()
+        .enumerate()
+        .filter_map(|(i, t)| match t {
+            Trigger::TimePattern(p) => Some((i, *p)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Which non-stateful `triggers` (`state`, `event`) the event fires, in order.
+/// (`Trigger::NumericState` is evaluated by the engine with per-entity armed state.)
 pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
     triggers.iter().enumerate().filter_map(|(index, t)| match (t, &event.data) {
         (
@@ -609,9 +1115,7 @@ pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
                 source: source.clone(),
                 hold: hold.map(|period| Hold {
                     entity_id: entity_id.clone(),
-                    attribute: attribute.clone(),
-                    away: away.is_some(),
-                    value: away.or(new),
+                    kind: HoldKind::State { attribute: attribute.clone(), away: away.is_some(), value: away.or(new) },
                     period,
                 }),
             };
@@ -643,8 +1147,14 @@ pub fn triggered_by(triggers: &[Trigger], event: &Event) -> Vec<Fired> {
             let away = (from.is_some() && to.is_none()).then(|| old.clone()).flatten();
             Some(fired(new, away))
         }
-        (Trigger::Event { event_type }, _) if *event_type == event.event_type => {
-            Some(Fired { index, source: format!("event '{event_type}'"), hold: None })
+        (Trigger::Event { event_types, event_data }, _) if event_types.iter().any(|et| et == &event.event_type) => {
+            if let Some(expected) = event_data {
+                let EventData::Custom(Value::Object(actual)) = &event.data else { return None };
+                if !event_data_matches(expected, actual) {
+                    return None;
+                }
+            }
+            Some(Fired { index, source: format!("event '{}'", event.event_type), hold: None })
         }
         _ => None,
     }).collect()
@@ -665,6 +1175,97 @@ fn parse_time_of_day(v: &Value) -> Result<NaiveTime, String> {
         _ => None,
     }
     .ok_or_else(bad)
+}
+
+fn parse_pattern_field(v: &Value, max: u32, name: &str) -> Result<PatternField, String> {
+    let bad = || format!("time_pattern `{name}` {v} must be `*`, `/N` (1..={max}), or an integer 0..={max}");
+    match v {
+        Value::Number(n) => {
+            let x = n.as_u64().and_then(|u| u32::try_from(u).ok()).filter(|&u| u <= max).ok_or_else(bad)?;
+            Ok(PatternField::Exact(x))
+        }
+        Value::String(s) => {
+            let s = s.trim();
+            if s == "*" {
+                return Ok(PatternField::Any);
+            }
+            if let Some(rest) = s.strip_prefix('/') {
+                let n: u32 = rest.parse().map_err(|_| bad())?;
+                if n == 0 || n > max {
+                    return Err(bad());
+                }
+                return Ok(PatternField::Step(n));
+            }
+            let x: u32 = s.parse().map_err(|_| bad())?;
+            if x > max {
+                return Err(bad());
+            }
+            Ok(PatternField::Exact(x))
+        }
+        _ => Err(bad()),
+    }
+}
+
+fn parse_threshold(v: &Value, what: &str, key: &str) -> Result<Threshold, String> {
+    const ALLOWED_DOMAINS: [&str; 4] = ["input_number", "number", "sensor", "zone"];
+    match v {
+        Value::Number(n) => n
+            .as_f64()
+            .filter(|f| f.is_finite())
+            .map(Threshold::Number)
+            .ok_or_else(|| format!("{what} `{key}` {v} is not a finite number")),
+        Value::String(s) => {
+            if let Some(f) = crate::number::py_float(s) {
+                if !f.is_finite() {
+                    return Err(format!("{what} `{key}` {v} is not a finite number"));
+                }
+                return Ok(Threshold::Number(f));
+            }
+            if crate::valid_entity_id(s)
+                && s.split_once('.').is_some_and(|(d, _)| ALLOWED_DOMAINS.contains(&d))
+            {
+                return Ok(Threshold::Entity(s.clone()));
+            }
+            Err(format!("{what} `{key}` {v} must be a number or input_number/number/sensor/zone entity_id"))
+        }
+        _ => Err(format!("{what} `{key}` {v} must be a number or entity_id")),
+    }
+}
+
+fn parse_numeric_state_spec(
+    obj: &Map<String, Value>,
+    what: &str,
+    allowed_vars: &AllowedVars,
+    check_order: bool,
+) -> Result<NumericStateSpec, String> {
+    let entity_ids = entity_ids(obj.get("entity_id").ok_or(format!("{what} has no entity_id"))?)
+        .map_err(|e| format!("{what}: {e}"))?;
+    let above = obj.get("above").map(|v| parse_threshold(v, what, "above")).transpose()?;
+    let below = obj.get("below").map(|v| parse_threshold(v, what, "below")).transpose()?;
+    if above.is_none() && below.is_none() {
+        return Err(format!("{what}: must specify at least one of `above` or `below`"));
+    }
+    if check_order
+        && let (Some(Threshold::Number(a)), Some(Threshold::Number(b))) = (&above, &below)
+        && a > b
+    {
+        return Err(format!("{what}: `above` ({a}) must not exceed `below` ({b})"));
+    }
+    let attribute = match obj.get("attribute") {
+        None => None,
+        Some(Value::String(a)) => Some(a.clone()),
+        Some(a) => return Err(format!("{what} `attribute` {a} is not text")),
+    };
+    let value_template = match obj.get("value_template") {
+        None => None,
+        Some(Value::String(s)) => {
+            let with_state = allowed_vars.clone_with("state");
+            with_state.vet(s).map_err(|e| format!("{what} `value_template`: {e}"))?;
+            Some(s.clone())
+        }
+        Some(other) => return Err(format!("{what} `value_template` {other} must be text")),
+    };
+    Ok(NumericStateSpec { entity_ids, above, below, attribute, value_template })
 }
 
 fn parse_trigger(v: &Value) -> Result<Trigger, String> {
@@ -695,10 +1296,48 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
             };
             Ok(Trigger::State { entity_ids, from, to, attribute, hold })
         }
+        Some("numeric_state") => {
+            only_keys(
+                obj,
+                &["trigger", "entity_id", "above", "below", "attribute", "value_template", "for"],
+                "numeric_state trigger",
+            )?;
+            // Runtime evaluates numeric_state trigger value_template with only `state` in scope.
+            let trigger_state_only = AllowedVars::known(Vec::new());
+            let spec = parse_numeric_state_spec(obj, "numeric_state trigger", &trigger_state_only, true)?;
+            let hold = match obj.get("for") {
+                None => None,
+                Some(v) => Some(parse_period(v).map_err(|e| format!("numeric_state trigger `for`: {e}"))?).filter(|d| !d.is_zero()),
+            };
+            Ok(Trigger::NumericState { spec, hold })
+        }
         Some("event") => {
-            only_keys(obj, &["trigger", "event_type"], "event trigger")?;
-            let event_type = obj.get("event_type").and_then(Value::as_str).ok_or("event trigger has no event_type")?;
-            Ok(Trigger::Event { event_type: event_type.to_string() })
+            only_keys(obj, &["trigger", "event_type", "event_data"], "event trigger")?;
+            let event_types = obj
+                .get("event_type")
+                .and_then(strings)
+                .filter(|v| !v.is_empty())
+                .ok_or("event trigger has no event_type")?;
+            if event_types.iter().any(|et| is_template(et)) {
+                return Err("event trigger: template in `event_type` is not implemented".into());
+            }
+            if event_types.iter().any(|et| et == "state_reported") {
+                return Err("event trigger: `state_reported` is not allowed".into());
+            }
+            let event_data = match obj.get("event_data") {
+                None => None,
+                Some(Value::Object(m)) => {
+                    if event_types.iter().any(|et| et == "state_changed") {
+                        return Err("event trigger: `event_data` on `state_changed` is not implemented".into());
+                    }
+                    if m.values().any(has_template) {
+                        return Err("event trigger: templates in `event_data` are not implemented".into());
+                    }
+                    Some(m.clone())
+                }
+                Some(_) => return Err("event trigger `event_data` must be a mapping".into()),
+            };
+            Ok(Trigger::Event { event_types, event_data })
         }
         Some("time") => {
             only_keys(obj, &["trigger", "at", "weekday"], "time trigger")?;
@@ -716,6 +1355,24 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
                 Some(v) => vec![parse_time_of_day(v)?],
             };
             Ok(Trigger::Time { at: at.into_iter().map(|time| TimeOfDay { time, days }).collect() })
+        }
+        Some("time_pattern") => {
+            only_keys(obj, &["trigger", "hours", "minutes", "seconds"], "time_pattern trigger")?;
+            let raw_h = obj.get("hours").map(|v| parse_pattern_field(v, 23, "hours")).transpose()?;
+            let raw_m = obj.get("minutes").map(|v| parse_pattern_field(v, 59, "minutes")).transpose()?;
+            let raw_s = obj.get("seconds").map(|v| parse_pattern_field(v, 59, "seconds")).transpose()?;
+            if raw_h.is_none() && raw_m.is_none() && raw_s.is_none() {
+                return Err("time_pattern trigger must specify at least one of hours, minutes, or seconds".into());
+            }
+            // Matching HA `time_pattern.py:79-83`: if a larger unit is given,
+            // omitted smaller units default to 0.
+            let minutes = raw_m.or_else(|| raw_h.map(|_| PatternField::Exact(0)));
+            let seconds = raw_s.or_else(|| minutes.map(|_| PatternField::Exact(0)));
+            Ok(Trigger::TimePattern(TimePattern {
+                hours: raw_h.unwrap_or(PatternField::Any),
+                minutes: minutes.unwrap_or(PatternField::Any),
+                seconds: seconds.unwrap_or(PatternField::Any),
+            }))
         }
         Some(other) => Err(format!("trigger `{other}` is not implemented")),
         None => Err("trigger has no `trigger` key".into()),
@@ -758,6 +1415,7 @@ pub(crate) fn parse_max_exceeded(v: Option<&Value>) -> Result<bool, String> {
 
 /// Variables allowed when vetting templates during parsing: an explicit list
 /// for automations, or open (call-time variables allowed) for scripts.
+#[derive(Clone)]
 pub(crate) enum AllowedVars {
     Known(Vec<String>),
     Script { in_repeat: bool },
@@ -778,6 +1436,12 @@ impl AllowedVars {
         {
             vars.push(name.to_string());
         }
+    }
+
+    fn clone_with(&self, extra: &str) -> Self {
+        let mut copy = self.clone();
+        copy.push(extra);
+        copy
     }
 
     fn has_repeat(&self) -> bool {
@@ -847,22 +1511,48 @@ fn parse_named_trigger(v: &Value) -> Result<(Named, Trigger), String> {
         Some(other) => Err(format!("trigger: {key} {other} other than plain text is not implemented")),
     };
     let (id, alias) = (text("id")?, text("alias")?);
+    let mut trigger_allowed = AllowedVars::known(vec!["trigger".to_string()]);
     let variables = match obj.remove("variables") {
         None => Variables::new(),
-        Some(v) => parse_variables(&v, &mut AllowedVars::known(vec!["trigger".to_string()]))?,
+        Some(v) => parse_variables(&v, &mut trigger_allowed)?,
     };
     let named = Named { id, alias, variables };
     Ok((named, parse_trigger(&Value::Object(obj))?))
 }
 
-fn parse_condition_with(v: &Value, allowed: &AllowedVars) -> Result<Condition, String> {
+fn parse_condition_at(v: &Value, depth: usize, allowed: &AllowedVars) -> Result<Condition, String> {
+    if depth > MAX_CONDITION_DEPTH {
+        return Err(format!("conditions nested deeper than {MAX_CONDITION_DEPTH} are not implemented"));
+    }
     // A template by itself.
     if let Value::String(source) = v
         && is_template(source)
     {
         return parse_template_condition(source, allowed);
     }
-    let obj = v.as_object().ok_or("condition is not a mapping")?;
+    let mut obj = v.as_object().ok_or("condition is not a mapping")?.clone();
+    if let Some(alias) = obj.remove("alias")
+        && !alias.is_null()
+        && !alias.as_str().is_some_and(|s| !is_template(s))
+    {
+        return Err(format!("condition alias {alias} other than plain text is not implemented"));
+    }
+    let obj = &obj;
+    // Shorthand logical conditions: `and: [...]`, `or: [...]`, `not: [...]`.
+    for (key, make) in [
+        ("and", Condition::And as fn(Vec<Condition>) -> Condition),
+        ("or", Condition::Or as fn(Vec<Condition>) -> Condition),
+        ("not", Condition::Not as fn(Vec<Condition>) -> Condition),
+    ] {
+        if obj.contains_key(key) && !obj.contains_key("condition") {
+            only_keys(obj, &[key], &format!("{key} condition"))?;
+            let sub = list(obj, key)
+                .iter()
+                .map(|c| parse_condition_at(c, depth + 1, allowed))
+                .collect::<Result<Vec<_>, _>>()?;
+            return Ok(make(sub));
+        }
+    }
     match obj.get("condition").and_then(Value::as_str) {
         Some("state") => {
             only_keys(obj, &["condition", "entity_id", "state"], "state condition")?;
@@ -875,10 +1565,38 @@ fn parse_condition_with(v: &Value, allowed: &AllowedVars) -> Result<Condition, S
             }
             Ok(Condition::State { entity_ids: entity_ids(ids).map_err(|e| format!("state condition: {e}"))?, states })
         }
+        Some("numeric_state") => {
+            only_keys(
+                obj,
+                &["condition", "entity_id", "above", "below", "attribute", "value_template"],
+                "numeric_state condition",
+            )?;
+            Ok(Condition::NumericState(parse_numeric_state_spec(obj, "numeric_state condition", allowed, false)?))
+        }
         Some("template") => {
             only_keys(obj, &["condition", "value_template"], "template condition")?;
             let source = obj.get("value_template").and_then(Value::as_str);
             parse_template_condition(source.ok_or("template condition has no value_template that is text")?, allowed)
+        }
+        Some("trigger") => {
+            only_keys(obj, &["condition", "id"], "trigger condition")?;
+            let ids = obj.get("id").and_then(strings).ok_or("trigger condition has no `id`")?;
+            Ok(Condition::Trigger { ids })
+        }
+        Some(kind @ ("and" | "or" | "not")) => {
+            only_keys(obj, &["condition", "conditions"], &format!("{kind} condition"))?;
+            if !obj.contains_key("conditions") {
+                return Err(format!("{kind} condition has no `conditions`"));
+            }
+            let sub = list(obj, "conditions")
+                .iter()
+                .map(|c| parse_condition_at(c, depth + 1, allowed))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(match kind {
+                "and" => Condition::And(sub),
+                "or" => Condition::Or(sub),
+                _ => Condition::Not(sub),
+            })
         }
         Some(other) => Err(format!("condition `{other}` is not implemented")),
         None => Err("condition has no `condition` key".into()),
@@ -938,8 +1656,8 @@ pub(crate) fn parse_sequence(items: &[Value], depth: usize, allowed: &mut Allowe
     if depth > MAX_ACTION_DEPTH {
         return Err(format!("actions nested deeper than {MAX_ACTION_DEPTH} are not implemented"));
     }
-    let actions = items.iter().map(|v| parse_action_at(v, depth, allowed)).collect::<Result<Vec<_>, _>>()?;
-    Ok(Arc::from(actions))
+    let steps = items.iter().map(|v| parse_step_at(v, depth, allowed)).collect::<Result<Vec<_>, _>>()?;
+    Ok(Arc::from(steps))
 }
 
 fn parse_if(obj: &Map<String, Value>, depth: usize, allowed: &mut AllowedVars) -> Result<Action, String> {
@@ -947,7 +1665,7 @@ fn parse_if(obj: &Map<String, Value>, depth: usize, allowed: &mut AllowedVars) -
     if !obj.contains_key("then") {
         return Err("if: missing `then`".into());
     }
-    let conditions = list(obj, "if").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+    let conditions = list(obj, "if").iter().map(|c| parse_condition_at(c, 0, allowed)).collect::<Result<Vec<_>, _>>()?;
     let then = parse_sequence(list(obj, "then"), depth + 1, allowed)?;
     let otherwise = obj.contains_key("else").then(|| parse_sequence(list(obj, "else"), depth + 1, allowed)).transpose()?;
     Ok(Action::If { conditions, then, otherwise })
@@ -958,14 +1676,20 @@ fn parse_choose(obj: &Map<String, Value>, depth: usize, allowed: &mut AllowedVar
     let mut choices = Vec::new();
     for item in list(obj, "choose") {
         let choice = item.as_object().ok_or("choose option is not a mapping")?;
-        only_keys(choice, &["conditions", "sequence"], "choose option")?;
+        only_keys(choice, &["alias", "conditions", "sequence"], "choose option")?;
+        if let Some(alias) = choice.get("alias")
+            && !alias.is_null()
+            && !alias.as_str().is_some_and(|s| !is_template(s))
+        {
+            return Err(format!("choose option alias {alias} other than plain text is not implemented"));
+        }
         if !choice.contains_key("conditions") {
             return Err("choose option has no `conditions`".into());
         }
         if !choice.contains_key("sequence") {
             return Err("choose option has no `sequence`".into());
         }
-        let conditions = list(choice, "conditions").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+        let conditions = list(choice, "conditions").iter().map(|c| parse_condition_at(c, 0, allowed)).collect::<Result<Vec<_>, _>>()?;
         let sequence = parse_sequence(list(choice, "sequence"), depth + 1, allowed)?;
         choices.push(Choice { conditions, sequence });
     }
@@ -1011,7 +1735,7 @@ fn parse_repeat(obj: &Map<String, Value>, depth: usize, allowed: &mut AllowedVar
         if !had_repeat {
             allowed.enter_repeat();
         }
-        let conds = list(rep, "while").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+        let conds = list(rep, "while").iter().map(|c| parse_condition_at(c, 0, allowed)).collect::<Result<Vec<_>, _>>()?;
         let seq = parse_sequence(list(rep, "sequence"), depth + 1, allowed)?;
         (RepeatKind::While(conds), seq)
     } else {
@@ -1019,7 +1743,7 @@ fn parse_repeat(obj: &Map<String, Value>, depth: usize, allowed: &mut AllowedVar
             allowed.enter_repeat();
         }
         let seq = parse_sequence(list(rep, "sequence"), depth + 1, allowed)?;
-        let conds = list(rep, "until").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+        let conds = list(rep, "until").iter().map(|c| parse_condition_at(c, 0, allowed)).collect::<Result<Vec<_>, _>>()?;
         (RepeatKind::Until(conds), seq)
     };
     if !had_repeat {
@@ -1030,35 +1754,37 @@ fn parse_repeat(obj: &Map<String, Value>, depth: usize, allowed: &mut AllowedVar
 
 #[cfg(test)]
 fn parse_action(v: &Value) -> Result<Action, String> {
-    parse_action_at(v, 0, &mut AllowedVars::known(vec!["trigger".to_string()]))
+    parse_step_at(v, 0, &mut AllowedVars::known(vec!["trigger".to_string()])).map(|s| s.action)
 }
 
-fn parse_action_at(v: &Value, depth: usize, allowed: &mut AllowedVars) -> Result<Action, String> {
-    let obj = v.as_object().ok_or("action is not a mapping")?;
-    if let Some(delay) = obj.get("delay") {
+fn parse_step_at(v: &Value, depth: usize, allowed: &mut AllowedVars) -> Result<Step, String> {
+    let mut obj = v.as_object().ok_or("action is not a mapping")?.clone();
+    let alias = match obj.remove("alias") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) if !is_template(&s) => (!s.is_empty()).then_some(s),
+        Some(other) => return Err(format!("action alias {other} other than plain text is not implemented")),
+    };
+    let obj = &obj;
+    let action = if let Some(delay) = obj.get("delay") {
         only_keys(obj, &["delay"], "delay")?;
-        return parse_period(delay).map(Action::Delay).map_err(|e| format!("delay: {e}"));
-    }
-    if obj.contains_key("wait_for_trigger") {
-        return parse_wait(obj).map(Action::WaitForTrigger).map_err(|e| format!("wait_for_trigger: {e}"));
-    }
-    if obj.contains_key("if") {
-        return parse_if(obj, depth, allowed);
-    }
-    if obj.contains_key("choose") {
-        return parse_choose(obj, depth, allowed);
-    }
-    if obj.contains_key("repeat") {
-        return parse_repeat(obj, depth, allowed);
-    }
-    if obj.contains_key("variables") {
+        parse_period(delay).map(Action::Delay).map_err(|e| format!("delay: {e}"))?
+    } else if obj.contains_key("wait_for_trigger") {
+        parse_wait(obj).map(Action::WaitForTrigger).map_err(|e| format!("wait_for_trigger: {e}"))?
+    } else if obj.contains_key("if") {
+        parse_if(obj, depth, allowed)?
+    } else if obj.contains_key("choose") {
+        parse_choose(obj, depth, allowed)?
+    } else if obj.contains_key("repeat") {
+        parse_repeat(obj, depth, allowed)?
+    } else if obj.contains_key("variables") {
         only_keys(obj, &["variables"], "variables")?;
-        return parse_variables(&obj["variables"], allowed).map(Action::Variables);
-    }
-    if obj.contains_key("condition") {
-        return parse_condition_with(v, allowed).map(Action::Condition);
-    }
-    parse_call(obj, allowed).map(|call| Action::Call(Box::new(call)))
+        parse_variables(&obj["variables"], allowed).map(Action::Variables)?
+    } else if obj.contains_key("condition") || obj.contains_key("and") || obj.contains_key("or") || obj.contains_key("not") {
+        parse_condition_at(&Value::Object(obj.clone()), 0, allowed).map(Action::Condition)?
+    } else {
+        parse_call(obj, allowed).map(|call| Action::Call(Box::new(call)))?
+    };
+    Ok(Step { alias, action })
 }
 
 /// A period (a delay, or a trigger's `for:`) as the oracle reads a fixed one: seconds, `H:M` or `H:M:S`, or
@@ -1308,7 +2034,7 @@ mod tests {
             json!({"alias": "A", "actions": [{"delay": {}}]}),
             json!({"alias": "A", "actions": [{"delay": {"weeks": 1}}]}),
             json!({"alias": "A", "actions": [{"delay": {"seconds": "5"}}]}),
-            json!({"alias": "A", "actions": [{"delay": 5, "alias": "wait"}]}),
+            json!({"alias": "A", "actions": [{"delay": 5, "alias": "{{ 'wait' }}"}]}),
             json!({"triggers": []}),
             json!({"alias": "A", "mode": "sometimes"}),
             json!({"alias": "A", "mode": 1}),
@@ -1416,7 +2142,7 @@ mod tests {
     fn target_is_folded_into_data_as_a_list() {
         let a = Automation::parse(&json!({"alias": "A", "actions": [
             {"action": "switch.turn_on", "target": {"entity_id": "switch.x"}, "data": {"n": 1}}]})).unwrap();
-        let Action::Call(call) = &a.actions[0] else { panic!("not a call") };
+        let Action::Call(call) = &a.actions[0].action else { panic!("not a call") };
         assert_eq!(Value::Object(call.data.clone()), json!({"n": 1, "entity_id": ["switch.x"]}));
     }
 
@@ -1527,14 +2253,14 @@ mod tests {
     fn branching_actions_validate_and_normalize_recursively() {
         for bad in [
             json!({"if": [], "else": []}),
-            json!({"if": [], "then": [], "alias": "a"}),
+            json!({"if": [], "then": [], "alias": "{{ 'a' }}"}),
             json!({"if": [], "then": [], "enabled": false}),
             json!({"choose": [{"conditions": []}]}),
             json!({"choose": [{"sequence": []}]}),
-            json!({"choose": [{"conditions": [], "sequence": [], "alias": "c"}]}),
-            json!({"choose": [], "alias": "c"}),
+            json!({"choose": [{"conditions": [], "sequence": [], "alias": "{{ 'c' }}"}]}),
+            json!({"choose": [], "alias": "{{ 'c' }}"}),
             json!({"choose": "not_a_mapping"}),
-            json!({"condition": "state", "entity_id": "switch.a", "state": "on", "alias": "c"}),
+            json!({"condition": "state", "entity_id": "switch.a", "state": "on", "alias": "{{ 'c' }}"}),
             json!({"if": [], "then": [{"action": "light.turn_on", "service": "light.turn_on"}]}),
         ] {
             assert!(parse_action(&bad).is_err(), "{bad}");
@@ -1594,7 +2320,7 @@ mod tests {
             json!({"alias": "A", "variables": {"123": 1}}),
             json!({"alias": "A", "variables": {"{{ 'a' }}": 1}}),
             json!({"alias": "A", "variables": {"b": "{{ a }}", "a": 1}}),
-            json!({"alias": "A", "actions": [{"variables": {"x": 1}, "alias": "v"}]}),
+            json!({"alias": "A", "actions": [{"variables": {"x": 1}, "alias": "{{ 'v' }}"}]}),
             // Repeat schema errors and unimplemented options
             json!({"alias": "A", "actions": [{"repeat": "bad"}]}),
             json!({"alias": "A", "actions": [{"repeat": {"count": 2}}]}),
@@ -1603,7 +2329,7 @@ mod tests {
             json!({"alias": "A", "actions": [{"repeat": {"count": 2.5, "sequence": []}}]}),
             json!({"alias": "A", "actions": [{"repeat": {"count": true, "sequence": []}}]}),
             json!({"alias": "A", "actions": [{"repeat": {"for_each": 42, "sequence": []}}]}),
-            json!({"alias": "A", "actions": [{"repeat": {"count": 2, "sequence": []}, "alias": "r"}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"count": 2, "sequence": []}, "alias": "{{ 'r' }}"}]}),
             // `repeat` must not leak outside the repeat block or into count/for_each
             json!({"alias": "A", "actions": [{"repeat": {"count": "{{ repeat.index }}", "sequence": []}}]}),
             json!({"alias": "A", "actions": [
@@ -1642,5 +2368,192 @@ mod tests {
             Ok(())
         }).unwrap();
         assert_eq!(seen, ["switch.toggle"]);
+    }
+
+    #[test]
+    fn milestone5_triggers_and_conditions_parse_and_validate() {
+        // Valid forms
+        for ok in [
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "above": 10}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": ["sensor.t"], "below": "sensor.max", "attribute": "hum", "for": 10}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "value_template": "{{ state.state | float * 2 }}", "above": 5}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "event", "event_type": ["a", "b"], "event_data": {"x": 1, "nested": {"k": "v"}}}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "hours": "/2"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "minutes": "/5", "seconds": 15}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "seconds": "/30"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "trigger", "id": ["a", "b"]}]}),
+            json!({"alias": "A", "conditions": [{"and": [{"or": [{"not": []}]}]}]}),
+            json!({"alias": "A", "conditions": [{"condition": "and", "alias": "grp", "conditions": [{"condition": "not", "conditions": [{"condition": "trigger", "id": "x"}]}]}]}),
+            json!({"alias": "A", "conditions": [{"condition": "numeric_state", "entity_id": "sensor.t", "above": 1, "below": 9}]}),
+        ] {
+            assert!(Automation::parse(&ok).is_ok(), "{ok}: {:?}", Automation::parse(&ok));
+        }
+
+        // Loud refusals
+        for bad in [
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "above": "not_an_entity"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "above": 1, "below": true}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "above": 1, "value_template": "{{ unknown_var }}"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "above": 1, "value_template": "{{ trigger.entity_id }}"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "numeric_state", "entity_id": "sensor.t", "above": 1, "variables": {"m": 2}, "value_template": "{{ state.state | float * m }}"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "event", "event_type": "e", "event_data": {"k": "{{ trigger.id }}"}}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "event", "event_type": "state_changed", "event_data": {"entity_id": "sensor.t"}}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "event", "event_type": "{{ 'e' }}"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "minutes": "/0"}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "hours": 24}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "minutes": 60}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "seconds": -1}]}),
+            json!({"alias": "A", "triggers": [{"trigger": "time_pattern", "minutes": "/60"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "trigger"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "and"}]}),
+            json!({"alias": "A", "conditions": [{"condition": "numeric_state", "entity_id": "sensor.t"}]}),
+            json!({"alias": "A", "conditions": [{"and": [], "alias": "{{ 'bad' }}"}]}),
+        ] {
+            assert!(Automation::parse(&bad).is_err(), "should fail: {bad}");
+        }
+
+        // Condition depth beyond MAX_CONDITION_DEPTH is refused.
+        let mut deep = json!({"condition": "trigger", "id": "x"});
+        for _ in 0..=MAX_CONDITION_DEPTH {
+            deep = json!({"not": [deep]});
+        }
+        assert!(Automation::parse(&json!({"alias": "A", "conditions": [deep]})).is_err());
+
+        // `not: [state(missing_entity, "on")]` propagates ConditionError (evaluates false, not true).
+        let not_missing = Condition::Not(vec![Condition::State {
+            entity_ids: vec!["sensor.missing".into()],
+            states: vec!["on".into()],
+        }]);
+        let res = eval_conditions_full(&[not_missing], &|_| None, None, &mut |_, _| Ok(String::new()));
+        assert!(res.is_err(), "expected deferred ConditionError, got {res:?}");
+
+        // `numeric_state` `value_template` returning Python bool `True`/`False` coerces to 1.0/0.0.
+        let now = DateTime::from_timestamp(0, 0).unwrap_or_default();
+        let st = State {
+            entity_id: "sensor.flag".into(),
+            state: "on".into(),
+            attributes: Map::new(),
+            last_changed: now,
+            last_reported: now,
+            last_updated: now,
+            context: crate::Context { id: "c".into(), parent_id: None, user_id: None },
+        };
+        let spec = NumericStateSpec {
+            entity_ids: vec!["sensor.flag".into()],
+            above: Some(Threshold::Number(0.0)),
+            below: None,
+            attribute: None,
+            value_template: Some("{{ state.state == 'on' }}".into()),
+        };
+        assert_eq!(check_numeric_state(&spec, Some(&st), &|_| None, &mut |_, _| Ok("True".into())), Ok(true));
+        assert_eq!(check_numeric_state(&spec, Some(&st), &|_| None, &mut |_, _| Ok("False".into())), Ok(false));
+
+        // `TimePattern::next` ceils subseconds so mid-second attach never fires in the past.
+        let every_sec = TimePattern { hours: PatternField::Any, minutes: PatternField::Any, seconds: PatternField::Step(1) };
+        let mid = Utc.with_ymd_and_hms(2026, 12, 25, 12, 0, 0).unwrap() + TimeDelta::milliseconds(500);
+        assert_eq!(every_sec.next(mid, &Zone::utc()), Utc.with_ymd_and_hms(2026, 12, 25, 12, 0, 1).unwrap());
+    }
+
+    #[test]
+    fn event_data_nested_subset_matching() {
+        let a = Automation::parse(&json!({
+            "alias": "A",
+            "triggers": [{
+                "trigger": "event",
+                "event_type": ["e1", "e2"],
+                "event_data": {"n": 1, "meta": {"room": "kitchen"}}
+            }],
+            "actions": []
+        }))
+        .unwrap();
+        let ev = |ty: &str, data: Value| Event {
+            event_type: ty.into(),
+            data: EventData::Custom(data),
+            origin: "LOCAL",
+            time_fired: DateTime::from_timestamp(0, 0).unwrap_or_default(),
+            context: crate::Context { id: "c".into(), parent_id: None, user_id: None },
+        };
+        assert_eq!(a.triggered_by(&ev("e1", json!({"n": 1, "extra": true, "meta": {"room": "kitchen", "floor": 1}}))).len(), 1);
+        assert_eq!(a.triggered_by(&ev("e2", json!({"n": 1.0, "meta": {"room": "kitchen"}}))).len(), 1);
+        assert!(a.triggered_by(&ev("e1", json!({"n": 2, "meta": {"room": "kitchen"}}))).is_empty());
+        assert!(a.triggered_by(&ev("e1", json!({"n": 1, "meta": {"room": "bath"}}))).is_empty());
+        assert!(a.triggered_by(&ev("e3", json!({"n": 1, "meta": {"room": "kitchen"}}))).is_empty());
+    }
+
+    proptest! {
+        /// `TimePattern::next` matches a brute-force second-by-second scan over
+        /// UTC and `America/New_York` (including spring-forward and fall-back DST).
+        #[test]
+        fn time_pattern_next_matches_bruteforce_including_dst(
+            h_kind in 0u8..3,
+            h_val in 1u32..24,
+            m_kind in 0u8..3,
+            m_val in 1u32..60,
+            s_kind in 0u8..3,
+            s_val in 1u32..60,
+            window in 0u8..3,
+            offset_secs in 0i64..14_400,
+        ) {
+            let field = |kind: u8, val: u32, max: u32| -> PatternField {
+                match kind {
+                    0 => PatternField::Any,
+                    1 => PatternField::Step(val.min(max - 1).max(1)),
+                    _ => PatternField::Exact(val % max),
+                }
+            };
+            // Keep patterns frequent enough that a match occurs within <= 24h for fast brute-force.
+            let p = TimePattern {
+                hours: if h_kind == 2 { PatternField::Step((h_val % 6) + 1) } else { field(h_kind, (h_val % 6) + 1, 24) },
+                minutes: field(m_kind, (m_val % 15) + 1, 60),
+                seconds: field(s_kind, (s_val % 20) + 1, 60),
+            };
+            let (zone, base) = match window {
+                0 => (Zone::utc(), Utc.with_ymd_and_hms(2026, 6, 15, 0, 0, 0).unwrap()),
+                // Spring-forward: 2026-03-08 02:00 EST -> 03:00 EDT (07:00 UTC)
+                1 => (Zone::named("America/New_York").unwrap(), Utc.with_ymd_and_hms(2026, 3, 8, 5, 30, 0).unwrap()),
+                // Fall-back: 2026-11-01 02:00 EDT -> 01:00 EST (06:00 UTC)
+                _ => (Zone::named("America/New_York").unwrap(), Utc.with_ymd_and_hms(2026, 11, 1, 4, 30, 0).unwrap()),
+            };
+            let now = base + TimeDelta::seconds(offset_secs);
+            let got = p.next(now, &zone);
+            // Brute-force: find first timestamp >= now whose local h/m/s matches.
+            let mut cursor = now;
+            let mut expected = None;
+            for _ in 0..=86_400 * 2 {
+                let shown = zone.shown(cursor);
+                if p.hours.matches(shown.hour())
+                    && p.minutes.matches(shown.minute())
+                    && p.seconds.matches(shown.second())
+                {
+                    expected = Some(cursor);
+                    break;
+                }
+                cursor += TimeDelta::seconds(1);
+            }
+            prop_assert_eq!(Some(got), expected, "pattern={:?} now={}", p, now);
+        }
+
+        /// Logical conditions obey exact boolean algebra (including HA's NOR `Not`).
+        #[test]
+        fn logical_conditions_obey_boolean_laws(bits in proptest::collection::vec(any::<bool>(), 0..6)) {
+            let conds: Vec<Condition> = bits
+                .iter()
+                .map(|&b| Condition::Template(if b { "{{ true }}".into() } else { "{{ false }}".into() }))
+                .collect();
+            let eval = |c: Condition| {
+                eval_conditions_full(
+                    &[c],
+                    &|_| None,
+                    None,
+                    &mut |src, _| Ok(if src == "{{ true }}" { "true".into() } else { "false".into() }),
+                )
+                .unwrap()
+            };
+            prop_assert_eq!(eval(Condition::And(conds.clone())), bits.iter().all(|&b| b));
+            prop_assert_eq!(eval(Condition::Or(conds.clone())), bits.iter().any(|&b| b));
+            prop_assert_eq!(eval(Condition::Not(conds)), bits.iter().all(|&b| !b));
+        }
     }
 }

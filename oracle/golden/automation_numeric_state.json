@@ -1,0 +1,2698 @@
+{
+ "metrics": {
+  "boot_s": 3.784,
+  "cpu_s": 4.31,
+  "idle_rss_mb": 289.6,
+  "peak_rss_mb": 289.8,
+  "step_max_ms": 48.09,
+  "step_median_ms": 7.53
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "5c10631ad7101ee9",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Attr Trigger",
+     "id": "attr_trigger",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx34",
+     "parent_id": "ctx35",
+     "user_id": null
+    },
+    "entity_id": "automation.attr_trigger",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Entity Thresh And Cond",
+     "id": "entity_thresh_and_cond",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx29",
+     "parent_id": "ctx30",
+     "user_id": null
+    },
+    "entity_id": "automation.entity_thresh_and_cond",
+    "last_changed": "t0",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Temp High",
+     "id": "temp_high",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx31",
+     "parent_id": "ctx32",
+     "user_id": null
+    },
+    "entity_id": "automation.temp_high",
+    "last_changed": "t0",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Temp Hold",
+     "id": "temp_hold",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx23",
+     "parent_id": "ctx21",
+     "user_id": null
+    },
+    "entity_id": "automation.temp_hold",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Tpl Trigger",
+     "id": "tpl_trigger",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx20",
+     "parent_id": "ctx21",
+     "user_id": null
+    },
+    "entity_id": "automation.tpl_trigger",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Temp",
+     "humidity": 30
+    },
+    "context": {
+     "id": "ctx37",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.temp",
+    "last_changed": "t15",
+    "last_reported": "t17",
+    "last_updated": "t17",
+    "state": "23"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Thresh"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.thresh",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "22"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "s/temp/avail",
+       "json_attributes_topic": "s/temp/attr",
+       "name": "Temp",
+       "state_topic": "s/temp",
+       "unique_id": "temp"
+      },
+      "topic": "homeassistant/sensor/temp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_temp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Thresh",
+       "state_topic": "s/thresh",
+       "unique_id": "thresh"
+      },
+      "topic": "homeassistant/sensor/thresh/config"
+     }
+    },
+    "events": [],
+    "id": "discover_thresh",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.thresh",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Thresh"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.thresh",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "s/temp/avail"
+     }
+    },
+    "events": [],
+    "id": "online_and_init",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "22",
+      "topic": "s/thresh"
+     }
+    },
+    "events": [],
+    "id": "set_thresh_22",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.thresh",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Thresh"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.thresh",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "22"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Thresh"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.thresh",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "15",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "set_temp_15_arms",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "15"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"humidity\": 50}",
+      "topic": "s/temp/attr"
+     }
+    },
+    "events": [],
+    "id": "set_attr_50_arms",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "15"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "15"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "20",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "boundary_20_no_fire",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "20"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "15"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21",
+      "topic": "s/temp"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.temp_high",
+       "item_id": "temp_high",
+       "name": "Temp High",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "band:sensor.temp:20->21:20.0:30.0",
+        "topic": "out/num"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "cross_into_band_21",
+    "mqtt": [
+     {
+      "payload": "band:sensor.temp:20->21:20.0:30.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/num"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_high",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_high",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "21"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "20"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "24",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "stay_in_band_24_no_refire",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "24"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "21"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/check_num"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.entity_thresh_and_cond",
+       "item_id": "entity_thresh_and_cond",
+       "name": "Entity Thresh And Cond",
+       "run_id": "<run_id>",
+       "source": "event 'check_num'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "above_thresh:true",
+        "topic": "out/cond"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "doubled_gt50:false",
+        "topic": "out/cond"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "check_cond_24",
+    "mqtt": [
+     {
+      "payload": "above_thresh:true",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/cond"
+     },
+     {
+      "payload": "doubled_gt50:false",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/cond"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event check_num fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.entity_thresh_and_cond",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.entity_thresh_and_cond",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "26",
+      "topic": "s/temp"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.tpl_trigger",
+       "item_id": "tpl_trigger",
+       "name": "Tpl Trigger",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "tpl_fired:26",
+        "topic": "out/tpl"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "cross_above_25_starts_hold_and_tpl",
+    "mqtt": [
+     {
+      "payload": "tpl_fired:26",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/tpl"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.tpl_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.tpl_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "26"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "24"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/check_num"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.entity_thresh_and_cond",
+       "item_id": "entity_thresh_and_cond",
+       "name": "Entity Thresh And Cond",
+       "run_id": "<run_id>",
+       "source": "event 'check_num'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "above_thresh:true",
+        "topic": "out/cond"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "doubled_gt50:true",
+        "topic": "out/cond"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "check_cond_26",
+    "mqtt": [
+     {
+      "payload": "above_thresh:true",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/cond"
+     },
+     {
+      "payload": "doubled_gt50:true",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/cond"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event check_num fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.entity_thresh_and_cond",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": "ctx18",
+       "user_id": null
+      },
+      "entity_id": "automation.entity_thresh_and_cond",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 30
+    },
+    "events": [],
+    "id": "advance_30_then_drop_cancels_hold",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "25",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "drop_to_25_cancels_hold",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "25"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "26"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 40
+    },
+    "events": [],
+    "id": "advance_40_no_hold_fire",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "27",
+      "topic": "s/temp"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.tpl_trigger",
+       "item_id": "tpl_trigger",
+       "name": "Tpl Trigger",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "tpl_fired:27",
+        "topic": "out/tpl"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "cross_above_25_again_27",
+    "mqtt": [
+     {
+      "payload": "tpl_fired:27",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/tpl"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "entity_id": "automation.tpl_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": "ctx21",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "entity_id": "automation.tpl_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": "ctx21",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Tpl Trigger",
+        "id": "tpl_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": "ctx21",
+        "user_id": null
+       },
+       "entity_id": "automation.tpl_trigger",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "27"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "25"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 30
+    },
+    "events": [],
+    "id": "advance_30_stay_above_28",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "28",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "change_to_28_keeps_hold",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "28"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "27"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 30
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.temp_hold",
+       "item_id": "temp_hold",
+       "name": "Temp Hold",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "held:27",
+        "topic": "out/hold"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "advance_30_hold_fires",
+    "mqtt": [
+     {
+      "payload": "held:27",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/hold"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_hold",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp Hold",
+        "id": "temp_hold",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx21",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_hold",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp Hold",
+        "id": "temp_hold",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.temp_hold",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": "ctx21",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_hold",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp Hold",
+        "id": "temp_hold",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx21",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_hold",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp Hold",
+        "id": "temp_hold",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": "ctx21",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_hold",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "30",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "leave_band_above_30",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "30"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "28"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "29",
+      "topic": "s/temp"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": "ctx27",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.temp_high",
+       "item_id": "temp_high",
+       "name": "Temp High",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": "ctx27",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "band:sensor.temp:30->29:20.0:30.0",
+        "topic": "out/num"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reenter_band_29",
+    "mqtt": [
+     {
+      "payload": "band:sensor.temp:30->29:20.0:30.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/num"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": "ctx27",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_high",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": "ctx27",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": "ctx27",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_high",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": "ctx27",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": "ctx27",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "29"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "30"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "offline",
+      "topic": "s/temp/avail"
+     }
+    },
+    "events": [],
+    "id": "go_offline_rearms",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "29"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/events/check_num"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.entity_thresh_and_cond",
+       "item_id": "entity_thresh_and_cond",
+       "name": "Entity Thresh And Cond",
+       "run_id": "<run_id>",
+       "source": "event 'check_num'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "above_thresh:false",
+        "topic": "out/cond"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "doubled_gt50:false",
+        "topic": "out/cond"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "check_cond_offline",
+    "mqtt": [
+     {
+      "payload": "above_thresh:false",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/cond"
+     },
+     {
+      "payload": "doubled_gt50:false",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/cond"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event check_num fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "entity_id": "automation.entity_thresh_and_cond",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": "ctx18",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": "ctx30",
+       "user_id": null
+      },
+      "entity_id": "automation.entity_thresh_and_cond",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Entity Thresh And Cond",
+        "id": "entity_thresh_and_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": "ctx30",
+        "user_id": null
+       },
+       "entity_id": "automation.entity_thresh_and_cond",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "s/temp/avail"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.temp_high",
+       "item_id": "temp_high",
+       "name": "Temp High",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "band:sensor.temp:unavailable->29:20.0:30.0",
+        "topic": "out/num"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "back_online_fires",
+    "mqtt": [
+     {
+      "payload": "band:sensor.temp:unavailable->29:20.0:30.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/num"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_high",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": "ctx27",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": "ctx32",
+       "user_id": null
+      },
+      "entity_id": "automation.temp_high",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Temp High",
+        "id": "temp_high",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": "ctx32",
+        "user_id": null
+       },
+       "entity_id": "automation.temp_high",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "29"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "23",
+      "topic": "s/temp"
+     }
+    },
+    "events": [],
+    "id": "set_temp_23_after_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "23"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx32",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "29"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"humidity\": 35}",
+      "topic": "s/temp/attr"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": "ctx35",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.attr_trigger",
+       "item_id": "attr_trigger",
+       "name": "Attr Trigger",
+       "run_id": "<run_id>",
+       "source": "numeric state of sensor.temp"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": "ctx35",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "dry:35",
+        "topic": "out/attr"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "attr_below_40_fires",
+    "mqtt": [
+     {
+      "payload": "dry:35",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/attr"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": "ctx35",
+       "user_id": null
+      },
+      "entity_id": "automation.attr_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attr Trigger",
+        "id": "attr_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": "ctx35",
+        "user_id": null
+       },
+       "entity_id": "automation.attr_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attr Trigger",
+        "id": "attr_trigger",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.attr_trigger",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": "ctx35",
+       "user_id": null
+      },
+      "entity_id": "automation.attr_trigger",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Attr Trigger",
+        "id": "attr_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": "ctx35",
+        "user_id": null
+       },
+       "entity_id": "automation.attr_trigger",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Attr Trigger",
+        "id": "attr_trigger",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": "ctx35",
+        "user_id": null
+       },
+       "entity_id": "automation.attr_trigger",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx35",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 35
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t15",
+       "last_reported": "t16",
+       "last_updated": "t16",
+       "state": "23"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 50
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "23"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"humidity\": 30}",
+      "topic": "s/temp/attr"
+     }
+    },
+    "events": [],
+    "id": "attr_stay_below_no_refire",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.temp",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 30
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t15",
+       "last_reported": "t17",
+       "last_updated": "t17",
+       "state": "23"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Temp",
+        "humidity": 35
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.temp",
+       "last_changed": "t15",
+       "last_reported": "t16",
+       "last_updated": "t16",
+       "state": "23"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

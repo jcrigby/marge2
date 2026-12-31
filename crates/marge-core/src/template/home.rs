@@ -133,6 +133,10 @@ fn attribute_value(s: &State, name: &str, v: &serde_json::Value) -> Value {
     }
 }
 
+pub(crate) fn state_value(s: &State) -> Value {
+    state(s)
+}
+
 fn state(s: &State) -> Value {
     let (domain, object_id) = s.entity_id.split_once('.').unwrap_or((&s.entity_id, ""));
     let name = attribute(s, "friendly_name").filter(Value::is_true).unwrap_or_else(|| Value::from(object_id.replace('_', " ")));
@@ -179,8 +183,17 @@ pub enum Cause<'a> {
         hold: Option<Duration>,
         attribute: Option<&'a str>,
     },
+    NumericState {
+        entity_id: &'a str,
+        from: Option<&'a Arc<State>>,
+        to: Option<&'a Arc<State>>,
+        above: Option<Value>,
+        below: Option<Value>,
+        hold: Option<Duration>,
+    },
     Event(&'a Event),
     Time { at: DateTime<Utc>, zone: &'a Zone },
+    TimePattern { at: DateTime<Utc>, zone: &'a Zone },
 }
 
 /// The variable `trigger`: what the trigger at `index`, with its `id` and
@@ -204,6 +217,16 @@ pub fn trigger(index: usize, id: Option<&str>, alias: Option<&str>, source: &str
             ("attribute", Value::from(*attribute)),
             description,
         ]),
+        Cause::NumericState { entity_id, from, to, above, below, hold } => all.extend([
+            ("platform", Value::from("numeric_state")),
+            ("entity_id", Value::from(*entity_id)),
+            ("below", below.clone().unwrap_or_else(|| Value::from(()))),
+            ("above", above.clone().unwrap_or_else(|| Value::from(()))),
+            ("from_state", maybe(*from)),
+            ("to_state", maybe(*to)),
+            ("for", hold.map_or(Value::from(()), period)),
+            description,
+        ]),
         Cause::Event(event) => {
             let data = match &event.data {
                 EventData::Custom(v) => Value::from_serialize(v),
@@ -224,6 +247,11 @@ pub fn trigger(index: usize, id: Option<&str>, alias: Option<&str>, source: &str
             ("now", moment(*at, zone)),
             description,
             ("entity_id", Value::from(())),
+        ]),
+        Cause::TimePattern { at, zone } => all.extend([
+            ("platform", Value::from("time_pattern")),
+            ("now", moment(*at, zone)),
+            description,
         ]),
     }
     all.into_iter().collect()

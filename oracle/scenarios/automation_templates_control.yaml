@@ -1,0 +1,36 @@
+# Template control structures: {% set %} variable assignments and {% for %}
+# loops with loop.index, loop.index0, loop.first, loop.last, loop.length,
+# {% else %} on empty iterables, nested loops, and loop-body {% set %} scope.
+description: Template {% set %} and {% for %} control structures
+record_events: [automation_triggered]
+config:
+  automations:
+  - id: tpl_set_for
+    alias: Tpl Set For
+    variables:
+      items: [alpha, beta, gamma]
+      empty_items: []
+    triggers:
+    - trigger: event
+      event_type: run_tpl
+    actions:
+    - action: mqtt.publish
+      data:
+        topic: out/tpl
+        payload: "{% set a = 3 %}{% set b = a * 4 + 1 %}{{ a }}:{{ b }}"
+    - action: mqtt.publish
+      data:
+        topic: out/tpl
+        payload: "{% for x in items %}{% if not loop.first %},{% endif %}{{ loop.index }}/{{ loop.length }}:{{ x }}{% if loop.last %}!{% endif %}{% endfor %}"
+    - action: mqtt.publish
+      data:
+        topic: out/tpl
+        payload: "{% for x in empty_items %}{{ x }}{% else %}none{% endfor %}"
+    - action: mqtt.publish
+      data:
+        topic: out/tpl
+        payload: "{% for i in [1, 2] %}{% set tag = i * 10 %}{% for j in ['a', 'b'] %}{{ loop.index0 }}:{{ tag }}{{ j }} {% endfor %}{% endfor %}"
+
+steps:
+- id: fire_run_tpl
+  rest: {method: POST, path: /api/events/run_tpl}

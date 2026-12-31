@@ -39,12 +39,13 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::automation::{
-    Action, Automation, Condition, Fired, Hold, RepeatKind, Sequence, ServiceAction, TimeOfDay, Trigger, Wait, conditions_hold,
-    render_value, times, triggered_by, value_bytes,
+    Action, Automation, Condition, Fired, Hold, HoldKind, NumericStateSpec, RepeatKind, Sequence, ServiceAction,
+    Step as ActionStep, TimeOfDay, TimePattern, Trigger, Wait, check_numeric_state, eval_conditions_full, render_value,
+    time_patterns, times, triggered_by, value_bytes,
 };
 use crate::script::{Script, py_timedelta};
 use crate::template::Templates;
@@ -266,6 +267,9 @@ struct Runtime {
     /// its place takes back: on or off and its last run, and, with an id, its
     /// entity id, as the oracle's entity registry keeps it.
     gone: bool,
+    /// `(trigger_index, entity_id)` pairs for `numeric_state` triggers currently
+    /// armed (last observed outside `(above, below)` and ready to fire on crossing).
+    armed: HashSet<(usize, String)>,
 }
 
 impl Runtime {
@@ -442,6 +446,8 @@ struct Waits {
     /// The time ran out. It counts even if a trigger fired just before, as
     /// long as the run has not gone on.
     timed_out: bool,
+    /// Armed `(trigger_index, entity_id)` pairs for `numeric_state` wait triggers.
+    armed: HashSet<(usize, String)>,
 }
 
 /// Whose trigger a timer is for.
@@ -464,6 +470,29 @@ enum Item {
     Wake(u64, u8),
 }
 
+/// A wall-clock trigger schedule (`time` or `time_pattern`).
+#[derive(Clone, Copy, Debug)]
+enum Schedule {
+    TimeOfDay(TimeOfDay),
+    TimePattern(TimePattern),
+}
+
+impl Schedule {
+    fn next(&self, now: DateTime<Utc>, zone: &Zone) -> DateTime<Utc> {
+        match self {
+            Schedule::TimeOfDay(t) => t.next(now, zone),
+            Schedule::TimePattern(p) => p.next(now, zone),
+        }
+    }
+
+    fn on_day(&self, now: DateTime<Utc>, zone: &Zone) -> bool {
+        match self {
+            Schedule::TimeOfDay(t) => t.on_day(now, zone),
+            Schedule::TimePattern(_) => true,
+        }
+    }
+}
+
 /// What a timer does when it rings.
 enum Due {
     /// The run's delay has ended, or the longest it waits for a trigger.
@@ -472,9 +501,8 @@ enum Due {
     /// automation starts, in the context of the change that began it, or
     /// the wait ends.
     Hold(Box<Waiting>),
-    /// The clock shows, or is about to show, a time trigger's time.
-    /// `of_day` comes with its trigger's place.
-    Time { owner: Owner, of_day: (usize, TimeOfDay), at: DateTime<Utc> },
+    /// The clock shows, or is about to show, a `time` or `time_pattern` trigger's time.
+    Time { owner: Owner, trigger_index: usize, schedule: Schedule, at: DateTime<Utc> },
 }
 
 struct Waiting {
@@ -619,6 +647,7 @@ impl<H: Host> Engine<H> {
                 runs: Vec::new(),
                 context: None,
                 gone: true,
+                armed: HashSet::new(),
             });
         }
         let kept = engine.runtimes.len();
@@ -678,6 +707,7 @@ impl<H: Host> Engine<H> {
             runs: Vec::new(),
             context: None,
             gone: false,
+            armed: HashSet::new(),
         });
         Some(self.runtimes.len() - 1)
     }
@@ -738,10 +768,12 @@ impl<H: Host> Engine<H> {
             runs: Vec::new(),
             context: None,
             gone: false,
+            armed: HashSet::new(),
         });
         let i = self.runtimes.len() - 1;
         if enabled {
             self.set_times(i);
+            self.arm_numeric_triggers(i);
         }
         Some(i)
     }
@@ -883,6 +915,7 @@ impl<H: Host> Engine<H> {
         let rt = &mut self.runtimes[i];
         rt.gone = true;
         rt.last_action = None;
+        rt.armed.clear();
         let show_unavailable = match &mut rt.kind {
             RuntimeKind::Automation(auto) => {
                 // Its id and alias are all that is asked of it from now on.
@@ -986,9 +1019,24 @@ impl<H: Host> Engine<H> {
         if let EventData::StateChanged { entity_id, new_state, .. } = &event.data
             && !self.due.is_empty()
         {
+            let home = self.host.home();
+            let templates = &mut self.templates;
+            let empty = Map::new();
             self.due.retain(|_, d| match d {
-                Due::Hold(w) => w.hold.entity_id != *entity_id || w.hold.holds(new_state.as_deref()),
-                Due::Run(_) | Due::Time { .. } => true,
+                Due::Hold(w) if w.hold.entity_id == *entity_id => match &w.hold.kind {
+                    HoldKind::State { .. } => w.hold.holds_state(new_state.as_deref()),
+                    HoldKind::Numeric { spec } => check_numeric_state(
+                        spec,
+                        new_state.as_deref(),
+                        &|eid| home.state(eid),
+                        &mut |src, st| {
+                            let t = templates.get_or_insert_with(Templates::for_automations);
+                            t.render_state_template(src, home.clone(), st, None, &empty, None)
+                        },
+                    )
+                    .unwrap_or(false),
+                },
+                Due::Hold(_) | Due::Run(_) | Due::Time { .. } => true,
             });
         }
         // A wait begun by what the event starts does not see the event.
@@ -998,8 +1046,29 @@ impl<H: Host> Engine<H> {
                 continue;
             }
             let Some(auto) = self.runtimes[i].automation() else { continue };
-            let fired_list: Vec<_> = auto
-                .triggered_by(event)
+            let mut fired = auto.triggered_by(event);
+            if let EventData::StateChanged { entity_id, new_state: Some(to_s), .. } = &event.data {
+                let numeric_specs: Vec<(usize, NumericStateSpec, Option<Duration>)> = auto
+                    .triggers
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(idx, t)| match t {
+                        Trigger::NumericState { spec, hold } if spec.entity_ids.contains(entity_id) => {
+                            Some((idx, spec.clone(), *hold))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if !numeric_specs.is_empty() {
+                    let mut extra = self.eval_numeric_for_automation(i, entity_id, to_s, &numeric_specs);
+                    if !extra.is_empty() {
+                        fired.append(&mut extra);
+                        fired.sort_by_key(|f| f.index);
+                    }
+                }
+            }
+            let Some(auto) = self.runtimes[i].automation() else { continue };
+            let fired_list: Vec<_> = fired
                 .into_iter()
                 .map(|f| {
                     let trigger = auto.trigger_of(&f, event);
@@ -1019,7 +1088,28 @@ impl<H: Host> Engine<H> {
         }
         for id in waits {
             let Some(waiting) = self.runs.get(&id).and_then(|r| r.waiting.as_ref()) else { continue };
-            for Fired { source, hold, .. } in triggered_by(&waiting.triggers, event) {
+            let mut fired = triggered_by(&waiting.triggers, event);
+            if let EventData::StateChanged { entity_id, new_state: Some(to_s), .. } = &event.data {
+                let numeric_specs: Vec<(usize, NumericStateSpec, Option<Duration>)> = waiting
+                    .triggers
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(idx, t)| match t {
+                        Trigger::NumericState { spec, hold } if spec.entity_ids.contains(entity_id) => {
+                            Some((idx, spec.clone(), *hold))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if !numeric_specs.is_empty() {
+                    let mut extra = self.eval_numeric_for_wait(id, entity_id, to_s, &numeric_specs);
+                    if !extra.is_empty() {
+                        fired.append(&mut extra);
+                        fired.sort_by_key(|f| f.index);
+                    }
+                }
+            }
+            for Fired { source, hold, .. } in fired {
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
                     self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Run(id), trigger_index: 0, hold, source, context: event.context.clone(), trigger: None })));
@@ -1028,6 +1118,135 @@ impl<H: Host> Engine<H> {
                 }
             }
         }
+    }
+
+    /// Evaluate `numeric_state` triggers at attach/enable time, arming each
+    /// `(trigger_index, entity_id)` currently outside `(above, below)`.
+    fn arm_numeric_triggers(&mut self, i: usize) {
+        self.runtimes[i].armed.clear();
+        let Some(auto) = self.runtimes[i].automation() else { return };
+        let specs: Vec<(usize, NumericStateSpec)> = auto
+            .triggers
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, t)| match t {
+                Trigger::NumericState { spec, .. } => Some((idx, spec.clone())),
+                _ => None,
+            })
+            .collect();
+        if specs.is_empty() {
+            return;
+        }
+        let home = self.host.home();
+        let empty = Map::new();
+        let alias = self.runtimes[i].alias().to_string();
+        let mut armed = HashSet::new();
+        let mut logs = Vec::new();
+        for (idx, spec) in specs {
+            for entity_id in &spec.entity_ids {
+                let st = home.state(entity_id);
+                let templates = &mut self.templates;
+                match check_numeric_state(&spec, st.as_deref(), &|eid| home.state(eid), &mut |src, state| {
+                    let t = templates.get_or_insert_with(Templates::for_automations);
+                    t.render_state_template(src, home.clone(), state, None, &empty, None)
+                }) {
+                    Ok(false) => {
+                        armed.insert((idx, entity_id.clone()));
+                    }
+                    Ok(true) => {}
+                    Err(e) => logs.push(format!("{alias}: numeric_state trigger init ({entity_id}): {e}")),
+                }
+            }
+        }
+        self.runtimes[i].armed = armed;
+        for msg in logs {
+            self.host.log(msg);
+        }
+    }
+
+    fn eval_numeric_for_automation(
+        &mut self,
+        i: usize,
+        entity_id: &str,
+        to_s: &State,
+        specs: &[(usize, NumericStateSpec, Option<Duration>)],
+    ) -> Vec<Fired> {
+        let home = self.host.home();
+        let empty = Map::new();
+        let alias = self.runtimes[i].alias().to_string();
+        let mut out = Vec::new();
+        let mut logs = Vec::new();
+        for (idx, spec, hold) in specs {
+            let templates = &mut self.templates;
+            match check_numeric_state(spec, Some(to_s), &|eid| home.state(eid), &mut |src, state| {
+                let t = templates.get_or_insert_with(Templates::for_automations);
+                t.render_state_template(src, home.clone(), state, None, &empty, None)
+            }) {
+                Err(e) => logs.push(format!("{alias}: numeric_state trigger ({entity_id}): {e}")),
+                Ok(false) => {
+                    self.runtimes[i].armed.insert((*idx, entity_id.to_string()));
+                }
+                Ok(true) => {
+                    if self.runtimes[i].armed.remove(&(*idx, entity_id.to_string())) {
+                        out.push(Fired {
+                            index: *idx,
+                            source: format!("numeric state of {entity_id}"),
+                            hold: hold.map(|period| Hold {
+                                entity_id: entity_id.to_string(),
+                                kind: HoldKind::Numeric { spec: spec.clone() },
+                                period,
+                            }),
+                        });
+                    }
+                }
+            }
+        }
+        for msg in logs {
+            self.host.log(msg);
+        }
+        out
+    }
+
+    fn eval_numeric_for_wait(
+        &mut self,
+        id: u64,
+        entity_id: &str,
+        to_s: &State,
+        specs: &[(usize, NumericStateSpec, Option<Duration>)],
+    ) -> Vec<Fired> {
+        let home = self.host.home();
+        let empty = Map::new();
+        let mut out = Vec::new();
+        for (idx, spec, hold) in specs {
+            let templates = &mut self.templates;
+            match check_numeric_state(spec, Some(to_s), &|eid| home.state(eid), &mut |src, state| {
+                let t = templates.get_or_insert_with(Templates::for_automations);
+                t.render_state_template(src, home.clone(), state, None, &empty, None)
+            }) {
+                Err(_) => {}
+                Ok(false) => {
+                    if let Some(w) = self.runs.get_mut(&id).and_then(|r| r.waiting.as_mut()) {
+                        w.armed.insert((*idx, entity_id.to_string()));
+                    }
+                }
+                Ok(true) => {
+                    if let Some(w) = self.runs.get_mut(&id).and_then(|r| r.waiting.as_mut())
+                        && w.armed.remove(&(*idx, entity_id.to_string()))
+                    {
+                        out.push(Fired {
+                            index: *idx,
+                            source: format!("numeric state of {entity_id}"),
+                            hold: hold.map(|period| Hold {
+                                entity_id: entity_id.to_string(),
+                                kind: HoldKind::Numeric { spec: spec.clone() },
+                                period,
+                            }),
+                        });
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// Play one iteration of the loop. Returns whether another is due:
@@ -1101,18 +1320,29 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// Set the timers of an automation's time triggers.
+    /// Set the timers of an automation's `time` and `time_pattern` triggers.
     fn set_times(&mut self, i: usize) {
         if let Some(auto) = self.runtimes[i].automation() {
             let list = auto.times();
+            let patterns = auto.time_patterns();
             self.watch_times(Owner::Automation(i), list);
+            self.watch_time_patterns(Owner::Automation(i), patterns);
         }
     }
 
     fn watch_times(&mut self, owner: Owner, times: Vec<(usize, TimeOfDay)>) {
-        for of_day in times {
-            let at = of_day.1.next(self.host.now(), &self.host.time_zone());
-            self.set_time(owner, of_day, at);
+        for (idx, of_day) in times {
+            let schedule = Schedule::TimeOfDay(of_day);
+            let at = schedule.next(self.host.now(), &self.host.time_zone());
+            self.set_time(owner, idx, schedule, at);
+        }
+    }
+
+    fn watch_time_patterns(&mut self, owner: Owner, patterns: Vec<(usize, TimePattern)>) {
+        for (idx, pattern) in patterns {
+            let schedule = Schedule::TimePattern(pattern);
+            let at = schedule.next(self.host.now(), &self.host.time_zone());
+            self.set_time(owner, idx, schedule, at);
         }
     }
 
@@ -1133,15 +1363,39 @@ impl<H: Host> Engine<H> {
             self.depth -= 1;
         }
         // That may have ended the run.
-        let Some(run) = self.runs.get_mut(&id) else { return false };
+        if !self.runs.contains_key(&id) {
+            return false;
+        }
+        let mut armed = HashSet::new();
+        {
+            let home = self.host.home();
+            let empty = Map::new();
+            for (idx, t) in triggers.iter().enumerate() {
+                if let Trigger::NumericState { spec, .. } = t {
+                    for entity_id in &spec.entity_ids {
+                        let st = home.state(entity_id);
+                        let templates = &mut self.templates;
+                        if let Ok(false) = check_numeric_state(spec, st.as_deref(), &|eid| home.state(eid), &mut |src, state| {
+                            let t = templates.get_or_insert_with(Templates::for_automations);
+                            t.render_state_template(src, home.clone(), state, None, &empty, None)
+                        }) {
+                            armed.insert((idx, entity_id.clone()));
+                        }
+                    }
+                }
+            }
+        }
         let times = times(&triggers);
-        run.waiting = Some(Waits { triggers, continue_on_timeout, over: false, timed_out: false });
+        let patterns = time_patterns(&triggers);
+        let Some(run) = self.runs.get_mut(&id) else { return false };
+        run.waiting = Some(Waits { triggers, continue_on_timeout, over: false, timed_out: false, armed });
         self.waits.push(id);
         if let Some(timeout) = timeout {
             let at = self.host.monotonic().saturating_add(timeout);
             self.set_timer(at, Due::Run(id));
         }
         self.watch_times(Owner::Run(id), times);
+        self.watch_time_patterns(Owner::Run(id), patterns);
         false
     }
 
@@ -1166,9 +1420,9 @@ impl<H: Host> Engine<H> {
         });
     }
 
-    fn set_time(&mut self, owner: Owner, of_day: (usize, TimeOfDay), at: DateTime<Utc>) {
+    fn set_time(&mut self, owner: Owner, trigger_index: usize, schedule: Schedule, at: DateTime<Utc>) {
         let wait = (at - self.host.now()).to_std().unwrap_or_default();
-        self.set_timer(self.host.monotonic().saturating_add(wait), Due::Time { owner, of_day, at });
+        self.set_timer(self.host.monotonic().saturating_add(wait), Due::Time { owner, trigger_index, schedule, at });
     }
 
     /// Ring the timers that are due, in the order they fall due. On the
@@ -1197,27 +1451,32 @@ impl<H: Host> Engine<H> {
                         }
                     }
                 },
-                Some(Due::Time { owner, of_day, at }) => {
+                Some(Due::Time { owner, trigger_index, schedule, at }) => {
                     // The wall clock may have been set back meanwhile.
                     let (shown, zone) = (self.host.now(), self.host.time_zone());
                     if shown < at {
-                        self.set_time(owner, of_day, at);
+                        self.set_time(owner, trigger_index, schedule, at);
                         continue;
                     }
                     // However many times passed at once, one start.
-                    self.set_time(owner, of_day, of_day.1.next(shown + TimeDelta::seconds(1), &zone));
-                    if !of_day.1.on_day(shown, &zone) {
+                    let next_from = shown.with_nanosecond(0).unwrap_or(shown) + TimeDelta::seconds(1);
+                    self.set_time(owner, trigger_index, schedule, schedule.next(next_from, &zone));
+                    if !schedule.on_day(shown, &zone) {
                         continue;
                     }
                     match owner {
                         Owner::Run(id) => self.end_wait(id, false),
                         Owner::Automation(i) => {
                             let Some(auto) = self.runtimes[i].automation() else { continue };
-                            let trigger = auto.trigger(of_day.0, "time", &Cause::Time { at: shown, zone: &zone });
-                            if let Ok(vars) = self.prepare_run_vars(i, Some(of_day.0), &trigger)
+                            let (source, cause) = match schedule {
+                                Schedule::TimeOfDay(_) => ("time", Cause::Time { at: shown, zone: &zone }),
+                                Schedule::TimePattern(_) => ("time pattern", Cause::TimePattern { at: shown, zone: &zone }),
+                            };
+                            let trigger = auto.trigger(trigger_index, source, &cause);
+                            if let Ok(vars) = self.prepare_run_vars(i, Some(trigger_index), &trigger)
                                 && self.conditions_hold(i, &trigger, &vars)
                             {
-                                self.start(i, Some("time".into()), None, None, trigger, vars).await;
+                                self.start(i, Some(source.into()), None, None, trigger, vars).await;
                             }
                         }
                     }
@@ -1243,15 +1502,15 @@ impl<H: Host> Engine<H> {
             return;
         }
         let mut times: Vec<_> = self.due.iter().filter_map(|(timer, d)| match d {
-            Due::Time { owner, of_day, at } => Some((*at, *timer, *owner, *of_day)),
+            Due::Time { owner, trigger_index, schedule, at } => Some((*at, *timer, *owner, *trigger_index, *schedule)),
             _ => None,
         }).collect();
         times.sort_unstable_by_key(|(at, timer, ..)| (*at, *timer));
-        for (at, timer, owner, of_day) in times {
+        for (at, timer, owner, trigger_index, schedule) in times {
             self.due.remove(&timer);
             let passed = at <= now && moved > MADE_UP_FOR;
-            let at = if passed { of_day.1.next(now, &self.host.time_zone()) } else { at };
-            self.set_time(owner, of_day, at);
+            let at = if passed { schedule.next(now, &self.host.time_zone()) } else { at };
+            self.set_time(owner, trigger_index, schedule, at);
         }
     }
 
@@ -1405,46 +1664,59 @@ impl<H: Host> Engine<H> {
         repeat: Option<&minijinja::Value>,
     ) -> Result<bool, ()> {
         let empty = Map::new();
-        let (host, templates) = (&self.host, &mut self.templates);
-        let alias = self.runtimes[i].alias();
-        let mut failed = None;
-        let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
-            match render_with(templates, source, host.home(), trigger, vars, &empty, repeat) {
-                Ok(text) => Some(text),
-                Err(e) => {
-                    failed = Some(format!("{alias}: a condition's template failed, so it does not hold: {e}"));
-                    None
+        let home = self.host.home();
+        let trigger_id = trigger.as_ref().and_then(|t| t.get_attr("id").ok()).and_then(|v| v.as_str().map(str::to_string));
+        let alias = self.runtimes[i].alias().to_string();
+        let templates = &mut self.templates;
+        let res = eval_conditions_full(
+            conditions,
+            &|entity_id| home.state(entity_id),
+            trigger_id.as_deref(),
+            &mut |source, state| match state {
+                None => render_with(templates, source, home.clone(), trigger, vars, &empty, repeat),
+                Some(st) => {
+                    let t = templates.get_or_insert_with(Templates::for_automations);
+                    t.render_state_template(source, home.clone(), st, trigger.as_ref(), vars, repeat)
                 }
+            },
+        );
+        match res {
+            Ok(holds) => Ok(holds),
+            Err(e) => {
+                self.host.log(format!("{alias}: a condition failed, so it does not hold: {e}"));
+                Err(())
             }
-        });
-        if let Some(message) = failed {
-            self.host.log(message);
-            return Err(());
         }
-        Ok(holds)
     }
 
     /// Evaluate conditions in the context of run `id` without cloning `run.vars`.
     fn eval_run_conditions(&mut self, id: u64, conditions: &[Condition], repeat: Option<&minijinja::Value>) -> Result<bool, ()> {
         let Some(run) = self.runs.get(&id) else { return Ok(false) };
         let empty = Map::new();
-        let alias = self.runtimes[run.rt].alias();
-        let (host, templates) = (&self.host, &mut self.templates);
-        let mut failed = None;
-        let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
-            match render_with(templates, source, host.home(), &run.trigger, &run.vars, &empty, repeat) {
-                Ok(text) => Some(text),
-                Err(e) => {
-                    failed = Some(format!("{alias}: a condition's template failed, so it does not hold: {e}"));
-                    None
+        let home = self.host.home();
+        let trigger_id =
+            run.trigger.as_ref().and_then(|t| t.get_attr("id").ok()).and_then(|v| v.as_str().map(str::to_string));
+        let alias = self.runtimes[run.rt].alias().to_string();
+        let templates = &mut self.templates;
+        let res = eval_conditions_full(
+            conditions,
+            &|entity_id| home.state(entity_id),
+            trigger_id.as_deref(),
+            &mut |source, state| match state {
+                None => render_with(templates, source, home.clone(), &run.trigger, &run.vars, &empty, repeat),
+                Some(st) => {
+                    let t = templates.get_or_insert_with(Templates::for_automations);
+                    t.render_state_template(source, home.clone(), st, run.trigger.as_ref(), &run.vars, repeat)
                 }
+            },
+        );
+        match res {
+            Ok(holds) => Ok(holds),
+            Err(e) => {
+                self.host.log(format!("{alias}: a condition failed, so it does not hold: {e}"));
+                Err(())
             }
-        });
-        if let Some(message) = failed {
-            self.host.log(message);
-            return Err(());
         }
-        Ok(holds)
     }
 
     fn conditions_hold(&mut self, i: usize, trigger: &TriggerVar, vars: &Map<String, Value>) -> bool {
@@ -1895,32 +2167,34 @@ impl<H: Host> Engine<H> {
                     self.finish(id);
                     return false;
                 };
-                let action = match &mut frame.kind {
+                let ActionStep { alias, action } = match &mut frame.kind {
                     FrameKind::Repeat { .. } => return self.step_repeat(id),
                     FrameKind::Sequence { actions, next } => {
-                        let Some(action) = actions.get(*next).cloned() else {
+                        let Some(step) = actions.get(*next).cloned() else {
                             return self.pop_frame(id);
                         };
                         *next += 1;
-                        action
+                        step
                     }
                 };
                 let action = match action {
                     Action::Call(call) => {
                         run.current_action = Some(format!("{}.{}", call.domain, call.service));
                         if self.runtimes[rt_idx].is_script() {
-                            self.runtimes[rt_idx].last_action = Some("call service".into());
+                            self.runtimes[rt_idx].last_action = Some(alias.unwrap_or_else(|| "call service".into()));
                         }
                         *call
                     }
                     // An empty delay goes straight on, as on the oracle.
                     Action::Delay(d) if d.is_zero() => {
-                        self.set_script_last_action(id, rt_idx, format!("delay {}", py_timedelta(d)), true);
+                        let label = alias.unwrap_or_else(|| format!("delay {}", py_timedelta(d)));
+                        self.set_script_last_action(id, rt_idx, label, true);
                         return true;
                     }
                     Action::Delay(d) => {
                         run.current_action = Some("delay".into());
-                        self.set_script_last_action(id, rt_idx, format!("delay {}", py_timedelta(d)), true);
+                        let label = alias.unwrap_or_else(|| format!("delay {}", py_timedelta(d)));
+                        self.set_script_last_action(id, rt_idx, label, true);
                         self.mark_suspended(id);
                         let at = self.host.monotonic().saturating_add(d);
                         self.set_timer(at, Due::Run(id));
@@ -1928,7 +2202,8 @@ impl<H: Host> Engine<H> {
                     }
                     Action::WaitForTrigger(wait) => {
                         run.current_action = Some("wait_for_trigger".into());
-                        self.set_script_last_action(id, rt_idx, "wait for trigger".into(), true);
+                        let label = alias.unwrap_or_else(|| "wait for trigger".into());
+                        self.set_script_last_action(id, rt_idx, label, true);
                         let cont = self.begin_wait(id, wait).await;
                         if !cont {
                             self.mark_suspended(id);
@@ -1937,11 +2212,8 @@ impl<H: Host> Engine<H> {
                     }
                     Action::Condition(cond) => {
                         run.current_action = Some("condition".into());
-                        let cond_label = match &cond {
-                            Condition::State { .. } => "state",
-                            Condition::Template(_) => "template",
-                        };
-                        self.set_script_last_action(id, rt_idx, cond_label.into(), false);
+                        let label = alias.unwrap_or_else(|| cond.kind_name().into());
+                        self.set_script_last_action(id, rt_idx, label, false);
                         if self.eval_run_conditions(id, &[cond], repeat_var.as_ref()).unwrap_or(false) {
                             return true;
                         }
@@ -1979,7 +2251,8 @@ impl<H: Host> Engine<H> {
                     }
                     Action::Variables(defs) => {
                         run.current_action = Some("variables".into());
-                        self.set_script_last_action(id, rt_idx, "assigning variables".into(), false);
+                        let label = alias.unwrap_or_else(|| "assigning variables".into());
+                        self.set_script_last_action(id, rt_idx, label, false);
                         let mut staged = Map::new();
                         let mut step_budget = MAX_RUN_VARS_BYTES;
                         let render_res = {
@@ -2224,8 +2497,10 @@ impl<H: Host> Engine<H> {
                     }
                     if !enable {
                         self.drop_timers(i);
+                        self.runtimes[i].armed.clear();
                     } else if !enabled {
                         self.set_times(i);
+                        self.arm_numeric_triggers(i);
                     }
                     self.runtimes[i].enabled = enable;
                     self.runtimes[i].context = Some((call.context.clone(), self.host.monotonic()));
@@ -2721,8 +2996,10 @@ impl<H: Host> Engine<H> {
             }
             if !enable {
                 self.drop_timers(i);
+                self.runtimes[i].armed.clear();
             } else if !enabled {
                 self.set_times(i);
+                self.arm_numeric_triggers(i);
             }
             self.runtimes[i].enabled = enable;
             self.runtimes[i].context = Some((cmd.context.clone(), self.host.monotonic()));
@@ -4711,5 +4988,93 @@ mod tests {
                 proptest::prop_assert!(!st.attributes.contains_key("last_action"));
             }
         }
+    }
+
+    #[test]
+    fn numeric_state_rearms_on_enable_and_works_in_wait_for_trigger() {
+        let auto = Automation::parse(&json!({
+            "alias": "Num Watch",
+            "triggers": [{
+                "trigger": "numeric_state",
+                "entity_id": "sensor.t",
+                "above": 20
+            }],
+            "actions": [
+                {"action": "switch.turn_on", "target": {"entity_id": "switch.a"}},
+                {"wait_for_trigger": [{"trigger": "numeric_state", "entity_id": "sensor.t", "below": 10}]},
+                {"action": "switch.turn_off", "target": {"entity_id": "switch.a"}}
+            ]
+        }))
+        .unwrap();
+        let mut fake = Fake::new();
+        fake.write("sensor.t", "15", Map::new(), fake.context());
+        let mut engine = Engine::new(fake, vec![auto]);
+        block_on(engine.settle());
+        assert!(engine.host().begun.is_empty());
+
+        // Cross above 20 -> fires turn_on and enters wait_for_trigger (armed since 25 is not < 10).
+        let ctx = engine.host().context();
+        engine.host_mut().write("sensor.t", "25", Map::new(), ctx);
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun.len(), 1);
+        assert_eq!(engine.running(), 1);
+
+        // Drop to 5 -> satisfies wait_for_trigger numeric_state below 10 -> finishes with turn_off.
+        let ctx = engine.host().context();
+        engine.host_mut().write("sensor.t", "5", Map::new(), ctx);
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun.len(), 2);
+        assert_eq!(engine.running(), 0);
+
+        // Disable and re-enable while sensor.t is 5 (outside >20): re-arms and fires on 25.
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "automation".into(),
+            service: "turn_off".into(),
+            entity_ids: vec!["automation.num_watch".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "automation".into(),
+            service: "turn_on".into(),
+            entity_ids: vec!["automation.num_watch".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 2,
+        }));
+        let ctx = engine.host().context();
+        engine.host_mut().write("sensor.t", "25", Map::new(), ctx);
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun.len(), 3);
+    }
+
+    #[test]
+    fn script_action_alias_sets_last_action() {
+        let script = Script::parse(
+            "aliased",
+            &json!({
+                "alias": "Aliased",
+                "sequence": [
+                    {"alias": "Pause briefly", "delay": 5}
+                ]
+            }),
+        )
+        .unwrap();
+        let mut engine = Engine::with_registry_and_scripts(Fake::new(), vec![], vec![script], vec![]);
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            domain: "script".into(),
+            service: "turn_on".into(),
+            entity_ids: vec!["script.aliased".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        let st = engine.host().states.get("script.aliased").unwrap();
+        assert_eq!(st.state, "on");
+        assert_eq!(st.attributes.get("last_action"), Some(&json!("Pause briefly")));
     }
 }

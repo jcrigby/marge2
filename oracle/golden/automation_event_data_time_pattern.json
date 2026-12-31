@@ -1,0 +1,1907 @@
+{
+ "metrics": {
+  "boot_s": 3.22,
+  "cpu_s": 4.55,
+  "idle_rss_mb": 257.0,
+  "peak_rss_mb": 291.4,
+  "step_max_ms": 26.36,
+  "step_median_ms": 8.12
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "d8916ba2e24f1a7b",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Ev Flat",
+     "id": "ev_flat",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": "ctx9",
+     "user_id": null
+    },
+    "entity_id": "automation.ev_flat",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Ev Nested",
+     "id": "ev_nested",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": "ctx11",
+     "user_id": null
+    },
+    "entity_id": "automation.ev_nested",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Pat Exact",
+     "id": "pat_exact",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.pat_exact",
+    "last_changed": "t0",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Pat Min",
+     "id": "pat_min",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx18",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.pat_min",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Pat Sec",
+     "id": "pat_sec",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.pat_sec",
+    "last_changed": "t0",
+    "last_reported": "t6",
+    "last_updated": "t6",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "advance": {
+      "to": "mon 12:00:05"
+     }
+    },
+    "events": [],
+    "id": "monday_noon_05",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "config": {
+      "automations": [
+       {
+        "actions": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "flat:{{ trigger.event.event_type }}:{{ trigger.event.data.button }}",
+           "topic": "out/ev"
+          }
+         }
+        ],
+        "alias": "Ev Flat",
+        "id": "ev_flat",
+        "triggers": [
+         {
+          "event_data": {
+           "action": "press",
+           "button": 1
+          },
+          "event_type": [
+           "custom_btn",
+           "custom_alt"
+          ],
+          "trigger": "event"
+         }
+        ]
+       },
+       {
+        "actions": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "nested:{{ trigger.event.data.meta.room }}",
+           "topic": "out/ev"
+          }
+         }
+        ],
+        "alias": "Ev Nested",
+        "id": "ev_nested",
+        "triggers": [
+         {
+          "event_data": {
+           "meta": {
+            "room": "kitchen"
+           }
+          },
+          "event_type": "custom_nested",
+          "trigger": "event"
+         }
+        ]
+       },
+       {
+        "actions": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "sec30:{{ trigger.platform }}",
+           "topic": "out/pat"
+          }
+         }
+        ],
+        "alias": "Pat Sec",
+        "id": "pat_sec",
+        "triggers": [
+         {
+          "seconds": "/30",
+          "trigger": "time_pattern"
+         }
+        ]
+       },
+       {
+        "actions": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "min5",
+           "topic": "out/pat"
+          }
+         }
+        ],
+        "alias": "Pat Min",
+        "id": "pat_min",
+        "triggers": [
+         {
+          "minutes": "/5",
+          "trigger": "time_pattern"
+         }
+        ]
+       },
+       {
+        "actions": [
+         {
+          "action": "mqtt.publish",
+          "data": {
+           "payload": "m2s15",
+           "topic": "out/pat"
+          }
+         }
+        ],
+        "alias": "Pat Exact",
+        "id": "pat_exact",
+        "triggers": [
+         {
+          "hours": "*",
+          "minutes": "/2",
+          "seconds": 15,
+          "trigger": "time_pattern"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "events": [],
+    "id": "write_automations",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "method": "POST",
+      "path": "/api/services/automation/reload"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "reload",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "load",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.ev_flat",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.ev_nested",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Nested",
+        "id": "ev_nested",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ev_nested",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_min",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Min",
+        "id": "pat_min",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_min",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "action": "hold",
+       "button": 1
+      },
+      "method": "POST",
+      "path": "/api/events/custom_btn"
+     }
+    },
+    "events": [],
+    "id": "ev_miss_action",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event custom_btn fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "action": "press",
+       "button": 1,
+       "extra": "ok"
+      },
+      "method": "POST",
+      "path": "/api/events/custom_btn"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ev_flat",
+       "item_id": "ev_flat",
+       "name": "Ev Flat",
+       "run_id": "<run_id>",
+       "source": "event 'custom_btn'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "flat:custom_btn:1",
+        "topic": "out/ev"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ev_hit_extra_keys",
+    "mqtt": [
+     {
+      "payload": "flat:custom_btn:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/ev"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event custom_btn fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.ev_flat",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.ev_flat",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "action": "press",
+       "button": 1
+      },
+      "method": "POST",
+      "path": "/api/events/custom_alt"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ev_flat",
+       "item_id": "ev_flat",
+       "name": "Ev Flat",
+       "run_id": "<run_id>",
+       "source": "event 'custom_alt'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "flat:custom_alt:1",
+        "topic": "out/ev"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ev_hit_second_type",
+    "mqtt": [
+     {
+      "payload": "flat:custom_alt:1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/ev"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event custom_alt fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.ev_flat",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.ev_flat",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ev Flat",
+        "id": "ev_flat",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_flat",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "meta": {
+        "floor": 1,
+        "room": "hall"
+       }
+      },
+      "method": "POST",
+      "path": "/api/events/custom_nested"
+     }
+    },
+    "events": [],
+    "id": "ev_nested_miss",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event custom_nested fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "meta": {
+        "floor": 1,
+        "room": "kitchen"
+       },
+       "src": "wall"
+      },
+      "method": "POST",
+      "path": "/api/events/custom_nested"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ev_nested",
+       "item_id": "ev_nested",
+       "name": "Ev Nested",
+       "run_id": "<run_id>",
+       "source": "event 'custom_nested'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "nested:kitchen",
+        "topic": "out/ev"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ev_nested_hit",
+    "mqtt": [
+     {
+      "payload": "nested:kitchen",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/ev"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event custom_nested fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.ev_nested",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ev Nested",
+        "id": "ev_nested",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_nested",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Nested",
+        "id": "ev_nested",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ev_nested",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx11",
+       "user_id": null
+      },
+      "entity_id": "automation.ev_nested",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Ev Nested",
+        "id": "ev_nested",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_nested",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Ev Nested",
+        "id": "ev_nested",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx11",
+        "user_id": null
+       },
+       "entity_id": "automation.ev_nested",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": {
+      "to": "12:00:35"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_exact",
+       "item_id": "pat_exact",
+       "name": "Pat Exact",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "m2s15",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_sec",
+       "item_id": "pat_sec",
+       "name": "Pat Sec",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sec30:time_pattern",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "to_12_00_35",
+    "mqtt": [
+     {
+      "payload": "m2s15",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     },
+     {
+      "payload": "sec30:time_pattern",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": {
+      "to": "12:02:20"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_sec",
+       "item_id": "pat_sec",
+       "name": "Pat Sec",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sec30:time_pattern",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_exact",
+       "item_id": "pat_exact",
+       "name": "Pat Exact",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "m2s15",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "to_12_02_20",
+    "mqtt": [
+     {
+      "payload": "sec30:time_pattern",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     },
+     {
+      "payload": "m2s15",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": {
+      "to": "12:05:05"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_sec",
+       "item_id": "pat_sec",
+       "name": "Pat Sec",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "sec30:time_pattern",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_exact",
+       "item_id": "pat_exact",
+       "name": "Pat Exact",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "m2s15",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.pat_min",
+       "item_id": "pat_min",
+       "name": "Pat Min",
+       "run_id": "<run_id>",
+       "source": "time pattern"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "min5",
+        "topic": "out/pat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "to_12_05_05",
+    "mqtt": [
+     {
+      "payload": "sec30:time_pattern",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     },
+     {
+      "payload": "m2s15",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     },
+     {
+      "payload": "min5",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/pat"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_exact",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Exact",
+        "id": "pat_exact",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_exact",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_min",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Min",
+        "id": "pat_min",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_min",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Min",
+        "id": "pat_min",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_min",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_min",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Min",
+        "id": "pat_min",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_min",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Min",
+        "id": "pat_min",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_min",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.pat_sec",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Pat Sec",
+        "id": "pat_sec",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.pat_sec",
+       "last_changed": "t0",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

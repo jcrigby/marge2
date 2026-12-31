@@ -1,0 +1,176 @@
+# Logical conditions (and, or, not with NOR semantics, nested, empty,
+# shorthands), trigger condition (single id, list of ids, default index id,
+# manual trigger mismatch), and alias on triggers, conditions, and actions
+# (including script last_action using action alias).
+description: Logical conditions (and/or/not), trigger condition, and aliases
+record_events: [automation_triggered, script_started]
+config:
+  scripts:
+    aliased_script:
+      alias: Aliased Script
+      sequence:
+      - alias: Wait one minute
+        delay: 60
+      - alias: Publish done
+        action: mqtt.publish
+        data: {topic: out/alias, payload: done}
+  automations:
+  - id: trigger_cond
+    alias: Trigger Cond
+    triggers:
+    - trigger: event
+      id: alpha
+      alias: Alpha Event
+      event_type: ev_a
+    - trigger: event
+      id: beta
+      event_type: ev_b
+    - trigger: event
+      event_type: ev_c
+    actions:
+    - choose:
+      - alias: Alpha or Beta
+        conditions:
+        - condition: trigger
+          id: [alpha, beta]
+        sequence:
+        - alias: Log matched id
+          action: mqtt.publish
+          data: {topic: out/trig, payload: "matched:{{ trigger.id }}:{{ trigger.alias }}"}
+      - conditions:
+        - condition: trigger
+          id: "2"
+        sequence:
+        - action: mqtt.publish
+          data: {topic: out/trig, payload: "idx2:{{ trigger.id }}"}
+      default:
+      - action: mqtt.publish
+        data: {topic: out/trig, payload: "none"}
+
+  - id: logic_and_or_not
+    alias: Logic And Or Not
+    triggers:
+    - trigger: event
+      event_type: check_logic
+    actions:
+    - if:
+        alias: Both switches on
+        condition: and
+        conditions:
+        - condition: state
+          entity_id: switch.a
+          state: "on"
+        - condition: state
+          entity_id: switch.b
+          state: "on"
+      then:
+      - action: mqtt.publish
+        data: {topic: out/logic, payload: "and:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/logic, payload: "and:false"}
+    - if:
+        condition: or
+        conditions:
+        - condition: state
+          entity_id: switch.a
+          state: "on"
+        - condition: state
+          entity_id: switch.b
+          state: "on"
+      then:
+      - action: mqtt.publish
+        data: {topic: out/logic, payload: "or:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/logic, payload: "or:false"}
+    - if:
+        # HA `not` is NOR: true only when EVERY sub-condition is false.
+        condition: not
+        conditions:
+        - condition: state
+          entity_id: switch.a
+          state: "on"
+        - condition: state
+          entity_id: switch.b
+          state: "on"
+      then:
+      - action: mqtt.publish
+        data: {topic: out/logic, payload: "not:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/logic, payload: "not:false"}
+
+  - id: logic_nested_empty
+    alias: Logic Nested Empty
+    triggers:
+    - trigger: event
+      event_type: check_nested
+    actions:
+    - if:
+        and:
+        - or:
+          - condition: state
+            entity_id: switch.a
+            state: "on"
+          - not:
+            - condition: state
+              entity_id: switch.b
+              state: "on"
+        - condition: and
+          conditions: []
+        - condition: not
+          conditions: []
+      then:
+      - action: mqtt.publish
+        data: {topic: out/nested, payload: "nested:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/nested, payload: "nested:false"}
+    - if:
+        condition: or
+        conditions: []
+      then:
+      - action: mqtt.publish
+        data: {topic: out/nested, payload: "empty_or:true"}
+      else:
+      - action: mqtt.publish
+        data: {topic: out/nested, payload: "empty_or:false"}
+
+steps:
+- id: discover_a
+  mqtt:
+    topic: homeassistant/switch/a/config
+    payload: {name: A, unique_id: a, command_topic: a/set}
+- id: discover_b
+  mqtt:
+    topic: homeassistant/switch/b/config
+    payload: {name: B, unique_id: b, command_topic: b/set}
+- id: fire_alpha
+  rest: {method: POST, path: /api/events/ev_a}
+- id: fire_beta
+  rest: {method: POST, path: /api/events/ev_b}
+- id: fire_default_idx
+  rest: {method: POST, path: /api/events/ev_c}
+- id: manual_trigger_no_id
+  rest: {method: POST, path: /api/services/automation/trigger, body: {entity_id: automation.trigger_cond}}
+- id: logic_both_off
+  rest: {method: POST, path: /api/events/check_logic}
+- id: nested_both_off
+  rest: {method: POST, path: /api/events/check_nested}
+- id: turn_on_a
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.a}}
+- id: logic_a_on_b_off
+  rest: {method: POST, path: /api/events/check_logic}
+- id: turn_on_b
+  rest: {method: POST, path: /api/services/switch/turn_on, body: {entity_id: switch.b}}
+- id: logic_both_on
+  rest: {method: POST, path: /api/events/check_logic}
+- id: turn_off_a
+  rest: {method: POST, path: /api/services/switch/turn_off, body: {entity_id: switch.a}}
+- id: nested_a_off_b_on
+  rest: {method: POST, path: /api/events/check_nested}
+- id: start_aliased_script
+  rest: {method: POST, path: /api/services/script/turn_on, body: {entity_id: script.aliased_script}}
+- id: stop_aliased_script
+  rest: {method: POST, path: /api/services/script/turn_off, body: {entity_id: script.aliased_script}}

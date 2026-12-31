@@ -24,7 +24,7 @@ serde_json.workspace = true
 ulid = { version = "1", default-features = false }
 # Exact: template.rs parses with the unstable machinery API and writes the
 # tree back out as source, which a minor release may change.
-minijinja = { version = "=2.24.0", features = ["json", "preserve_order", "unstable_machinery"] }
+minijinja = { version = "=2.24.0", features = ["fuel", "json", "preserve_order", "unstable_machinery"] }
 # The parser the oracle reads YAML with (src/yaml/events.rs), in the copy
 # this repository carries (vendor/README.md).
 unsafe-libyaml = { path = "../../vendor/unsafe-libyaml", optional = true }
