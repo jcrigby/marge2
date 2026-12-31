@@ -1,0 +1,145 @@
+# Calling automation.* services from inside an automation's actions:
+# turn_on, turn_off (with and without stop_actions, including turning itself off),
+# toggle (with templated entity_id), and trigger (sync, delayed callee,
+# skip_condition, target off, target busy in single mode, and turning off the
+# caller while waiting on a triggered callee).
+description: Automations calling automation.turn_on, turn_off, toggle and trigger
+record_events: [automation_triggered]
+config:
+  automations:
+  - id: worker
+    alias: Worker
+    triggers: [{trigger: event, event_type: worker_go}]
+    conditions:
+    - condition: state
+      entity_id: switch.gate
+      state: "on"
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/worker, payload: ran}
+
+  - id: slow_worker
+    alias: Slow Worker
+    triggers: [{trigger: event, event_type: slow_go}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/slow, payload: start}
+    - delay: 5
+    - action: mqtt.publish
+      data: {topic: out/slow, payload: end}
+
+  - id: toggle_caller
+    alias: Toggle Caller
+    triggers: [{trigger: event, event_type: do_toggle}]
+    actions:
+    - action: automation.toggle
+      target: {entity_id: "{{ trigger.event.data.target }}"}
+    - action: mqtt.publish
+      data: {topic: out/toggle, payload: "{{ states(trigger.event.data.target) }}"}
+
+  - id: self_stop
+    alias: Self Stop
+    triggers: [{trigger: event, event_type: do_self_stop}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/self, payload: before_stop}
+    - action: automation.turn_off
+      target: {entity_id: automation.self_stop}
+    - action: mqtt.publish
+      data: {topic: out/self, payload: after_stop_should_not_run}
+
+  - id: self_keep
+    alias: Self Keep
+    triggers: [{trigger: event, event_type: do_self_keep}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/self, payload: before_keep}
+    - action: automation.turn_off
+      target: {entity_id: automation.self_keep}
+      data: {stop_actions: false}
+    - action: mqtt.publish
+      data: {topic: out/self, payload: after_keep}
+
+  - id: trigger_sync
+    alias: Trigger Sync
+    triggers: [{trigger: event, event_type: do_trigger_sync}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/sync, payload: before}
+    - action: automation.trigger
+      target: {entity_id: automation.worker}
+      data: {skip_condition: "{{ trigger.event.data.skip }}"}
+    - action: mqtt.publish
+      data: {topic: out/sync, payload: after}
+
+  - id: trigger_slow
+    alias: Trigger Slow
+    mode: parallel
+    triggers: [{trigger: event, event_type: do_trigger_slow}]
+    actions:
+    - action: mqtt.publish
+      data: {topic: out/call_slow, payload: before}
+    - action: automation.trigger
+      target: {entity_id: automation.slow_worker}
+    - action: mqtt.publish
+      data: {topic: out/call_slow, payload: after}
+
+  - id: stop_slow_no_abort
+    alias: Stop Slow No Abort
+    triggers: [{trigger: event, event_type: do_stop_slow_keep}]
+    actions:
+    - action: automation.turn_off
+      target: {entity_id: automation.slow_worker}
+      data: {stop_actions: false}
+    - action: automation.turn_on
+      target: {entity_id: automation.worker}
+    - action: mqtt.publish
+      data: {topic: out/stop_slow, payload: "{{ states('automation.slow_worker') }}:{{ states('automation.worker') }}"}
+
+steps:
+- id: discover_gate
+  mqtt:
+    topic: homeassistant/switch/gate/config
+    payload: {name: Gate, unique_id: gate, command_topic: gate/set}
+
+# 1. Templated toggle off and back on
+- id: toggle_worker_off
+  rest: {method: POST, path: /api/events/do_toggle, body: {target: automation.worker}}
+- id: toggle_worker_on
+  rest: {method: POST, path: /api/events/do_toggle, body: {target: automation.worker}}
+
+# 2. Trigger sync: skip_condition=false (gate is off -> worker doesn't run) vs true (runs even when worker is off)
+- id: turn_worker_off_first
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.worker}}
+- id: trigger_with_cond_false
+  rest: {method: POST, path: /api/events/do_trigger_sync, body: {skip: false}}
+- id: trigger_with_cond_true
+  rest: {method: POST, path: /api/events/do_trigger_sync, body: {skip: true}}
+
+# 3. Self turn_off: default stop_actions=true aborts run; stop_actions=false lets it finish
+- id: run_self_stop
+  rest: {method: POST, path: /api/events/do_self_stop}
+- id: run_self_keep
+  rest: {method: POST, path: /api/events/do_self_keep}
+
+# 4. Trigger slow_worker (has 5s delay): caller waits until slow_worker completes
+- id: run_trigger_slow
+  rest: {method: POST, path: /api/events/do_trigger_slow}
+# Trigger again while slow_worker is busy (single mode): slow_worker refused, 2nd caller finishes immediately
+- id: run_trigger_slow_while_busy
+  rest: {method: POST, path: /api/events/do_trigger_slow}
+# Turn off slow_worker with stop_actions: false while running + turn_on worker: slow_worker stays running and finishes at 5s
+- id: turn_off_slow_keep
+  rest: {method: POST, path: /api/events/do_stop_slow_keep}
+- id: advance_5s
+  advance: 5
+
+# 5. Caller turned off while waiting on slow_worker: does slow_worker keep running or stop?
+- id: turn_slow_back_on
+  rest: {method: POST, path: /api/services/automation/turn_on, body: {entity_id: automation.slow_worker}}
+- id: run_trigger_slow_2
+  rest: {method: POST, path: /api/events/do_trigger_slow}
+- id: turn_off_caller_mid_wait
+  rest: {method: POST, path: /api/services/automation/turn_off, body: {entity_id: automation.trigger_slow}}
+- id: advance_5s_2
+  advance: 5

@@ -40,18 +40,50 @@ pub enum Msg {
 /// The file the automations' entity registry is kept in.
 pub const REGISTRY_FILE: &str = "automation_registry";
 
-/// Write the automations' registry if it changed since `saved`, off the
-/// runtime's threads. A failed write is logged by the storage, and tried
-/// again after the next call.
-async fn save_registry(engine: &Engine<HubHost>, saved: &mut Vec<Registered>) {
+/// Start writing the automations' registry off the event loop if it changed
+/// since `saved` (or a previous write failed). Uses `Storage::prepare` so
+/// out-of-order background writes drop stale snapshots, and never stalls the
+/// automation task's event loop on disk `fsync`.
+fn save_registry_bg(
+    engine: &Engine<HubHost>,
+    saved: &mut Vec<Registered>,
+    retry: &Arc<std::sync::atomic::AtomicBool>,
+) -> Option<tokio::task::JoinHandle<()>> {
+    let retry_needed = retry.load(std::sync::atomic::Ordering::SeqCst);
     let now = engine.registered();
-    if now == *saved {
+    if !retry_needed && now == *saved {
+        return None;
+    }
+    let storage = engine.host().hub.storage.clone()?;
+    let prepared = storage.prepare(REGISTRY_FILE, &now).ok()?;
+    retry.store(false, std::sync::atomic::Ordering::SeqCst);
+    *saved = now;
+    let retry = Arc::clone(retry);
+    Some(tokio::task::spawn_blocking(move || {
+        if storage.write(prepared).is_err() {
+            retry.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+    }))
+}
+
+/// Flush the automations' registry synchronously (off the async runtime threads)
+/// during clean shutdown so no change is lost before exit.
+async fn flush_registry(
+    engine: &Engine<HubHost>,
+    saved: &mut Vec<Registered>,
+    retry: &Arc<std::sync::atomic::AtomicBool>,
+) {
+    let retry_needed = retry.swap(false, std::sync::atomic::Ordering::SeqCst);
+    let now = engine.registered();
+    if !retry_needed && now == *saved {
         return;
     }
     let Some(storage) = engine.host().hub.storage.clone() else { return };
-    let entries = now.clone();
-    if let Ok(Ok(())) = tokio::task::spawn_blocking(move || storage.save(REGISTRY_FILE, &entries)).await {
+    let Ok(prepared) = storage.prepare(REGISTRY_FILE, &now) else { return };
+    if let Ok(Ok(())) = tokio::task::spawn_blocking(move || storage.write(prepared)).await {
         *saved = now;
+    } else {
+        retry.store(true, std::sync::atomic::Ordering::SeqCst);
     }
 }
 
@@ -204,8 +236,7 @@ impl Host for HubHost {
         let _ = reply.send(changed.map_err(ServiceError::Failed));
     }
 
-    fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<Prepared, String> {
-        // `load` refused automation services, which would re-enter this task.
+    fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<marge_core::engine::PreparedCall<Prepared>, String> {
         services::prepare(&self.hub, &action.domain, &action.service, action.data, &action.printed, context).map_err(|e| format!("{e:?}"))
     }
 
@@ -238,9 +269,10 @@ pub fn spawn(
     let (tx, mut rx) = mpsc::channel::<Msg>(crate::hub::MAILBOX);
     let _ = hub.automation.set(tx);
     let mut saved = registered.clone();
+    let retry = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut engine = Engine::with_registry(HubHost { hub, feed }, automations, registered);
     tokio::spawn(async move {
-        save_registry(&engine, &mut saved).await;
+        let mut pending_saves: Vec<tokio::task::JoinHandle<()>> = save_registry_bg(&engine, &mut saved, &retry).into_iter().collect();
         enum Next {
             Event(Arc<Event>),
             Msg(Msg),
@@ -271,7 +303,10 @@ pub fn spawn(
                 }
                 Next::Msg(Msg::Call(cmd)) => {
                     command(&mut engine, cmd, config_dir.as_deref()).await;
-                    save_registry(&engine, &mut saved).await;
+                    pending_saves.retain(|h| !h.is_finished());
+                    if let Some(h) = save_registry_bg(&engine, &mut saved, &retry) {
+                        pending_saves.push(h);
+                    }
                     None
                 }
                 Next::Msg(Msg::Stop(done)) => Some(done),
@@ -285,7 +320,10 @@ pub fn spawn(
                     match msg {
                         Msg::Call(cmd) => {
                             command(&mut engine, cmd, config_dir.as_deref()).await;
-                            save_registry(&engine, &mut saved).await;
+                            pending_saves.retain(|h| !h.is_finished());
+                            if let Some(h) = save_registry_bg(&engine, &mut saved, &retry) {
+                                pending_saves.push(h);
+                            }
                         }
                         Msg::Stop(done) => {
                             stop = Some(done);
@@ -296,7 +334,10 @@ pub fn spawn(
             }
             if let Some(done) = stop {
                 engine.stop_all().await;
-                save_registry(&engine, &mut saved).await;
+                for h in pending_saves.drain(..) {
+                    let _ = h.await;
+                }
+                flush_registry(&engine, &mut saved, &retry).await;
                 let _ = done.send(());
                 return;
             }

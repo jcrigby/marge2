@@ -84,6 +84,28 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
         }
         ("select", "select_first") => only(data, &[]).map(|_| Some(Call::SelectFirst)),
         ("select", _) => only(data, &[]).map(|_| Some(Call::SelectLast)),
+        ("automation", "turn_on" | "toggle") => only(data, &[]).map(|_| None),
+        ("automation", "turn_off") => {
+            only(data, &["stop_actions"])?;
+            if let Some(v) = data.get("stop_actions")
+                && boolean(v).is_none()
+            {
+                return Err(ServiceError::Invalid("invalid boolean value for dictionary value @ data['stop_actions']".into()));
+            }
+            Ok(None)
+        }
+        ("automation", "trigger") => {
+            only(data, &["skip_condition", "variables"])?;
+            if let Some(v) = data.get("skip_condition")
+                && !v.is_boolean()
+            {
+                return Err(ServiceError::Invalid("expected bool for dictionary value @ data['skip_condition']".into()));
+            }
+            if data.contains_key("variables") {
+                return Err(ServiceError::Unimplemented("automation.trigger with variables".into()));
+            }
+            Ok(None)
+        }
         _ => Ok(None),
     }
 }
@@ -163,9 +185,8 @@ pub fn check_for_automation(call: &ServiceAction) -> Result<(), String> {
     if !exists(domain, service) {
         return Err(format!("action {domain}.{service}: no such service"));
     }
-    if domain == "automation" {
-        // It would have to re-enter the automation task.
-        return Err(format!("action {domain}.{service}: calling automation services from an action is not implemented"));
+    if domain == "automation" && service == "reload" {
+        return Err(format!("action {domain}.{service}: calling automation.reload from an action is not implemented"));
     }
     let (rendered, data): (Map<_, _>, Map<_, _>) = data.clone().into_iter().partition(|(_, v)| has_template(v));
     if let Some(ids) = data.get("entity_id") {
@@ -310,8 +331,9 @@ pub struct Prepared {
 }
 
 /// The first half of a call that runs alongside others, as an automation's
-/// does: the checks and the `call_service` event. Not for `automation.*`
-/// services, which `load` refuses.
+/// does: the checks and the `call_service` event. `automation.*` calls
+/// (except `reload`) are returned as `PreparedCall::Internal` to execute
+/// directly inside the engine without re-entering its mailbox.
 pub fn prepare(
     hub: &Hub,
     domain: &str,
@@ -319,10 +341,28 @@ pub fn prepare(
     data: Map<String, Value>,
     printed: &Map<String, Value>,
     context: Context,
-) -> Result<Prepared, ServiceError> {
+) -> Result<marge_core::engine::PreparedCall<Prepared>, ServiceError> {
+    if domain == "automation" && service == "reload" {
+        return Err(ServiceError::Unimplemented("calling automation.reload from an action".into()));
+    }
     let (entity_ids, call) = announce(hub, domain, service, &data, printed, &context)?;
+    if domain == "automation" {
+        return Ok(marge_core::engine::PreparedCall::Internal(Box::new(marge_core::engine::InternalCall {
+            domain: domain.to_string(),
+            service: service.to_string(),
+            entity_ids,
+            data,
+            context,
+        })));
+    }
     let Some(call) = call else { return Err(ServiceError::NotFound) };
-    Ok(Prepared { domain: domain.to_string(), service: service.to_string(), entity_ids, call, context })
+    Ok(marge_core::engine::PreparedCall::External(Prepared {
+        domain: domain.to_string(),
+        service: service.to_string(),
+        entity_ids,
+        call,
+        context,
+    }))
 }
 
 /// The second half: the entities decide and send their first messages, and

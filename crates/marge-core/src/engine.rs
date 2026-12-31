@@ -81,6 +81,24 @@ pub trait Outcome: Default + Send {
     fn failure(self) -> Option<String>;
 }
 
+/// What [`Host::prepare`] produced for an action call.
+pub enum PreparedCall<C> {
+    /// A call to an external domain (e.g. MQTT entity), carried out via
+    /// [`Host::begin`], [`Host::resume`], and [`Host::cancel`].
+    External(C),
+    /// A call handled directly inside the engine (`automation.*`, and later `script.*`).
+    Internal(Box<InternalCall>),
+}
+
+/// An in-engine service call (already validated and announced via `call_service`).
+pub struct InternalCall {
+    pub domain: String,
+    pub service: String,
+    pub entity_ids: Vec<String>,
+    pub data: Map<String, Value>,
+    pub context: Context,
+}
+
 /// Everything the engine reaches outside itself.
 pub trait Host: Send {
     /// A call checked and announced, ready to begin.
@@ -118,7 +136,7 @@ pub trait Host: Send {
     fn answer(&mut self, reply: Self::Reply, changed: Result<Vec<Arc<State>>, String>);
 
     /// The first half of a call: check it and fire `call_service`.
-    fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<Self::Call, String>;
+    fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<PreparedCall<Self::Call>, String>;
     /// The second half: the entities decide and hand over their first
     /// messages. With `hold_several`, a call reaching several entities does
     /// nothing yet and says so; it is begun again an iteration later.
@@ -186,6 +204,24 @@ const MAX_RUN_VARS_BYTES: usize = 2 << 20;
 /// Maximum synchronous steps one `advance` turn may take before yielding back
 /// to the event loop, so `automation.turn_off` and `SIGTERM` always preempt.
 const MAX_STEPS_PER_TURN: usize = 256;
+
+/// Maximum nesting depth for in-engine calls (e.g. an automation calling
+/// `automation.trigger` on another automation or itself).
+const MAX_CALL_DEPTH: usize = 64;
+
+/// Coerce a JSON value to bool following Home Assistant's `cv.boolean`.
+fn coerced_bool(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::Number(n) => n.as_f64().map(|n| n != 0.0),
+        Value::String(s) => match s.trim().to_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" | "enable" => Some(true),
+            "0" | "false" | "no" | "off" | "disable" => Some(false),
+            _ => None,
+        },
+        _ => None,
+    }
+}
 
 /// What the entity registry keeps for an automation with an id, across a
 /// restart: the entity id it was given, and its alias, which is what an
@@ -263,6 +299,11 @@ struct Run<C, O> {
     outcome: Option<O>,
     /// The `automation.trigger` call waiting for this run.
     waiter: Option<u64>,
+    /// The internal call waiter this run is currently suspended on (e.g. an
+    /// `automation.trigger` call made by this run).
+    waiting_on: Option<u64>,
+    /// Nesting depth of in-engine calls that started this run.
+    call_depth: usize,
     /// A `queued` run waiting for the ones before it.
     queued: bool,
     /// What it is waiting for, if it is at a wait.
@@ -353,10 +394,21 @@ struct Waiting {
     trigger: TriggerVar,
 }
 
+/// Who is waiting for a waiter's runs to finish.
+enum WaiterTarget<R> {
+    /// An external caller (REST / WebSocket) waiting for `automation.trigger`.
+    External(R),
+    /// Another run waiting for an internal `automation.trigger` call to finish.
+    Run(u64),
+}
+
 /// An `automation.trigger` call, answered once its runs have finished.
 struct Waiter<R> {
     left: usize,
-    reply: R,
+    /// Child runs started under this waiter, so stopping a waiting parent run
+    /// cancels its active child runs too.
+    children: Vec<u64>,
+    target: WaiterTarget<R>,
 }
 
 pub struct Engine<H: Host> {
@@ -376,6 +428,9 @@ pub struct Engine<H: Host> {
     waits: Vec<u64>,
     /// Events the current iteration may still take.
     budget: usize,
+    /// Synchronous steps taken across all runs during the current iteration,
+    /// bounded by `MAX_STEPS_PER_TURN` so `turn_off` and `SIGTERM` preempt.
+    turn_steps: usize,
     /// How many starts are under way inside one another.
     depth: usize,
     /// Automation entities created at start whose creation has not reached
@@ -436,6 +491,7 @@ impl<H: Host> Engine<H> {
             waiters: HashMap::new(),
             waits: Vec::new(),
             budget: EVENTS_PER_ITERATION,
+            turn_steps: 0,
             depth: 0,
             unheard: HashSet::new(),
             timers: BinaryHeap::new(),
@@ -625,7 +681,7 @@ impl<H: Host> Engine<H> {
 
     async fn remove(&mut self, i: usize) {
         for id in self.runtimes[i].runs.clone() {
-            self.stop(id).await;
+            self.stop_inner(id, true, &[i]).await;
         }
         self.drop_timers(i);
         let rt = &mut self.runtimes[i];
@@ -764,6 +820,7 @@ impl<H: Host> Engine<H> {
     /// plays.
     pub async fn iterate(&mut self) -> bool {
         self.budget = EVENTS_PER_ITERATION;
+        self.turn_steps = 0;
         self.ring_due_timers().await;
         self.take_events().await;
         let mut now = std::mem::take(&mut self.next);
@@ -781,7 +838,15 @@ impl<H: Host> Engine<H> {
                         self.next.push_back(Item::Written(id, token));
                     }
                 }
-                Item::Wake(id, 0) => self.advance(id).await,
+                Item::Wake(id, 0) => {
+                    if self.turn_steps >= MAX_STEPS_PER_TURN {
+                        if self.runs.contains_key(&id) {
+                            self.next.push_back(Item::Wake(id, 0));
+                        }
+                    } else {
+                        self.advance(id).await;
+                    }
+                }
                 Item::Wake(id, n) => self.next.push_back(Item::Wake(id, n - 1)),
                 Item::Written(id, token) => {
                     if !self.runs.contains_key(&id) {
@@ -1283,6 +1348,21 @@ impl<H: Host> Engine<H> {
         trigger: TriggerVar,
         vars: Map<String, Value>,
     ) {
+        self.start_at(i, source, cause, waiter, trigger, vars, 0, false).await;
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn start_at(
+        &mut self,
+        i: usize,
+        source: Option<String>,
+        cause: Option<&Context>,
+        waiter: Option<u64>,
+        trigger: TriggerVar,
+        vars: Map<String, Value>,
+        call_depth: usize,
+        defer_advance: bool,
+    ) {
         let context = Context { parent_id: cause.map(|c| c.id.clone()), ..self.host.context() };
         // Set before the mode is consulted, so even a refused run's context
         // is the one the next write carries.
@@ -1322,6 +1402,8 @@ impl<H: Host> Engine<H> {
             prepared: None,
             outcome: None,
             waiter,
+            waiting_on: None,
+            call_depth,
             queued,
             waiting: None,
             unannounced: None,
@@ -1329,10 +1411,19 @@ impl<H: Host> Engine<H> {
         self.runtimes[i].runs.push(id);
         if busy && mode == "restart" {
             // The new run is counted first, as on the oracle, so the
-            // automation never shows as idle in between.
+            // automation never shows as idle in between. Stop previous runs
+            // before registering `id` on `waiter.children`, so restarting a
+            // run that triggered this very restart does not cancel `id`.
             for other in self.runtimes[i].runs.clone() {
                 if other != id {
-                    self.stop(other).await;
+                    self.stop_inner(other, true, &[i]).await;
+                }
+            }
+            if let Some(w) = waiter {
+                if let Some(entry) = self.waiters.get_mut(&w) {
+                    entry.children.push(id);
+                } else if let Some(run) = self.runs.get_mut(&id) {
+                    run.waiter = None;
                 }
             }
             // A restarting run waits for the others to stop, and only then
@@ -1343,6 +1434,13 @@ impl<H: Host> Engine<H> {
             self.next.push_back(Item::Wake(id, RESTART_WAIT));
             return;
         }
+        if let Some(w) = waiter {
+            if let Some(entry) = self.waiters.get_mut(&w) {
+                entry.children.push(id);
+            } else if let Some(run) = self.runs.get_mut(&id) {
+                run.waiter = None;
+            }
+        }
         self.announce(id, source);
         // What the start fired, the automation's state among it, reaches
         // the triggers now, and runs it starts go first.
@@ -1351,8 +1449,15 @@ impl<H: Host> Engine<H> {
             Box::pin(self.take_events()).await;
             self.depth -= 1;
         }
-        if !queued {
-            self.advance(id).await;
+        if !queued && self.runs.contains_key(&id) {
+            if defer_advance {
+                // Schedule child execution via the event loop rather than
+                // recursing on the native stack, so deep/branching call trees
+                // stay O(1) stack and yield for `turn_off` / `SIGTERM`.
+                self.next.push_back(Item::Wake(id, 0));
+            } else {
+                Box::pin(self.advance(id)).await;
+            }
         }
     }
 
@@ -1388,14 +1493,13 @@ impl<H: Host> Engine<H> {
         self.write_state(i);
     }
 
-    /// Take the run's next actions until one sends a message, yields after
-    /// `MAX_STEPS_PER_TURN` synchronous steps, or finishes. A failed call
-    /// ends the run.
+    /// Take the run's next actions until one sends a message, the iteration's
+    /// shared `MAX_STEPS_PER_TURN` budget is spent, or the run finishes. A
+    /// failed call ends the run.
     async fn advance(&mut self, id: u64) {
-        let mut steps = 0;
         while self.step(id).await {
-            steps += 1;
-            if steps >= MAX_STEPS_PER_TURN {
+            self.turn_steps += 1;
+            if self.turn_steps >= MAX_STEPS_PER_TURN {
                 if self.runs.contains_key(&id) {
                     self.next.push_back(Item::Wake(id, 0));
                 }
@@ -1647,7 +1751,8 @@ impl<H: Host> Engine<H> {
                         self.failed(id, &why);
                         return false;
                     }
-                    Ok(call) => (call, false),
+                    Ok(PreparedCall::External(call)) => (call, false),
+                    Ok(PreparedCall::Internal(icall)) => return self.exec_internal(id, *icall).await,
                 }
             }
         };
@@ -1684,15 +1789,95 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// The run has ended: it no longer counts, and a queued one may go.
-    fn finish(&mut self, id: u64) {
-        let Some(run) = self.runs.remove(&id) else { return };
-        let rt = &mut self.runtimes[run.rt];
-        rt.runs.retain(|r| *r != id);
-        let next = rt.runs.first().copied();
-        self.write_state(run.rt);
-        self.release(run.waiter);
-        if let Some(next) = next
+    /// Execute an in-engine service call (`automation.*`) from run `id`.
+    /// Returns whether run `id` continues in this iteration.
+    async fn exec_internal(&mut self, id: u64, call: InternalCall) -> bool {
+        if call.domain != "automation" {
+            self.failed(id, &format!("unsupported internal call {}.{}", call.domain, call.service));
+            return false;
+        }
+        let targets = self.matching_targets(&call.entity_ids);
+        if call.service == "trigger" {
+            let caller_depth = self.runs.get(&id).map_or(0, |r| r.call_depth);
+            if caller_depth >= MAX_CALL_DEPTH {
+                self.failed(id, "maximum nested call depth exceeded");
+                return false;
+            }
+            let skip = call.data.get("skip_condition").and_then(Value::as_bool).unwrap_or(true);
+            let w = self.new_id();
+            self.waiters.insert(w, Waiter { left: 1, children: Vec::new(), target: WaiterTarget::Run(id) });
+            if let Some(run) = self.runs.get_mut(&id) {
+                run.waiting_on = Some(w);
+            }
+            for i in targets {
+                if !self.runs.contains_key(&id) || !self.waiters.contains_key(&w) {
+                    break;
+                }
+                let trigger = self.runtimes[i].automation.templated.then(home::called);
+                let Ok(vars) = self.prepare_run_vars(i, None, &trigger) else { continue };
+                if skip || self.conditions_hold(i, &trigger, &vars) {
+                    if let Some(entry) = self.waiters.get_mut(&w) {
+                        entry.left += 1;
+                    }
+                    self.start_at(i, None, Some(&call.context), Some(w), trigger, vars, caller_depth + 1, true).await;
+                }
+            }
+            if let Some(entry) = self.waiters.get_mut(&w) {
+                entry.left -= 1;
+                if entry.left == 0 {
+                    self.waiters.remove(&w);
+                    if let Some(run) = self.runs.get_mut(&id) {
+                        run.waiting_on = None;
+                    }
+                    return self.runs.contains_key(&id);
+                }
+                // At least one child run started; caller waits until release(Some(w)).
+                self.mark_suspended(id);
+                return false;
+            }
+            // Waiter was already cancelled (e.g. a child stopped this caller run).
+            return false;
+        }
+        let stop_actions = call.data.get("stop_actions").and_then(coerced_bool).unwrap_or(true);
+        for (idx, &i) in targets.iter().enumerate() {
+            let enabled = self.runtimes[i].enabled;
+            let enable = match call.service.as_str() {
+                "turn_on" => true,
+                "turn_off" => false,
+                "toggle" => !enabled,
+                _ => continue,
+            };
+            if !enable && stop_actions {
+                for run_id in self.runtimes[i].runs.clone() {
+                    self.stop_inner(run_id, true, &targets[idx..]).await;
+                }
+            }
+            if !enable {
+                self.drop_timers(i);
+            } else if !enabled {
+                self.set_times(i);
+            }
+            self.runtimes[i].enabled = enable;
+            self.runtimes[i].context = Some((call.context.clone(), self.host.monotonic()));
+            self.write_state(i);
+        }
+        if self.depth < NESTED_STARTS {
+            self.depth += 1;
+            Box::pin(self.take_events()).await;
+            self.depth -= 1;
+        }
+        self.runs.contains_key(&id)
+    }
+
+    fn matching_targets(&self, entity_ids: &[String]) -> Vec<usize> {
+        let all = entity_ids.iter().any(|e| e == "all");
+        (0..self.runtimes.len())
+            .filter(|&i| !self.runtimes[i].gone && (all || entity_ids.contains(&self.runtimes[i].entity_id)))
+            .collect()
+    }
+
+    fn wake_next_queued(&mut self, rt: usize) {
+        if let Some(next) = self.runtimes[rt].runs.first().copied()
             && let Some(queued) = self.runs.get_mut(&next)
             && std::mem::take(&mut queued.queued)
         {
@@ -1700,18 +1885,51 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// End a run where it is: nothing more is sent, and what its calls in
-    /// flight assumed is not written. Writes no state.
-    async fn stop(&mut self, id: u64) {
+    /// The run has ended: it no longer counts, and a queued one may go.
+    fn finish(&mut self, id: u64) {
         let Some(run) = self.runs.remove(&id) else { return };
-        self.runtimes[run.rt].runs.retain(|r| *r != id);
-        if run.waiting.is_some() {
-            self.leave_wait(id);
-        }
-        for token in run.parts {
-            self.host.cancel(token).await;
-        }
+        let rt = &mut self.runtimes[run.rt];
+        rt.runs.retain(|r| *r != id);
+        self.write_state(run.rt);
         self.release(run.waiter);
+        self.wake_next_queued(run.rt);
+    }
+
+    /// End a run where it is: nothing more is sent, and what its calls in
+    /// flight assumed is not written. Iteratively cancels any child runs it
+    /// was waiting on in O(1) stack. When `write_children` is true, updates
+    /// state for every affected child runtime not in `pending_writes` and
+    /// always wakes any next queued sibling on those child runtimes.
+    async fn stop_inner(&mut self, root_id: u64, write_children: bool, pending_writes: &[usize]) {
+        let mut stack: Vec<(u64, bool)> = vec![(root_id, false)];
+        let mut touched_children: Vec<usize> = Vec::new();
+        while let Some((id, is_child)) = stack.pop() {
+            let Some(run) = self.runs.remove(&id) else { continue };
+            self.runtimes[run.rt].runs.retain(|r| *r != id);
+            if is_child && write_children && !touched_children.contains(&run.rt) {
+                touched_children.push(run.rt);
+            }
+            if run.waiting.is_some() {
+                self.leave_wait(id);
+            }
+            if let Some(w) = run.waiting_on
+                && let Some(waiter) = self.waiters.remove(&w)
+            {
+                for child_id in waiter.children.into_iter().rev() {
+                    stack.push((child_id, true));
+                }
+            }
+            for token in run.parts {
+                self.host.cancel(token).await;
+            }
+            self.release(run.waiter);
+        }
+        for child_rt in touched_children {
+            if !pending_writes.contains(&child_rt) {
+                self.write_state(child_rt);
+            }
+            self.wake_next_queued(child_rt);
+        }
     }
 
     /// Stop every run, queued ones included, as Marge stops: nothing more
@@ -1722,14 +1940,16 @@ impl<H: Host> Engine<H> {
         let mut ids: Vec<u64> = self.runs.keys().copied().collect();
         ids.sort_unstable();
         for id in ids {
-            self.stop(id).await;
+            self.stop_inner(id, false, &[]).await;
         }
         self.next.clear();
         self.unwritten.clear();
         let mut waiters: Vec<(u64, Waiter<H::Reply>)> = self.waiters.drain().collect();
         waiters.sort_unstable_by_key(|(id, _)| *id);
         for (_, waiter) in waiters {
-            self.host.answer(waiter.reply, Ok(Vec::new()));
+            if let WaiterTarget::External(reply) = waiter.target {
+                self.host.answer(reply, Ok(Vec::new()));
+            }
         }
     }
 
@@ -1740,18 +1960,22 @@ impl<H: Host> Engine<H> {
             if entry.left == 0
                 && let Some(entry) = self.waiters.remove(&w)
             {
-                self.host.answer(entry.reply, Ok(Vec::new()));
+                match entry.target {
+                    WaiterTarget::External(reply) => self.host.answer(reply, Ok(Vec::new())),
+                    WaiterTarget::Run(caller_id) => {
+                        if let Some(run) = self.runs.get_mut(&caller_id) {
+                            run.waiting_on = None;
+                            self.next.push_back(Item::Wake(caller_id, 0));
+                        }
+                    }
+                }
             }
         }
     }
 
     /// A call to `automation.turn_on`, `turn_off`, `toggle` or `trigger`.
     pub async fn command(&mut self, cmd: Command<H::Reply>) {
-        let all = cmd.entity_ids.iter().any(|e| e == "all");
-        let targets: Vec<usize> =
-            (0..self.runtimes.len())
-                .filter(|&i| !self.runtimes[i].gone && (all || cmd.entity_ids.contains(&self.runtimes[i].entity_id)))
-                .collect();
+        let targets = self.matching_targets(&cmd.entity_ids);
         if cmd.service == "trigger" {
             // A manual trigger runs even when the automation is off, and
             // skips the conditions unless told otherwise. The call returns
@@ -1759,7 +1983,7 @@ impl<H: Host> Engine<H> {
             // every run is started, so none can answer it early.
             let skip = cmd.data.get("skip_condition").and_then(Value::as_bool).unwrap_or(true);
             let w = self.new_id();
-            self.waiters.insert(w, Waiter { left: 1, reply: cmd.reply });
+            self.waiters.insert(w, Waiter { left: 1, children: Vec::new(), target: WaiterTarget::External(cmd.reply) });
             for i in targets {
                 let trigger = self.runtimes[i].automation.templated.then(home::called);
                 let Ok(vars) = self.prepare_run_vars(i, None, &trigger) else { continue };
@@ -1773,8 +1997,9 @@ impl<H: Host> Engine<H> {
             self.release(Some(w));
             return;
         }
+        let stop_actions = cmd.data.get("stop_actions").and_then(coerced_bool).unwrap_or(true);
         let mut changed = Vec::new();
-        for i in targets {
+        for (idx, &i) in targets.iter().enumerate() {
             let enabled = self.runtimes[i].enabled;
             let enable = match cmd.service.as_str() {
                 "turn_on" => true,
@@ -1782,9 +2007,9 @@ impl<H: Host> Engine<H> {
                 "toggle" => !enabled,
                 _ => continue,
             };
-            if !enable && enabled && cmd.data.get("stop_actions").and_then(Value::as_bool).unwrap_or(true) {
+            if !enable && stop_actions {
                 for id in self.runtimes[i].runs.clone() {
-                    self.stop(id).await;
+                    self.stop_inner(id, true, &targets[idx..]).await;
                 }
             }
             if !enable {
@@ -1983,15 +2208,24 @@ mod tests {
         fn answer(&mut self, reply: u32, changed: Result<Vec<Arc<State>>, String>) {
             self.answers.push((reply, changed.map_or(0, |c| c.len())));
         }
-        fn prepare(&mut self, action: ServiceAction, _: Context) -> Result<Self::Call, String> {
+        fn prepare(&mut self, action: ServiceAction, context: Context) -> Result<PreparedCall<Self::Call>, String> {
             if action.domain == "fail" {
                 return Err("refused".into());
             }
-            let targets = action.data.get("entity_id").map(|v| match v {
+            let targets: Vec<String> = action.data.get("entity_id").map(|v| match v {
                 Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
                 v => vec![v.as_str().unwrap_or_default().to_string()],
-            });
-            Ok((action.service, targets.unwrap_or_default()))
+            }).unwrap_or_default();
+            if action.domain == "automation" {
+                return Ok(PreparedCall::Internal(Box::new(InternalCall {
+                    domain: action.domain,
+                    service: action.service,
+                    entity_ids: targets,
+                    data: action.data,
+                    context,
+                })));
+            }
+            Ok(PreparedCall::External((action.service, targets)))
         }
         fn begin(&mut self, call: &Self::Call, hold_several: bool) -> impl Future<Output = Result<Begun<Done>, String>> + Send {
             let several = call.1.len() > 1;
@@ -3117,5 +3351,362 @@ mod tests {
         poke(&mut engine, "switch.go", "on");
         block_on(engine.settle());
         assert_eq!(engine.host().begun, ["switch.ok"]);
+    }
+
+    #[test]
+    fn recursive_parallel_automation_trigger_hits_call_depth_limit() {
+        let rec = Automation::parse(&json!({
+            "alias": "Rec",
+            "mode": "parallel",
+            "max": 200,
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [{"action": "automation.trigger", "target": {"entity_id": "automation.rec"}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![rec]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+        assert!(engine.host().log.iter().any(|m| m.contains("maximum nested call depth exceeded")));
+    }
+
+    #[test]
+    fn stopping_caller_cancels_child_and_wakes_queued_sibling() {
+        let child = Automation::parse(&json!({
+            "alias": "Child",
+            "mode": "queued",
+            "max": 5,
+            "triggers": [{"trigger": "state", "entity_id": "switch.child_go"}],
+            "actions": [
+                {"delay": 10},
+                {"action": "switch.toggle", "target": {"entity_id": "switch.done"}}
+            ]
+        })).unwrap();
+        let caller = Automation::parse(&json!({
+            "alias": "Caller",
+            "triggers": [{"trigger": "state", "entity_id": "switch.call"}],
+            "actions": [
+                {"action": "automation.trigger", "target": {"entity_id": "automation.child"}},
+                {"action": "switch.toggle", "target": {"entity_id": "switch.after"}}
+            ]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![child, caller]);
+        // Start caller -> triggers child (run 1, delayed 10s)
+        poke(&mut engine, "switch.call", "on");
+        block_on(engine.settle());
+        // Queue a second independent run on child
+        poke(&mut engine, "switch.child_go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.runtimes[0].runs.len(), 2);
+        // Turn off caller -> cancels child's run 1 and wakes queued run 2
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            service: "turn_off".into(),
+            entity_ids: vec!["automation.caller".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.runtimes[1].runs.len(), 0);
+        assert_eq!(engine.runtimes[0].runs.len(), 1);
+        assert!(engine.host().begun.is_empty());
+        // Advance 10s -> queued run 2 finishes and toggles switch.done (not switch.after)
+        engine.host_mut().elapsed += Duration::from_secs(10);
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun, ["switch.done"]);
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+    }
+
+    #[test]
+    fn stopping_callee_unblocks_waiting_caller() {
+        let child = Automation::parse(&json!({
+            "alias": "Child",
+            "triggers": [{"trigger": "state", "entity_id": "switch.never"}],
+            "actions": [{"delay": 10}]
+        })).unwrap();
+        let caller = Automation::parse(&json!({
+            "alias": "Caller",
+            "triggers": [{"trigger": "state", "entity_id": "switch.call"}],
+            "actions": [
+                {"action": "automation.trigger", "target": {"entity_id": "automation.child"}},
+                {"action": "switch.toggle", "target": {"entity_id": "switch.after"}}
+            ]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![child, caller]);
+        poke(&mut engine, "switch.call", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 2);
+        // Turn off child directly -> unblocks caller so switch.after toggles
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            service: "turn_off".into(),
+            entity_ids: vec!["automation.child".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun, ["switch.after"]);
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+    }
+
+    proptest::proptest! {
+        #![proptest_config(proptest::prelude::ProptestConfig::with_cases(64))]
+
+        /// Random graphs of automations calling automation.* services (including
+        /// cycles, self-calls, all modes, delays, and turn_off mid-flight) never
+        /// panic and leave zero leaked runs or waiters after settling/stopping.
+        #[test]
+        fn random_automation_call_graphs_never_leak_or_panic(
+            modes in proptest::collection::vec(0usize..4, 3..=4),
+            ops in proptest::collection::vec((0usize..4, 0usize..4, 0usize..4, proptest::bool::ANY), 2..=8),
+            stop_target in 0usize..4,
+        ) {
+            let mode_names = ["single", "restart", "queued", "parallel"];
+            let n = modes.len();
+            let mut action_lists: Vec<Vec<Value>> = vec![Vec::new(); n];
+            for (src, svc_idx, dst, flag) in ops {
+                let src = src % n;
+                let dst = dst % n;
+                let target = format!("automation.a{dst}");
+                let act = match svc_idx {
+                    0 => json!({"action": "automation.turn_off", "target": {"entity_id": target}, "data": {"stop_actions": flag}}),
+                    1 => json!({"action": "automation.turn_on", "target": {"entity_id": target}}),
+                    2 => json!({"action": "automation.toggle", "target": {"entity_id": target}}),
+                    _ => json!({"action": "automation.trigger", "target": {"entity_id": target}, "data": {"skip_condition": flag}}),
+                };
+                action_lists[src].push(act);
+            }
+            let autos: Vec<Automation> = (0..n).map(|i| {
+                let mut acts = action_lists[i].clone();
+                if i % 2 == 1 {
+                    acts.push(json!({"delay": 1}));
+                }
+                Automation::parse(&json!({
+                    "alias": format!("A{i}"),
+                    "mode": mode_names[modes[i]],
+                    "max": 4,
+                    "triggers": [{"trigger": "state", "entity_id": format!("switch.go{i}")}],
+                    "actions": acts,
+                })).unwrap()
+            }).collect();
+
+            let mut engine = Engine::new(Fake::new(), autos);
+            for i in 0..n {
+                poke(&mut engine, &format!("switch.go{i}"), "on");
+                for _ in 0..12 {
+                    if !block_on(engine.iterate()) {
+                        break;
+                    }
+                }
+            }
+            // Mid-flight turn_off on one automation
+            let ctx = engine.host().context();
+            block_on(engine.command(Command {
+                service: "turn_off".into(),
+                entity_ids: vec![format!("automation.a{}", stop_target % n)],
+                data: Map::new(),
+                context: ctx,
+                reply: 1,
+            }));
+            engine.host_mut().elapsed += Duration::from_secs(5);
+            for _ in 0..64 {
+                if !block_on(engine.iterate()) {
+                    break;
+                }
+            }
+            // Invariant: rt.runs matches self.runs entries AND stored `current` attribute matches rt.runs.len()
+            let total_rt_runs: usize = engine.runtimes.iter().map(|rt| rt.runs.len()).sum();
+            proptest::prop_assert_eq!(total_rt_runs, engine.running());
+            for rt in &engine.runtimes {
+                let stored_cur = engine
+                    .host()
+                    .states
+                    .get(&rt.entity_id)
+                    .and_then(|s| s.attributes.get("current").and_then(Value::as_u64))
+                    .unwrap_or(0) as usize;
+                proptest::prop_assert_eq!(stored_cur, rt.runs.len());
+            }
+
+            block_on(engine.stop_all());
+            proptest::prop_assert_eq!(engine.running(), 0);
+            proptest::prop_assert!(engine.waiters.is_empty());
+            for rt in &engine.runtimes {
+                proptest::prop_assert!(rt.runs.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn branching_parallel_trigger_preempts_promptly_and_linear_depth_uses_constant_stack() {
+        // Defect 1: linear parallel self-trigger at max=64 on a 2 MiB thread stack must not overflow.
+        let handle = std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(|| {
+                let lin = Automation::parse(&json!({
+                    "alias": "Lin",
+                    "mode": "parallel",
+                    "max": 64,
+                    "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+                    "actions": [{"action": "automation.trigger", "target": {"entity_id": "automation.lin"}}]
+                })).unwrap();
+                let mut engine = Engine::new(Fake::new(), vec![lin]);
+                poke(&mut engine, "switch.go", "on");
+                block_on(engine.settle());
+                assert_eq!(engine.running(), 0);
+                assert!(engine.waiters.is_empty());
+                assert_eq!(engine.host().states.get("automation.lin").unwrap().attributes["current"], json!(0));
+            })
+            .unwrap();
+        handle.join().unwrap();
+
+        // Defect 2: branching parallel self-trigger yields after one iterate() so turn_off preempts immediately.
+        let boom = Automation::parse(&json!({
+            "alias": "Boom",
+            "mode": "parallel",
+            "max": 10,
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [{
+                "repeat": {
+                    "count": 10,
+                    "sequence": [{"action": "automation.trigger", "target": {"entity_id": "automation.boom"}}]
+                }
+            }]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![boom]);
+        poke(&mut engine, "switch.go", "on");
+        assert!(block_on(engine.iterate()));
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            service: "turn_off".into(),
+            entity_ids: vec!["automation.boom".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+        assert_eq!(engine.host().states.get("automation.boom").unwrap().attributes["current"], json!(0));
+    }
+
+    #[test]
+    fn restart_self_trigger_and_multi_target_turn_off_keep_current_consistent() {
+        // Defect 3a: mode: restart self-trigger hits call_depth and returns to current: 0.
+        let self_r = Automation::parse(&json!({
+            "alias": "Self R",
+            "mode": "restart",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [{"action": "automation.trigger", "target": {"entity_id": "automation.self_r"}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![self_r]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert_eq!(engine.host().states.get("automation.self_r").unwrap().attributes["current"], json!(0));
+
+        // Defect 3b + 4: child_off (initially off, defined first) running under caller_a, then turn_off([child_off, caller_a]).
+        let child_off = Automation::parse(&json!({
+            "alias": "Child Off",
+            "initial_state": false,
+            "triggers": [{"trigger": "state", "entity_id": "switch.never"}],
+            "actions": [{"delay": 60}]
+        })).unwrap();
+        let caller_a = Automation::parse(&json!({
+            "alias": "Caller A",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [{"action": "automation.trigger", "target": {"entity_id": "automation.child_off"}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![child_off, caller_a]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.host().states.get("automation.child_off").unwrap().attributes["current"], json!(1));
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            service: "turn_off".into(),
+            entity_ids: vec!["automation.child_off".into(), "automation.caller_a".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 1,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert_eq!(engine.host().states.get("automation.child_off").unwrap().attributes["current"], json!(0));
+        assert_eq!(engine.host().states.get("automation.caller_a").unwrap().attributes["current"], json!(0));
+
+        // Defect 3b (toggle + queued sibling): child_q (queued, initially off) defined before caller_q.
+        let child_q = Automation::parse(&json!({
+            "alias": "Child Q",
+            "mode": "queued",
+            "initial_state": false,
+            "triggers": [{"trigger": "state", "entity_id": "switch.never"}],
+            "actions": [{"delay": 5}, {"action": "switch.toggle", "target": {"entity_id": "switch.done"}}]
+        })).unwrap();
+        let caller_q = Automation::parse(&json!({
+            "alias": "Caller Q",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [{"action": "automation.trigger", "target": {"entity_id": "automation.child_q"}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![child_q, caller_q]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        // Queue a second independent run on child_q
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            service: "trigger".into(),
+            entity_ids: vec!["automation.child_q".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 2,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.host().states.get("automation.child_q").unwrap().attributes["current"], json!(2));
+        // Toggle both caller_q (on->off, stopping run 1 of child_q) and child_q (off->on)
+        let ctx = engine.host().context();
+        block_on(engine.command(Command {
+            service: "toggle".into(),
+            entity_ids: vec!["automation.caller_q".into(), "automation.child_q".into()],
+            data: Map::new(),
+            context: ctx,
+            reply: 3,
+        }));
+        block_on(engine.settle());
+        assert_eq!(engine.host().states.get("automation.child_q").unwrap().state, "on");
+        assert_eq!(engine.host().states.get("automation.child_q").unwrap().attributes["current"], json!(1));
+        // Queued run 2 must wake and finish after 5s
+        engine.host_mut().elapsed += Duration::from_secs(5);
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun, ["switch.done"]);
+        assert_eq!(engine.host().states.get("automation.child_q").unwrap().attributes["current"], json!(0));
+        assert_eq!(engine.running(), 0);
+    }
+
+    #[test]
+    fn multi_target_trigger_cancels_siblings_when_first_target_stops_caller() {
+        // Defect 5: multi triggers [killer, second]; killer turns off multi -> second is also cancelled.
+        let killer = Automation::parse(&json!({
+            "alias": "Killer",
+            "triggers": [{"trigger": "state", "entity_id": "switch.never"}],
+            "actions": [{"action": "automation.turn_off", "target": {"entity_id": "automation.multi"}}]
+        })).unwrap();
+        let second = Automation::parse(&json!({
+            "alias": "Second",
+            "triggers": [{"trigger": "state", "entity_id": "switch.never"}],
+            "actions": [{"delay": 10}]
+        })).unwrap();
+        let multi = Automation::parse(&json!({
+            "alias": "Multi",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "actions": [{"action": "automation.trigger", "target": {"entity_id": ["automation.killer", "automation.second"]}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![killer, second, multi]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.waiters.is_empty());
+        assert_eq!(engine.host().states.get("automation.second").unwrap().attributes["current"], json!(0));
     }
 }
