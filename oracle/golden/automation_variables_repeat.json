@@ -1,0 +1,2460 @@
+{
+ "metrics": {
+  "boot_s": 3.586,
+  "cpu_s": 4.77,
+  "idle_rss_mb": 301.8,
+  "peak_rss_mb": 301.9,
+  "step_max_ms": 8.63,
+  "step_median_ms": 7.42
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "61bd48c96973f4a6",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Repeat count",
+     "id": "repeat_count",
+     "last_triggered": "<ts>",
+     "max": 10,
+     "mode": "parallel"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": "ctx15",
+     "user_id": null
+    },
+    "entity_id": "automation.repeat_count",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Repeat delay",
+     "id": "repeat_delay",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx30",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.repeat_delay",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Repeat for each",
+     "id": "repeat_for_each",
+     "last_triggered": "<ts>",
+     "max": 10,
+     "mode": "parallel"
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": "ctx20",
+     "user_id": null
+    },
+    "entity_id": "automation.repeat_for_each",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Repeat nested cond",
+     "id": "repeat_nested_cond",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx24",
+     "parent_id": "ctx25",
+     "user_id": null
+    },
+    "entity_id": "automation.repeat_nested_cond",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Repeat while until",
+     "id": "repeat_while_until",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx21",
+     "parent_id": "ctx22",
+     "user_id": null
+    },
+    "entity_id": "automation.repeat_while_until",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Vars action scope",
+     "id": "vars_action_scope",
+     "last_triggered": "<ts>",
+     "max": 10,
+     "mode": "parallel"
+    },
+    "context": {
+     "id": "ctx6",
+     "parent_id": "ctx7",
+     "user_id": null
+    },
+    "entity_id": "automation.vars_action_scope",
+    "last_changed": "t0",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Vars fail auto",
+     "id": "vars_fail_auto",
+     "last_triggered": null,
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx31",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.vars_fail_auto",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Vars fail step",
+     "id": "vars_fail_step",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": "ctx9",
+     "user_id": null
+    },
+    "entity_id": "automation.vars_fail_step",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Vars levels",
+     "id": "vars_levels",
+     "last_triggered": "<ts>",
+     "max": 10,
+     "mode": "parallel"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": "ctx1",
+     "user_id": null
+    },
+    "entity_id": "automation.vars_levels",
+    "last_changed": "t0",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 2,
+       "tag": "low"
+      },
+      "method": "POST",
+      "path": "/api/events/test_vars"
+     }
+    },
+    "events": [],
+    "id": "vars_below_cond",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Event test_vars fired."
+     },
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 4,
+       "tag": "hi"
+      },
+      "method": "POST",
+      "path": "/api/events/test_vars"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.vars_levels",
+       "item_id": "vars_levels",
+       "name": "Vars levels",
+       "run_id": "<run_id>",
+       "source": "event 'test_vars'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "from_trigger|trig_hi|4|8|x,y",
+        "topic": "out/vars"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "vars_above_cond",
+    "mqtt": [
+     {
+      "payload": "from_trigger|trig_hi|4|8|x,y",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/vars"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_vars fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_levels",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars levels",
+        "id": "vars_levels",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_levels",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars levels",
+        "id": "vars_levels",
+        "last_triggered": null,
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.vars_levels",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": "ctx1",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_levels",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars levels",
+        "id": "vars_levels",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_levels",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars levels",
+        "id": "vars_levels",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": "ctx1",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_levels",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "branch": "a"
+      },
+      "method": "POST",
+      "path": "/api/events/test_var_scope"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.vars_action_scope",
+       "item_id": "vars_action_scope",
+       "name": "Vars action scope",
+       "run_id": "<run_id>",
+       "source": "event 'test_var_scope'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "11|from_if|22|kept",
+        "topic": "out/scope"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "scope_branch_a",
+    "mqtt": [
+     {
+      "payload": "11|from_if|22|kept",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/scope"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_var_scope fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_action_scope",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": null,
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": "ctx4",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_action_scope",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "branch": "b"
+      },
+      "method": "POST",
+      "path": "/api/events/test_var_scope"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.vars_action_scope",
+       "item_id": "vars_action_scope",
+       "name": "Vars action scope",
+       "run_id": "<run_id>",
+       "source": "event 'test_var_scope'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "11|from_choose|22|kept_choose",
+        "topic": "out/scope"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "scope_branch_b",
+    "mqtt": [
+     {
+      "payload": "11|from_choose|22|kept_choose",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/scope"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_var_scope fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_action_scope",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": "ctx4",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": "ctx7",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_action_scope",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars action scope",
+        "id": "vars_action_scope",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": "ctx7",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_action_scope",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/events/test_var_fail"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.vars_fail_step",
+       "item_id": "vars_fail_step",
+       "name": "Vars fail step",
+       "run_id": "<run_id>",
+       "source": "event 'test_var_fail'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "step_before",
+        "topic": "out/fail"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "vars_fail",
+    "mqtt": [
+     {
+      "payload": "step_before",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/fail"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_var_fail fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_fail_step",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars fail step",
+        "id": "vars_fail_step",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_fail_step",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars fail step",
+        "id": "vars_fail_step",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.vars_fail_step",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.vars_fail_step",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Vars fail step",
+        "id": "vars_fail_step",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_fail_step",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Vars fail step",
+        "id": "vars_fail_step",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.vars_fail_step",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 0
+      },
+      "method": "POST",
+      "path": "/api/events/test_count"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_count",
+       "item_id": "repeat_count",
+       "name": "Repeat count",
+       "run_id": "<run_id>",
+       "source": "event 'test_count'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "done",
+        "topic": "out/count"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "count_zero",
+    "mqtt": [
+     {
+      "payload": "done",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/count"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_count fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_count",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": null,
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": "ctx12",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_count",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "n": 3
+      },
+      "method": "POST",
+      "path": "/api/events/test_count"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_count",
+       "item_id": "repeat_count",
+       "name": "Repeat count",
+       "run_id": "<run_id>",
+       "source": "event 'test_count'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1:True:False",
+        "topic": "out/count"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "2:False:False",
+        "topic": "out/count"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "3:False:True",
+        "topic": "out/count"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "done",
+        "topic": "out/count"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "count_three",
+    "mqtt": [
+     {
+      "payload": "1:True:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/count"
+     },
+     {
+      "payload": "2:False:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/count"
+     },
+     {
+      "payload": "3:False:True",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/count"
+     },
+     {
+      "payload": "done",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/count"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_count fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_count",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": "ctx12",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": "ctx15",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_count",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat count",
+        "id": "repeat_count",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": "ctx15",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_count",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "elems": [
+        "p",
+        "q"
+       ]
+      },
+      "method": "POST",
+      "path": "/api/events/test_for_each"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_for_each",
+       "item_id": "repeat_for_each",
+       "name": "Repeat for each",
+       "run_id": "<run_id>",
+       "source": "event 'test_for_each'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1:True:False:True:alpha",
+        "topic": "out/foreach"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "2:False:False:False:NONE",
+        "topic": "out/foreach"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "3:False:True:True:42",
+        "topic": "out/foreach"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1:p",
+        "topic": "out/foreach_tpl"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "2:q",
+        "topic": "out/foreach_tpl"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "foreach_run",
+    "mqtt": [
+     {
+      "payload": "1:True:False:True:alpha",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach"
+     },
+     {
+      "payload": "2:False:False:False:NONE",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach"
+     },
+     {
+      "payload": "3:False:True:True:42",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach"
+     },
+     {
+      "payload": "1:p",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach_tpl"
+     },
+     {
+      "payload": "2:q",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach_tpl"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_for_each fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_for_each",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx17",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": null,
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": "ctx17",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_for_each",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx17",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx17",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "elems": []
+      },
+      "method": "POST",
+      "path": "/api/events/test_for_each"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_for_each",
+       "item_id": "repeat_for_each",
+       "name": "Repeat for each",
+       "run_id": "<run_id>",
+       "source": "event 'test_for_each'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1:True:False:True:alpha",
+        "topic": "out/foreach"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "2:False:False:False:NONE",
+        "topic": "out/foreach"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "3:False:True:True:42",
+        "topic": "out/foreach"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "foreach_empty",
+    "mqtt": [
+     {
+      "payload": "1:True:False:True:alpha",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach"
+     },
+     {
+      "payload": "2:False:False:False:NONE",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach"
+     },
+     {
+      "payload": "3:False:True:True:42",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/foreach"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_for_each fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_for_each",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": "ctx17",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": "ctx20",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_for_each",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat for each",
+        "id": "repeat_for_each",
+        "last_triggered": "<ts>",
+        "max": 10,
+        "mode": "parallel"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": "ctx20",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_for_each",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/events/test_while_until"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_while_until",
+       "item_id": "repeat_while_until",
+       "name": "Repeat while until",
+       "run_id": "<run_id>",
+       "source": "event 'test_while_until'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1:True:False",
+        "topic": "out/while"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "2:False:False",
+        "topic": "out/while"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "3:False:False",
+        "topic": "out/while"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "1:True:False",
+        "topic": "out/until"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "2:False:False",
+        "topic": "out/until"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "acc=123",
+        "topic": "out/while"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "while_until_run",
+    "mqtt": [
+     {
+      "payload": "1:True:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/until"
+     },
+     {
+      "payload": "2:False:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/until"
+     },
+     {
+      "payload": "1:True:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/while"
+     },
+     {
+      "payload": "2:False:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/while"
+     },
+     {
+      "payload": "3:False:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/while"
+     },
+     {
+      "payload": "acc=123",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/while"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_while_until fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_while_until",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat while until",
+        "id": "repeat_while_until",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_while_until",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat while until",
+        "id": "repeat_while_until",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_while_until",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": "ctx22",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_while_until",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat while until",
+        "id": "repeat_while_until",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_while_until",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat while until",
+        "id": "repeat_while_until",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": "ctx22",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_while_until",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/events/test_nested_repeat"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_nested_cond",
+       "item_id": "repeat_nested_cond",
+       "name": "Repeat nested cond",
+       "run_id": "<run_id>",
+       "source": "event 'test_nested_repeat'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "inner:1:a:False",
+        "topic": "out/nested_rep"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "inner:2:b:True",
+        "topic": "out/nested_rep"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "outer:1:True:False",
+        "topic": "out/nested_rep"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "inner:1:a:False",
+        "topic": "out/nested_rep"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "inner:2:b:True",
+        "topic": "out/nested_rep"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "outer:3:False:True",
+        "topic": "out/nested_rep"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "nested_repeat_run",
+    "mqtt": [
+     {
+      "payload": "inner:1:a:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested_rep"
+     },
+     {
+      "payload": "inner:2:b:True",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested_rep"
+     },
+     {
+      "payload": "outer:1:True:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested_rep"
+     },
+     {
+      "payload": "inner:1:a:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested_rep"
+     },
+     {
+      "payload": "inner:2:b:True",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested_rep"
+     },
+     {
+      "payload": "outer:3:False:True",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/nested_rep"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_nested_repeat fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_nested_cond",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat nested cond",
+        "id": "repeat_nested_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": "ctx25",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_nested_cond",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat nested cond",
+        "id": "repeat_nested_cond",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_nested_cond",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": "ctx25",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_nested_cond",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat nested cond",
+        "id": "repeat_nested_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": "ctx25",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_nested_cond",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat nested cond",
+        "id": "repeat_nested_cond",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": "ctx25",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_nested_cond",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/events/test_repeat_delay"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.repeat_delay",
+       "item_id": "repeat_delay",
+       "name": "Repeat delay",
+       "run_id": "<run_id>",
+       "source": "event 'test_repeat_delay'"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "tick_1",
+        "topic": "out/rep_delay"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "repeat_delay_start",
+    "mqtt": [
+     {
+      "payload": "tick_1",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/rep_delay"
+     }
+    ],
+    "response": {
+     "body": {
+      "message": "Event test_repeat_delay fired."
+     },
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_delay",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat delay",
+        "id": "repeat_delay",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": "ctx28",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_delay",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat delay",
+        "id": "repeat_delay",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_delay",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "advance": 21
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "tick_2",
+        "topic": "out/rep_delay"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "repeat_delay_mid",
+    "mqtt": [
+     {
+      "payload": "tick_2",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/rep_delay"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "advance": 21
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": "ctx28",
+       "user_id": null
+      },
+      "data": {
+       "domain": "mqtt",
+       "service": "publish",
+       "service_data": {
+        "payload": "finished",
+        "topic": "out/rep_delay"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "repeat_delay_end",
+    "mqtt": [
+     {
+      "payload": "finished",
+      "qos": 0,
+      "retain": false,
+      "topic": "out/rep_delay"
+     }
+    ],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "automation.repeat_delay",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Repeat delay",
+        "id": "repeat_delay",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_delay",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Repeat delay",
+        "id": "repeat_delay",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": "ctx28",
+        "user_id": null
+       },
+       "entity_id": "automation.repeat_delay",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -42,7 +42,10 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::automation::{Action, Automation, Condition, Fired, Hold, Sequence, ServiceAction, TimeOfDay, Trigger, Wait, conditions_hold, times, triggered_by};
+use crate::automation::{
+    Action, Automation, Condition, Fired, Hold, RepeatKind, Sequence, ServiceAction, TimeOfDay, Trigger, Wait, conditions_hold,
+    render_value, times, triggered_by, value_bytes,
+};
 use crate::template::Templates;
 use crate::template::home::{self, Cause, Home};
 use crate::zone::Zone;
@@ -172,6 +175,18 @@ const MADE_UP_FOR: TimeDelta = TimeDelta::hours(3);
 /// How long a context stays the one an automation's writes carry.
 const CONTEXT_RECENT: Duration = Duration::from_secs(5);
 
+/// Maximum iterations allowed across all `repeat` loops in a single run,
+/// matching Home Assistant's 10,000-iteration loop guard.
+const MAX_REPEAT_ITERATIONS: usize = 10_000;
+
+/// Maximum approximate byte size of a run's variables (or a single rendered
+/// `for_each` list), preventing template array amplification OOMs.
+const MAX_RUN_VARS_BYTES: usize = 2 << 20;
+
+/// Maximum synchronous steps one `advance` turn may take before yielding back
+/// to the event loop, so `automation.turn_off` and `SIGTERM` always preempt.
+const MAX_STEPS_PER_TURN: usize = 256;
+
 /// What the entity registry keeps for an automation with an id, across a
 /// restart: the entity id it was given, and its alias, which is what an
 /// automation no longer configured shows as its name.
@@ -203,25 +218,38 @@ struct Runtime {
 /// The variable `trigger`, where the automation has templates to read it.
 type TriggerVar = Option<minijinja::Value>;
 
-/// One active sequence on a run's execution stack (the automation's top-level
-/// actions, or a nested branch entered via `if` or `choose`).
+enum LoopState {
+    Count { next_index: usize, total: usize },
+    ForEach { next_index: usize, items: Vec<Value> },
+    While { next_index: usize, conditions: Vec<Condition> },
+    Until { next_index: usize, conditions: Vec<Condition>, started: bool },
+}
+
+enum FrameKind {
+    Sequence { actions: Sequence, next: usize },
+    Repeat { state: LoopState, body: Sequence, current_var: Option<minijinja::Value> },
+}
+
+/// One active sequence or repeat block on a run's execution stack.
 struct Frame {
-    actions: Sequence,
-    /// The next action to take in this sequence.
-    next: usize,
+    kind: FrameKind,
     /// Whether execution suspended while this frame was on the stack. On the
-    /// oracle, each branch runs in an eager asyncio task: finishing
-    /// synchronously costs 0 iterations, while finishing after suspending
-    /// wakes the parent frame on the next iteration (`Wake(id, 0)`).
+    /// oracle, each branch or repeat iteration runs in an eager asyncio task:
+    /// finishing synchronously costs 0 iterations, while finishing after
+    /// suspending wakes the parent frame on the next iteration (`Wake(id, 0)`).
     suspended: bool,
 }
 
 struct Run<C, O> {
     trigger: TriggerVar,
+    /// Run-level variables (trigger-level, automation-level, and `variables:` actions).
+    vars: Map<String, Value>,
+    /// Total repeat iterations executed across all loops in this run.
+    repeat_steps: usize,
     /// Index of its automation.
     rt: usize,
     context: Context,
-    /// Stack of active action sequences; bottom is the automation's actions.
+    /// Stack of active action sequences and repeat frames; bottom is the automation's actions.
     frames: Vec<Frame>,
     /// Name of the most recently started action, for error logging.
     current_action: Option<String>,
@@ -241,6 +269,35 @@ struct Run<C, O> {
     waiting: Option<Waits>,
     /// A restarting run not yet announced, with its trigger's description.
     unannounced: Option<Option<String>>,
+}
+
+impl<C, O> Run<C, O> {
+    /// Innermost active `repeat` variable on the frame stack, if any.
+    fn repeat_var(&self) -> Option<minijinja::Value> {
+        self.frames.iter().rev().find_map(|f| match &f.kind {
+            FrameKind::Repeat { current_var, .. } => current_var.clone(),
+            FrameKind::Sequence { .. } => None,
+        })
+    }
+}
+
+fn build_repeat_var(index: usize, total: Option<usize>, item: Option<&Value>) -> minijinja::Value {
+    let mut map = Map::new();
+    map.insert("first".into(), json!(index == 1));
+    map.insert("index".into(), json!(index));
+    if let Some(count) = total {
+        map.insert("last".into(), json!(index == count));
+    }
+    if let Some(item) = item
+        && !item.is_null()
+    {
+        map.insert("item".into(), item.clone());
+    }
+    minijinja::Value::from_serialize(&map)
+}
+
+fn vars_bytes(vars: &Map<String, Value>) -> usize {
+    vars.iter().map(|(k, v)| 24 + k.len() + value_bytes(v)).sum()
 }
 
 /// A run at a `wait_for_trigger`.
@@ -289,6 +346,7 @@ enum Due {
 
 struct Waiting {
     owner: Owner,
+    trigger_index: usize,
     hold: Hold,
     source: String,
     context: Context,
@@ -337,10 +395,19 @@ pub struct Engine<H: Host> {
     templates: Option<Templates>,
 }
 
-/// Render an automation's template with its run's `trigger`.
-fn render(templates: &mut Option<Templates>, source: &str, home: Arc<dyn Home>, trigger: &TriggerVar) -> Result<String, String> {
+/// Render an automation's template with `trigger`, run `vars`, staged `overlay`,
+/// and optional local `repeat`.
+fn render_with(
+    templates: &mut Option<Templates>,
+    source: &str,
+    home: Arc<dyn Home>,
+    trigger: &TriggerVar,
+    vars: &Map<String, Value>,
+    overlay: &Map<String, Value>,
+    repeat: Option<&minijinja::Value>,
+) -> Result<String, String> {
     let templates = templates.get_or_insert_with(Templates::for_automations);
-    templates.render_in_automation(source, home, trigger.clone().unwrap_or_else(home::called))
+    templates.render_in_automation_with(source, home, trigger.clone().unwrap_or_else(home::called), vars, overlay, repeat)
 }
 
 impl<H: Host> Engine<H> {
@@ -565,6 +632,7 @@ impl<H: Host> Engine<H> {
         rt.gone = true;
         // Its id and alias are all that is asked of it from now on.
         rt.automation.triggers = Vec::new();
+        rt.automation.variables = Map::new();
         rt.automation.conditions = Vec::new();
         rt.automation.actions = Arc::from([]);
         rt.automation.raw = Value::Null;
@@ -667,12 +735,14 @@ impl<H: Host> Engine<H> {
             }
             for fired in self.runtimes[i].automation.triggered_by(event) {
                 let trigger = self.runtimes[i].automation.trigger_of(&fired, event);
-                let Fired { source, hold, .. } = fired;
+                let Fired { index, source, hold } = fired;
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
-                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Automation(i), hold, source, context: event.context.clone(), trigger })));
-                } else if self.conditions_hold(i, &trigger) {
-                    self.start(i, Some(source), Some(&event.context), None, trigger).await;
+                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Automation(i), trigger_index: index, hold, source, context: event.context.clone(), trigger })));
+                } else if let Ok(vars) = self.prepare_run_vars(i, Some(index), &trigger)
+                    && self.conditions_hold(i, &trigger, &vars)
+                {
+                    self.start(i, Some(source), Some(&event.context), None, trigger, vars).await;
                 }
             }
         }
@@ -681,7 +751,7 @@ impl<H: Host> Engine<H> {
             for Fired { source, hold, .. } in triggered_by(&waiting.triggers, event) {
                 if let Some(hold) = hold {
                     let at = self.host.monotonic().saturating_add(hold.period);
-                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Run(id), hold, source, context: event.context.clone(), trigger: None })));
+                    self.set_timer(at, Due::Hold(Box::new(Waiting { owner: Owner::Run(id), trigger_index: 0, hold, source, context: event.context.clone(), trigger: None })));
                 } else {
                     self.end_wait(id, false);
                 }
@@ -836,10 +906,13 @@ impl<H: Host> Engine<H> {
                 Some(Due::Run(id)) => self.next.push_back(Item::Wake(id, 1)),
                 Some(Due::Hold(w)) => match w.owner {
                     Owner::Run(id) => self.end_wait(id, false),
-                    Owner::Automation(i) if self.conditions_hold(i, &w.trigger) => {
-                        self.start(i, Some(w.source), Some(&w.context), None, w.trigger).await;
+                    Owner::Automation(i) => {
+                        if let Ok(vars) = self.prepare_run_vars(i, Some(w.trigger_index), &w.trigger)
+                            && self.conditions_hold(i, &w.trigger, &vars)
+                        {
+                            self.start(i, Some(w.source), Some(&w.context), None, w.trigger, vars).await;
+                        }
                     }
-                    Owner::Automation(_) => {}
                 },
                 Some(Due::Time { owner, of_day, at }) => {
                     // The wall clock may have been set back meanwhile.
@@ -857,8 +930,10 @@ impl<H: Host> Engine<H> {
                         Owner::Run(id) => self.end_wait(id, false),
                         Owner::Automation(i) => {
                             let trigger = self.runtimes[i].automation.trigger(of_day.0, "time", &Cause::Time { at: shown, zone: &zone });
-                            if self.conditions_hold(i, &trigger) {
-                                self.start(i, Some("time".into()), None, None, trigger).await;
+                            if let Ok(vars) = self.prepare_run_vars(i, Some(of_day.0), &trigger)
+                                && self.conditions_hold(i, &trigger, &vars)
+                            {
+                                self.start(i, Some("time".into()), None, None, trigger, vars).await;
                             }
                         }
                     }
@@ -947,31 +1022,74 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    fn conditions_hold(&mut self, i: usize, trigger: &TriggerVar) -> bool {
-        let (host, templates) = (&self.host, &mut self.templates);
-        let automation = &self.runtimes[i].automation;
-        let mut failed = None;
-        let holds = automation.conditions_hold(&|entity_id| host.state_of(entity_id), &mut |source| {
-            match render(templates, source, host.home(), trigger) {
-                Ok(text) => Some(text),
+    fn prepare_run_vars(
+        &mut self,
+        i: usize,
+        trigger_index: Option<usize>,
+        trigger: &TriggerVar,
+    ) -> Result<Map<String, Value>, ()> {
+        let trig_vars = trigger_index
+            .and_then(|ti| self.runtimes[i].automation.names.get(ti))
+            .map(|n| n.variables.clone())
+            .unwrap_or_default();
+        let auto_vars = self.runtimes[i].automation.variables.clone();
+        if trig_vars.is_empty() && auto_vars.is_empty() {
+            return Ok(Map::new());
+        }
+        let empty = Map::new();
+        let mut vars = Map::new();
+        let mut budget = MAX_RUN_VARS_BYTES;
+        for (k, val) in trig_vars {
+            // `trigger` is already present in run variables and cannot be overwritten here.
+            if k == "trigger" {
+                continue;
+            }
+            let (host, templates) = (&self.host, &mut self.templates);
+            match render_value(&val, &mut budget, &mut |s| render_with(templates, s, host.home(), trigger, &vars, &empty, None)) {
+                Ok(v) => {
+                    vars.insert(k, v);
+                }
                 Err(e) => {
-                    failed = Some(format!("{}: a condition's template failed, so it does not hold: {e}", automation.alias));
-                    None
+                    let alias = self.runtimes[i].automation.alias.clone();
+                    self.host.log(format!("{alias}: error rendering trigger variables: {e}"));
+                    return Err(());
                 }
             }
-        });
-        if let Some(message) = failed {
-            self.host.log(message);
         }
-        holds
+        for (k, val) in auto_vars {
+            // Trigger-level variables and `trigger` take precedence over automation-level variables.
+            if k == "trigger" || vars.contains_key(&k) {
+                continue;
+            }
+            let (host, templates) = (&self.host, &mut self.templates);
+            match render_value(&val, &mut budget, &mut |s| render_with(templates, s, host.home(), trigger, &vars, &empty, None)) {
+                Ok(v) => {
+                    vars.insert(k, v);
+                }
+                Err(e) => {
+                    let alias = self.runtimes[i].automation.alias.clone();
+                    self.host.log(format!("{alias}: error rendering variables: {e}"));
+                    return Err(());
+                }
+            }
+        }
+        Ok(vars)
     }
 
-    fn eval_conditions(&mut self, i: usize, conditions: &[Condition], trigger: &TriggerVar) -> bool {
+    fn eval_conditions_checked(
+        &mut self,
+        i: usize,
+        conditions: &[Condition],
+        trigger: &TriggerVar,
+        vars: &Map<String, Value>,
+        repeat: Option<&minijinja::Value>,
+    ) -> Result<bool, ()> {
+        let empty = Map::new();
         let (host, templates) = (&self.host, &mut self.templates);
         let alias = &self.runtimes[i].automation.alias;
         let mut failed = None;
         let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
-            match render(templates, source, host.home(), trigger) {
+            match render_with(templates, source, host.home(), trigger, vars, &empty, repeat) {
                 Ok(text) => Some(text),
                 Err(e) => {
                     failed = Some(format!("{alias}: a condition's template failed, so it does not hold: {e}"));
@@ -981,8 +1099,37 @@ impl<H: Host> Engine<H> {
         });
         if let Some(message) = failed {
             self.host.log(message);
+            return Err(());
         }
-        holds
+        Ok(holds)
+    }
+
+    /// Evaluate conditions in the context of run `id` without cloning `run.vars`.
+    fn eval_run_conditions(&mut self, id: u64, conditions: &[Condition], repeat: Option<&minijinja::Value>) -> Result<bool, ()> {
+        let Some(run) = self.runs.get(&id) else { return Ok(false) };
+        let empty = Map::new();
+        let alias = &self.runtimes[run.rt].automation.alias;
+        let (host, templates) = (&self.host, &mut self.templates);
+        let mut failed = None;
+        let holds = conditions_hold(conditions, &|entity_id| host.state_of(entity_id), &mut |source| {
+            match render_with(templates, source, host.home(), &run.trigger, &run.vars, &empty, repeat) {
+                Ok(text) => Some(text),
+                Err(e) => {
+                    failed = Some(format!("{alias}: a condition's template failed, so it does not hold: {e}"));
+                    None
+                }
+            }
+        });
+        if let Some(message) = failed {
+            self.host.log(message);
+            return Err(());
+        }
+        Ok(holds)
+    }
+
+    fn conditions_hold(&mut self, i: usize, trigger: &TriggerVar, vars: &Map<String, Value>) -> bool {
+        let conditions = self.runtimes[i].automation.conditions.clone();
+        self.eval_conditions_checked(i, &conditions, trigger, vars, None).unwrap_or(false)
     }
 
     fn mark_suspended(&mut self, id: u64) {
@@ -993,8 +1140,9 @@ impl<H: Host> Engine<H> {
         }
     }
 
-    /// Exit the current sequence frame. Returns whether the parent continues
-    /// in the same iteration (false if the run ended or must wake next turn).
+    /// Exit the current sequence or repeat frame. Returns whether the parent
+    /// continues in the same iteration (false if the run ended or must wake
+    /// next turn).
     fn pop_frame(&mut self, id: u64) -> bool {
         let Some(run) = self.runs.get_mut(&id) else { return false };
         let Some(finished) = run.frames.pop() else {
@@ -1005,6 +1153,9 @@ impl<H: Host> Engine<H> {
             self.finish(id);
             return false;
         }
+        if matches!(finished.kind, FrameKind::Repeat { .. }) {
+            return true;
+        }
         if finished.suspended {
             self.next.push_back(Item::Wake(id, 0));
             return false;
@@ -1012,9 +1163,126 @@ impl<H: Host> Engine<H> {
         true
     }
 
+    /// Advance a `FrameKind::Repeat` frame at the top of `run.frames`.
+    fn step_repeat(&mut self, id: u64) -> bool {
+        let Some(run) = self.runs.get_mut(&id) else { return false };
+        run.current_action = Some("repeat".into());
+        let Some(Frame { kind: FrameKind::Repeat { state, body, current_var }, .. }) = run.frames.last_mut() else {
+            return false;
+        };
+        let body = Arc::clone(body);
+        match state {
+            LoopState::Count { next_index, total } => {
+                let idx = *next_index;
+                let total = *total;
+                if idx > total {
+                    return self.pop_frame(id);
+                }
+                if run.repeat_steps >= MAX_REPEAT_ITERATIONS {
+                    self.failed(id, "repeat exceeded maximum iterations");
+                    return false;
+                }
+                run.repeat_steps += 1;
+                *next_index += 1;
+                *current_var = Some(build_repeat_var(idx, Some(total), None));
+                run.frames.push(Frame { kind: FrameKind::Sequence { actions: body, next: 0 }, suspended: false });
+                true
+            }
+            LoopState::ForEach { next_index, items } => {
+                let idx = *next_index;
+                let total = items.len();
+                if idx > total {
+                    return self.pop_frame(id);
+                }
+                if run.repeat_steps >= MAX_REPEAT_ITERATIONS {
+                    self.failed(id, "repeat exceeded maximum iterations");
+                    return false;
+                }
+                run.repeat_steps += 1;
+                let item = items[idx - 1].clone();
+                *next_index += 1;
+                *current_var = Some(build_repeat_var(idx, Some(total), Some(&item)));
+                run.frames.push(Frame { kind: FrameKind::Sequence { actions: body, next: 0 }, suspended: false });
+                true
+            }
+            LoopState::While { next_index, conditions } => {
+                let idx = *next_index;
+                if idx > MAX_REPEAT_ITERATIONS || run.repeat_steps >= MAX_REPEAT_ITERATIONS {
+                    self.failed(id, "repeat while exceeded maximum iterations");
+                    return false;
+                }
+                let conds = conditions.clone();
+                let rep_var = build_repeat_var(idx, None, None);
+                *current_var = Some(rep_var.clone());
+                if !self.eval_run_conditions(id, &conds, Some(&rep_var)).unwrap_or(false) {
+                    return self.pop_frame(id);
+                }
+                if let Some(run) = self.runs.get_mut(&id) {
+                    run.repeat_steps += 1;
+                    if let Some(Frame { kind: FrameKind::Repeat { state: LoopState::While { next_index, .. }, .. }, .. }) =
+                        run.frames.last_mut()
+                    {
+                        *next_index += 1;
+                    }
+                    run.frames.push(Frame { kind: FrameKind::Sequence { actions: body, next: 0 }, suspended: false });
+                }
+                true
+            }
+            LoopState::Until { next_index, conditions, started } => {
+                if *started {
+                    let conds = conditions.clone();
+                    let cur = current_var.clone();
+                    let stop = match self.eval_run_conditions(id, &conds, cur.as_ref()) {
+                        Ok(true) | Err(()) => true,
+                        Ok(false) => false,
+                    };
+                    if stop {
+                        return self.pop_frame(id);
+                    }
+                    let Some(run) = self.runs.get_mut(&id) else { return false };
+                    if run.repeat_steps >= MAX_REPEAT_ITERATIONS {
+                        self.failed(id, "repeat until exceeded maximum iterations");
+                        return false;
+                    }
+                    let Some(Frame { kind: FrameKind::Repeat { state: LoopState::Until { next_index, .. }, current_var, .. }, .. }) =
+                        run.frames.last_mut()
+                    else {
+                        return false;
+                    };
+                    if *next_index >= MAX_REPEAT_ITERATIONS {
+                        self.failed(id, "repeat until exceeded maximum iterations");
+                        return false;
+                    }
+                    run.repeat_steps += 1;
+                    *next_index += 1;
+                    *current_var = Some(build_repeat_var(*next_index, None, None));
+                    run.frames.push(Frame { kind: FrameKind::Sequence { actions: body, next: 0 }, suspended: false });
+                } else {
+                    if run.repeat_steps >= MAX_REPEAT_ITERATIONS {
+                        self.failed(id, "repeat until exceeded maximum iterations");
+                        return false;
+                    }
+                    run.repeat_steps += 1;
+                    *started = true;
+                    *current_var = Some(build_repeat_var(*next_index, None, None));
+                    run.frames.push(Frame { kind: FrameKind::Sequence { actions: body, next: 0 }, suspended: false });
+                }
+                true
+            }
+        }
+    }
+
     /// Start a run, if the automation's mode allows another, the way the
     /// oracle's script does.
-    async fn start(&mut self, i: usize, source: Option<String>, cause: Option<&Context>, waiter: Option<u64>, trigger: TriggerVar) {
+    async fn start(
+        &mut self,
+        i: usize,
+        source: Option<String>,
+        cause: Option<&Context>,
+        waiter: Option<u64>,
+        trigger: TriggerVar,
+        vars: Map<String, Value>,
+    ) {
         let context = Context { parent_id: cause.map(|c| c.id.clone()), ..self.host.context() };
         // Set before the mode is consulted, so even a refused run's context
         // is the one the next write carries.
@@ -1043,9 +1311,11 @@ impl<H: Host> Engine<H> {
         let queued = busy && mode == "queued";
         self.runs.insert(id, Run {
             trigger,
+            vars,
+            repeat_steps: 0,
             rt: i,
             context,
-            frames: vec![Frame { actions, next: 0, suspended: false }],
+            frames: vec![Frame { kind: FrameKind::Sequence { actions, next: 0 }, suspended: false }],
             current_action: None,
             parts: Vec::new(),
             gathered: false,
@@ -1118,10 +1388,20 @@ impl<H: Host> Engine<H> {
         self.write_state(i);
     }
 
-    /// Take the run's next actions until one sends a message, or finish the
-    /// run. A failed call ends the run.
+    /// Take the run's next actions until one sends a message, yields after
+    /// `MAX_STEPS_PER_TURN` synchronous steps, or finishes. A failed call
+    /// ends the run.
     async fn advance(&mut self, id: u64) {
-        while self.step(id).await {}
+        let mut steps = 0;
+        while self.step(id).await {
+            steps += 1;
+            if steps >= MAX_STEPS_PER_TURN {
+                if self.runs.contains_key(&id) {
+                    self.next.push_back(Item::Wake(id, 0));
+                }
+                break;
+            }
+        }
     }
 
     fn failed(&mut self, id: u64, why: &str) {
@@ -1142,7 +1422,6 @@ impl<H: Host> Engine<H> {
             self.announce(id, source);
         }
         let Some(run) = self.runs.get_mut(&id) else { return false };
-        let i = run.rt;
         if let Some(waits) = run.waiting.take() {
             self.leave_wait(id);
             if waits.timed_out && !waits.continue_on_timeout {
@@ -1160,14 +1439,21 @@ impl<H: Host> Engine<H> {
         let (call, held) = match run.prepared.take() {
             Some(call) => (call, true),
             None => {
+                let repeat_var = run.repeat_var();
                 let Some(frame) = run.frames.last_mut() else {
                     self.finish(id);
                     return false;
                 };
-                let Some(action) = frame.actions.get(frame.next).cloned() else {
-                    return self.pop_frame(id);
+                let action = match &mut frame.kind {
+                    FrameKind::Repeat { .. } => return self.step_repeat(id),
+                    FrameKind::Sequence { actions, next } => {
+                        let Some(action) = actions.get(*next).cloned() else {
+                            return self.pop_frame(id);
+                        };
+                        *next += 1;
+                        action
+                    }
                 };
-                frame.next += 1;
                 let action = match action {
                     Action::Call(call) => {
                         run.current_action = Some(format!("{}.{}", call.domain, call.service));
@@ -1192,29 +1478,30 @@ impl<H: Host> Engine<H> {
                     }
                     Action::Condition(cond) => {
                         run.current_action = Some("condition".into());
-                        let trigger = run.trigger.clone();
-                        if self.eval_conditions(i, &[cond], &trigger) {
+                        if self.eval_run_conditions(id, &[cond], repeat_var.as_ref()).unwrap_or(false) {
                             return true;
                         }
                         return self.pop_frame(id);
                     }
                     Action::If { conditions, then, otherwise } => {
                         run.current_action = Some("if".into());
-                        let trigger = run.trigger.clone();
-                        let branch = if self.eval_conditions(i, &conditions, &trigger) { Some(then) } else { otherwise };
+                        let branch = if self.eval_run_conditions(id, &conditions, repeat_var.as_ref()).unwrap_or(false) {
+                            Some(then)
+                        } else {
+                            otherwise
+                        };
                         if let Some(seq) = branch
                             && let Some(run) = self.runs.get_mut(&id)
                         {
-                            run.frames.push(Frame { actions: seq, next: 0, suspended: false });
+                            run.frames.push(Frame { kind: FrameKind::Sequence { actions: seq, next: 0 }, suspended: false });
                         }
                         return true;
                     }
                     Action::Choose { choices, default } => {
                         run.current_action = Some("choose".into());
-                        let trigger = run.trigger.clone();
                         let mut chosen = None;
                         for choice in choices {
-                            if self.eval_conditions(i, &choice.conditions, &trigger) {
+                            if self.eval_run_conditions(id, &choice.conditions, repeat_var.as_ref()).unwrap_or(false) {
                                 chosen = Some(choice.sequence);
                                 break;
                             }
@@ -1222,15 +1509,136 @@ impl<H: Host> Engine<H> {
                         if let Some(seq) = chosen.or(default)
                             && let Some(run) = self.runs.get_mut(&id)
                         {
-                            run.frames.push(Frame { actions: seq, next: 0, suspended: false });
+                            run.frames.push(Frame { kind: FrameKind::Sequence { actions: seq, next: 0 }, suspended: false });
+                        }
+                        return true;
+                    }
+                    Action::Variables(defs) => {
+                        run.current_action = Some("variables".into());
+                        let mut staged = Map::new();
+                        let mut step_budget = MAX_RUN_VARS_BYTES;
+                        let render_res = {
+                            let (host, templates) = (&self.host, &mut self.templates);
+                            let Some(run) = self.runs.get(&id) else { return false };
+                            let mut err = None;
+                            for (k, val) in defs {
+                                match render_value(&val, &mut step_budget, &mut |s| {
+                                    render_with(templates, s, host.home(), &run.trigger, &run.vars, &staged, repeat_var.as_ref())
+                                }) {
+                                    Ok(rendered) => {
+                                        staged.insert(k, rendered);
+                                    }
+                                    Err(why) => {
+                                        err = Some(why);
+                                        break;
+                                    }
+                                }
+                            }
+                            if err.is_none() {
+                                let kept: usize = run
+                                    .vars
+                                    .iter()
+                                    .filter(|(k, _)| !staged.contains_key(*k))
+                                    .map(|(k, v)| 24 + k.len() + value_bytes(v))
+                                    .sum();
+                                if kept + vars_bytes(&staged) > MAX_RUN_VARS_BYTES {
+                                    err = Some("variables exceed memory limit".into());
+                                }
+                            }
+                            err
+                        };
+                        if let Some(why) = render_res {
+                            self.failed(id, &why);
+                            return false;
+                        }
+                        if let Some(run) = self.runs.get_mut(&id) {
+                            run.vars.extend(staged);
+                        }
+                        return true;
+                    }
+                    Action::Repeat(rep) => {
+                        run.current_action = Some("repeat".into());
+                        let empty = Map::new();
+                        let state = match rep.kind {
+                            RepeatKind::Count(v) => {
+                                let mut budget = MAX_RUN_VARS_BYTES;
+                                let rendered = {
+                                    let (host, templates) = (&self.host, &mut self.templates);
+                                    let Some(run) = self.runs.get(&id) else { return false };
+                                    render_value(&v, &mut budget, &mut |s| {
+                                        render_with(templates, s, host.home(), &run.trigger, &run.vars, &empty, repeat_var.as_ref())
+                                    })
+                                };
+                                let rendered = match rendered {
+                                    Ok(val) => val,
+                                    Err(why) => {
+                                        self.failed(id, &why);
+                                        return false;
+                                    }
+                                };
+                                let Some(n) = crate::number::py_int_json(&rendered) else {
+                                    self.failed(id, &format!("repeat count {rendered} is not an integer"));
+                                    return false;
+                                };
+                                if n <= 0 {
+                                    return true;
+                                }
+                                let Ok(total) = usize::try_from(n) else {
+                                    self.failed(id, "repeat count exceeded maximum iterations");
+                                    return false;
+                                };
+                                if total > MAX_REPEAT_ITERATIONS {
+                                    self.failed(id, "repeat count exceeded maximum iterations");
+                                    return false;
+                                }
+                                LoopState::Count { next_index: 1, total }
+                            }
+                            RepeatKind::ForEach(v) => {
+                                let mut budget = MAX_RUN_VARS_BYTES;
+                                let rendered = {
+                                    let (host, templates) = (&self.host, &mut self.templates);
+                                    let Some(run) = self.runs.get(&id) else { return false };
+                                    render_value(&v, &mut budget, &mut |s| {
+                                        render_with(templates, s, host.home(), &run.trigger, &run.vars, &empty, repeat_var.as_ref())
+                                    })
+                                };
+                                let rendered = match rendered {
+                                    Ok(val) => val,
+                                    Err(why) => {
+                                        self.failed(id, &why);
+                                        return false;
+                                    }
+                                };
+                                let Value::Array(items) = rendered else {
+                                    self.failed(id, "repeat for_each did not evaluate to a list");
+                                    return false;
+                                };
+                                if items.is_empty() {
+                                    return true;
+                                }
+                                if items.len() > MAX_REPEAT_ITERATIONS {
+                                    self.failed(id, "repeat for_each exceeded maximum items");
+                                    return false;
+                                }
+                                LoopState::ForEach { next_index: 1, items }
+                            }
+                            RepeatKind::While(conditions) => LoopState::While { next_index: 1, conditions },
+                            RepeatKind::Until(conditions) => LoopState::Until { next_index: 1, conditions, started: false },
+                        };
+                        if let Some(run) = self.runs.get_mut(&id) {
+                            run.frames.push(Frame {
+                                kind: FrameKind::Repeat { state, body: rep.sequence, current_var: None },
+                                suspended: false,
+                            });
                         }
                         return true;
                     }
                 };
                 let context = run.context.clone();
                 let action = if action.templated {
-                    let (templates, home, trigger) = (&mut self.templates, self.host.home(), &run.trigger);
-                    action.rendered(&mut |source| render(templates, source, home.clone(), trigger))
+                    let empty = Map::new();
+                    let (templates, home, trigger, vars) = (&mut self.templates, self.host.home(), &run.trigger, &run.vars);
+                    action.rendered(&mut |source| render_with(templates, source, home.clone(), trigger, vars, &empty, repeat_var.as_ref()))
                 } else {
                     Ok(action)
                 };
@@ -1354,11 +1762,12 @@ impl<H: Host> Engine<H> {
             self.waiters.insert(w, Waiter { left: 1, reply: cmd.reply });
             for i in targets {
                 let trigger = self.runtimes[i].automation.templated.then(home::called);
-                if skip || self.conditions_hold(i, &trigger) {
+                let Ok(vars) = self.prepare_run_vars(i, None, &trigger) else { continue };
+                if skip || self.conditions_hold(i, &trigger, &vars) {
                     if let Some(entry) = self.waiters.get_mut(&w) {
                         entry.left += 1;
                     }
-                    self.start(i, None, Some(&cmd.context), Some(w), trigger).await;
+                    self.start(i, None, Some(&cmd.context), Some(w), trigger, vars).await;
                 }
             }
             self.release(Some(w));
@@ -2582,5 +2991,131 @@ mod tests {
                 proptest::prop_assert_eq!(got.as_deref(), Some(if *on { "on" } else { "off" }));
             }
         }
+
+        /// Nested `repeat` (`count` + `for_each`), inline `condition` skipping
+        /// one iteration, and `variables:` accumulation match a direct loop
+        /// reference and leave no runs behind.
+        #[test]
+        fn repeat_and_variables_preserve_loop_invariants(
+            outer in 0usize..5,
+            skip_idx in 1usize..6,
+            items in proptest::collection::vec(0usize..3, 0..5),
+        ) {
+            let names = ["switch.a", "switch.b", "switch.c"];
+            let item_names: Vec<&str> = items.iter().map(|&i| names[i]).collect();
+            let auto = Automation::parse(&json!({
+                "alias": "R",
+                "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+                "variables": {"n": outer, "skip": skip_idx, "targets": item_names},
+                "actions": [{
+                    "repeat": {
+                        "count": "{{ n }}",
+                        "sequence": [
+                            {"condition": "template", "value_template": "{{ repeat.index != skip }}"},
+                            {"repeat": {
+                                "for_each": "{{ targets }}",
+                                "sequence": [
+                                    {"action": "switch.toggle", "target": {"entity_id": "{{ repeat.item }}"}}
+                                ]
+                            }},
+                            {"if": "{{ repeat.last }}", "then": [
+                                {"action": "switch.toggle", "target": {"entity_id": "switch.a"}}
+                            ]}
+                        ]
+                    }
+                }]
+            })).unwrap();
+            let mut engine = Engine::new(Fake::new(), vec![auto]);
+            poke(&mut engine, "switch.go", "on");
+            block_on(engine.settle());
+
+            let mut expected = Vec::new();
+            for idx in 1..=outer {
+                if idx == skip_idx {
+                    continue;
+                }
+                for &i in &items {
+                    expected.push(names[i]);
+                }
+                if idx == outer {
+                    expected.push("switch.a");
+                }
+            }
+            proptest::prop_assert_eq!(engine.host().begun.as_slice(), expected.as_slice());
+            proptest::prop_assert_eq!(engine.running(), 0);
+        }
+    }
+
+    #[test]
+    fn nested_repeat_and_variable_amplification_are_bounded() {
+        // 200 x 200 nested repeat must abort at MAX_REPEAT_ITERATIONS and log `action repeat failed`.
+        let nested = Automation::parse(&json!({
+            "alias": "Nested",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "variables": {"x": 0},
+            "actions": [{
+                "repeat": {
+                    "count": 200,
+                    "sequence": [{
+                        "repeat": {
+                            "count": 200,
+                            "sequence": [{"variables": {"x": "{{ x + 1 }}"}}]
+                        }
+                    }]
+                }
+            }]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![nested]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.host().log.iter().any(|m| m.contains("action repeat failed") && m.contains("maximum iterations")));
+
+        // Array-of-templates memory amplification must abort cleanly under MAX_RUN_VARS_BYTES.
+        let copies: Vec<Value> = (0..30).map(|_| json!("{{ big }}")).collect();
+        let amp = Automation::parse(&json!({
+            "alias": "Amp",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "variables": {"big": "{{ 'x' * 200000 }}"},
+            "actions": [
+                {"variables": {"arr": copies}},
+                {"action": "switch.toggle", "target": {"entity_id": "switch.after"}}
+            ]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![amp]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.host().begun.is_empty(), "action after memory-capped variables must not run");
+        assert!(engine.host().log.iter().any(|m| m.contains("memory limit")));
+
+        // Templates evaluating to Value::Array must also charge their full nested size.
+        let nested_copies: Vec<Value> = (0..15).map(|_| json!("{{ [big] }}")).collect();
+        let auto_amp = Automation::parse(&json!({
+            "alias": "AutoAmp",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go"}],
+            "variables": {"big": "{{ 'x' * 200000 }}", "arr": nested_copies},
+            "actions": [{"action": "switch.toggle", "target": {"entity_id": "switch.after"}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![auto_amp]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.running(), 0);
+        assert!(engine.host().begun.is_empty());
+        assert!(engine.host().log.iter().any(|m| m.contains("memory limit")));
+    }
+
+    #[test]
+    fn trigger_level_variables_do_not_overwrite_trigger() {
+        let auto = Automation::parse(&json!({
+            "alias": "T",
+            "triggers": [{"trigger": "state", "entity_id": "switch.go", "variables": {"trigger": "clobbered"}}],
+            "conditions": ["{{ trigger.entity_id == 'switch.go' }}"],
+            "actions": [{"action": "switch.toggle", "target": {"entity_id": "switch.ok"}}]
+        })).unwrap();
+        let mut engine = Engine::new(Fake::new(), vec![auto]);
+        poke(&mut engine, "switch.go", "on");
+        block_on(engine.settle());
+        assert_eq!(engine.host().begun, ["switch.ok"]);
     }
 }

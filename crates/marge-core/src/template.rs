@@ -46,7 +46,13 @@ pub fn vet(source: &str, variables: &[&str]) -> Result<(), String> {
 /// Check a template of an automation's, which may read `trigger`, the
 /// states of entities and the time.
 pub fn vet_in_automation(source: &str) -> Result<(), String> {
-    let source = translate(source, Scope { variables: Some(&["trigger"]), home: true })?;
+    vet_in_automation_with(source, &["trigger"])
+}
+
+/// Check a template of an automation's with an explicit list of variable names
+/// in scope (`trigger`, declared `variables:`, and `repeat` inside loops).
+pub fn vet_in_automation_with(source: &str, variables: &[&str]) -> Result<(), String> {
+    let source = translate(source, Scope { variables: Some(variables), home: true })?;
     // Without the filters: compiling looks none up.
     Environment::empty().template_from_str(&source).map(drop).map_err(|e| e.to_string())
 }
@@ -1493,12 +1499,40 @@ impl Templates {
     /// Render an automation's template, compiling it the first time. The
     /// result is stripped of surrounding whitespace.
     pub fn render_in_automation(&mut self, source: &str, home: Arc<dyn Home>, trigger: Value) -> Result<String, String> {
+        let empty = serde_json::Map::new();
+        self.render_in_automation_with(source, home, trigger, &empty, &empty, None)
+    }
+
+    /// Render an automation's template with `trigger`, run `vars`, a staged
+    /// `overlay` (for in-progress `variables:` steps without cloning `vars`),
+    /// and an optional block-local `repeat` variable.
+    pub fn render_in_automation_with(
+        &mut self,
+        source: &str,
+        home: Arc<dyn Home>,
+        trigger: Value,
+        vars: &serde_json::Map<String, serde_json::Value>,
+        overlay: &serde_json::Map<String, serde_json::Value>,
+        repeat: Option<&Value>,
+    ) -> Result<String, String> {
         if self.env.get_template(source).is_err() {
             let compiled = translate(source, Scope { variables: None, home: true })?;
             self.env.add_template_owned(source.to_string(), compiled).map_err(|e| e.to_string())?;
         }
         let tmpl = self.env.get_template(source).map_err(|e| e.to_string())?;
-        let ctx: Value = [("trigger", trigger), (home::HOME, Value::from_object(home::Reader(home)))].into_iter().collect();
+        let mut ctx_map: std::collections::BTreeMap<&str, Value> = std::collections::BTreeMap::new();
+        ctx_map.insert("trigger", trigger);
+        for (k, v) in vars {
+            ctx_map.insert(k.as_str(), Value::from_serialize(v));
+        }
+        for (k, v) in overlay {
+            ctx_map.insert(k.as_str(), Value::from_serialize(v));
+        }
+        if let Some(rep) = repeat {
+            ctx_map.insert("repeat", rep.clone());
+        }
+        ctx_map.insert(home::HOME, Value::from_object(home::Reader(home)));
+        let ctx = Value::from_iter(ctx_map);
         let out = render_capped(&tmpl, ctx)?;
         if out.chars().count() > MAX_RESULT {
             return Err(format!("the template prints more than {MAX_RESULT} characters"));

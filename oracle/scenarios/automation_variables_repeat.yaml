@@ -1,0 +1,255 @@
+# Variables (automation-level, trigger-level, and action-step) and repeat
+# (count, for_each, while, until): evaluation order, trigger-variable
+# precedence, sequential references, typed results, branch persistence,
+# atomic failure, repeat.* fields, inline condition skipping one iteration,
+# nested repeat shadowing/restoration, and delays inside repeat.
+description: Variables and repeat actions in automations
+record_events: [automation_triggered]
+config:
+  automations:
+  # 1. Automation-level + trigger-level variables, precedence, sequential refs, conditions
+  - id: vars_levels
+    alias: Vars levels
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_vars
+      variables:
+        from_trig: "trig_{{ trigger.event.data.tag }}"
+        shared: "from_trigger"
+    variables:
+      shared: "from_automation"
+      base: "{{ trigger.event.data.n | int }}"
+      doubled: "{{ base * 2 }}"
+      items: "{{ ['x', 'y'] }}"
+    conditions:
+    - "{{ doubled >= 6 }}"
+    actions:
+    - action: mqtt.publish
+      data:
+        topic: out/vars
+        payload: "{{ shared }}|{{ from_trig }}|{{ base }}|{{ doubled }}|{{ items | join(',') }}"
+
+  # 2. Action-step variables: overwrite, sequential refs, persistence across if/choose
+  - id: vars_action_scope
+    alias: Vars action scope
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_var_scope
+    variables:
+      x: 1
+      y: "init"
+    actions:
+    - variables:
+        x: "{{ x + 10 }}"
+        z: "{{ x * 2 }}"
+    - if: "{{ trigger.event.data.branch == 'a' }}"
+      then:
+      - variables:
+          y: "from_if"
+          branch_only: "kept"
+      else:
+      - choose:
+        - conditions: "{{ true }}"
+          sequence:
+          - variables:
+              y: "from_choose"
+              branch_only: "kept_choose"
+    - action: mqtt.publish
+      data:
+        topic: out/scope
+        payload: "{{ x }}|{{ y }}|{{ z }}|{{ branch_only }}"
+
+  # 3. Failing templates in automation-level and action-step variables
+  - id: vars_fail_auto
+    alias: Vars fail auto
+    triggers:
+    - trigger: event
+      event_type: test_var_fail
+    variables:
+      bad: "{{ 'nope' | int }}"
+    actions:
+    - action: mqtt.publish
+      data:
+        topic: out/fail
+        payload: auto_should_not_run
+
+  - id: vars_fail_step
+    alias: Vars fail step
+    triggers:
+    - trigger: event
+      event_type: test_var_fail
+    variables:
+      ok: "before"
+    actions:
+    - action: mqtt.publish
+      data:
+        topic: out/fail
+        payload: step_before
+    - variables:
+        ok: "updated"
+        bad: "{{ 'nope' | int }}"
+    - action: mqtt.publish
+      data:
+        topic: out/fail
+        payload: step_after_{{ ok }}
+
+  # 4. repeat: count (fixed, templated, zero) + repeat.index/first/last
+  - id: repeat_count
+    alias: Repeat count
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_count
+    actions:
+    - repeat:
+        count: "{{ trigger.event.data.n }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/count
+            payload: "{{ repeat.index }}:{{ repeat.first }}:{{ repeat.last }}"
+    - action: mqtt.publish
+      data:
+        topic: out/count
+        payload: done
+
+  # 5. repeat: for_each (list, templated list, empty, null element)
+  - id: repeat_for_each
+    alias: Repeat for each
+    mode: parallel
+    triggers:
+    - trigger: event
+      event_type: test_for_each
+    actions:
+    - repeat:
+        for_each:
+        - alpha
+        - null
+        - 42
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/foreach
+            payload: "{{ repeat.index }}:{{ repeat.first }}:{{ repeat.last }}:{{ repeat.item is defined }}:{{ repeat.item | default('NONE') }}"
+    - repeat:
+        for_each: "{{ trigger.event.data.elems }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/foreach_tpl
+            payload: "{{ repeat.index }}:{{ repeat.item }}"
+
+  # 6. repeat: while and until (fields, state termination, until error stops)
+  - id: repeat_while_until
+    alias: Repeat while until
+    triggers:
+    - trigger: event
+      event_type: test_while_until
+    actions:
+    - variables:
+        acc: ""
+    - repeat:
+        while:
+        - "{{ repeat.index <= 3 }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/while
+            payload: "{{ repeat.index }}:{{ repeat.first }}:{{ repeat.last is defined }}"
+        - variables:
+            acc: "{{ acc }}{{ repeat.index }}"
+    - repeat:
+        until:
+        - "{{ repeat.index >= 2 }}"
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/until
+            payload: "{{ repeat.index }}:{{ repeat.first }}:{{ repeat.last is defined }}"
+    - action: mqtt.publish
+      data:
+        topic: out/while
+        payload: "acc={{ acc }}"
+
+  # 7. Inline condition inside repeat skips only current iteration; nested repeat restores outer repeat
+  - id: repeat_nested_cond
+    alias: Repeat nested cond
+    triggers:
+    - trigger: event
+      event_type: test_nested_repeat
+    actions:
+    - repeat:
+        count: 3
+        sequence:
+        - condition: template
+          value_template: "{{ repeat.index != 2 }}"
+        - repeat:
+            for_each: [a, b]
+            sequence:
+            - action: mqtt.publish
+              data:
+                topic: out/nested_rep
+                payload: "inner:{{ repeat.index }}:{{ repeat.item }}:{{ repeat.last }}"
+        - action: mqtt.publish
+          data:
+            topic: out/nested_rep
+            payload: "outer:{{ repeat.index }}:{{ repeat.first }}:{{ repeat.last }}"
+
+  # 8. Delay inside repeat
+  - id: repeat_delay
+    alias: Repeat delay
+    triggers:
+    - trigger: event
+      event_type: test_repeat_delay
+    actions:
+    - repeat:
+        count: 2
+        sequence:
+        - action: mqtt.publish
+          data:
+            topic: out/rep_delay
+            payload: "tick_{{ repeat.index }}"
+        - delay: 20
+    - action: mqtt.publish
+      data:
+        topic: out/rep_delay
+        payload: "finished"
+
+steps:
+- id: vars_below_cond
+  rest: {method: POST, path: /api/events/test_vars, body: {tag: low, n: 2}}
+- id: vars_above_cond
+  rest: {method: POST, path: /api/events/test_vars, body: {tag: hi, n: 4}}
+
+- id: scope_branch_a
+  rest: {method: POST, path: /api/events/test_var_scope, body: {branch: a}}
+- id: scope_branch_b
+  rest: {method: POST, path: /api/events/test_var_scope, body: {branch: b}}
+
+- id: vars_fail
+  rest: {method: POST, path: /api/events/test_var_fail, body: {}}
+
+- id: count_zero
+  rest: {method: POST, path: /api/events/test_count, body: {n: 0}}
+- id: count_three
+  rest: {method: POST, path: /api/events/test_count, body: {n: 3}}
+
+- id: foreach_run
+  rest: {method: POST, path: /api/events/test_for_each, body: {elems: [p, q]}}
+- id: foreach_empty
+  rest: {method: POST, path: /api/events/test_for_each, body: {elems: []}}
+
+- id: while_until_run
+  rest: {method: POST, path: /api/events/test_while_until, body: {}}
+
+- id: nested_repeat_run
+  rest: {method: POST, path: /api/events/test_nested_repeat, body: {}}
+
+- id: repeat_delay_start
+  rest: {method: POST, path: /api/events/test_repeat_delay, body: {}}
+- id: repeat_delay_mid
+  advance: 21
+- id: repeat_delay_end
+  advance: 21

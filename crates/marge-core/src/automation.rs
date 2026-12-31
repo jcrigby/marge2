@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 use crate::state::{Event, EventData, State, called_ids, entity_ids, py_eq};
 use crate::template::home::{self, Cause};
-use crate::template::{is_template, literal, vet_in_automation};
+use crate::template::{is_template, literal, vet_in_automation_with};
 use crate::zone::Zone;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -125,11 +125,15 @@ pub enum Condition {
     Template(String),
 }
 
-/// What a trigger is called in `trigger`.
+/// Variables declared in a `variables:` mapping, in insertion order.
+pub type Variables = Map<String, Value>;
+
+/// What a trigger is called in `trigger`, plus any trigger-level `variables:`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Named {
     pub id: Option<String>,
     pub alias: Option<String>,
+    pub variables: Variables,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -150,13 +154,33 @@ pub struct ServiceAction {
 /// A sequence of actions shared across runs without cloning.
 pub type Sequence = Arc<[Action]>;
 
-/// Deepest nesting of `if` / `choose` sequences accepted at load time.
+/// Deepest nesting of `if` / `choose` / `repeat` sequences accepted at load time.
 const MAX_ACTION_DEPTH: usize = 64;
 
 /// One branch of a `choose` action.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub conditions: Vec<Condition>,
+    pub sequence: Sequence,
+}
+
+/// How a `repeat` action determines its iterations.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RepeatKind {
+    /// Fixed whole number or template evaluating to an integer.
+    Count(Value),
+    /// List of values (which may contain templates) or a template evaluating to a list.
+    ForEach(Value),
+    /// Conditions checked before each iteration.
+    While(Vec<Condition>),
+    /// Conditions checked after each iteration.
+    Until(Vec<Condition>),
+}
+
+/// A `repeat` action block.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Repeat {
+    pub kind: RepeatKind,
     pub sequence: Sequence,
 }
 
@@ -181,6 +205,10 @@ pub enum Action {
         choices: Vec<Choice>,
         default: Option<Sequence>,
     },
+    /// Set or update run-level variables sequentially.
+    Variables(Variables),
+    /// Repeat a sequence by count, for_each, while, or until.
+    Repeat(Box<Repeat>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -206,11 +234,13 @@ pub struct Automation {
     /// what it was, or on.
     pub initial_state: Option<bool>,
     pub triggers: Vec<Trigger>,
-    /// The triggers' ids and aliases.
+    /// The triggers' ids, aliases, and trigger-level variables.
     pub names: Vec<Named>,
+    /// Automation-level `variables:`, evaluated before conditions.
+    pub variables: Variables,
     pub conditions: Vec<Condition>,
     pub actions: Sequence,
-    /// Whether a condition or action is a template, which may read
+    /// Whether a variable, condition, or action is a template, which may read
     /// `trigger`.
     pub templated: bool,
     /// The configuration as written, but for `service`. An automation without an id is told
@@ -287,6 +317,11 @@ fn normalize_actions(v: &mut Value, depth: usize) {
                 }
             }
         }
+        if let Some(repeat) = action.get_mut("repeat").and_then(Value::as_object_mut)
+            && let Some(seq) = repeat.get_mut("sequence")
+        {
+            normalize_actions(seq, depth + 1);
+        }
     }
 }
 
@@ -321,6 +356,14 @@ fn actions_templated(actions: &[Action]) -> bool {
             choices.iter().any(|c| conditions_templated(&c.conditions) || actions_templated(&c.sequence))
                 || default.as_deref().is_some_and(actions_templated)
         }
+        Action::Variables(vars) => vars.values().any(has_template),
+        Action::Repeat(rep) => {
+            let head = match &rep.kind {
+                RepeatKind::Count(v) | RepeatKind::ForEach(v) => has_template(v),
+                RepeatKind::While(c) | RepeatKind::Until(c) => conditions_templated(c),
+            };
+            head || actions_templated(&rep.sequence)
+        }
     })
 }
 
@@ -328,7 +371,7 @@ fn visit_sequence_calls(actions: &[Action], f: &mut impl FnMut(&ServiceAction) -
     for action in actions {
         match action {
             Action::Call(call) => f(call)?,
-            Action::Delay(_) | Action::WaitForTrigger(_) | Action::Condition(_) => {}
+            Action::Delay(_) | Action::WaitForTrigger(_) | Action::Condition(_) | Action::Variables(_) => {}
             Action::If { then, otherwise, .. } => {
                 visit_sequence_calls(then, f)?;
                 if let Some(else_seq) = otherwise {
@@ -343,9 +386,67 @@ fn visit_sequence_calls(actions: &[Action], f: &mut impl FnMut(&ServiceAction) -
                     visit_sequence_calls(default_seq, f)?;
                 }
             }
+            Action::Repeat(rep) => visit_sequence_calls(&rep.sequence, f)?,
         }
     }
     Ok(())
+}
+
+/// Approximate heap size of a JSON value, for bounding run-variable memory.
+pub fn value_bytes(v: &Value) -> usize {
+    match v {
+        Value::Null | Value::Bool(_) | Value::Number(_) => 16,
+        Value::String(s) => 24 + s.len(),
+        Value::Array(a) => 24 + a.iter().map(value_bytes).sum::<usize>(),
+        Value::Object(m) => 24 + m.iter().map(|(k, v)| 24 + k.len() + value_bytes(v)).sum::<usize>(),
+    }
+}
+
+/// Recursively render every template string in `v` into a typed JSON value
+/// (as HA's `render_complex(..., parse_result=True)` does), failing loudly if
+/// the cumulative size exceeds `budget`.
+pub fn render_value(
+    v: &Value,
+    budget: &mut usize,
+    render: &mut dyn FnMut(&str) -> Result<String, String>,
+) -> Result<Value, String> {
+    let charge = |size: usize, budget: &mut usize| -> Result<(), String> {
+        if size > *budget {
+            return Err("rendered value exceeds memory limit".into());
+        }
+        *budget -= size;
+        Ok(())
+    };
+    match v {
+        Value::String(s) if is_template(s) => {
+            let text = render(s)?;
+            let val = literal::value(&text)?;
+            charge(value_bytes(&val), budget)?;
+            Ok(val)
+        }
+        Value::Array(a) => {
+            charge(24, budget)?;
+            let mut items = Vec::with_capacity(a.len());
+            for x in a {
+                items.push(render_value(x, budget, render)?);
+            }
+            Ok(Value::Array(items))
+        }
+        Value::Object(m) => {
+            charge(24, budget)?;
+            let mut out = Map::with_capacity(m.len());
+            for (k, val) in m {
+                charge(24 + k.len(), budget)?;
+                let rendered = render_value(val, budget, render)?;
+                out.insert(k.clone(), rendered);
+            }
+            Ok(Value::Object(out))
+        }
+        other => {
+            charge(value_bytes(other), budget)?;
+            Ok(other.clone())
+        }
+    }
 }
 
 /// Whether every condition in `conditions` holds. `render` gives a template's
@@ -372,7 +473,19 @@ impl Automation {
         let obj = &obj;
         only_keys(
             obj,
-            &["id", "alias", "description", "initial_state", "mode", "max", "max_exceeded", "triggers", "conditions", "actions"],
+            &[
+                "id",
+                "alias",
+                "description",
+                "initial_state",
+                "mode",
+                "max",
+                "max_exceeded",
+                "variables",
+                "triggers",
+                "conditions",
+                "actions",
+            ],
             "automation",
         )?;
         let alias = obj.get("alias").and_then(Value::as_str).ok_or("automation has no alias")?.to_string();
@@ -384,10 +497,26 @@ impl Automation {
             Some(other) => return Err(format!("automation `{alias}`: id must be text, not {other}")),
         };
         let triggers = list(obj, "triggers").iter().map(parse_named_trigger).collect::<Result<Vec<_>, _>>()?;
-        let (names, triggers) = triggers.into_iter().unzip();
-        let conditions = list(obj, "conditions").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
-        let actions = parse_sequence(list(obj, "actions"), 0)?;
-        let templated = conditions_templated(&conditions) || actions_templated(&actions);
+        let (names, triggers): (Vec<Named>, Vec<Trigger>) = triggers.into_iter().unzip();
+        let mut allowed = vec!["trigger".to_string()];
+        for named in &names {
+            for k in named.variables.keys() {
+                push_var(&mut allowed, k);
+            }
+        }
+        let variables = match obj.get("variables") {
+            None => Variables::new(),
+            Some(v) => parse_variables(v, &mut allowed)?,
+        };
+        let conditions = list(obj, "conditions")
+            .iter()
+            .map(|c| parse_condition_with(c, &allowed))
+            .collect::<Result<Vec<_>, _>>()?;
+        let actions = parse_sequence(list(obj, "actions"), 0, &mut allowed)?;
+        let templated = names.iter().any(|n| n.variables.values().any(has_template))
+            || variables.values().any(has_template)
+            || conditions_templated(&conditions)
+            || actions_templated(&actions);
         Ok(Automation {
             raw: compared(v),
             id,
@@ -424,6 +553,7 @@ impl Automation {
             },
             triggers,
             names,
+            variables,
             conditions,
             actions,
             templated,
@@ -614,7 +744,34 @@ fn parse_trigger(v: &Value) -> Result<Trigger, String> {
     }
 }
 
-/// A trigger, with its id and alias.
+fn push_var(allowed: &mut Vec<String>, name: &str) {
+    if !allowed.iter().any(|existing| existing == name) {
+        allowed.push(name.to_string());
+    }
+}
+
+fn valid_var_name(k: &str) -> bool {
+    const RESERVED: [&str; 11] = ["true", "false", "none", "and", "or", "not", "in", "is", "states", "repeat", "this"];
+    let mut chars = k.chars();
+    let Some(first) = chars.next() else { return false };
+    first.is_ascii_alphabetic()
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !RESERVED.contains(&k.to_ascii_lowercase().as_str())
+}
+
+fn parse_variables(v: &Value, allowed: &mut Vec<String>) -> Result<Variables, String> {
+    let obj = v.as_object().ok_or("variables must be a mapping")?;
+    for (k, val) in obj {
+        if !valid_var_name(k) {
+            return Err(format!("variable name `{k}` is not implemented"));
+        }
+        vet_all_with(val, allowed).map_err(|e| format!("variable `{k}`: {e}"))?;
+        push_var(allowed, k);
+    }
+    Ok(obj.clone())
+}
+
+/// A trigger, with its id, alias, and trigger-level variables.
 fn parse_named_trigger(v: &Value) -> Result<(Named, Trigger), String> {
     let Some(obj) = v.as_object() else { return parse_trigger(v).map(|t| (Named::default(), t)) };
     let mut obj = obj.clone();
@@ -623,16 +780,21 @@ fn parse_named_trigger(v: &Value) -> Result<(Named, Trigger), String> {
         Some(Value::String(s)) if !is_template(&s) => Ok(Some(s)),
         Some(other) => Err(format!("trigger: {key} {other} other than plain text is not implemented")),
     };
-    let named = Named { id: text("id")?, alias: text("alias")? };
+    let (id, alias) = (text("id")?, text("alias")?);
+    let variables = match obj.remove("variables") {
+        None => Variables::new(),
+        Some(v) => parse_variables(&v, &mut vec!["trigger".to_string()])?,
+    };
+    let named = Named { id, alias, variables };
     Ok((named, parse_trigger(&Value::Object(obj))?))
 }
 
-fn parse_condition(v: &Value) -> Result<Condition, String> {
+fn parse_condition_with(v: &Value, allowed: &[String]) -> Result<Condition, String> {
     // A template by itself.
     if let Value::String(source) = v
         && is_template(source)
     {
-        return parse_template_condition(source);
+        return parse_template_condition(source, allowed);
     }
     let obj = v.as_object().ok_or("condition is not a mapping")?;
     match obj.get("condition").and_then(Value::as_str) {
@@ -650,26 +812,31 @@ fn parse_condition(v: &Value) -> Result<Condition, String> {
         Some("template") => {
             only_keys(obj, &["condition", "value_template"], "template condition")?;
             let source = obj.get("value_template").and_then(Value::as_str);
-            parse_template_condition(source.ok_or("template condition has no value_template that is text")?)
+            parse_template_condition(source.ok_or("template condition has no value_template that is text")?, allowed)
         }
         Some(other) => Err(format!("condition `{other}` is not implemented")),
         None => Err("condition has no `condition` key".into()),
     }
 }
 
-fn parse_template_condition(source: &str) -> Result<Condition, String> {
-    vet_in_automation(source).map_err(|e| format!("template condition: {e}"))?;
+fn parse_template_condition(source: &str, allowed: &[String]) -> Result<Condition, String> {
+    let refs: Vec<&str> = allowed.iter().map(String::as_str).collect();
+    vet_in_automation_with(source, &refs).map_err(|e| format!("template condition: {e}"))?;
     Ok(Condition::Template(source.to_string()))
 }
 
-/// Check every template in a value. One in a key is not implemented.
-fn vet_all(v: &Value) -> Result<(), String> {
+/// Check every template in a value against `allowed` variable names. One in a
+/// key is not implemented.
+fn vet_all_with(v: &Value, allowed: &[String]) -> Result<(), String> {
     match v {
-        Value::String(s) if is_template(s) => vet_in_automation(s),
-        Value::Array(a) => a.iter().try_for_each(vet_all),
+        Value::String(s) if is_template(s) => {
+            let refs: Vec<&str> = allowed.iter().map(String::as_str).collect();
+            vet_in_automation_with(s, &refs)
+        }
+        Value::Array(a) => a.iter().try_for_each(|x| vet_all_with(x, allowed)),
         Value::Object(m) => match m.keys().find(|k| is_template(k)) {
             Some(k) => Err(format!("a template in the key `{k}` is not implemented")),
-            None => m.values().try_for_each(vet_all),
+            None => m.values().try_for_each(|x| vet_all_with(x, allowed)),
         },
         _ => Ok(()),
     }
@@ -705,26 +872,26 @@ fn parse_wait(obj: &Map<String, Value>) -> Result<Wait, String> {
     })
 }
 
-fn parse_sequence(items: &[Value], depth: usize) -> Result<Sequence, String> {
+fn parse_sequence(items: &[Value], depth: usize, allowed: &mut Vec<String>) -> Result<Sequence, String> {
     if depth > MAX_ACTION_DEPTH {
         return Err(format!("actions nested deeper than {MAX_ACTION_DEPTH} are not implemented"));
     }
-    let actions = items.iter().map(|v| parse_action_at(v, depth)).collect::<Result<Vec<_>, _>>()?;
+    let actions = items.iter().map(|v| parse_action_at(v, depth, allowed)).collect::<Result<Vec<_>, _>>()?;
     Ok(Arc::from(actions))
 }
 
-fn parse_if(obj: &Map<String, Value>, depth: usize) -> Result<Action, String> {
+fn parse_if(obj: &Map<String, Value>, depth: usize, allowed: &mut Vec<String>) -> Result<Action, String> {
     only_keys(obj, &["if", "then", "else"], "if")?;
     if !obj.contains_key("then") {
         return Err("if: missing `then`".into());
     }
-    let conditions = list(obj, "if").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
-    let then = parse_sequence(list(obj, "then"), depth + 1)?;
-    let otherwise = obj.contains_key("else").then(|| parse_sequence(list(obj, "else"), depth + 1)).transpose()?;
+    let conditions = list(obj, "if").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+    let then = parse_sequence(list(obj, "then"), depth + 1, allowed)?;
+    let otherwise = obj.contains_key("else").then(|| parse_sequence(list(obj, "else"), depth + 1, allowed)).transpose()?;
     Ok(Action::If { conditions, then, otherwise })
 }
 
-fn parse_choose(obj: &Map<String, Value>, depth: usize) -> Result<Action, String> {
+fn parse_choose(obj: &Map<String, Value>, depth: usize, allowed: &mut Vec<String>) -> Result<Action, String> {
     only_keys(obj, &["choose", "default"], "choose")?;
     let mut choices = Vec::new();
     for item in list(obj, "choose") {
@@ -736,20 +903,75 @@ fn parse_choose(obj: &Map<String, Value>, depth: usize) -> Result<Action, String
         if !choice.contains_key("sequence") {
             return Err("choose option has no `sequence`".into());
         }
-        let conditions = list(choice, "conditions").iter().map(parse_condition).collect::<Result<Vec<_>, _>>()?;
-        let sequence = parse_sequence(list(choice, "sequence"), depth + 1)?;
+        let conditions = list(choice, "conditions").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+        let sequence = parse_sequence(list(choice, "sequence"), depth + 1, allowed)?;
         choices.push(Choice { conditions, sequence });
     }
-    let default = obj.contains_key("default").then(|| parse_sequence(list(obj, "default"), depth + 1)).transpose()?;
+    let default = obj.contains_key("default").then(|| parse_sequence(list(obj, "default"), depth + 1, allowed)).transpose()?;
     Ok(Action::Choose { choices, default })
+}
+
+fn parse_repeat(obj: &Map<String, Value>, depth: usize, allowed: &mut Vec<String>) -> Result<Action, String> {
+    only_keys(obj, &["repeat"], "repeat")?;
+    let rep = obj["repeat"].as_object().ok_or("repeat is not a mapping")?;
+    only_keys(rep, &["count", "for_each", "while", "until", "sequence"], "repeat")?;
+    if !rep.contains_key("sequence") {
+        return Err("repeat: missing `sequence`".into());
+    }
+    let modes = ["count", "for_each", "while", "until"].iter().filter(|k| rep.contains_key(**k)).count();
+    if modes != 1 {
+        return Err("repeat must have exactly one of `count`, `for_each`, `while`, or `until`".into());
+    }
+    let had_repeat = allowed.iter().any(|s| s == "repeat");
+    let (kind, sequence) = if let Some(count) = rep.get("count") {
+        match count {
+            Value::Number(n) if n.as_i64().is_some() => {}
+            Value::String(s) if is_template(s) => vet_all_with(count, allowed).map_err(|e| format!("repeat count: {e}"))?,
+            other => return Err(format!("repeat count {other} other than a whole number or template is not implemented")),
+        }
+        if !had_repeat {
+            allowed.push("repeat".to_string());
+        }
+        let seq = parse_sequence(list(rep, "sequence"), depth + 1, allowed)?;
+        (RepeatKind::Count(count.clone()), seq)
+    } else if let Some(for_each) = rep.get("for_each") {
+        match for_each {
+            Value::Array(_) => vet_all_with(for_each, allowed).map_err(|e| format!("repeat for_each: {e}"))?,
+            Value::String(s) if is_template(s) => vet_all_with(for_each, allowed).map_err(|e| format!("repeat for_each: {e}"))?,
+            other => return Err(format!("repeat for_each {other} other than a list or template is not implemented")),
+        }
+        if !had_repeat {
+            allowed.push("repeat".to_string());
+        }
+        let seq = parse_sequence(list(rep, "sequence"), depth + 1, allowed)?;
+        (RepeatKind::ForEach(for_each.clone()), seq)
+    } else if rep.contains_key("while") {
+        if !had_repeat {
+            allowed.push("repeat".to_string());
+        }
+        let conds = list(rep, "while").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+        let seq = parse_sequence(list(rep, "sequence"), depth + 1, allowed)?;
+        (RepeatKind::While(conds), seq)
+    } else {
+        if !had_repeat {
+            allowed.push("repeat".to_string());
+        }
+        let seq = parse_sequence(list(rep, "sequence"), depth + 1, allowed)?;
+        let conds = list(rep, "until").iter().map(|c| parse_condition_with(c, allowed)).collect::<Result<Vec<_>, _>>()?;
+        (RepeatKind::Until(conds), seq)
+    };
+    if !had_repeat {
+        allowed.retain(|s| s != "repeat");
+    }
+    Ok(Action::Repeat(Box::new(Repeat { kind, sequence })))
 }
 
 #[cfg(test)]
 fn parse_action(v: &Value) -> Result<Action, String> {
-    parse_action_at(v, 0)
+    parse_action_at(v, 0, &mut vec!["trigger".to_string()])
 }
 
-fn parse_action_at(v: &Value, depth: usize) -> Result<Action, String> {
+fn parse_action_at(v: &Value, depth: usize, allowed: &mut Vec<String>) -> Result<Action, String> {
     let obj = v.as_object().ok_or("action is not a mapping")?;
     if let Some(delay) = obj.get("delay") {
         only_keys(obj, &["delay"], "delay")?;
@@ -759,15 +981,22 @@ fn parse_action_at(v: &Value, depth: usize) -> Result<Action, String> {
         return parse_wait(obj).map(Action::WaitForTrigger).map_err(|e| format!("wait_for_trigger: {e}"));
     }
     if obj.contains_key("if") {
-        return parse_if(obj, depth);
+        return parse_if(obj, depth, allowed);
     }
     if obj.contains_key("choose") {
-        return parse_choose(obj, depth);
+        return parse_choose(obj, depth, allowed);
+    }
+    if obj.contains_key("repeat") {
+        return parse_repeat(obj, depth, allowed);
+    }
+    if obj.contains_key("variables") {
+        only_keys(obj, &["variables"], "variables")?;
+        return parse_variables(&obj["variables"], allowed).map(Action::Variables);
     }
     if obj.contains_key("condition") {
-        return parse_condition(v).map(Action::Condition);
+        return parse_condition_with(v, allowed).map(Action::Condition);
     }
-    parse_call(obj).map(|call| Action::Call(Box::new(call)))
+    parse_call(obj, allowed).map(|call| Action::Call(Box::new(call)))
 }
 
 /// A period (a delay, or a trigger's `for:`) as the oracle reads a fixed one: seconds, `H:M` or `H:M:S`, or
@@ -824,7 +1053,7 @@ fn decimal(s: &str) -> Option<f64> {
     (digits(whole) && digits(fraction)).then(|| s.parse().ok()).flatten()
 }
 
-fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
+fn parse_call(obj: &Map<String, Value>, allowed: &[String]) -> Result<ServiceAction, String> {
     let mut obj = obj.clone();
     rename(&mut obj, "service", "action")?;
     only_keys(&obj, &["action", "target", "data", "data_template", "entity_id"], "action")?;
@@ -839,7 +1068,7 @@ fn parse_call(obj: &Map<String, Value>) -> Result<ServiceAction, String> {
     let mut templated = false;
     for key in ["data", "data_template", "target"] {
         if let Some(v) = obj.get(key) {
-            vet_all(v).map_err(|e| format!("action {name}: {key}: {e}"))?;
+            vet_all_with(v, allowed).map_err(|e| format!("action {name}: {key}: {e}"))?;
             templated |= has_template(v);
         }
     }
@@ -1287,5 +1516,69 @@ mod tests {
             Ok(())
         }).unwrap();
         assert_eq!(seen, ["switch.turn_on", "switch.turn_off", "switch.toggle"]);
+    }
+
+    #[test]
+    fn variables_and_repeat_validate_and_scope_loudly() {
+        for bad in [
+            // Invalid variable names & non-mapping variables
+            json!({"alias": "A", "variables": "x"}),
+            json!({"alias": "A", "variables": {"_secret": 1}}),
+            json!({"alias": "A", "variables": {"states": 1}}),
+            json!({"alias": "A", "variables": {"repeat": 1}}),
+            json!({"alias": "A", "variables": {"this": 1}}),
+            json!({"alias": "A", "variables": {"true": 1}}),
+            json!({"alias": "A", "variables": {"foo-bar": 1}}),
+            json!({"alias": "A", "variables": {"123": 1}}),
+            json!({"alias": "A", "variables": {"{{ 'a' }}": 1}}),
+            json!({"alias": "A", "variables": {"b": "{{ a }}", "a": 1}}),
+            json!({"alias": "A", "actions": [{"variables": {"x": 1}, "alias": "v"}]}),
+            // Repeat schema errors and unimplemented options
+            json!({"alias": "A", "actions": [{"repeat": "bad"}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"count": 2}}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"sequence": []}}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"count": 2, "while": [], "sequence": []}}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"count": 2.5, "sequence": []}}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"count": true, "sequence": []}}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"for_each": 42, "sequence": []}}]}),
+            json!({"alias": "A", "actions": [{"repeat": {"count": 2, "sequence": []}, "alias": "r"}]}),
+            // `repeat` must not leak outside the repeat block or into count/for_each
+            json!({"alias": "A", "actions": [{"repeat": {"count": "{{ repeat.index }}", "sequence": []}}]}),
+            json!({"alias": "A", "actions": [
+                {"repeat": {"count": 1, "sequence": []}},
+                {"action": "mqtt.publish", "data": {"topic": "t", "payload": "{{ repeat.index }}"}}
+            ]}),
+        ] {
+            assert!(Automation::parse(&bad).is_err(), "{bad}");
+        }
+        // `service` -> `action` is normalized inside repeat.sequence, and `visit_calls` finds nested calls.
+        let old = Automation::parse(&json!({
+            "alias": "A",
+            "variables": {"n": 2},
+            "actions": [{
+                "repeat": {
+                    "count": "{{ n }}",
+                    "sequence": {"service": "switch.toggle", "target": {"entity_id": "switch.a"}}
+                }
+            }]
+        })).unwrap();
+        let modern = Automation::parse(&json!({
+            "alias": "A",
+            "variables": {"n": 2},
+            "actions": [{
+                "repeat": {
+                    "count": "{{ n }}",
+                    "sequence": {"action": "switch.toggle", "target": {"entity_id": "switch.a"}}
+                }
+            }]
+        })).unwrap();
+        assert_eq!(old.raw, modern.raw);
+        assert!(old.templated);
+        let mut seen = Vec::new();
+        old.visit_calls(&mut |c| {
+            seen.push(format!("{}.{}", c.domain, c.service));
+            Ok(())
+        }).unwrap();
+        assert_eq!(seen, ["switch.toggle"]);
     }
 }
