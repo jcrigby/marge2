@@ -65,6 +65,8 @@ pub struct Hub {
     /// Currently loaded script object ids (without `script.` prefix), updated on
     /// startup and `script.reload` so service checks know which `script.<id>` exist.
     scripts: std::sync::RwLock<std::collections::HashSet<String>>,
+    /// Active scenes and id-bearing scene registry.
+    pub scenes: Mutex<crate::scene::SceneStore>,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -175,6 +177,7 @@ impl Hub {
             automation: OnceLock::new(),
             automation_events: OnceLock::new(),
             scripts: std::sync::RwLock::new(std::collections::HashSet::new()),
+            scenes: Mutex::new(crate::scene::SceneStore::default()),
         }
     }
 

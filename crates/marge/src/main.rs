@@ -4,6 +4,7 @@ mod api;
 mod automation;
 mod hub;
 mod mqtt;
+mod scene;
 mod services;
 mod storage;
 mod ws;
@@ -147,6 +148,14 @@ async fn main() {
         Some(dir) => automation::read(dir, &known_scripts).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
         None => Vec::new(),
     };
+    // No scenes.yaml is none, matching scripts.yaml and automations.yaml.
+    let scenes = match config_dir.as_deref() {
+        Some(dir) if !dir.join("scenes.yaml").exists() => Vec::new(),
+        Some(dir) => scene::read_file(dir).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
+        None => Vec::new(),
+    };
+    scene::init(&hub, scenes, config_dir.clone());
+
     let registered = match &hub.storage {
         Some(s) => s.load(automation::REGISTRY_FILE).unwrap_or_else(|e| unreadable(e)).unwrap_or_default(),
         None => Vec::new(),

@@ -1,0 +1,1917 @@
+{
+ "metrics": {
+  "boot_s": 3.098,
+  "cpu_s": 4.05,
+  "idle_rss_mb": 288.6,
+  "peak_rss_mb": 288.7,
+  "step_max_ms": 23.99,
+  "step_median_ms": 8.54
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "8c5b970234a6ebd3",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "HA Service Auto",
+     "id": "ha_svc_auto",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx15",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "automation.ha_service_auto",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Gate",
+     "is_closed": true,
+     "supported_features": 11
+    },
+    "context": {
+     "id": "ctx7",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "cover.gate",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "closed"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Desk",
+     "supported_features": 48
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": "ctx9",
+     "user_id": null
+    },
+    "entity_id": "fan.desk",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": null,
+     "color_mode": null,
+     "friendly_name": "Bulb",
+     "supported_color_modes": [
+      "brightness"
+     ],
+     "supported_features": 40
+    },
+    "context": {
+     "id": "ctx8",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.bulb",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Lamp"
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": "ctx9",
+     "user_id": null
+    },
+    "entity_id": "switch.lamp",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "friendly_name": "Trigger Sw"
+    },
+    "context": {
+     "id": "ctx9",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "switch.trigger_sw",
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "htsw/set",
+       "name": "Trigger Sw",
+       "unique_id": "htsw"
+      },
+      "topic": "homeassistant/switch/trigger_sw/config"
+     }
+    },
+    "events": [],
+    "id": "discover_trigger_sw",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.trigger_sw",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Trigger Sw"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.trigger_sw",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "hsw1/set",
+       "name": "Lamp",
+       "unique_id": "hsw1"
+      },
+      "topic": "homeassistant/switch/lamp/config"
+     }
+    },
+    "events": [],
+    "id": "discover_lamp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "hlt1/set",
+       "name": "Bulb",
+       "schema": "json",
+       "supported_color_modes": [
+        "brightness"
+       ],
+       "unique_id": "hlt1"
+      },
+      "topic": "homeassistant/light/bulb/config"
+     }
+    },
+    "events": [],
+    "id": "discover_bulb",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "hfn1/set",
+       "name": "Desk",
+       "unique_id": "hfn1"
+      },
+      "topic": "homeassistant/fan/desk/config"
+     }
+    },
+    "events": [],
+    "id": "discover_fan",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "hcv1/set",
+       "name": "Gate",
+       "unique_id": "hcv1"
+      },
+      "topic": "homeassistant/cover/gate/config"
+     }
+    },
+    "events": [],
+    "id": "discover_cover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "cover.gate",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Gate",
+        "is_closed": null,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.gate",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": [
+        "switch.lamp",
+        "light.bulb",
+        "fan.desk",
+        "cover.gate"
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp",
+         "light.bulb",
+         "fan.desk",
+         "cover.gate"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "fan.desk"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "light.bulb"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_multi",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hfn1/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "hlt1/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hsw1/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 180,
+       "entity_id": "light.bulb"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 180,
+        "entity_id": "light.bulb"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 180,
+        "entity_id": [
+         "light.bulb"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_light_with_brightness",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "brightness": 180,
+        "state": "ON"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "hlt1/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 180,
+        "color_mode": "brightness",
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 180,
+        "color_mode": "brightness",
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "brightness",
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": [
+        "switch.lamp",
+        "cover.gate"
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp",
+         "cover.gate"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "cover",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "cover.gate"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_toggle_multi_including_cover",
+    "mqtt": [
+     {
+      "payload": "CLOSE",
+      "qos": 0,
+      "retain": false,
+      "topic": "hcv1/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "hsw1/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Gate",
+        "is_closed": true,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "cover.gate",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "closed"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "cover.gate",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Gate",
+        "is_closed": true,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "cover.gate",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "closed"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Gate",
+        "is_closed": null,
+        "supported_features": 11
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "cover.gate",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": [
+        "light.bulb",
+        "fan.desk",
+        "cover.gate"
+       ]
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "light.bulb",
+         "fan.desk",
+         "cover.gate"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "fan.desk"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "light.bulb"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_off_multi",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "hfn1/set"
+     },
+     {
+      "payload": {
+       "json": {
+        "state": "OFF"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "hlt1/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 180,
+        "color_mode": "brightness",
+        "friendly_name": "Bulb",
+        "supported_color_modes": [
+         "brightness"
+        ],
+        "supported_features": 40
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.trigger_sw"
+      },
+      "method": "POST",
+      "path": "/api/services/switch/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.trigger_sw"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.ha_service_auto",
+       "item_id": "ha_svc_auto",
+       "name": "HA Service Auto",
+       "run_id": "<run_id>",
+       "source": "state of switch.trigger_sw"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp",
+         "fan.desk"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "fan.desk"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_automation",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hfn1/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hsw1/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "htsw/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Trigger Sw"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.trigger_sw",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.ha_service_auto",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "automation.ha_service_auto",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "fan.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": "ctx9",
+       "user_id": null
+      },
+      "entity_id": "switch.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.trigger_sw",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Trigger Sw"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.trigger_sw",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Trigger Sw"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.trigger_sw",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "homeassistant.ignored"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "homeassistant.ignored"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_self_ignored",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "switch.trigger_sw, switch.lamp"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.trigger_sw, switch.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "switch.lamp",
+         "switch.trigger_sw"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_csv_sorted",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hsw1/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "htsw/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_empty_noop",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "none"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [],
+    "id": "ha_turn_on_none_rejected",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "all"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [],
+    "id": "ha_turn_on_all_rejected",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "automation.ha_service_auto"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "automation.ha_service_auto"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "automation",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "automation.ha_service_auto"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_off_automation_rest",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "automation.ha_service_auto",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "HA Service Auto",
+        "id": "ha_svc_auto",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": "ctx9",
+        "user_id": null
+       },
+       "entity_id": "automation.ha_service_auto",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

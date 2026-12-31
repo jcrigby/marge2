@@ -1,17 +1,18 @@
 //! Service calls: the way anything asks an entity to do something.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use marge_core::automation::{ServiceAction, has_template};
 use marge_core::call::Call;
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
 use marge_core::number::{py_float, py_repr_float};
-use marge_core::{Context, Event, EventData, State, called_ids};
+use marge_core::{Context, Event, EventData, State, called_ids, entity_ids};
 use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 
 use crate::hub::Hub;
-use crate::{automation, mqtt};
+use crate::{automation, mqtt, scene};
 
 #[derive(Debug, PartialEq)]
 pub enum ServiceError {
@@ -270,6 +271,56 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
         }
         ("script", "turn_off") => only(data, &[]).map(|_| None),
         ("script", _) => Ok(None),
+        ("homeassistant", "turn_on" | "turn_off" | "toggle") => Ok(None),
+        ("scene", "turn_on") => {
+            only(data, &["transition"])?;
+            if let Some(v) = data.get("transition") {
+                let _ = float_arg(v, "transition")?;
+            }
+            Ok(None)
+        }
+        ("scene", "reload") => exact_keys(data, &[]).map(|_| None),
+        ("scene", "apply") => {
+            exact_keys(data, &["entities", "transition"])?;
+            let entities = data
+                .get("entities")
+                .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['entities']".into()))?;
+            entities_arg(entities)?;
+            if let Some(v) = data.get("transition") {
+                let _ = float_arg(v, "transition")?;
+            }
+            Ok(None)
+        }
+        ("scene", "create") => {
+            exact_keys(data, &["scene_id", "entities", "snapshot_entities"])?;
+            let scene_id = data
+                .get("scene_id")
+                .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['scene_id']".into()))?;
+            if text(scene_id).is_none_or(|s| !marge_core::scene::is_valid_slug(&s)) {
+                return Err(ServiceError::Invalid("invalid slug for dictionary value @ data['scene_id']".into()));
+            }
+            let mut entity_keys = std::collections::HashSet::new();
+            if let Some(v) = data.get("entities") {
+                for e in entities_arg(v)? {
+                    entity_keys.insert(e.entity_id);
+                }
+            }
+            if let Some(v) = data.get("snapshot_entities") {
+                let snap = entity_ids(v).map_err(ServiceError::Invalid)?;
+                for eid in snap {
+                    if entity_keys.contains(&eid) {
+                        return Err(ServiceError::Invalid(
+                            "entities and snapshot_entities must not contain the same entity_id".into(),
+                        ));
+                    }
+                }
+            }
+            if !data.contains_key("entities") && !data.contains_key("snapshot_entities") {
+                return Err(ServiceError::Invalid("must contain at least one of entities, snapshot_entities.".into()));
+            }
+            Ok(None)
+        }
+        ("scene", "delete") => only(data, &[]).map(|_| None),
         _ => Ok(None),
     }
 }
@@ -377,6 +428,14 @@ fn only(data: &Map<String, Value>, allowed: &[&str]) -> Result<(), ServiceError>
     }
 }
 
+/// Refuse any key not in `allowed` (for non-entity services that take no target).
+fn exact_keys(data: &Map<String, Value>, allowed: &[&str]) -> Result<(), ServiceError> {
+    match data.keys().find(|k| !allowed.contains(&k.as_str())) {
+        Some(k) => Err(ServiceError::Invalid(format!("extra keys not allowed @ data['{k}']"))),
+        None => Ok(()),
+    }
+}
+
 fn is_direct_script(domain: &str, service: &str) -> bool {
     domain == "script" && !matches!(service, "turn_on" | "turn_off" | "toggle" | "reload")
 }
@@ -391,15 +450,46 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
     if !exists_with(domain, service, |s| known_scripts.contains(s)) {
         return Err(format!("action {domain}.{service}: no such service"));
     }
-    if matches!((domain, service), ("automation", "reload") | ("script", "reload")) {
+    if matches!((domain, service), ("automation", "reload") | ("script", "reload") | ("scene", "reload")) {
         return Err(format!("action {domain}.{service}: calling {domain}.reload from an action is not implemented"));
     }
     let (rendered, data): (Map<_, _>, Map<_, _>) = data.clone().into_iter().partition(|(_, v)| has_template(v));
-    if domain != "mqtt"
-        && !is_direct_script(domain, service)
+    let is_no_target = domain == "mqtt"
+        || is_direct_script(domain, service)
+        || matches!((domain, service), ("scene", "apply" | "create" | "reload"));
+    if !is_no_target
         && let Some(ids) = data.get("entity_id")
     {
-        called_ids(ids).map_err(|e| format!("action {domain}.{service}: {e}"))?;
+        let parsed = if domain == "homeassistant" {
+            entity_ids(ids).map_err(|e| format!("action {domain}.{service}: {e}"))?
+        } else {
+            called_ids(ids).map_err(|e| format!("action {domain}.{service}: {e}"))?
+        };
+        if domain == "homeassistant" {
+            for eid in &parsed {
+                if let Some((d, _)) = eid.split_once('.')
+                    && matches!(d, "automation" | "script")
+                {
+                    return Err(format!(
+                        "action {domain}.{service}: calling homeassistant.{service} targeting {d} from an automation action is not implemented"
+                    ));
+                }
+            }
+        }
+    }
+    if (domain, service) == ("scene", "apply")
+        && let Some(v) = data.get("entities")
+        && let Ok(parsed) = entities_arg(v)
+    {
+        for e in &parsed {
+            if let Some((d, _)) = e.entity_id.split_once('.')
+                && matches!(d, "automation" | "script")
+            {
+                return Err(format!(
+                    "action scene.apply: reproducing {d} from an automation action is not implemented"
+                ));
+            }
+        }
     }
     let why = |e| match e {
         ServiceError::Invalid(m) | ServiceError::Unimplemented(m) => format!("action {domain}.{service}: {m}"),
@@ -426,6 +516,12 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
             return Err(why(ServiceError::Invalid("some but not all values in the same group of inclusion 'temperature'".into())));
         }
     }
+    if domain == "scene" && service == "create" {
+        let has = |k: &str| data.contains_key(k) || rendered.contains_key(k);
+        if !has("entities") && !has("snapshot_entities") {
+            return Err(why(ServiceError::Invalid("must contain at least one of entities, snapshot_entities.".into())));
+        }
+    }
     match validate(domain, service, &data) {
         // It is there, as a template.
         Err(ServiceError::Invalid(m)) if rendered.keys().any(|k| m == format!("required key not provided @ data['{k}']")) => Ok(()),
@@ -437,13 +533,20 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
         {
             Ok(())
         }
+        Err(ServiceError::Invalid(m))
+            if domain == "scene"
+                && service == "create"
+                && m.starts_with("must contain at least one of entities, snapshot_entities") =>
+        {
+            Ok(())
+        }
         checked => checked.map(drop).map_err(why),
     }
 }
 
 fn exists_with(domain: &str, service: &str, has_script: impl FnOnce(&str) -> bool) -> bool {
     match domain {
-        "light" | "switch" => matches!(service, "turn_on" | "turn_off" | "toggle"),
+        "light" | "switch" | "homeassistant" => matches!(service, "turn_on" | "turn_off" | "toggle"),
         "number" => service == "set_value",
         "mqtt" => service == "publish",
         "select" => matches!(service, "select_option" | "select_first" | "select_last" | "select_next" | "select_previous"),
@@ -463,6 +566,7 @@ fn exists_with(domain: &str, service: &str, has_script: impl FnOnce(&str) -> boo
                 | "set_swing_mode" | "set_swing_horizontal_mode" | "set_preset_mode"
                 | "turn_on" | "turn_off" | "toggle"
         ),
+        "scene" => matches!(service, "turn_on" | "reload" | "apply" | "create" | "delete"),
         "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle" | "reload"),
         "script" => matches!(service, "turn_on" | "turn_off" | "toggle" | "reload") || has_script(service),
         _ => false,
@@ -495,16 +599,22 @@ fn announce(
             }
             Vec::new()
         }
-        _ if (domain, service) == ("script", "reload") => {
+        _ if matches!((domain, service), ("script", "reload") | ("scene", "reload")) => {
             if let Some(k) = data.keys().next() {
                 return Err(ServiceError::Invalid(format!("extra keys not allowed @ data['{k}']")));
             }
             Vec::new()
         }
+        _ if matches!((domain, service), ("scene", "apply" | "create")) => Vec::new(),
         // Direct `script.<object_id>` calls take arbitrary variables as data, not targets.
         _ if is_direct_script(domain, service) => Vec::new(),
         // Nor does publishing, for which `entity_id` is a key like any other.
         _ if domain == "mqtt" => Vec::new(),
+        // `homeassistant.{turn_on, turn_off, toggle}` makes `entity_id` optional in its schema
+        // (logging and returning 200 [] when omitted) and uses strict `cv.entity_ids` (rejecting
+        // both `"all"` and `"none"` and `null`).
+        None if domain == "homeassistant" => Vec::new(),
+        Some(ids) if domain == "homeassistant" => entity_ids(ids).map_err(ServiceError::Invalid)?,
         None | Some(Value::Null) => return Err(ServiceError::NoTarget),
         Some(ids) => called_ids(ids).map_err(ServiceError::Invalid)?,
     };
@@ -516,6 +626,7 @@ fn announce(
         validate(domain, service, data)?
     };
     if !is_direct_script(domain, service)
+        && !matches!((domain, service), ("scene", "apply" | "create" | "reload"))
         && let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k))
     {
         // As on an oracle install with no devices, areas, floors or labels:
@@ -532,6 +643,96 @@ fn announce(
     Ok((entity_ids, call))
 }
 
+/// Carry out `homeassistant.*` or `scene.*`, which compose over other domain
+/// service calls.
+async fn run_composite(
+    hub: &Hub,
+    domain: &str,
+    service: &str,
+    target_ids: Vec<String>,
+    data: Map<String, Value>,
+    context: Context,
+    in_automation: bool,
+) -> Result<Vec<Arc<State>>, ServiceError> {
+    match (domain, service) {
+        ("homeassistant", "turn_on" | "turn_off" | "toggle") => {
+            let mut by_domain: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for eid in target_ids {
+                if let Some((d, _)) = eid.split_once('.') {
+                    if d == "homeassistant" {
+                        continue;
+                    }
+                    by_domain.entry(d.to_string()).or_default().insert(eid);
+                }
+            }
+            let mut changed = Vec::new();
+            for (d, ids) in by_domain {
+                if !exists_with(&d, service, |s| hub.has_script(s)) {
+                    continue;
+                }
+                if in_automation && matches!(d.as_str(), "automation" | "script") {
+                    return Err(ServiceError::Unimplemented(format!(
+                        "calling homeassistant.{service} targeting {d} from an automation action"
+                    )));
+                }
+                let sorted_ids: Vec<String> = ids.into_iter().collect();
+                let mut sub_data = data.clone();
+                for k in &TARGET_FIELDS[1..] {
+                    sub_data.remove(*k);
+                }
+                sub_data.insert("entity_id".into(), json!(sorted_ids));
+                let sub = Box::pin(call_inner(hub, &d, service, sub_data, context.clone(), in_automation)).await?;
+                changed.extend(sub);
+            }
+            Ok(changed)
+        }
+        ("scene", "turn_on") => {
+            let transition = data
+                .get("transition")
+                .and_then(|v| float_arg(v, "transition").ok())
+                .map(|t| t.clamp(0.0, 6553.0));
+            scene::turn_on(hub, &target_ids, transition, &context, in_automation).await
+        }
+        ("scene", "apply") => {
+            let entities = entities_arg(
+                data.get("entities")
+                    .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['entities']".into()))?,
+            )?;
+            let transition = data
+                .get("transition")
+                .and_then(|v| float_arg(v, "transition").ok())
+                .map(|t| t.clamp(0.0, 6553.0));
+            scene::reproduce_entities(hub, &entities, transition, &context, in_automation).await
+        }
+        ("scene", "create") => {
+            let scene_id = text(
+                data.get("scene_id")
+                    .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['scene_id']".into()))?,
+            )
+            .ok_or_else(|| ServiceError::Invalid("invalid slug for dictionary value @ data['scene_id']".into()))?;
+            let entities = match data.get("entities") {
+                Some(v) => entities_arg(v)?,
+                None => Vec::new(),
+            };
+            let snapshot_entities = match data.get("snapshot_entities") {
+                Some(v) => entity_ids(v).map_err(ServiceError::Invalid)?,
+                None => Vec::new(),
+            };
+            scene::create(hub, scene_id, entities, snapshot_entities)
+        }
+        ("scene", "delete") => scene::delete(hub, &target_ids),
+        ("scene", "reload") => scene::reload(hub, &context).await,
+        _ => Err(ServiceError::NotFound),
+    }
+}
+
+fn entities_arg(v: &Value) -> Result<Vec<marge_core::scene::SceneEntityState>, ServiceError> {
+    let obj = v
+        .as_object()
+        .ok_or_else(|| ServiceError::Invalid("expected a dictionary for dictionary value @ data['entities']".into()))?;
+    marge_core::scene::parse_entities_map(obj).map_err(ServiceError::Invalid)
+}
+
 /// Run a service and return the states it changed. A `call_service` event is
 /// fired first, for every call that names a real service and a target.
 pub async fn call(
@@ -541,10 +742,27 @@ pub async fn call(
     data: Map<String, Value>,
     context: Context,
 ) -> Result<Vec<Arc<State>>, ServiceError> {
+    call_inner(hub, domain, service, data, context, false).await
+}
+
+/// Internal entry point preserving `in_automation` across nested composite calls
+/// (`homeassistant.*` -> `scene.*` -> domain) so automation mailbox deadlocks
+/// cannot occur even through indirection.
+pub(crate) async fn call_inner(
+    hub: &Hub,
+    domain: &str,
+    service: &str,
+    data: Map<String, Value>,
+    context: Context,
+    in_automation: bool,
+) -> Result<Vec<Arc<State>>, ServiceError> {
     let collect_bus = is_direct_script(domain, service);
     let mut bus = collect_bus.then(|| hub.subscribe());
     let ctx_id = context.id.clone();
     let (entity_ids, call) = announce(hub, domain, service, &data, &Map::new(), &context)?;
+    if matches!(domain, "homeassistant" | "scene") {
+        return run_composite(hub, domain, service, entity_ids, data, context, in_automation).await;
+    }
     let (reply, mut changed) = oneshot::channel();
     // A task that was never started has no entities, so a call to it
     // changes nothing. One that was started but is gone is a failure, and
@@ -635,12 +853,21 @@ pub async fn call(
 }
 
 /// A call announced and checked, not yet sent to its entities.
-pub struct Prepared {
-    domain: String,
-    service: String,
-    entity_ids: Vec<String>,
-    call: Call,
-    context: Context,
+pub enum Prepared {
+    Mqtt {
+        domain: String,
+        service: String,
+        entity_ids: Vec<String>,
+        call: Box<Call>,
+        context: Context,
+    },
+    Composite {
+        domain: String,
+        service: String,
+        entity_ids: Vec<String>,
+        data: Map<String, Value>,
+        context: Context,
+    },
 }
 
 /// The first half of a call that runs alongside others, as an automation's
@@ -655,7 +882,7 @@ pub fn prepare(
     printed: &Map<String, Value>,
     context: Context,
 ) -> Result<marge_core::engine::PreparedCall<Prepared>, ServiceError> {
-    if matches!((domain, service), ("automation", "reload") | ("script", "reload")) {
+    if matches!((domain, service), ("automation", "reload") | ("script", "reload") | ("scene", "reload")) {
         return Err(ServiceError::Unimplemented(format!("calling {domain}.reload from an action")));
     }
     let (entity_ids, call) = announce(hub, domain, service, &data, printed, &context)?;
@@ -668,12 +895,21 @@ pub fn prepare(
             context,
         })));
     }
+    if matches!(domain, "homeassistant" | "scene") {
+        return Ok(marge_core::engine::PreparedCall::External(Prepared::Composite {
+            domain: domain.to_string(),
+            service: service.to_string(),
+            entity_ids,
+            data,
+            context,
+        }));
+    }
     let Some(call) = call else { return Err(ServiceError::NotFound) };
-    Ok(marge_core::engine::PreparedCall::External(Prepared {
+    Ok(marge_core::engine::PreparedCall::External(Prepared::Mqtt {
         domain: domain.to_string(),
         service: service.to_string(),
         entity_ids,
-        call,
+        call: Box::new(call),
         context,
     }))
 }
@@ -682,23 +918,31 @@ pub fn prepare(
 /// the rest waits for [`resume`]. With `hold_several`, a call that reaches
 /// several entities does nothing yet and comes back held.
 pub async fn begin(hub: &Hub, call: &Prepared, hold_several: bool) -> Result<mqtt::Begun, ServiceError> {
-    let Some(tx) = hub.mqtt.get() else { return Ok(mqtt::Begun::default()) };
-    let (reply, begun) = oneshot::channel();
-    let what = format!("{}.{}", call.domain, call.service);
-    let msg = mqtt::Msg::Begin {
-        domain: call.domain.clone(),
-        service: call.service.clone(),
-        entity_ids: call.entity_ids.clone(),
-        call: Box::new(call.call.clone()),
-        context: call.context.clone(),
-        hold_several,
-        reply,
-    };
-    if tx.send(msg).await.is_err() {
-        tracing::error!(service = %what, "the task that carries out the call has stopped");
-        return Err(ServiceError::Internal);
+    match call {
+        Prepared::Composite { domain, service, entity_ids, data, context } => {
+            run_composite(hub, domain, service, entity_ids.clone(), data.clone(), context.clone(), true).await?;
+            Ok(mqtt::Begun::default())
+        }
+        Prepared::Mqtt { domain, service, entity_ids, call, context } => {
+            let Some(tx) = hub.mqtt.get() else { return Ok(mqtt::Begun::default()) };
+            let (reply, begun) = oneshot::channel();
+            let what = format!("{domain}.{service}");
+            let msg = mqtt::Msg::Begin {
+                domain: domain.clone(),
+                service: service.clone(),
+                entity_ids: entity_ids.clone(),
+                call: call.clone(),
+                context: context.clone(),
+                hold_several,
+                reply,
+            };
+            if tx.send(msg).await.is_err() {
+                tracing::error!(service = %what, "the task that carries out the call has stopped");
+                return Err(ServiceError::Internal);
+            }
+            begun.await.unwrap_or(Err(ServiceError::Internal))
+        }
     }
-    begun.await.unwrap_or(Err(ServiceError::Internal))
 }
 
 /// The next step of one entity's part of a call that [`begin`] started.

@@ -1,0 +1,91 @@
+description: homeassistant.turn_on, turn_off, and toggle across switch, light, fan, cover, and automations
+config:
+  automations:
+    - id: ha_svc_auto
+      alias: HA Service Auto
+      trigger:
+        - platform: state
+          entity_id: switch.trigger_sw
+          to: "on"
+      action:
+        - action: homeassistant.turn_on
+          target:
+            entity_id:
+              - switch.lamp
+              - fan.desk
+steps:
+  - id: discover_trigger_sw
+    mqtt:
+      topic: homeassistant/switch/trigger_sw/config
+      payload: {name: Trigger Sw, unique_id: htsw, command_topic: htsw/set}
+  - id: discover_lamp
+    mqtt:
+      topic: homeassistant/switch/lamp/config
+      payload: {name: Lamp, unique_id: hsw1, command_topic: hsw1/set}
+  - id: discover_bulb
+    mqtt:
+      topic: homeassistant/light/bulb/config
+      payload: {name: Bulb, unique_id: hlt1, schema: json, command_topic: hlt1/set, supported_color_modes: [brightness]}
+  - id: discover_fan
+    mqtt:
+      topic: homeassistant/fan/desk/config
+      payload: {name: Desk, unique_id: hfn1, command_topic: hfn1/set}
+  - id: discover_cover
+    mqtt:
+      topic: homeassistant/cover/gate/config
+      payload: {name: Gate, unique_id: hcv1, command_topic: hcv1/set}
+  - id: ha_turn_on_multi
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: [switch.lamp, light.bulb, fan.desk, cover.gate]}
+  - id: ha_turn_on_light_with_brightness
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: light.bulb, brightness: 180}
+  - id: ha_toggle_multi_including_cover
+    rest:
+      method: POST
+      path: /api/services/homeassistant/toggle
+      body: {entity_id: [switch.lamp, cover.gate]}
+  - id: ha_turn_off_multi
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_off
+      body: {entity_id: [light.bulb, fan.desk, cover.gate]}
+  - id: ha_turn_on_automation
+    rest:
+      method: POST
+      path: /api/services/switch/turn_on
+      body: {entity_id: switch.trigger_sw}
+  - id: ha_turn_on_self_ignored
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: homeassistant.ignored}
+  - id: ha_turn_on_csv_sorted
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: "switch.trigger_sw, switch.lamp"}
+  - id: ha_turn_on_empty_noop
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {}
+  - id: ha_turn_on_none_rejected
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: "none"}
+  - id: ha_turn_on_all_rejected
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: "all"}
+  - id: ha_turn_off_automation_rest
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_off
+      body: {entity_id: automation.ha_service_auto}

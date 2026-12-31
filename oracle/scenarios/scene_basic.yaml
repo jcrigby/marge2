@@ -1,0 +1,176 @@
+description: Scenes YAML loading, scene.apply across domains, scene.create/delete, and scene.reload
+config:
+  scenes:
+    - id: movie_time
+      name: Movie Time
+      icon: mdi:movie
+      entities:
+        switch.lamp: "off"
+        light.bulb:
+          state: "on"
+          brightness: 80
+        fan.desk:
+          state: "on"
+          percentage: 50
+    - name: Movie Time
+      entities:
+        switch.lamp: "on"
+steps:
+  - id: discover_lamp
+    mqtt:
+      topic: homeassistant/switch/lamp/config
+      payload: {name: Lamp, unique_id: ssw1, command_topic: ssw1/set}
+  - id: discover_bulb
+    mqtt:
+      topic: homeassistant/light/bulb/config
+      payload: {name: Bulb, unique_id: slt1, schema: json, command_topic: slt1/set, supported_color_modes: [rgb, color_temp]}
+  - id: discover_fan
+    mqtt:
+      topic: homeassistant/fan/desk/config
+      payload: {name: Desk, unique_id: sfn1, command_topic: sfn1/set, percentage_command_topic: sfn1/pct}
+  - id: discover_cover
+    mqtt:
+      topic: homeassistant/cover/blind/config
+      payload: {name: Blind, unique_id: scv1, command_topic: scv1/set, position_topic: scv1/pos, set_position_topic: scv1/pos/set}
+  - id: discover_number
+    mqtt:
+      topic: homeassistant/number/level/config
+      payload: {name: Level, unique_id: snm1, command_topic: snm1/set}
+  - id: discover_select
+    mqtt:
+      topic: homeassistant/select/mode/config
+      payload: {name: Mode, unique_id: ssl1, command_topic: ssl1/set, options: [low, high]}
+  - id: discover_climate
+    mqtt:
+      topic: homeassistant/climate/room/config
+      payload: {name: Room, unique_id: scl1, mode_command_topic: scl1/mode/set, temperature_command_topic: scl1/temp/set}
+  - id: apply_all_domains
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        transition: 2
+        entities:
+          switch.lamp: "on"
+          light.bulb:
+            state: "on"
+            brightness: 200
+            rgb_color: [255, 100, 50]
+          fan.desk:
+            state: "on"
+            percentage: 75
+          cover.blind:
+            state: open
+            current_position: 60
+          number.level: "42"
+          select.mode: high
+          climate.room:
+            state: heat
+            temperature: 22
+  - id: apply_noop_switch_and_light
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          switch.lamp: "on"
+          light.bulb:
+            state: "on"
+            brightness: 200.0
+            rgb_color: [255, 100, 50]
+  - id: apply_invalid_rgb_error
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          light.bulb:
+            state: "on"
+            rgb_color: [999, 0, 0]
+  - id: turn_on_nonexistent_scene
+    rest:
+      method: POST
+      path: /api/services/scene/turn_on
+      body: {entity_id: scene.does_not_exist, transition: 1}
+  - id: turn_on_bad_transition
+    rest:
+      method: POST
+      path: /api/services/scene/turn_on
+      body: {entity_id: scene.movie_time, transition: "bad"}
+  - id: create_dynamic_with_snapshot
+    rest:
+      method: POST
+      path: /api/services/scene/create
+      body:
+        scene_id: temp_snap
+        snapshot_entities: [switch.lamp, switch.lamp, light.bulb]
+        entities:
+          select.mode: low
+  - id: create_overwrite_dynamic
+    rest:
+      method: POST
+      path: /api/services/scene/create
+      body:
+        scene_id: temp_snap
+        entities:
+          switch.lamp: "off"
+  - id: create_snapshot_none_rejected
+    rest:
+      method: POST
+      path: /api/services/scene/create
+      body:
+        scene_id: bad_snap
+        snapshot_entities: "none"
+  - id: create_cannot_overwrite_yaml
+    rest:
+      method: POST
+      path: /api/services/scene/create
+      body:
+        scene_id: movie_time
+        entities:
+          switch.lamp: "on"
+  - id: delete_yaml_refused
+    rest:
+      method: POST
+      path: /api/services/scene/delete
+      body: {entity_id: scene.movie_time}
+  - id: delete_nonexistent_refused
+    rest:
+      method: POST
+      path: /api/services/scene/delete
+      body: {entity_id: scene.nonexistent}
+  - id: delete_non_scene_refused
+    rest:
+      method: POST
+      path: /api/services/scene/delete
+      body: {entity_id: switch.lamp}
+  - id: delete_all_refused
+    rest:
+      method: POST
+      path: /api/services/scene/delete
+      body: {entity_id: "all"}
+  - id: delete_dynamic_ok
+    rest:
+      method: POST
+      path: /api/services/scene/delete
+      body: {entity_id: scene.temp_snap}
+  - id: rewrite_scenes
+    config:
+      scenes:
+        - id: night_mode
+          name: Night Mode
+          entities:
+            switch.lamp: "off"
+  - id: reload_scenes
+    rest:
+      method: POST
+      path: /api/services/scene/reload
+      body: {}
+  - id: create_over_unavailable_gets_suffix
+    rest:
+      method: POST
+      path: /api/services/scene/create
+      body:
+        scene_id: movie_time
+        entities:
+          switch.lamp: "on"

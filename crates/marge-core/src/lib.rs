@@ -20,6 +20,7 @@ pub mod mqtt;
 pub mod color;
 pub mod engine;
 pub mod number;
+pub mod scene;
 pub mod script;
 mod state;
 pub mod template;
@@ -27,7 +28,7 @@ pub mod template;
 pub mod yaml;
 pub mod zone;
 
-pub use state::{Context, Event, EventData, SetError, format_ts, SetOutcome, State, StateMachine, called_ids, valid_entity_id};
+pub use state::{Context, Event, EventData, SetError, SetOutcome, State, StateMachine, called_ids, entity_ids, format_ts, valid_entity_id};
 
 /// The Home Assistant release whose observable behaviour Marge reproduces.
 /// Must equal `oracle/HA_VERSION`; a test enforces it.
