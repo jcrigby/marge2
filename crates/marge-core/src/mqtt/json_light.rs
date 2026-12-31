@@ -47,6 +47,8 @@ pub enum Schema {
     Json,
     /// A topic per attribute.
     Basic(Box<super::basic_light::Basic>),
+    /// Custom command/value templates on shared state and command topics.
+    Template(Box<super::template_light::TemplateLight>),
 }
 
 /// The colour temperature range: mireds, when given and not zero, win over

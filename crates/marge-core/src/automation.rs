@@ -58,13 +58,6 @@ impl PatternField {
         }
     }
 
-    fn first(self) -> u32 {
-        match self {
-            PatternField::Any | PatternField::Step(_) => 0,
-            PatternField::Exact(x) => x,
-        }
-    }
-
     fn next_at_or_after(self, start: u32, max: u32) -> Option<u32> {
         if start > max {
             return None;

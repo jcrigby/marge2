@@ -5,13 +5,13 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use super::basic_light::{self, Part};
+use super::basic_light::{self, Basic, Part};
 use super::entity::Command;
 use super::fields::Fields;
 use super::json_light::{Crash, LightConfig, LightState, Schema, truthy};
 use super::onoff::Commands;
 use super::platform::{Cx, Meta, Moment, Parsing, Platform, Tpl};
-use super::basic_light::Basic;
+use super::template_light;
 use super::topic_matches;
 use crate::call::Call;
 
@@ -21,7 +21,7 @@ pub struct Light {
     pub config: LightConfig,
     pub commands: Commands,
     pub state_topic: Option<String>,
-    /// A basic light's templates, by discovery key.
+    /// A basic or template light's templates, by discovery key.
     pub templates: BTreeMap<String, String>,
     /// "on" or "off"; None is unknown.
     value: Option<String>,
@@ -52,7 +52,7 @@ fn schema(f: &Fields) -> Result<String, String> {
         Some(Value::String(s)) => s.to_lowercase(),
         Some(_) => return Err("schema is not text".into()),
     };
-    if !["basic", "json"].contains(&s.as_str()) {
+    if !["basic", "json", "template"].contains(&s.as_str()) {
         return Err(format!("light schema {s} is not implemented"));
     }
     Ok(s)
@@ -63,7 +63,7 @@ impl Light {
     pub fn basic(&self) -> Option<&Basic> {
         match &self.config.schema {
             Schema::Basic(b) => Some(b),
-            Schema::Json => None,
+            Schema::Json | Schema::Template(_) => None,
         }
     }
 
@@ -112,21 +112,41 @@ impl Platform for Light {
     };
 
     fn default_name(f: &Fields) -> Result<&'static str, String> {
-        Ok(if schema(f)? == "basic" { "MQTT LightEntity" } else { Self::META.default_name })
+        Ok(match schema(f)?.as_str() {
+            "basic" => "MQTT LightEntity",
+            "template" => "MQTT Template Light",
+            _ => Self::META.default_name,
+        })
     }
 
     fn parse(f: &Fields, p: &mut Parsing) -> Result<Light, String> {
         let state_topic = p.state_topic.take();
-        let commands = Commands::parse(f, state_topic.as_deref())?;
-        let (config, caps, fix) = if schema(f)? == "basic" { basic_light::parse(f)? } else { LightConfig::parse(f)? };
+        let mut commands = Commands::parse(f, state_topic.as_deref())?;
+        let (config, caps, fix) = match schema(f)?.as_str() {
+            "basic" => basic_light::parse(f)?,
+            "template" => template_light::parse(f)?,
+            _ => LightConfig::parse(f)?,
+        };
         p.capabilities.extend(caps);
         p.fixed.extend(fix);
         let mut templates = BTreeMap::new();
-        if let Schema::Basic(basic) = &config.schema {
-            for (_, key) in basic.template_keys() {
-                let source = f.text(&key)?.ok_or_else(|| format!("{key} is not text"))?;
-                templates.insert(key, source);
+        match &config.schema {
+            Schema::Basic(basic) => {
+                for (_, key) in basic.template_keys() {
+                    let source = f.text(&key)?.ok_or_else(|| format!("{key} is not text"))?;
+                    templates.insert(key, source);
+                }
             }
+            Schema::Template(tpl) => {
+                if !tpl.has_state_template {
+                    commands.optimistic = true;
+                }
+                for (_, key) in tpl.template_keys() {
+                    let source = f.text(key)?.ok_or_else(|| format!("{key} is not text"))?;
+                    templates.insert(key.to_string(), source);
+                }
+            }
+            Schema::Json => {}
         }
         let state = LightState::new(&config);
         Ok(Light { config, commands, state_topic, templates, value: None, state })
@@ -141,15 +161,25 @@ impl Platform for Light {
     }
 
     fn templates(&self) -> Vec<Tpl<'_>> {
-        let Some(basic) = self.basic() else { return vec![] };
-        basic
-            .template_keys()
-            .into_iter()
-            .filter_map(|(suffix, key)| {
-                let source = self.templates.get(&key)?;
-                Some(Tpl { key: key.into(), suffix: suffix.into(), source })
-            })
-            .collect()
+        match &self.config.schema {
+            Schema::Basic(basic) => basic
+                .template_keys()
+                .into_iter()
+                .filter_map(|(suffix, key)| {
+                    let source = self.templates.get(&key)?;
+                    Some(Tpl { key: key.into(), suffix: suffix.into(), source })
+                })
+                .collect(),
+            Schema::Template(tpl) => tpl
+                .template_keys()
+                .into_iter()
+                .filter_map(|(suffix, key)| {
+                    let source = self.templates.get(key)?;
+                    Some(Tpl { key: key.into(), suffix: suffix.into(), source })
+                })
+                .collect(),
+            Schema::Json => vec![],
+        }
     }
 
     fn commands(&self) -> Option<&Commands> {
@@ -167,11 +197,17 @@ impl Platform for Light {
 
     fn on_message(&mut self, topic: &str, payload: &str, cx: &Cx) -> bool {
         let Light { config, value, state, .. } = self;
-        if let Schema::Basic(basic) = &config.schema {
-            return on_basic((config, basic), value, state, (topic, payload), cx);
+        match &config.schema {
+            Schema::Basic(basic) => on_basic((config, basic), value, state, (topic, payload), cx),
+            Schema::Template(tpl) => {
+                self.state_topic.as_deref().is_some_and(|t| topic_matches(t, topic))
+                    && template_light::on_message(config, tpl, value, state, payload, cx)
+            }
+            Schema::Json => {
+                self.state_topic.as_deref().is_some_and(|t| topic_matches(t, topic))
+                    && self.state.on_message(&self.config, &mut self.value, payload)
+            }
         }
-        self.state_topic.as_deref().is_some_and(|t| topic_matches(t, topic))
-            && self.state.on_message(&self.config, &mut self.value, payload)
     }
 
     fn shown(&self) -> Option<&str> {
@@ -186,11 +222,31 @@ impl Platform for Light {
         self.state.attributes(&self.config, self.is_on(), a);
     }
 
-    /// A JSON light takes back on or off and every colour attribute it
-    /// showed; a basic light on or off when it has no state topic, and each
-    /// attribute it assumes, when that attribute was set.
+    /// A JSON light takes back on or off and every colour attribute it showed;
+    /// a template light takes back on or off and truthy brightness/hs_color/
+    /// color_temp_kelvin/effect when optimistic; a basic light takes back on or
+    /// off when it has no state topic, and each attribute it assumes when set.
     fn restore(&mut self, state: &str, attributes: &Map<String, Value>) {
         let on = Some(if state == "on" { "on" } else { "off" }.to_string());
+        if matches!(self.config.schema, Schema::Template(_)) {
+            if self.commands.optimistic {
+                self.value = on;
+                if let Some(v) = attributes.get("brightness").filter(|v| truthy(v)) {
+                    self.state.restore("brightness", v);
+                }
+                if let Some(v) = attributes.get("hs_color").filter(|v| truthy(v)) {
+                    self.state.restore("hs_color", v);
+                    template_light::update_color_mode(&self.config, &mut self.state);
+                }
+                if let Some(v) = attributes.get("color_temp_kelvin").filter(|v| truthy(v)) {
+                    self.state.restore("color_temp_kelvin", v);
+                }
+                if let Some(v) = attributes.get("effect").filter(|v| truthy(v)) {
+                    self.state.restore("effect", v);
+                }
+            }
+            return;
+        }
         let Some(basic) = self.basic() else {
             if self.commands.optimistic {
                 self.value = on;
@@ -232,6 +288,19 @@ impl Platform for Light {
                 };
                 let messages = sent.messages.into_iter().map(|(t, p)| (t.unwrap_or_else(|| topic.clone()), p)).collect();
                 cx.send(commands, messages, sent.write, sent.error)
+            }
+            Schema::Template(tpl) => {
+                let rendered = match call {
+                    Call::TurnOn(p) => template_light::turn_on(config, tpl, value, state, optimistic, p, cx)?,
+                    Call::TurnOff(p) => template_light::turn_off(config, value, state, optimistic, p, cx)?,
+                    Call::Toggle(p) if is_on => template_light::turn_off(config, value, state, optimistic, p, cx)?,
+                    Call::Toggle(p) => template_light::turn_on(config, tpl, value, state, optimistic, p, cx)?,
+                    _ => return Ok(None),
+                };
+                match rendered {
+                    Ok(payload) => cx.send(commands, vec![(topic.clone(), payload)], optimistic, None),
+                    Err(e) => cx.send(commands, vec![], false, Some(e)),
+                }
             }
             Schema::Json => {
                 let payload = match call {

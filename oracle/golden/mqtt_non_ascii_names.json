@@ -1,0 +1,311 @@
+{
+ "metrics": {
+  "boot_s": 3.219,
+  "cpu_s": 3.53,
+  "idle_rss_mb": 235.3,
+  "peak_rss_mb": 239.4,
+  "step_max_ms": 15.37,
+  "step_median_ms": 8.8
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "2c0e4b074fb7ac6d",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "A &amp; B &#65;&#x42; &copy; 2026"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.a_b_ab_2026",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Café Øresund Łódź naïve"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.cafe_oresund_lodz_naive",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Москва"
+    },
+    "context": {
+     "id": "ctx3",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.moskva",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Straße 100°C"
+    },
+    "context": {
+     "id": "ctx0",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.strasse_100degc",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "friendly_name": "🔥"
+    },
+    "context": {
+     "id": "ctx4",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.unknown",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Straße 100°C",
+       "state_topic": "na/de",
+       "unique_id": "na_de"
+      },
+      "topic": "homeassistant/sensor/s_de/config"
+     }
+    },
+    "events": [],
+    "id": "discover_german",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.strasse_100degc",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Straße 100°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.strasse_100degc",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Café Øresund Łódź naïve",
+       "state_topic": "na/lat",
+       "unique_id": "na_lat"
+      },
+      "topic": "homeassistant/sensor/s_lat/config"
+     }
+    },
+    "events": [],
+    "id": "discover_latin",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.cafe_oresund_lodz_naive",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Café Øresund Łódź naïve"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.cafe_oresund_lodz_naive",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "A &amp; B &#65;&#x42; &copy; 2026",
+       "state_topic": "na/ent",
+       "unique_id": "na_ent"
+      },
+      "topic": "homeassistant/sensor/s_ent/config"
+     }
+    },
+    "events": [],
+    "id": "discover_entities",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.a_b_ab_2026",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "A &amp; B &#65;&#x42; &copy; 2026"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.a_b_ab_2026",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "Москва",
+       "state_topic": "na/ru",
+       "unique_id": "na_ru"
+      },
+      "topic": "homeassistant/sensor/s_ru/config"
+     }
+    },
+    "events": [],
+    "id": "discover_cyrillic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.moskva",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Москва"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.moskva",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "name": "🔥",
+       "state_topic": "na/em",
+       "unique_id": "na_em"
+      },
+      "topic": "homeassistant/sensor/s_em/config"
+     }
+    },
+    "events": [],
+    "id": "discover_emoji_only",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.unknown",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "🔥"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.unknown",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+# Non-ASCII and HTML-entity entity/device names: Home Assistant transliterates
+# them via python-slugify (NFKD + text-unidecode + HTML entities).
+description: Non-ASCII and HTML-entity discovery names
+steps:
+- id: discover_german
+  mqtt:
+    topic: homeassistant/sensor/s_de/config
+    payload: {name: "Straße 100°C", unique_id: na_de, state_topic: na/de}
+
+- id: discover_latin
+  mqtt:
+    topic: homeassistant/sensor/s_lat/config
+    payload: {name: "Café Øresund Łódź naïve", unique_id: na_lat, state_topic: na/lat}
+
+- id: discover_entities
+  mqtt:
+    topic: homeassistant/sensor/s_ent/config
+    payload: {name: "A &amp; B &#65;&#x42; &copy; 2026", unique_id: na_ent, state_topic: na/ent}
+
+- id: discover_cyrillic
+  mqtt:
+    topic: homeassistant/sensor/s_ru/config
+    payload: {name: "Москва", unique_id: na_ru, state_topic: na/ru}
+
+- id: discover_emoji_only
+  mqtt:
+    topic: homeassistant/sensor/s_em/config
+    payload: {name: "🔥", unique_id: na_em, state_topic: na/em}

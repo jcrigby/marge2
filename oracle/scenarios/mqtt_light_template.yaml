@@ -1,0 +1,84 @@
+# MQTT template schema light: state/brightness/color_temp/rgb/effect value templates,
+# command_on_template / command_off_template with variables, color_temp_kelvin,
+# and optimistic mode.
+description: MQTT light template schema
+steps:
+- id: discover_full
+  mqtt:
+    topic: homeassistant/light/tpl_full/config
+    payload:
+      name: Tpl Full
+      unique_id: tpl_full_1
+      schema: template
+      command_topic: tpl/full/set
+      state_topic: tpl/full/state
+      state_template: "{{ value_json.s }}"
+      brightness_template: "{{ value_json.b }}"
+      color_temp_template: "{{ value_json.ct }}"
+      red_template: "{{ value_json.r }}"
+      green_template: "{{ value_json.g }}"
+      blue_template: "{{ value_json.bl }}"
+      effect_template: "{{ value_json.fx }}"
+      effect_list: [rainbow, pulse]
+      command_on_template: >-
+        on{% if brightness is defined %},b={{ brightness }}{% endif %}{% if color_temp is defined %},ct={{ color_temp }}{% endif %}{% if red is defined %},rgb={{ red }}:{{ green }}:{{ blue }}{% endif %}{% if effect is defined %},fx={{ effect }}{% endif %}{% if transition is defined %},tr={{ transition }}{% endif %}{% if flash is defined %},fl={{ flash }}{% endif %}
+      command_off_template: "off{% if transition is defined %},tr={{ transition }}{% endif %}"
+
+- id: discover_opt
+  mqtt:
+    topic: homeassistant/light/tpl_opt/config
+    payload:
+      name: Tpl Opt
+      unique_id: tpl_opt_1
+      schema: template
+      command_topic: tpl/opt/set
+      color_temp_kelvin: true
+      brightness_template: "{{ value }}"
+      color_temp_template: "{{ value }}"
+      command_on_template: "ON:{{ state }}:{{ brightness | default('none') }}:{{ color_temp | default('none') }}"
+      command_off_template: "OFF:{{ state }}"
+
+- id: state_on_rgb_effect
+  mqtt:
+    topic: tpl/full/state
+    payload: '{"s":"on","b":200,"ct":"","r":255,"g":0,"bl":128,"fx":"rainbow"}'
+
+- id: state_ct_clears_rgb
+  mqtt:
+    topic: tpl/full/state
+    payload: '{"s":"on","b":150,"ct":250,"r":"None","g":"None","bl":"None","fx":""}'
+
+- id: state_off
+  mqtt:
+    topic: tpl/full/state
+    payload: '{"s":"off","b":"","ct":"","r":"","g":"","bl":"","fx":""}'
+
+- id: cmd_turn_on_rgb_effect
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body: {entity_id: light.tpl_full, brightness: 180, rgb_color: [255, 128, 0], effect: pulse, transition: 2}
+
+- id: cmd_turn_on_ct_flash
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body: {entity_id: light.tpl_full, color_temp_kelvin: 4000, flash: short}
+
+- id: cmd_turn_off_transition
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body: {entity_id: light.tpl_full, transition: 1.5}
+
+- id: opt_turn_on_kelvin
+  rest:
+    method: POST
+    path: /api/services/light/turn_on
+    body: {entity_id: light.tpl_opt, brightness: 120, color_temp_kelvin: 3000}
+
+- id: opt_turn_off
+  rest:
+    method: POST
+    path: /api/services/light/turn_off
+    body: {entity_id: light.tpl_opt}

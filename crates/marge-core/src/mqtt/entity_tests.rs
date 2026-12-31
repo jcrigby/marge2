@@ -44,9 +44,8 @@ fn unverified_units_are_refused() {
         let cfg = json!({"name": "S", "state_topic": "s", "device_class": class, "unit_of_measurement": unit});
         assert!(Config::parse(Kind::Sensor, &cfg).is_err(), "{class} {unit}");
     }
-    for class in ["enum", "date"] {
-        assert!(Config::parse(Kind::Sensor, &json!({"name": "S", "state_topic": "s", "device_class": class})).is_err());
-    }
+    assert!(Config::parse(Kind::Sensor, &json!({"name": "S", "state_topic": "s", "device_class": "enum"})).is_err());
+    assert!(Config::parse(Kind::Sensor, &json!({"name": "S", "state_topic": "s", "device_class": "date"})).is_ok());
 }
 
 #[test]
@@ -146,16 +145,11 @@ fn unimplemented_discovery_is_refused_not_guessed() {
     for (cfg, why) in [
         (json!({"name": "S", "state_topic": "s", "expire_after": 60}), "expire_after"),
         (json!({"name": "S", "state_topic": "s", "bogus_key": 1}), "bogus_key"),
-        (json!({"name": "Küche", "state_topic": "s"}), "ASCII"),
-        (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"identifiers": ["d"], "name": "Büro"}}), "ASCII"),
         (json!({"name": null, "state_topic": "s", "unique_id": "u"}), "no device"),
         (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"identifiers": ["d"]}}), "without a name"),
         (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"identifiers": ["a", "b"], "name": "D"}}), "several identifiers"),
         (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"ids": ["d"], "name": "D", "sa": "Kitchen"}}), "suggested_area"),
         (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": {"cns": [["mac", "x"]], "name": "D"}}), "connections"),
-        (json!({"name": "S", "state_topic": "s", "default_entity_id": "sensor.a&amp;b"}), "HTML entity"),
-        (json!({"name": "S", "state_topic": "s", "default_entity_id": "sensor.k\u{fc}che"}), "not ASCII"),
-        (json!({"name": "Tom &amp; Jerry", "state_topic": "s"}), "HTML entity"),
         (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "encoding": "x"}]}), "encoding"),
         (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a"}], "payload_available": "up"}), "beside"),
         (json!({"name": "S", "state_topic": "s", "json_attributes_template": "{{ value }}"}), "json_attributes_topic"),
@@ -173,7 +167,6 @@ fn unimplemented_discovery_is_refused_not_guessed() {
         (json!({"name": "S", "state_topic": "s", "value_template": "{{ value "}), "value_template"),
         (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "value_template": "{{ now() }}"}]}), "calls"),
         (json!({"name": "S", "state_topic": "s", "stat_t": "t"}), "twice"),
-        (json!({"name": "!!!", "state_topic": "s"}), "entity id"),
         (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": dev, "icon": "nocolon"}), "icon"),
     ] {
         let err = parse(Kind::Sensor, cfg.clone()).expect_err(&cfg.to_string());

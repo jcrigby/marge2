@@ -10,7 +10,7 @@ use super::onoff::{BinarySensor, Commands, Switch};
 use super::platform::{Cx, Meta, Moment, Parsing, Platform, Tpl};
 use super::select::Select;
 use super::sensor::Sensor;
-use super::{slug_refusal, slugify, topic_matches};
+use super::{slugify, topic_matches};
 use crate::call::Call;
 use crate::template::{self, Templates};
 
@@ -114,6 +114,10 @@ const ABBREVIATIONS: &[(&str, &str)] = &[
     ("rgbww_val_tpl", "rgbww_value_template"), ("stat_val_tpl", "state_value_template"), ("trns", "transition"),
     ("whit_cmd_t", "white_command_topic"), ("whit_scl", "white_scale"), ("xy_cmd_t", "xy_command_topic"),
     ("xy_cmd_tpl", "xy_command_template"), ("xy_stat_t", "xy_state_topic"), ("xy_val_tpl", "xy_value_template"),
+    // Template lights.
+    ("b_tpl", "blue_template"), ("bri_tpl", "brightness_template"), ("clr_temp_tpl", "color_temp_template"),
+    ("cmd_off_tpl", "command_off_template"), ("cmd_on_tpl", "command_on_template"), ("fx_tpl", "effect_template"),
+    ("g_tpl", "green_template"), ("r_tpl", "red_template"), ("stat_tpl", "state_template"),
 ];
 
 const DEVICE_ABBREVIATIONS: &[(&str, &str)] = &[
@@ -186,6 +190,15 @@ fn normalise(payload: &Value) -> Result<Map<String, Value>, String> {
 /// templates see the payload, command templates the value to send, the
 /// entity, and the parts of a colour.
 fn template_variables(key: &str) -> Vec<&'static str> {
+    if key == "command_on_template" {
+        return vec![
+            "value", "entity_id", "name", "state", "brightness", "color_temp",
+            "red", "green", "blue", "hue", "sat", "effect", "flash", "transition",
+        ];
+    }
+    if key == "command_off_template" {
+        return vec!["value", "entity_id", "name", "state", "transition"];
+    }
     if key != "command_template" && !key.ends_with("_command_template") {
         return vec!["value", "value_json"];
     }
@@ -451,9 +464,6 @@ impl Config {
         if name.is_none() && device.is_none() {
             return Err("an entity with no name and no device is not implemented".into());
         }
-        for n in name.iter().chain(device.iter().map(|d| &d.name)) {
-            slug_refusal(n).map_err(|e| format!("the name {e}"))?;
-        }
         // As the oracle: the part after the first dot, whatever the domain,
         // lowercased and slugified; with nothing after a dot, the name of an
         // unnamed device.
@@ -461,7 +471,6 @@ impl Config {
             None => None,
             Some(e) => {
                 let object = e.split_once('.').map_or("", |(_, o)| o);
-                slug_refusal(object).map_err(|why| format!("default_entity_id {why}"))?;
                 Some(match slugify(object) {
                     _ if object.is_empty() => "unnamed_device".to_string(),
                     s if s.is_empty() => "unknown".to_string(),
@@ -604,7 +613,13 @@ impl Config {
     pub fn object_id(&self, device_name: Option<&str>) -> String {
         match &self.default_object_id {
             Some(id) => id.clone(),
-            None => slugify(&self.friendly_name(device_name)),
+            None => {
+                let name = self.friendly_name(device_name);
+                match slugify(&name) {
+                    s if s.is_empty() && !name.is_empty() => "unknown".to_string(),
+                    s => s,
+                }
+            }
         }
     }
 

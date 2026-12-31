@@ -1,0 +1,986 @@
+{
+ "metrics": {
+  "boot_s": 3.115,
+  "cpu_s": 4.18,
+  "idle_rss_mb": 292.2,
+  "peak_rss_mb": 293.6,
+  "step_max_ms": 10.19,
+  "step_median_ms": 8.57
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "ab4727098457cf25",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "brightness": null,
+     "color_mode": null,
+     "color_temp_kelvin": null,
+     "effect": null,
+     "effect_list": [
+      "rainbow",
+      "pulse"
+     ],
+     "friendly_name": "Tpl Full",
+     "hs_color": null,
+     "max_color_temp_kelvin": 6535,
+     "min_color_temp_kelvin": 2000,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "color_temp",
+      "hs"
+     ],
+     "supported_features": 44,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx4",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "light.tpl_full",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "brightness": null,
+     "color_mode": null,
+     "color_temp_kelvin": null,
+     "friendly_name": "Tpl Opt",
+     "hs_color": null,
+     "max_color_temp_kelvin": 6535,
+     "min_color_temp_kelvin": 2000,
+     "rgb_color": null,
+     "supported_color_modes": [
+      "color_temp"
+     ],
+     "supported_features": 40,
+     "xy_color": null
+    },
+    "context": {
+     "id": "ctx9",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "light.tpl_opt",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "off"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "blue_template": "{{ value_json.bl }}",
+       "brightness_template": "{{ value_json.b }}",
+       "color_temp_template": "{{ value_json.ct }}",
+       "command_off_template": "off{% if transition is defined %},tr={{ transition }}{% endif %}",
+       "command_on_template": "on{% if brightness is defined %},b={{ brightness }}{% endif %}{% if color_temp is defined %},ct={{ color_temp }}{% endif %}{% if red is defined %},rgb={{ red }}:{{ green }}:{{ blue }}{% endif %}{% if effect is defined %},fx={{ effect }}{% endif %}{% if transition is defined %},tr={{ transition }}{% endif %}{% if flash is defined %},fl={{ flash }}{% endif %}",
+       "command_topic": "tpl/full/set",
+       "effect_list": [
+        "rainbow",
+        "pulse"
+       ],
+       "effect_template": "{{ value_json.fx }}",
+       "green_template": "{{ value_json.g }}",
+       "name": "Tpl Full",
+       "red_template": "{{ value_json.r }}",
+       "schema": "template",
+       "state_template": "{{ value_json.s }}",
+       "state_topic": "tpl/full/state",
+       "unique_id": "tpl_full_1"
+      },
+      "topic": "homeassistant/light/tpl_full/config"
+     }
+    },
+    "events": [],
+    "id": "discover_full",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.tpl_full",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "brightness_template": "{{ value }}",
+       "color_temp_kelvin": true,
+       "color_temp_template": "{{ value }}",
+       "command_off_template": "OFF:{{ state }}",
+       "command_on_template": "ON:{{ state }}:{{ brightness | default('none') }}:{{ color_temp | default('none') }}",
+       "command_topic": "tpl/opt/set",
+       "name": "Tpl Opt",
+       "schema": "template",
+       "unique_id": "tpl_opt_1"
+      },
+      "topic": "homeassistant/light/tpl_opt/config"
+     }
+    },
+    "events": [],
+    "id": "discover_opt",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.tpl_opt",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Tpl Opt",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"s\":\"on\",\"b\":200,\"ct\":\"\",\"r\":255,\"g\":0,\"bl\":128,\"fx\":\"rainbow\"}",
+      "topic": "tpl/full/state"
+     }
+    },
+    "events": [],
+    "id": "state_on_rgb_effect",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.tpl_full",
+      "new_state": {
+       "attributes": {
+        "brightness": 200,
+        "color_mode": "hs",
+        "color_temp_kelvin": null,
+        "effect": "rainbow",
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": [
+         329.882,
+         100.0
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         0,
+         128
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": [
+         0.58,
+         0.244
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"s\":\"on\",\"b\":150,\"ct\":250,\"r\":\"None\",\"g\":\"None\",\"bl\":\"None\",\"fx\":\"\"}",
+      "topic": "tpl/full/state"
+     }
+    },
+    "events": [],
+    "id": "state_ct_clears_rgb",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.tpl_full",
+      "new_state": {
+       "attributes": {
+        "brightness": 150,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 4000,
+        "effect": "rainbow",
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": [
+         26.812,
+         34.87
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         206,
+         166
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": [
+         0.42,
+         0.365
+        ]
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 200,
+        "color_mode": "hs",
+        "color_temp_kelvin": null,
+        "effect": "rainbow",
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": [
+         329.882,
+         100.0
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         0,
+         128
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": [
+         0.58,
+         0.244
+        ]
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"s\":\"off\",\"b\":\"\",\"ct\":\"\",\"r\":\"\",\"g\":\"\",\"bl\":\"\",\"fx\":\"\"}",
+      "topic": "tpl/full/state"
+     }
+    },
+    "events": [],
+    "id": "state_off",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "light.tpl_full",
+      "new_state": {
+       "attributes": {
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "effect": null,
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "brightness": 150,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 4000,
+        "effect": "rainbow",
+        "effect_list": [
+         "rainbow",
+         "pulse"
+        ],
+        "friendly_name": "Tpl Full",
+        "hs_color": [
+         26.812,
+         34.87
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         206,
+         166
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "hs"
+        ],
+        "supported_features": 44,
+        "xy_color": [
+         0.42,
+         0.365
+        ]
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_full",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 180,
+       "effect": "pulse",
+       "entity_id": "light.tpl_full",
+       "rgb_color": [
+        255,
+        128,
+        0
+       ],
+       "transition": 2
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 180,
+        "effect": "pulse",
+        "entity_id": "light.tpl_full",
+        "rgb_color": [
+         255,
+         128,
+         0
+        ],
+        "transition": 2
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "cmd_turn_on_rgb_effect",
+    "mqtt": [
+     {
+      "payload": "on,b=180,rgb=255:128:0,fx=pulse,tr=2.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "tpl/full/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "color_temp_kelvin": 4000,
+       "entity_id": "light.tpl_full",
+       "flash": "short"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "color_temp_kelvin": 4000,
+        "entity_id": "light.tpl_full",
+        "flash": "short"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "cmd_turn_on_ct_flash",
+    "mqtt": [
+     {
+      "payload": "on,ct=250,fl=short",
+      "qos": 0,
+      "retain": false,
+      "topic": "tpl/full/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.tpl_full",
+       "transition": 1.5
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.tpl_full",
+        "transition": 1.5
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "cmd_turn_off_transition",
+    "mqtt": [
+     {
+      "payload": "off,tr=1.5",
+      "qos": 0,
+      "retain": false,
+      "topic": "tpl/full/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "brightness": 120,
+       "color_temp_kelvin": 3000,
+       "entity_id": "light.tpl_opt"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 120,
+        "color_temp_kelvin": 3000,
+        "entity_id": "light.tpl_opt"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_turn_on_kelvin",
+    "mqtt": [
+     {
+      "payload": "ON:True:120:3000",
+      "qos": 0,
+      "retain": false,
+      "topic": "tpl/opt/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 120,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 3000,
+        "friendly_name": "Tpl Opt",
+        "hs_color": [
+         27.825,
+         56.895
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         177,
+         110
+        ],
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.496,
+         0.383
+        ]
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.tpl_opt",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 120,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 3000,
+        "friendly_name": "Tpl Opt",
+        "hs_color": [
+         27.825,
+         56.895
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         177,
+         110
+        ],
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.496,
+         0.383
+        ]
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Tpl Opt",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "light.tpl_opt"
+      },
+      "method": "POST",
+      "path": "/api/services/light/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "light.tpl_opt"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_turn_off",
+    "mqtt": [
+     {
+      "payload": "OFF:False",
+      "qos": 0,
+      "retain": false,
+      "topic": "tpl/opt/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Tpl Opt",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.tpl_opt",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": null,
+        "color_temp_kelvin": null,
+        "friendly_name": "Tpl Opt",
+        "hs_color": null,
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": null,
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": null
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 120,
+        "color_mode": "color_temp",
+        "color_temp_kelvin": 3000,
+        "friendly_name": "Tpl Opt",
+        "hs_color": [
+         27.825,
+         56.895
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         255,
+         177,
+         110
+        ],
+        "supported_color_modes": [
+         "color_temp"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.496,
+         0.383
+        ]
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.tpl_opt",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

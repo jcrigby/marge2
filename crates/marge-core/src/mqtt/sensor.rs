@@ -63,6 +63,8 @@ pub enum Reading {
     Number(Option<Conversion>),
     /// One of a fixed set of words.
     Enum(Vec<String>),
+    /// A date (`YYYY-MM-DD`) or datetime, shown as `YYYY-MM-DD`.
+    Date,
     /// A date and time with a UTC offset; shown in UTC to the second.
     Timestamp,
 }
@@ -122,7 +124,7 @@ impl Platform for Sensor {
             return Err("options on a sensor that is not an enum is not implemented".into());
         }
         let reading = match device_class {
-            Some("date") => return Err("date sensors are not implemented".into()),
+            Some("date") => Reading::Date,
             Some("timestamp") => Reading::Timestamp,
             Some("enum") => {
                 let options = options.and_then(Value::as_array).ok_or("enum sensor has no options")?;
@@ -214,6 +216,10 @@ impl Sensor {
             Reading::Enum(options) => {
                 if options.iter().any(|o| o == value) { Read::Show(Some(value.to_string())) } else { Read::Invalid }
             }
+            Reading::Date => match parse_timestamp(value) {
+                Some((local, _)) => Read::Show(Some(local.date().format("%Y-%m-%d").to_string())),
+                None => Read::Show(None),
+            },
             Reading::Timestamp => match parse_timestamp(value) {
                 // Not a date at all: the sensor's value becomes unknown.
                 None => Read::Show(None),
@@ -240,23 +246,76 @@ pub(crate) fn parse_timestamp(text: &str) -> Option<(NaiveDateTime, Option<Fixed
     if rest.is_empty() {
         return Some((date.and_time(NaiveTime::MIN), None));
     }
-    let rest = rest.strip_prefix(['T', ' '])?;
-    let zone_at = rest.find(['Z', '+', '-']).unwrap_or(rest.len());
+    let rest = rest.strip_prefix(['T', 't', ' '])?;
+    let zone_at = rest.find(['Z', 'z', '+', '-']).unwrap_or(rest.len());
     let (clock, zone) = rest.split_at(zone_at);
     let time = ["%H:%M:%S%.f", "%H:%M"].iter().find_map(|f| NaiveTime::parse_from_str(clock, f).ok())?;
     let offset = match zone {
         "" => None,
-        "Z" => Some(FixedOffset::east_opt(0)?),
+        "Z" | "z" => Some(FixedOffset::east_opt(0)?),
         z => {
             let sign = if z.starts_with('-') { -1 } else { 1 };
-            let digits = z[1..].replace(':', "");
-            if !(digits.len() == 2 || digits.len() == 4) || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            let body = &z[1..];
+            let (h_str, m_str) = match body.split_once(':') {
+                Some((h, m)) if h.len() == 2 && m.len() == 2 => (h, Some(m)),
+                None if body.len() == 2 => (body, None),
+                None if body.len() == 4 => (&body[..2], Some(&body[2..4])),
+                _ => return None,
+            };
+            if !h_str.bytes().all(|b| b.is_ascii_digit())
+                || m_str.is_some_and(|m| !m.bytes().all(|b| b.is_ascii_digit()))
+            {
                 return None;
             }
-            let hours: i32 = digits[..2].parse().ok()?;
-            let minutes: i32 = digits.get(2..4).filter(|m| !m.is_empty()).map_or(Some(0), |m| m.parse().ok())?;
+            let hours: i32 = h_str.parse().ok()?;
+            let minutes: i32 = m_str.map_or(Some(0), |m| m.parse().ok())?;
+            if hours >= 24 || minutes >= 60 {
+                return None;
+            }
             Some(FixedOffset::east_opt(sign * (hours * 3600 + minutes * 60))?)
         }
     };
     Some((date.and_time(time), offset))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[test]
+    fn date_sensor_parses_dates_and_datetimes() {
+        let s = Sensor {
+            state_topic: "t".into(),
+            value_template: None,
+            reading: Reading::Date,
+            value: None,
+            invalid: false,
+        };
+        assert!(matches!(s.read("2026-12-24"), Read::Show(Some(ref d)) if d == "2026-12-24"));
+        assert!(matches!(s.read("2026-12-25T10:00:00+00:00"), Read::Show(Some(ref d)) if d == "2026-12-25"));
+        assert!(matches!(s.read("2026-12-25t10:00:00z"), Read::Show(Some(ref d)) if d == "2026-12-25"));
+        assert!(matches!(s.read("2026-01-02 03:04:05"), Read::Show(Some(ref d)) if d == "2026-01-02"));
+        assert!(matches!(s.read("2026-12-24T10:00:00+00:60"), Read::Show(None)));
+        assert!(matches!(s.read("2026-12-24T10:00:00+05::30"), Read::Show(None)));
+        assert!(matches!(s.read("not-a-date"), Read::Show(None)));
+        assert!(matches!(s.read(""), Read::Show(None)));
+    }
+
+    proptest! {
+        #[test]
+        fn date_sensor_is_total_and_iso_formatted(raw in "\\PC{0,32}") {
+            let s = Sensor {
+                state_topic: "t".into(),
+                value_template: None,
+                reading: Reading::Date,
+                value: None,
+                invalid: false,
+            };
+            if let Read::Show(Some(d)) = s.read(&raw) {
+                prop_assert_eq!(d.len(), 10);
+                prop_assert!(NaiveDate::parse_from_str(&d, "%Y-%m-%d").is_ok());
+            }
+        }
+    }
 }
