@@ -3,6 +3,10 @@
 mod entity;
 mod fields;
 pub mod basic_light;
+pub mod button;
+pub mod climate;
+pub mod cover;
+pub mod fan;
 pub mod json_light;
 pub mod light_entity;
 mod names;

@@ -308,8 +308,10 @@ fn each_domain_accepts_exactly_its_fields() {
                     Kind::BinarySensor => p.insert(field.into(), json!("door")),
                     Kind::Switch => p.insert(field.into(), json!("outlet")),
                     Kind::Number => p.insert(field.into(), json!("power")),
-                    // A select has no device classes; Marge refuses the field.
-                    Kind::Light | Kind::Select => return None,
+                    Kind::Button => p.insert(field.into(), json!("restart")),
+                    Kind::Cover => p.insert(field.into(), json!("blind")),
+                    // These domains have no device classes; Marge refuses the field.
+                    Kind::Light | Kind::Select | Kind::Fan | Kind::Climate => return None,
                 };
             }
             if field == "schema" && base.get("schema").is_none() {

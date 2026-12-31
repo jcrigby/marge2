@@ -1733,11 +1733,24 @@ impl Templates {
     /// reaches into `value_json` on a non-JSON payload is an error. The
     /// result is stripped of surrounding whitespace.
     pub fn render_value(&self, key: &str, payload: &str) -> Result<String, String> {
+        self.render_value_with(key, payload, serde_json::Map::new())
+    }
+
+    /// [`render_value`](Self::render_value) with additional template variables
+    /// (such as cover `config_attributes`: `position_open`, `position_closed`,
+    /// `tilt_min`, `tilt_max`).
+    pub fn render_value_with(
+        &self,
+        key: &str,
+        payload: &str,
+        mut extra: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<String, String> {
         let tmpl = self.env.get_template(key).map_err(|e| e.to_string())?;
-        let ctx = match serde_json::from_str::<serde_json::Value>(payload) {
-            Ok(json) => context! { value => payload, value_json => json },
-            Err(_) => context! { value => payload },
-        };
+        extra.insert("value".into(), serde_json::Value::String(payload.to_string()));
+        if let Ok(json) = serde_json::from_str::<serde_json::Value>(payload) {
+            extra.insert("value_json".into(), json);
+        }
+        let ctx = Value::from_serialize(&extra);
         let out = render_capped(&tmpl, ctx)?;
         let trimmed = out.trim_matches(crate::number::py_is_space);
         Ok(if trimmed.len() == out.len() { out } else { trimmed.to_string() })

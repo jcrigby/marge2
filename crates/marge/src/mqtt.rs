@@ -819,7 +819,8 @@ impl Platform {
                 continue;
             }
             // The oracle runs the other entities of a call even when one fails.
-            let (cmd, assumed) = match slot.entity.command_held(call, &self.templates, id, &slot.entity_id) {
+            let now_ts = self.hub.now().to_rfc3339_opts(chrono::SecondsFormat::Micros, false);
+            let (cmd, assumed) = match slot.entity.command_held_at(call, &self.templates, id, &slot.entity_id, &now_ts) {
                 Ok(Some(held)) => held,
                 Ok(None) => continue,
                 Err(_) => {
@@ -1115,13 +1116,21 @@ fn finish(hub: &Hub, slot: &mut Slot, part: Pending) -> Outcome {
     let mut outcome = Outcome::default();
     if part.dropped {
         outcome.dropped = true;
-    } else if let Some(e) = part.error {
-        outcome.template_error = Some(e);
-    } else if let Some(assumed) = part.assumed {
+        return outcome;
+    }
+    if let Some(mut assumed) = part.assumed {
+        while slot.entity.apply_intermediate(&mut assumed) {
+            if let Some(state) = write_state(hub, slot) {
+                outcome.changed.push(state);
+            }
+        }
         slot.entity.assume(assumed);
         if let Some(state) = write_state(hub, slot) {
             outcome.changed.push(state);
         }
+    }
+    if let Some(e) = part.error {
+        outcome.template_error = Some(e);
     }
     outcome
 }

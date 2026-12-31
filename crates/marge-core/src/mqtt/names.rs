@@ -127,3 +127,22 @@ pub(super) const NUMBER_CLASSES: &[(&str, Option<&str>)] = &[
 ];
 
 pub(super) const SWITCH_CLASSES: &[(&str, Option<&str>)] = &[("outlet", None), ("switch", None)];
+
+pub(super) const BUTTON_CLASSES: &[(&str, Option<&str>)] = &[
+    ("identify", Some("Identify")),
+    ("restart", Some("Restart")),
+    ("update", Some("Update")),
+];
+
+pub(super) const COVER_CLASSES: &[(&str, Option<&str>)] = &[
+    ("awning", None),
+    ("blind", None),
+    ("curtain", None),
+    ("damper", None),
+    ("door", None),
+    ("garage", None),
+    ("gate", None),
+    ("shade", None),
+    ("shutter", None),
+    ("window", None),
+];

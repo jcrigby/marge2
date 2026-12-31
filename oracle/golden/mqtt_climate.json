@@ -1,0 +1,4101 @@
+{
+ "metrics": {
+  "boot_s": 3.752,
+  "cpu_s": 3.74,
+  "idle_rss_mb": 234.9,
+  "peak_rss_mb": 237.6,
+  "step_max_ms": 29.01,
+  "step_median_ms": 7.76
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "5f13c12a64e532f3",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current_humidity": 48.0,
+     "current_temperature": 21.5,
+     "fan_mode": "high",
+     "fan_modes": [
+      "auto",
+      "low",
+      "medium",
+      "high"
+     ],
+     "friendly_name": "Main HVAC",
+     "humidity": 50.0,
+     "hvac_action": "heating",
+     "hvac_modes": [
+      "off",
+      "heat",
+      "cool",
+      "heat_cool"
+     ],
+     "max_humidity": 80.0,
+     "max_temp": 30.0,
+     "min_humidity": 35.0,
+     "min_temp": 10.0,
+     "preset_mode": "none",
+     "preset_modes": [
+      "none",
+      "eco",
+      "boost"
+     ],
+     "supported_features": 959,
+     "swing_horizontal_mode": "on",
+     "swing_horizontal_modes": [
+      "on",
+      "off"
+     ],
+     "swing_mode": "on",
+     "swing_modes": [
+      "on",
+      "off"
+     ],
+     "target_temp_high": 24.0,
+     "target_temp_low": 19.0,
+     "target_temp_step": 0.5,
+     "temperature": null,
+     "temperature_unit": "°C"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "climate.main_hvac",
+    "last_changed": "t1",
+    "last_reported": "t13",
+    "last_updated": "t13",
+    "state": "heat"
+   },
+   {
+    "attributes": {
+     "current_temperature": null,
+     "fan_mode": "low",
+     "fan_modes": [
+      "auto",
+      "low",
+      "medium",
+      "high"
+     ],
+     "friendly_name": "Study Heater",
+     "hvac_modes": [
+      "off",
+      "heat",
+      "cool",
+      "heat_cool"
+     ],
+     "max_temp": 35,
+     "min_temp": 7,
+     "preset_mode": "none",
+     "preset_modes": [
+      "none",
+      "eco"
+     ],
+     "supported_features": 443,
+     "swing_mode": "off",
+     "swing_modes": [
+      "on",
+      "off"
+     ],
+     "target_temp_high": 24.0,
+     "target_temp_low": 19.0,
+     "target_temp_step": 1.0,
+     "temperature": null,
+     "temperature_unit": "°C"
+    },
+    "context": {
+     "id": "ctx29",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "climate.study_heater",
+    "last_changed": "t8",
+    "last_reported": "t8",
+    "last_updated": "t8",
+    "state": "heat_cool"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "action_topic": "hvac/action",
+       "current_humidity_topic": "hvac/curr_hum",
+       "current_temperature_topic": "hvac/curr_temp",
+       "fan_mode_command_topic": "hvac/fan/set",
+       "fan_mode_state_topic": "hvac/fan",
+       "max_humidity": 80,
+       "max_temp": 30,
+       "min_humidity": 35,
+       "min_temp": 10,
+       "mode_command_topic": "hvac/mode/set",
+       "mode_state_topic": "hvac/mode",
+       "modes": [
+        "off",
+        "heat",
+        "cool",
+        "heat_cool"
+       ],
+       "name": "Main HVAC",
+       "power_command_topic": "hvac/power/set",
+       "precision": 0.5,
+       "preset_mode_command_topic": "hvac/preset/set",
+       "preset_mode_state_topic": "hvac/preset",
+       "preset_modes": [
+        "eco",
+        "boost"
+       ],
+       "swing_horizontal_mode_command_topic": "hvac/swing_h/set",
+       "swing_horizontal_mode_state_topic": "hvac/swing_h",
+       "swing_mode_command_topic": "hvac/swing/set",
+       "swing_mode_state_topic": "hvac/swing",
+       "target_humidity_command_topic": "hvac/hum/set",
+       "target_humidity_state_topic": "hvac/hum",
+       "temp_step": 0.5,
+       "temperature_command_topic": "hvac/temp/set",
+       "temperature_high_command_topic": "hvac/temp_hi/set",
+       "temperature_high_state_topic": "hvac/temp_hi",
+       "temperature_low_command_topic": "hvac/temp_lo/set",
+       "temperature_low_state_topic": "hvac/temp_lo",
+       "temperature_state_topic": "hvac/temp",
+       "unique_id": "clim_full"
+      },
+      "topic": "homeassistant/climate/main/config"
+     }
+    },
+    "events": [],
+    "id": "discover_full",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "fan_mode_command_topic": "study/fan/set",
+       "mode_command_topic": "study/mode/set",
+       "modes": [
+        "off",
+        "heat",
+        "cool",
+        "heat_cool"
+       ],
+       "name": "Study Heater",
+       "preset_mode_command_topic": "study/preset/set",
+       "preset_modes": [
+        "eco"
+       ],
+       "swing_mode_command_topic": "study/swing/set",
+       "temperature_command_topic": "study/temp/set",
+       "temperature_high_command_topic": "study/temp_hi/set",
+       "temperature_low_command_topic": "study/temp_lo/set",
+       "unique_id": "clim_opt"
+      },
+      "topic": "homeassistant/climate/study/config"
+     }
+    },
+    "events": [],
+    "id": "discover_opt",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "heat",
+      "topic": "hvac/mode"
+     }
+    },
+    "events": [],
+    "id": "full_updates",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "21.4",
+      "topic": "hvac/curr_temp"
+     }
+    },
+    "events": [],
+    "id": "full_curr_temp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "22.5",
+      "topic": "hvac/temp"
+     }
+    },
+    "events": [],
+    "id": "full_target_temp",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "heating",
+      "topic": "hvac/action"
+     }
+    },
+    "events": [],
+    "id": "full_action",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "48",
+      "topic": "hvac/curr_hum"
+     }
+    },
+    "events": [],
+    "id": "full_curr_hum",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "50",
+      "topic": "hvac/hum"
+     }
+    },
+    "events": [],
+    "id": "full_target_hum",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": null,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "high",
+      "topic": "hvac/fan"
+     }
+    },
+    "events": [],
+    "id": "full_fan",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": null,
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "on",
+      "topic": "hvac/swing"
+     }
+    },
+    "events": [],
+    "id": "full_swing",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": null,
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "on",
+      "topic": "hvac/swing_h"
+     }
+    },
+    "events": [],
+    "id": "full_swing_h",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": null,
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "eco",
+      "topic": "hvac/preset"
+     }
+    },
+    "events": [],
+    "id": "full_preset",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "eco",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "hvac/preset"
+     }
+    },
+    "events": [],
+    "id": "full_preset_none",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "eco",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "19",
+      "topic": "hvac/temp_lo"
+     }
+    },
+    "events": [],
+    "id": "full_range_lo",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": 19.0,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 0.5,
+        "temperature": 22.5,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "24",
+      "topic": "hvac/temp_hi"
+     }
+    },
+    "events": [],
+    "id": "full_range_hi",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "climate.main_hvac",
+      "new_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 24.0,
+        "target_temp_low": 19.0,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_humidity": 48.0,
+        "current_temperature": 21.5,
+        "fan_mode": "high",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Main HVAC",
+        "humidity": 50.0,
+        "hvac_action": "heating",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_humidity": 80.0,
+        "max_temp": 30.0,
+        "min_humidity": 35.0,
+        "min_temp": 10.0,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco",
+         "boost"
+        ],
+        "supported_features": 959,
+        "swing_horizontal_mode": "on",
+        "swing_horizontal_modes": [
+         "on",
+         "off"
+        ],
+        "swing_mode": "on",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": 19.0,
+        "target_temp_step": 0.5,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.main_hvac",
+       "last_changed": "t1",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "hvac_mode": "heat_cool",
+       "target_temp_high": 25,
+       "target_temp_low": 18
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_temperature"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_temperature",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "hvac_mode": "heat_cool",
+        "target_temp_high": 25,
+        "target_temp_low": 18
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_temp_range",
+    "mqtt": [
+     {
+      "payload": "heat_cool",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/mode/set"
+     },
+     {
+      "payload": "25.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/temp_hi/set"
+     },
+     {
+      "payload": "18.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/temp_lo/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "humidity": 55
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_humidity"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_humidity",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "humidity": 55
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_humidity",
+    "mqtt": [
+     {
+      "payload": "55",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/hum/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "fan_mode": "medium"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_fan_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_fan_mode",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "fan_mode": "medium"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_fan",
+    "mqtt": [
+     {
+      "payload": "medium",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/fan/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "swing_mode": "off"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_swing_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_swing_mode",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "swing_mode": "off"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_swing",
+    "mqtt": [
+     {
+      "payload": "off",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/swing/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "swing_horizontal_mode": "off"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_swing_horizontal_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_swing_horizontal_mode",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "swing_horizontal_mode": "off"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_swing_h",
+    "mqtt": [
+     {
+      "payload": "off",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/swing_h/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "preset_mode": "boost"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_preset_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_preset_mode",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "preset_mode": "boost"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_preset",
+    "mqtt": [
+     {
+      "payload": "boost",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/preset/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "climate.main_hvac"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_turn_on_power",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/power/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "climate.main_hvac"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_turn_off_power",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "hvac/power/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "climate.study_heater"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_turn_on",
+    "mqtt": [
+     {
+      "payload": "heat_cool",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/mode/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat_cool"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat_cool"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater",
+       "hvac_mode": "heat"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_hvac_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_hvac_mode",
+       "service_data": {
+        "entity_id": "climate.study_heater",
+        "hvac_mode": "heat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_set_mode_heat",
+    "mqtt": [
+     {
+      "payload": "heat",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/mode/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "heat"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "heat_cool"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater",
+       "temperature": 23
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_temperature"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_temperature",
+       "service_data": {
+        "entity_id": "climate.study_heater",
+        "temperature": 23
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_set_temp",
+    "mqtt": [
+     {
+      "payload": "23.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/temp/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "heat"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 21.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater",
+       "hvac_mode": "heat_cool",
+       "target_temp_high": 24,
+       "target_temp_low": 19
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_temperature"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_temperature",
+       "service_data": {
+        "entity_id": "climate.study_heater",
+        "hvac_mode": "heat_cool",
+        "target_temp_high": 24,
+        "target_temp_low": 19
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_set_range",
+    "mqtt": [
+     {
+      "payload": "heat_cool",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/mode/set"
+     },
+     {
+      "payload": "24.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/temp_hi/set"
+     },
+     {
+      "payload": "19.0",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/temp_lo/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "heat_cool"
+      },
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 24.0,
+        "target_temp_low": 19.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "heat_cool"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "heat_cool"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "heat"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 24.0,
+        "target_temp_low": 19.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "heat_cool"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 21.0,
+        "target_temp_low": 21.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "heat_cool"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater",
+       "hvac_mode": "heat"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_hvac_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_hvac_mode",
+       "service_data": {
+        "entity_id": "climate.study_heater",
+        "hvac_mode": "heat"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_swap_back_heat",
+    "mqtt": [
+     {
+      "payload": "heat",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/mode/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "heat"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "heat"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 24.0,
+        "target_temp_low": 19.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t4",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "heat_cool"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "climate.study_heater"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_toggle_off",
+    "mqtt": [
+     {
+      "payload": "off",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/mode/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "heat"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "climate.study_heater"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_toggle_on",
+    "mqtt": [
+     {
+      "payload": "heat_cool",
+      "qos": 0,
+      "retain": false,
+      "topic": "study/mode/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 24.0,
+        "target_temp_low": 19.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "heat_cool"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "climate.study_heater",
+      "new_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": 24.0,
+        "target_temp_low": 19.0,
+        "target_temp_step": 1.0,
+        "temperature": null,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "heat_cool"
+      },
+      "old_state": {
+       "attributes": {
+        "current_temperature": null,
+        "fan_mode": "low",
+        "fan_modes": [
+         "auto",
+         "low",
+         "medium",
+         "high"
+        ],
+        "friendly_name": "Study Heater",
+        "hvac_modes": [
+         "off",
+         "heat",
+         "cool",
+         "heat_cool"
+        ],
+        "max_temp": 35,
+        "min_temp": 7,
+        "preset_mode": "none",
+        "preset_modes": [
+         "none",
+         "eco"
+        ],
+        "supported_features": 443,
+        "swing_mode": "off",
+        "swing_modes": [
+         "on",
+         "off"
+        ],
+        "target_temp_high": null,
+        "target_temp_low": null,
+        "target_temp_step": 1.0,
+        "temperature": 23.0,
+        "temperature_unit": "°C"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "climate.study_heater",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.study_heater",
+       "hvac_mode": "dry"
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_hvac_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_hvac_mode",
+       "service_data": {
+        "entity_id": "climate.study_heater",
+        "hvac_mode": "dry"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "invalid_mode",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "HVAC mode dry is not valid. Valid HVAC modes are: off, heat, cool, heat_cool"
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "climate.main_hvac",
+       "temperature": 50
+      },
+      "method": "POST",
+      "path": "/api/services/climate/set_temperature"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "climate",
+       "service": "set_temperature",
+       "service_data": {
+        "entity_id": "climate.main_hvac",
+        "temperature": 50
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "temp_out_of_range",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Provided temperature 50.0 is not valid. Accepted range is 10.0 to 30.0"
+     },
+     "status": 400
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

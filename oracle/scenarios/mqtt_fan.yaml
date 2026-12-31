@@ -1,0 +1,135 @@
+description: MQTT fan discovery, speed range, presets, oscillation, direction, templates, optimistic mode, and services
+steps:
+  - id: discover_full
+    mqtt:
+      topic: homeassistant/fan/bedroom/config
+      payload:
+        name: Bedroom Fan
+        unique_id: fan_full
+        state_topic: fan/bed/state
+        state_value_template: "{{ value_json.state }}"
+        command_topic: fan/bed/set
+        command_template: "PWR:{{ value }}"
+        percentage_state_topic: fan/bed/pct
+        percentage_value_template: "{{ value_json.speed }}"
+        percentage_command_topic: fan/bed/pct/set
+        percentage_command_template: "SPD:{{ value }}"
+        speed_range_min: 1
+        speed_range_max: 3
+        preset_mode_state_topic: fan/bed/preset
+        preset_mode_command_topic: fan/bed/preset/set
+        preset_modes: ["auto", "sleep"]
+        oscillation_state_topic: fan/bed/osc
+        oscillation_command_topic: fan/bed/osc/set
+        direction_state_topic: fan/bed/dir
+        direction_command_topic: fan/bed/dir/set
+  - id: discover_optimistic
+    mqtt:
+      topic: homeassistant/fan/desk/config
+      payload:
+        name: Desk Fan
+        unique_id: fan_opt
+        command_topic: fan/desk/set
+        percentage_command_topic: fan/desk/pct/set
+        speed_range_min: 1
+        speed_range_max: 4
+        preset_mode_command_topic: fan/desk/preset/set
+        preset_modes: ["breeze", "turbo"]
+        oscillation_command_topic: fan/desk/osc/set
+        direction_command_topic: fan/desk/dir/set
+  - id: discover_basic
+    mqtt:
+      topic: homeassistant/fan/basic/config
+      payload:
+        name: Basic Fan
+        unique_id: fan_basic
+        command_topic: fan/basic/set
+        state_topic: fan/basic/state
+  - id: full_state_on
+    mqtt: {topic: fan/bed/state, payload: '{"state":"ON"}'}
+  - id: full_pct_2
+    mqtt: {topic: fan/bed/pct, payload: '{"speed":2}'}
+  - id: full_pct_0
+    mqtt: {topic: fan/bed/pct, payload: '{"speed":0}'}
+  - id: full_pct_reset
+    mqtt: {topic: fan/bed/pct, payload: '{"speed":"None"}'}
+  - id: full_preset_sleep
+    mqtt: {topic: fan/bed/preset, payload: sleep}
+  - id: full_preset_invalid
+    mqtt: {topic: fan/bed/preset, payload: bogus}
+  - id: full_preset_reset
+    mqtt: {topic: fan/bed/preset, payload: "None"}
+  - id: full_osc_on
+    mqtt: {topic: fan/bed/osc, payload: oscillate_on}
+  - id: full_dir_reverse
+    mqtt: {topic: fan/bed/dir, payload: reverse}
+  - id: full_turn_on_with_pct_and_preset
+    rest:
+      method: POST
+      path: /api/services/fan/turn_on
+      body: {entity_id: fan.bedroom_fan, percentage: 67, preset_mode: auto}
+  - id: full_turn_on_pct_zero
+    rest:
+      method: POST
+      path: /api/services/fan/turn_on
+      body: {entity_id: fan.bedroom_fan, percentage: 0}
+  - id: full_set_pct_zero
+    rest:
+      method: POST
+      path: /api/services/fan/set_percentage
+      body: {entity_id: fan.bedroom_fan, percentage: 0}
+  - id: full_oscillate_off
+    rest:
+      method: POST
+      path: /api/services/fan/oscillate
+      body: {entity_id: fan.bedroom_fan, oscillating: false}
+  - id: full_set_direction
+    rest:
+      method: POST
+      path: /api/services/fan/set_direction
+      body: {entity_id: fan.bedroom_fan, direction: forward}
+  - id: opt_turn_on
+    rest:
+      method: POST
+      path: /api/services/fan/turn_on
+      body: {entity_id: fan.desk_fan, percentage: 50, preset_mode: breeze}
+  - id: opt_increase_speed
+    rest:
+      method: POST
+      path: /api/services/fan/increase_speed
+      body: {entity_id: fan.desk_fan}
+  - id: opt_decrease_speed_step
+    rest:
+      method: POST
+      path: /api/services/fan/decrease_speed
+      body: {entity_id: fan.desk_fan, percentage_step: 30}
+  - id: opt_oscillate
+    rest:
+      method: POST
+      path: /api/services/fan/oscillate
+      body: {entity_id: fan.desk_fan, oscillating: true}
+  - id: opt_direction
+    rest:
+      method: POST
+      path: /api/services/fan/set_direction
+      body: {entity_id: fan.desk_fan, direction: reverse}
+  - id: opt_toggle_off
+    rest:
+      method: POST
+      path: /api/services/fan/toggle
+      body: {entity_id: fan.desk_fan}
+  - id: opt_toggle_on
+    rest:
+      method: POST
+      path: /api/services/fan/toggle
+      body: {entity_id: fan.desk_fan}
+  - id: invalid_preset
+    rest:
+      method: POST
+      path: /api/services/fan/set_preset_mode
+      body: {entity_id: fan.desk_fan, preset_mode: invalid}
+  - id: unsupported_feature_speed
+    rest:
+      method: POST
+      path: /api/services/fan/set_percentage
+      body: {entity_id: fan.basic_fan, percentage: 50}

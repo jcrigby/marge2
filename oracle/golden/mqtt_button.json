@@ -1,0 +1,375 @@
+{
+ "metrics": {
+  "boot_s": 3.53,
+  "cpu_s": 3.33,
+  "idle_rss_mb": 234.8,
+  "peak_rss_mb": 235.3,
+  "step_max_ms": 15.93,
+  "step_median_ms": 8.76
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "e92ec5523affe6dc",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "MQTT Button"
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "button.mqtt_button",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "identify",
+     "friendly_name": "Reboot"
+    },
+    "context": {
+     "id": "ctx5",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "button.reboot",
+    "last_changed": "t1",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "device_class": "update",
+     "friendly_name": "Update"
+    },
+    "context": {
+     "id": "ctx1",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "button.update",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "dev/avail",
+       "command_template": "{\"cmd\":\"{{ value }}\",\"id\":\"{{ entity_id }}\"}",
+       "command_topic": "dev/reboot",
+       "device_class": "restart",
+       "name": "Reboot",
+       "payload_press": "DO_REBOOT",
+       "retain": true,
+       "unique_id": "btn1"
+      },
+      "topic": "homeassistant/button/reboot/config"
+     }
+    },
+    "events": [],
+    "id": "discover_restart",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "button.reboot",
+      "new_state": {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "dev/update",
+       "device_class": "update",
+       "unique_id": "btn2"
+      },
+      "topic": "homeassistant/button/fw/config"
+     }
+    },
+    "events": [],
+    "id": "discover_unnamed_update",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "button.update",
+      "new_state": {
+       "attributes": {
+        "device_class": "update",
+        "friendly_name": "Update"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.update",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "dev/plain",
+       "unique_id": "btn3"
+      },
+      "topic": "homeassistant/button/plain/config"
+     }
+    },
+    "events": [],
+    "id": "discover_unnamed_default",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "button.mqtt_button",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "MQTT Button"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.mqtt_button",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "button.reboot"
+      },
+      "method": "POST",
+      "path": "/api/services/button/press"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "button",
+       "service": "press",
+       "service_data": {
+        "entity_id": "button.reboot"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "press_while_unavailable",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "bogus": 1,
+       "entity_id": "button.reboot"
+      },
+      "method": "POST",
+      "path": "/api/services/button/press"
+     }
+    },
+    "events": [],
+    "id": "press_invalid_arg",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "dev/avail"
+     }
+    },
+    "events": [],
+    "id": "online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "button.reboot",
+      "new_state": {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "dev/avail",
+       "command_topic": "dev/reboot",
+       "device_class": "identify",
+       "name": "Reboot",
+       "unique_id": "btn1"
+      },
+      "topic": "homeassistant/button/reboot/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_class",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "button.reboot",
+      "new_state": {
+       "attributes": {
+        "device_class": "identify",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

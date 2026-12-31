@@ -1,0 +1,115 @@
+description: MQTT cover discovery, state/position/tilt topics, templates, optimistic mode, and services
+steps:
+  - id: discover_full
+    mqtt:
+      topic: homeassistant/cover/blind/config
+      payload:
+        name: Living Blind
+        unique_id: cov_full
+        device_class: blind
+        command_topic: blind/cmd
+        state_topic: blind/state
+        position_topic: blind/pos
+        set_position_topic: blind/pos/set
+        set_position_template: "P:{{ position }}:{{ value }}"
+        tilt_command_topic: blind/tilt/set
+        tilt_status_topic: blind/tilt
+        tilt_min: 0
+        tilt_max: 180
+        tilt_command_template: "T:{{ tilt_position }}:{{ value }}"
+  - id: discover_optimistic_nostop
+    mqtt:
+      topic: homeassistant/cover/gate/config
+      payload:
+        name: Yard Gate
+        unique_id: cov_opt
+        device_class: gate
+        command_topic: gate/cmd
+        payload_stop: null
+  - id: discover_pos_only
+    mqtt:
+      topic: homeassistant/cover/shade/config
+      payload:
+        name: Office Shade
+        unique_id: cov_pos
+        position_topic: shade/pos
+        set_position_topic: shade/pos/set
+        tilt_command_topic: shade/tilt/set
+  - id: full_opening
+    mqtt: {topic: blind/state, payload: opening}
+  - id: full_pos_50
+    mqtt: {topic: blind/pos, payload: "50"}
+  - id: full_stopped
+    mqtt: {topic: blind/state, payload: stopped}
+  - id: full_pos_0
+    mqtt: {topic: blind/pos, payload: "0"}
+  - id: full_stopped_closed
+    mqtt: {topic: blind/state, payload: stopped}
+  - id: full_tilt_90
+    mqtt: {topic: blind/tilt, payload: "90"}
+  - id: full_state_none
+    mqtt: {topic: blind/state, payload: "None"}
+  - id: full_open_cmd
+    rest:
+      method: POST
+      path: /api/services/cover/open_cover
+      body: {entity_id: cover.living_blind}
+  - id: full_stop_cmd
+    rest:
+      method: POST
+      path: /api/services/cover/stop_cover
+      body: {entity_id: cover.living_blind}
+  - id: full_set_pos
+    rest:
+      method: POST
+      path: /api/services/cover/set_cover_position
+      body: {entity_id: cover.living_blind, position: 75}
+  - id: full_set_tilt
+    rest:
+      method: POST
+      path: /api/services/cover/set_cover_tilt_position
+      body: {entity_id: cover.living_blind, tilt_position: 50}
+  - id: full_close_tilt
+    rest:
+      method: POST
+      path: /api/services/cover/close_cover_tilt
+      body: {entity_id: cover.living_blind}
+  - id: full_open_tilt
+    rest:
+      method: POST
+      path: /api/services/cover/open_cover_tilt
+      body: {entity_id: cover.living_blind}
+  - id: full_stop_tilt
+    rest:
+      method: POST
+      path: /api/services/cover/stop_cover_tilt
+      body: {entity_id: cover.living_blind}
+  - id: opt_open
+    rest:
+      method: POST
+      path: /api/services/cover/open_cover
+      body: {entity_id: cover.yard_gate}
+  - id: opt_toggle_close
+    rest:
+      method: POST
+      path: /api/services/cover/toggle
+      body: {entity_id: cover.yard_gate}
+  - id: opt_toggle_open
+    rest:
+      method: POST
+      path: /api/services/cover/toggle
+      body: {entity_id: cover.yard_gate}
+  - id: opt_stop_unsupported
+    rest:
+      method: POST
+      path: /api/services/cover/stop_cover
+      body: {entity_id: cover.yard_gate}
+  - id: pos_json_msg
+    mqtt: {topic: shade/pos, payload: '{"position": 40, "tilt_position": 60}'}
+  - id: pos_zero
+    mqtt: {topic: shade/pos, payload: "0"}
+  - id: pos_toggle_tilt
+    rest:
+      method: POST
+      path: /api/services/cover/toggle_cover_tilt
+      body: {entity_id: cover.office_shade}

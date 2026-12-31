@@ -1,0 +1,2290 @@
+{
+ "metrics": {
+  "boot_s": 3.366,
+  "cpu_s": 4.36,
+  "idle_rss_mb": 289.7,
+  "peak_rss_mb": 290.3,
+  "step_max_ms": 21.36,
+  "step_median_ms": 8.31
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "53ef8c55ac14138d",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Basic Fan",
+     "supported_features": 48
+    },
+    "context": {
+     "id": "ctx2",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "fan.basic_fan",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "unknown"
+   },
+   {
+    "attributes": {
+     "direction": "reverse",
+     "friendly_name": "Bedroom Fan",
+     "oscillating": true,
+     "percentage": null,
+     "percentage_step": 33.333333333333336,
+     "preset_mode": null,
+     "preset_modes": [
+      "auto",
+      "sleep"
+     ],
+     "supported_features": 63
+    },
+    "context": {
+     "id": "ctx10",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "fan.bedroom_fan",
+    "last_changed": "t1",
+    "last_reported": "t8",
+    "last_updated": "t8",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "assumed_state": true,
+     "direction": "reverse",
+     "friendly_name": "Desk Fan",
+     "oscillating": true,
+     "percentage": 45,
+     "percentage_step": 25.0,
+     "preset_mode": "breeze",
+     "preset_modes": [
+      "breeze",
+      "turbo"
+     ],
+     "supported_features": 63
+    },
+    "context": {
+     "id": "ctx22",
+     "parent_id": null,
+     "user_id": "<user>"
+    },
+    "entity_id": "fan.desk_fan",
+    "last_changed": "t9",
+    "last_reported": "t9",
+    "last_updated": "t9",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_template": "PWR:{{ value }}",
+       "command_topic": "fan/bed/set",
+       "direction_command_topic": "fan/bed/dir/set",
+       "direction_state_topic": "fan/bed/dir",
+       "name": "Bedroom Fan",
+       "oscillation_command_topic": "fan/bed/osc/set",
+       "oscillation_state_topic": "fan/bed/osc",
+       "percentage_command_template": "SPD:{{ value }}",
+       "percentage_command_topic": "fan/bed/pct/set",
+       "percentage_state_topic": "fan/bed/pct",
+       "percentage_value_template": "{{ value_json.speed }}",
+       "preset_mode_command_topic": "fan/bed/preset/set",
+       "preset_mode_state_topic": "fan/bed/preset",
+       "preset_modes": [
+        "auto",
+        "sleep"
+       ],
+       "speed_range_max": 3,
+       "speed_range_min": 1,
+       "state_topic": "fan/bed/state",
+       "state_value_template": "{{ value_json.state }}",
+       "unique_id": "fan_full"
+      },
+      "topic": "homeassistant/fan/bedroom/config"
+     }
+    },
+    "events": [],
+    "id": "discover_full",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "fan/desk/set",
+       "direction_command_topic": "fan/desk/dir/set",
+       "name": "Desk Fan",
+       "oscillation_command_topic": "fan/desk/osc/set",
+       "percentage_command_topic": "fan/desk/pct/set",
+       "preset_mode_command_topic": "fan/desk/preset/set",
+       "preset_modes": [
+        "breeze",
+        "turbo"
+       ],
+       "speed_range_max": 4,
+       "speed_range_min": 1,
+       "unique_id": "fan_opt"
+      },
+      "topic": "homeassistant/fan/desk/config"
+     }
+    },
+    "events": [],
+    "id": "discover_optimistic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": null,
+        "percentage_step": 25.0,
+        "preset_mode": null,
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "fan/basic/set",
+       "name": "Basic Fan",
+       "state_topic": "fan/basic/state",
+       "unique_id": "fan_basic"
+      },
+      "topic": "homeassistant/fan/basic/config"
+     }
+    },
+    "events": [],
+    "id": "discover_basic",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.basic_fan",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Basic Fan",
+        "supported_features": 48
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.basic_fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"state\":\"ON\"}",
+      "topic": "fan/bed/state"
+     }
+    },
+    "events": [],
+    "id": "full_state_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"speed\":2}",
+      "topic": "fan/bed/pct"
+     }
+    },
+    "events": [],
+    "id": "full_pct_2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": 66,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"speed\":0}",
+      "topic": "fan/bed/pct"
+     }
+    },
+    "events": [],
+    "id": "full_pct_0",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": 0,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": 66,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"speed\":\"None\"}",
+      "topic": "fan/bed/pct"
+     }
+    },
+    "events": [],
+    "id": "full_pct_reset",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": 0,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "sleep",
+      "topic": "fan/bed/preset"
+     }
+    },
+    "events": [],
+    "id": "full_preset_sleep",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": "sleep",
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "bogus",
+      "topic": "fan/bed/preset"
+     }
+    },
+    "events": [],
+    "id": "full_preset_invalid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "None",
+      "topic": "fan/bed/preset"
+     }
+    },
+    "events": [],
+    "id": "full_preset_reset",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": "sleep",
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "oscillate_on",
+      "topic": "fan/bed/osc"
+     }
+    },
+    "events": [],
+    "id": "full_osc_on",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": true,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": false,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "reverse",
+      "topic": "fan/bed/dir"
+     }
+    },
+    "events": [],
+    "id": "full_dir_reverse",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "fan.bedroom_fan",
+      "new_state": {
+       "attributes": {
+        "direction": "reverse",
+        "friendly_name": "Bedroom Fan",
+        "oscillating": true,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "direction": null,
+        "friendly_name": "Bedroom Fan",
+        "oscillating": true,
+        "percentage": null,
+        "percentage_step": 33.333333333333336,
+        "preset_mode": null,
+        "preset_modes": [
+         "auto",
+         "sleep"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.bedroom_fan",
+       "last_changed": "t1",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.bedroom_fan",
+       "percentage": 67,
+       "preset_mode": "auto"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "fan.bedroom_fan",
+        "percentage": 67,
+        "preset_mode": "auto"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_turn_on_with_pct_and_preset",
+    "mqtt": [
+     {
+      "payload": "SPD:3",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/pct/set"
+     },
+     {
+      "payload": "auto",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/preset/set"
+     },
+     {
+      "payload": "PWR:ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.bedroom_fan",
+       "percentage": 0
+      },
+      "method": "POST",
+      "path": "/api/services/fan/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "fan.bedroom_fan",
+        "percentage": 0
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_turn_on_pct_zero",
+    "mqtt": [
+     {
+      "payload": "PWR:ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.bedroom_fan",
+       "percentage": 0
+      },
+      "method": "POST",
+      "path": "/api/services/fan/set_percentage"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "set_percentage",
+       "service_data": {
+        "entity_id": "fan.bedroom_fan",
+        "percentage": 0
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_pct_zero",
+    "mqtt": [
+     {
+      "payload": "SPD:0",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/pct/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.bedroom_fan",
+       "oscillating": false
+      },
+      "method": "POST",
+      "path": "/api/services/fan/oscillate"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "oscillate",
+       "service_data": {
+        "entity_id": "fan.bedroom_fan",
+        "oscillating": false
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_oscillate_off",
+    "mqtt": [
+     {
+      "payload": "oscillate_off",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/osc/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "direction": "forward",
+       "entity_id": "fan.bedroom_fan"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/set_direction"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "set_direction",
+       "service_data": {
+        "direction": "forward",
+        "entity_id": "fan.bedroom_fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "full_set_direction",
+    "mqtt": [
+     {
+      "payload": "forward",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/bed/dir/set"
+     }
+    ],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan",
+       "percentage": 50,
+       "preset_mode": "breeze"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "fan.desk_fan",
+        "percentage": 50,
+        "preset_mode": "breeze"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_turn_on",
+    "mqtt": [
+     {
+      "payload": "2",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/pct/set"
+     },
+     {
+      "payload": "breeze",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/preset/set"
+     },
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": null,
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": null,
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": null,
+        "percentage_step": 25.0,
+        "preset_mode": null,
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": null,
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/increase_speed"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "increase_speed",
+       "service_data": {
+        "entity_id": "fan.desk_fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_increase_speed",
+    "mqtt": [
+     {
+      "payload": "3",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/pct/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 75,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 75,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 50,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan",
+       "percentage_step": 30
+      },
+      "method": "POST",
+      "path": "/api/services/fan/decrease_speed"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "decrease_speed",
+       "service_data": {
+        "entity_id": "fan.desk_fan",
+        "percentage_step": 30
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_decrease_speed_step",
+    "mqtt": [
+     {
+      "payload": "2",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/pct/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 75,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan",
+       "oscillating": true
+      },
+      "method": "POST",
+      "path": "/api/services/fan/oscillate"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "oscillate",
+       "service_data": {
+        "entity_id": "fan.desk_fan",
+        "oscillating": true
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_oscillate",
+    "mqtt": [
+     {
+      "payload": "oscillate_on",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/osc/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": null,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "direction": "reverse",
+       "entity_id": "fan.desk_fan"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/set_direction"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "set_direction",
+       "service_data": {
+        "direction": "reverse",
+        "entity_id": "fan.desk_fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_direction",
+    "mqtt": [
+     {
+      "payload": "reverse",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/dir/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": null,
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "fan.desk_fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_toggle_off",
+    "mqtt": [
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t3",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "fan.desk_fan"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "opt_toggle_on",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "fan/desk/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk_fan",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "direction": "reverse",
+        "friendly_name": "Desk Fan",
+        "oscillating": true,
+        "percentage": 45,
+        "percentage_step": 25.0,
+        "preset_mode": "breeze",
+        "preset_modes": [
+         "breeze",
+         "turbo"
+        ],
+        "supported_features": 63
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk_fan",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.desk_fan",
+       "preset_mode": "invalid"
+      },
+      "method": "POST",
+      "path": "/api/services/fan/set_preset_mode"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "set_preset_mode",
+       "service_data": {
+        "entity_id": "fan.desk_fan",
+        "preset_mode": "invalid"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "invalid_preset",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Preset mode invalid is not valid, valid preset modes are: breeze, turbo"
+     },
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "fan.basic_fan",
+       "percentage": 50
+      },
+      "method": "POST",
+      "path": "/api/services/fan/set_percentage"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "set_percentage",
+       "service_data": {
+        "entity_id": "fan.basic_fan",
+        "percentage": 50
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "unsupported_feature_speed",
+    "mqtt": [],
+    "response": {
+     "body": {
+      "message": "Entity fan.basic_fan does not support action fan.set_percentage"
+     },
+     "status": 400
+    },
+    "state_changes": []
+   }
+  ]
+ }
+}

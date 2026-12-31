@@ -84,6 +84,159 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
         }
         ("select", "select_first") => only(data, &[]).map(|_| Some(Call::SelectFirst)),
         ("select", _) => only(data, &[]).map(|_| Some(Call::SelectLast)),
+        ("button", "press") => only(data, &[]).map(|_| Some(Call::Press)),
+        ("fan", "turn_on") => {
+            only(data, &["percentage", "preset_mode"])?;
+            let percentage = match data.get("percentage") {
+                None => None,
+                Some(v) => Some(percentage_arg(v, "percentage")?),
+            };
+            let preset_mode = match data.get("preset_mode") {
+                None => None,
+                Some(v) => Some(
+                    text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['preset_mode']".into()))?,
+                ),
+            };
+            Ok(Some(Call::FanTurnOn { percentage, preset_mode }))
+        }
+        ("fan", "turn_off") => only(data, &[]).map(|_| Some(Call::TurnOff(Params::default()))),
+        ("fan", "toggle") => only(data, &[]).map(|_| Some(Call::Toggle(Params::default()))),
+        ("fan", "set_percentage") => {
+            only(data, &["percentage"])?;
+            let v = data.get("percentage").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['percentage']".into()))?;
+            Ok(Some(Call::FanSetPercentage(percentage_arg(v, "percentage")?)))
+        }
+        ("fan", "increase_speed" | "decrease_speed") => {
+            only(data, &["percentage_step"])?;
+            let step = match data.get("percentage_step") {
+                None => None,
+                Some(v) => Some(percentage_arg(v, "percentage_step")?),
+            };
+            Ok(Some(if service == "increase_speed" { Call::FanIncreaseSpeed(step) } else { Call::FanDecreaseSpeed(step) }))
+        }
+        ("fan", "oscillate") => {
+            only(data, &["oscillating"])?;
+            let v = data.get("oscillating").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['oscillating']".into()))?;
+            let osc = boolean(v).ok_or_else(|| ServiceError::Invalid("invalid boolean value for dictionary value @ data['oscillating']".into()))?;
+            Ok(Some(Call::FanOscillate(osc)))
+        }
+        ("fan", "set_direction") => {
+            only(data, &["direction"])?;
+            let v = data.get("direction").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['direction']".into()))?;
+            let dir = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['direction']".into()))?;
+            Ok(Some(Call::FanSetDirection(dir)))
+        }
+        ("fan", "set_preset_mode") => {
+            only(data, &["preset_mode"])?;
+            let v = data.get("preset_mode").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['preset_mode']".into()))?;
+            let pm = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['preset_mode']".into()))?;
+            Ok(Some(Call::FanSetPresetMode(pm)))
+        }
+        ("cover", "open_cover") => {
+            only(data, &["speed"])?;
+            if let Some(v) = data.get("speed")
+                && text(v).is_none()
+            {
+                return Err(ServiceError::Invalid("string value is None for dictionary value @ data['speed']".into()));
+            }
+            Ok(Some(Call::OpenCover))
+        }
+        ("cover", "close_cover") => {
+            only(data, &["speed"])?;
+            if let Some(v) = data.get("speed")
+                && text(v).is_none()
+            {
+                return Err(ServiceError::Invalid("string value is None for dictionary value @ data['speed']".into()));
+            }
+            Ok(Some(Call::CloseCover))
+        }
+        ("cover", "stop_cover") => only(data, &[]).map(|_| Some(Call::StopCover)),
+        ("cover", "toggle") => only(data, &[]).map(|_| Some(Call::Toggle(Params::default()))),
+        ("cover", "set_cover_position") => {
+            only(data, &["position", "speed"])?;
+            if let Some(v) = data.get("speed")
+                && text(v).is_none()
+            {
+                return Err(ServiceError::Invalid("string value is None for dictionary value @ data['speed']".into()));
+            }
+            let v = data.get("position").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['position']".into()))?;
+            Ok(Some(Call::SetCoverPosition(percentage_arg(v, "position")?)))
+        }
+        ("cover", "open_cover_tilt") => only(data, &[]).map(|_| Some(Call::OpenCoverTilt)),
+        ("cover", "close_cover_tilt") => only(data, &[]).map(|_| Some(Call::CloseCoverTilt)),
+        ("cover", "stop_cover_tilt") => only(data, &[]).map(|_| Some(Call::StopCoverTilt)),
+        ("cover", "set_cover_tilt_position") => {
+            only(data, &["tilt_position"])?;
+            let v = data.get("tilt_position").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['tilt_position']".into()))?;
+            Ok(Some(Call::SetCoverTiltPosition(percentage_arg(v, "tilt_position")?)))
+        }
+        ("cover", "toggle_cover_tilt") => only(data, &[]).map(|_| Some(Call::ToggleCoverTilt)),
+        ("climate", "set_hvac_mode") => {
+            only(data, &["hvac_mode"])?;
+            let v = data.get("hvac_mode").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['hvac_mode']".into()))?;
+            let m = hvac_mode_arg(v)?;
+            Ok(Some(Call::SetHvacMode(m)))
+        }
+        ("climate", "set_temperature") => {
+            only(data, &["temperature", "target_temp_low", "target_temp_high", "hvac_mode"])?;
+            let temperature = match data.get("temperature") {
+                None => None,
+                Some(v) => Some(float_arg(v, "temperature")?),
+            };
+            let target_temp_low = match data.get("target_temp_low") {
+                None => None,
+                Some(v) => Some(float_arg(v, "target_temp_low")?),
+            };
+            let target_temp_high = match data.get("target_temp_high") {
+                None => None,
+                Some(v) => Some(float_arg(v, "target_temp_high")?),
+            };
+            let hvac_mode = match data.get("hvac_mode") {
+                None => None,
+                Some(v) => Some(hvac_mode_arg(v)?),
+            };
+            if temperature.is_none() && target_temp_low.is_none() && target_temp_high.is_none() {
+                return Err(ServiceError::Invalid("must contain at least one of temperature, target_temp_high, target_temp_low.".into()));
+            }
+            if temperature.is_some() && (target_temp_low.is_some() || target_temp_high.is_some()) {
+                return Err(ServiceError::Invalid("two or more values in the same group of exclusion 'temperature'".into()));
+            }
+            if target_temp_low.is_some() != target_temp_high.is_some() {
+                return Err(ServiceError::Invalid("some but not all values in the same group of inclusion 'temperature'".into()));
+            }
+            Ok(Some(Call::SetTemperature { temperature, target_temp_low, target_temp_high, hvac_mode }))
+        }
+        ("climate", "set_humidity") => {
+            only(data, &["humidity"])?;
+            let v = data.get("humidity").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['humidity']".into()))?;
+            let h = int_arg(v, "humidity")?;
+            Ok(Some(Call::SetHumidity(h)))
+        }
+        ("climate", "set_fan_mode") => {
+            only(data, &["fan_mode"])?;
+            let v = data.get("fan_mode").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['fan_mode']".into()))?;
+            let m = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['fan_mode']".into()))?;
+            Ok(Some(Call::SetFanMode(m)))
+        }
+        ("climate", "set_swing_mode") => {
+            only(data, &["swing_mode"])?;
+            let v = data.get("swing_mode").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['swing_mode']".into()))?;
+            let m = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['swing_mode']".into()))?;
+            Ok(Some(Call::SetSwingMode(m)))
+        }
+        ("climate", "set_swing_horizontal_mode") => {
+            only(data, &["swing_horizontal_mode"])?;
+            let v = data.get("swing_horizontal_mode").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['swing_horizontal_mode']".into()))?;
+            let m = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['swing_horizontal_mode']".into()))?;
+            Ok(Some(Call::SetSwingHorizontalMode(m)))
+        }
+        ("climate", "set_preset_mode") => {
+            only(data, &["preset_mode"])?;
+            let v = data.get("preset_mode").ok_or_else(|| ServiceError::Invalid("required key not provided @ data['preset_mode']".into()))?;
+            let m = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['preset_mode']".into()))?;
+            Ok(Some(Call::SetPresetMode(m)))
+        }
+        ("climate", "turn_on" | "turn_off" | "toggle") => only(data, &[]).map(|_| on_off(Params::default())),
         ("automation", "turn_on" | "toggle") => only(data, &[]).map(|_| None),
         ("automation", "turn_off") => {
             only(data, &["stop_actions"])?;
@@ -119,6 +272,44 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
         ("script", _) => Ok(None),
         _ => Ok(None),
     }
+}
+
+fn int_arg(v: &Value, key: &str) -> Result<i64, ServiceError> {
+    let n = match v {
+        Value::Bool(b) => Some(*b as i64),
+        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.is_finite()).map(|f| f as i64)),
+        Value::String(s) => s.trim().parse::<i64>().ok(),
+        _ => None,
+    };
+    n.ok_or_else(|| ServiceError::Invalid(format!("expected int for dictionary value @ data['{key}']")))
+}
+
+fn percentage_arg(v: &Value, key: &str) -> Result<u8, ServiceError> {
+    let n = int_arg(v, key)?;
+    if !(0..=100).contains(&n) {
+        return Err(ServiceError::Invalid(format!("value must be between 0 and 100 for dictionary value @ data['{key}']")));
+    }
+    Ok(n as u8)
+}
+
+fn float_arg(v: &Value, key: &str) -> Result<f64, ServiceError> {
+    let n = match v {
+        Value::Bool(b) => Some(*b as i64 as f64),
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => py_float(s),
+        _ => None,
+    }
+    .filter(|f| f.is_finite());
+    n.ok_or_else(|| ServiceError::Invalid(format!("expected float for dictionary value @ data['{key}']")))
+}
+
+fn hvac_mode_arg(v: &Value) -> Result<String, ServiceError> {
+    let s = text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['hvac_mode']".into()))?;
+    const VALID: &[&str] = &["off", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
+    if !VALID.contains(&s.as_str()) {
+        return Err(ServiceError::Invalid(format!("value must be one of {VALID:?} for dictionary value @ data['hvac_mode']")));
+    }
+    Ok(s)
 }
 
 /// The oracle's `cv.string`: text, or a number or boolean as Python writes
@@ -223,9 +414,29 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
             _ => {}
         }
     }
+    if domain == "climate" && service == "set_temperature" {
+        let has = |k: &str| data.contains_key(k) || rendered.contains_key(k);
+        if !has("temperature") && !has("target_temp_low") && !has("target_temp_high") {
+            return Err(why(ServiceError::Invalid("must contain at least one of temperature, target_temp_high, target_temp_low.".into())));
+        }
+        if has("temperature") && (has("target_temp_low") || has("target_temp_high")) {
+            return Err(why(ServiceError::Invalid("two or more values in the same group of exclusion 'temperature'".into())));
+        }
+        if has("target_temp_low") != has("target_temp_high") {
+            return Err(why(ServiceError::Invalid("some but not all values in the same group of inclusion 'temperature'".into())));
+        }
+    }
     match validate(domain, service, &data) {
         // It is there, as a template.
         Err(ServiceError::Invalid(m)) if rendered.keys().any(|k| m == format!("required key not provided @ data['{k}']")) => Ok(()),
+        Err(ServiceError::Invalid(m))
+            if domain == "climate"
+                && service == "set_temperature"
+                && (m.starts_with("must contain at least one of temperature")
+                    || m.starts_with("some but not all values in the same group of inclusion 'temperature'")) =>
+        {
+            Ok(())
+        }
         checked => checked.map(drop).map_err(why),
     }
 }
@@ -236,6 +447,22 @@ fn exists_with(domain: &str, service: &str, has_script: impl FnOnce(&str) -> boo
         "number" => service == "set_value",
         "mqtt" => service == "publish",
         "select" => matches!(service, "select_option" | "select_first" | "select_last" | "select_next" | "select_previous"),
+        "button" => service == "press",
+        "fan" => matches!(
+            service,
+            "turn_on" | "turn_off" | "toggle" | "set_percentage" | "increase_speed" | "decrease_speed" | "oscillate" | "set_direction" | "set_preset_mode"
+        ),
+        "cover" => matches!(
+            service,
+            "open_cover" | "close_cover" | "stop_cover" | "toggle" | "set_cover_position"
+                | "open_cover_tilt" | "close_cover_tilt" | "stop_cover_tilt" | "set_cover_tilt_position" | "toggle_cover_tilt"
+        ),
+        "climate" => matches!(
+            service,
+            "set_hvac_mode" | "set_temperature" | "set_humidity" | "set_fan_mode"
+                | "set_swing_mode" | "set_swing_horizontal_mode" | "set_preset_mode"
+                | "turn_on" | "turn_off" | "toggle"
+        ),
         "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle" | "reload"),
         "script" => matches!(service, "turn_on" | "turn_off" | "toggle" | "reload") || has_script(service),
         _ => false,

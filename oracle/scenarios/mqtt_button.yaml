@@ -1,0 +1,48 @@
+description: MQTT button discovery, device classes, default names, availability, and service validation
+steps:
+  - id: discover_restart
+    mqtt:
+      topic: homeassistant/button/reboot/config
+      payload:
+        name: Reboot
+        unique_id: btn1
+        device_class: restart
+        command_topic: dev/reboot
+        payload_press: DO_REBOOT
+        command_template: '{"cmd":"{{ value }}","id":"{{ entity_id }}"}'
+        retain: true
+        availability_topic: dev/avail
+  - id: discover_unnamed_update
+    mqtt:
+      topic: homeassistant/button/fw/config
+      payload:
+        unique_id: btn2
+        device_class: update
+        command_topic: dev/update
+  - id: discover_unnamed_default
+    mqtt:
+      topic: homeassistant/button/plain/config
+      payload:
+        unique_id: btn3
+        command_topic: dev/plain
+  - id: press_while_unavailable
+    rest:
+      method: POST
+      path: /api/services/button/press
+      body: {entity_id: button.reboot}
+  - id: press_invalid_arg
+    rest:
+      method: POST
+      path: /api/services/button/press
+      body: {entity_id: button.reboot, bogus: 1}
+  - id: online
+    mqtt: {topic: dev/avail, payload: online}
+  - id: rediscover_class
+    mqtt:
+      topic: homeassistant/button/reboot/config
+      payload:
+        name: Reboot
+        unique_id: btn1
+        device_class: identify
+        command_topic: dev/reboot
+        availability_topic: dev/avail

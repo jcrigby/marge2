@@ -44,3 +44,4 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-25 | states written straight to JSON | 500x20 | 8.4 | 15.2 | 16.5 | 0.047 | 0.28 | 1.59 | 316.8 | 1.09 |
 | 2026-12-26 | templates in automations, mqtt.publish | 500x20 | 8.3 | 14.9 | 16.6 | 0.058 | 0.25 | 1.88 | 318.0 | 0.93 |
 | 2026-12-26 | templates in automations, mqtt.publish (repeat) | 500x20 | 8.6 | 15.0 | 16.4 | 0.051 | 0.24 | 1.55 | 315.8 | 0.96 |
+| 2026-12-31 | milestones 1-6 (automations, scripts, mqtt button/fan/cover/climate) | 500x20 | 9.9 | 16.6 | 17.8 | 0.066 | 0.3 | 2.35 | 295.5 | 1.16 |

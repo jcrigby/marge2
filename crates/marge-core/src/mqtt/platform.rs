@@ -77,6 +77,8 @@ pub struct Cx<'a> {
     /// The entity's own name, which command templates see.
     pub name: &'a Option<String>,
     pub qos: u8,
+    /// Current UTC ISO-8601 timestamp (used by `button.press`), supplied by the caller.
+    pub now: &'a str,
 }
 
 impl Cx<'_> {
@@ -87,6 +89,17 @@ impl Cx<'_> {
             return Some(Cow::Borrowed(payload));
         }
         self.templates.render_value(&format!("{}{suffix}", self.key), payload).ok().map(Cow::Owned)
+    }
+
+    /// [`read`](Self::read) with extra template variables (e.g. cover `config_attributes`).
+    pub fn read_with<'p>(&self, template: bool, suffix: &str, payload: &'p str, extra: Map<String, Value>) -> Option<Cow<'p, str>> {
+        if !template {
+            return Some(Cow::Borrowed(payload));
+        }
+        self.templates
+            .render_value_with(&format!("{}{suffix}", self.key), payload, extra)
+            .ok()
+            .map(Cow::Owned)
     }
 
     /// [`read`](Self::read), except that a template that cannot be rendered
@@ -103,9 +116,19 @@ impl Cx<'_> {
         self.templates.render_command(&format!("{}{suffix}", self.key), value, vars)
     }
 
+    /// A command sending `messages` with explicit `retain`.
+    pub fn send_raw(&self, retain: bool, messages: Vec<(String, String)>, write_state: bool, error: Option<String>) -> Command {
+        Command { messages, qos: self.qos, retain, write_state, error, refused: None }
+    }
+
+    /// A command refused before anything is sent, with the oracle's message.
+    pub fn refuse_raw(&self, message: String) -> Command {
+        Command { refused: Some(message), ..self.send_raw(false, vec![], false, None) }
+    }
+
     /// A command sending `messages` the way `commands` says.
     pub fn send(&self, commands: &Commands, messages: Vec<(String, String)>, write_state: bool, error: Option<String>) -> Command {
-        Command { messages, qos: self.qos, retain: commands.retain, write_state, error, refused: None }
+        self.send_raw(commands.retain, messages, write_state, error)
     }
 
     /// A command refused before anything is sent, with the oracle's message.
@@ -159,6 +182,11 @@ pub trait Platform: Sized {
         None
     }
 
+    /// Whether the entity advertises `assumed_state: true`.
+    fn assumed_state(&self) -> bool {
+        self.commands().is_some_and(|c| c.optimistic)
+    }
+
     /// Take over the state of the entity a re-sent discovery payload replaces.
     fn carry_over(&mut self, old: &Self, capabilities: &mut Map<String, Value>, fixed: &mut Map<String, Value>);
 
@@ -192,6 +220,13 @@ pub trait Platform: Sized {
 
     /// Set the part of the state a command may assume, all of it.
     fn set_assumed(&mut self, assumed: Self::Assumed);
+
+    /// Intermediate optimistic snapshots queued during a compound command
+    /// (such as `fan.turn_on` with percentage/preset or `climate.set_temperature`
+    /// with `hvac_mode`), written in order before the final assumed state.
+    fn take_intermediates(&mut self) -> Vec<Self::Assumed> {
+        vec![]
+    }
 
     /// Take on what a command assumed, `now`, as far as the domain does at
     /// `moment`; `was` is what the entity had before the command. By

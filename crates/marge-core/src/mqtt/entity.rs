@@ -1,7 +1,12 @@
 use std::borrow::Cow;
+use std::collections::VecDeque;
 
 use serde_json::{Map, Value, json};
 
+use super::button::Button;
+use super::climate::Climate;
+use super::cover::Cover;
+use super::fan::Fan;
 use super::fields::{Fields, scalar_text};
 use super::json_light::Crash;
 use super::light_entity::Light;
@@ -23,6 +28,10 @@ pub enum Kind {
     Light,
     Number,
     Select,
+    Button,
+    Fan,
+    Cover,
+    Climate,
 }
 
 /// Each kind with its domain's type: `by_kind!(kind, T => expr)` evaluates
@@ -36,6 +45,10 @@ macro_rules! by_kind {
             Kind::Light => { type $t = Light; $e }
             Kind::Number => { type $t = Number; $e }
             Kind::Select => { type $t = Select; $e }
+            Kind::Button => { type $t = Button; $e }
+            Kind::Fan => { type $t = Fan; $e }
+            Kind::Cover => { type $t = Cover; $e }
+            Kind::Climate => { type $t = Climate; $e }
         }
     };
 }
@@ -51,11 +64,18 @@ macro_rules! each {
             Domain::Light($d) => $e,
             Domain::Number($d) => $e,
             Domain::Select($d) => $e,
+            Domain::Button($d) => $e,
+            Domain::Fan($d) => $e,
+            Domain::Cover($d) => $e,
+            Domain::Climate($d) => $e,
         }
     };
 }
 
-const KINDS: [Kind; 6] = [Kind::Sensor, Kind::BinarySensor, Kind::Switch, Kind::Light, Kind::Number, Kind::Select];
+const KINDS: [Kind; 10] = [
+    Kind::Sensor, Kind::BinarySensor, Kind::Switch, Kind::Light, Kind::Number, Kind::Select,
+    Kind::Button, Kind::Fan, Kind::Cover, Kind::Climate,
+];
 
 /// JSON attributes a device may not set, whatever the entity. Read off the
 /// oracle by sending every one of them and seeing which came through.
@@ -86,6 +106,7 @@ impl Kind {
 const ABBREVIATIONS: &[(&str, &str)] = &[
     ("avty", "availability"), ("avty_mode", "availability_mode"), ("avty_t", "availability_topic"),
     ("avty_tpl", "availability_template"), ("bri_scl", "brightness_scale"), ("cmd_t", "command_topic"),
+    ("cmd_tpl", "command_template"),
     ("def_ent_id", "default_entity_id"), ("dev", "device"), ("dev_cla", "device_class"),
     ("en", "enabled_by_default"), ("ent_cat", "entity_category"), ("ic", "icon"),
     ("json_attr_t", "json_attributes_topic"), ("json_attr_tpl", "json_attributes_template"),
@@ -118,6 +139,58 @@ const ABBREVIATIONS: &[(&str, &str)] = &[
     ("b_tpl", "blue_template"), ("bri_tpl", "brightness_template"), ("clr_temp_tpl", "color_temp_template"),
     ("cmd_off_tpl", "command_off_template"), ("cmd_on_tpl", "command_on_template"), ("fx_tpl", "effect_template"),
     ("g_tpl", "green_template"), ("r_tpl", "red_template"), ("stat_tpl", "state_template"),
+    // Button.
+    ("pl_prs", "payload_press"),
+    // Fan.
+    ("dir_cmd_t", "direction_command_topic"), ("dir_cmd_tpl", "direction_command_template"),
+    ("dir_stat_t", "direction_state_topic"), ("dir_val_tpl", "direction_value_template"),
+    ("osc_cmd_t", "oscillation_command_topic"), ("osc_cmd_tpl", "oscillation_command_template"),
+    ("osc_stat_t", "oscillation_state_topic"), ("osc_val_tpl", "oscillation_value_template"),
+    ("pct_cmd_t", "percentage_command_topic"), ("pct_cmd_tpl", "percentage_command_template"),
+    ("pct_stat_t", "percentage_state_topic"), ("pct_val_tpl", "percentage_value_template"),
+    ("pl_osc_off", "payload_oscillation_off"), ("pl_osc_on", "payload_oscillation_on"),
+    ("pl_rst_pct", "payload_reset_percentage"), ("pl_rst_pr_mode", "payload_reset_preset_mode"),
+    ("pr_mode_cmd_t", "preset_mode_command_topic"), ("pr_mode_cmd_tpl", "preset_mode_command_template"),
+    ("pr_mode_stat_t", "preset_mode_state_topic"), ("pr_mode_val_tpl", "preset_mode_value_template"),
+    ("pr_modes", "preset_modes"), ("spd_rng_max", "speed_range_max"), ("spd_rng_min", "speed_range_min"),
+    // Cover.
+    ("clsd_tilt_pos", "closed_tilt_positions"), ("open_tilt_pos", "open_tilt_position"),
+    ("pl_cls", "payload_close"), ("pl_open", "payload_open"), ("pl_stop", "payload_stop"),
+    ("pl_stop_tilt", "payload_stop_tilt"), ("pos_clsd", "position_closed"), ("pos_open", "position_open"),
+    ("pos_t", "position_topic"), ("pos_tpl", "position_template"), ("set_pos_t", "set_position_topic"),
+    ("set_pos_tpl", "set_position_template"), ("stat_clsd", "state_closed"), ("stat_closing", "state_closing"),
+    ("stat_open", "state_open"), ("stat_opening", "state_opening"), ("stat_stopped", "state_stopped"),
+    ("tilt_clsd_val", "tilt_closed_value"), ("tilt_cmd_t", "tilt_command_topic"),
+    ("tilt_cmd_tpl", "tilt_command_template"), ("tilt_end_ang", "tilt_end_angle"),
+    ("tilt_opnd_val", "tilt_opened_value"), ("tilt_opt", "tilt_optimistic"),
+    ("tilt_status_t", "tilt_status_topic"), ("tilt_status_tpl", "tilt_status_template"),
+    ("tilt_strt_ang", "tilt_start_angle"),
+    // Climate.
+    ("act_t", "action_topic"), ("act_tpl", "action_template"),
+    ("curr_hum_t", "current_humidity_topic"), ("curr_hum_tpl", "current_humidity_template"),
+    ("curr_temp_t", "current_temperature_topic"), ("curr_temp_tpl", "current_temperature_template"),
+    ("fan_mode_cmd_t", "fan_mode_command_topic"), ("fan_mode_cmd_tpl", "fan_mode_command_template"),
+    ("fan_mode_stat_t", "fan_mode_state_topic"), ("fan_mode_stat_tpl", "fan_mode_state_template"),
+    ("hum_cmd_t", "target_humidity_command_topic"), ("hum_cmd_tpl", "target_humidity_command_template"),
+    ("hum_stat_t", "target_humidity_state_topic"), ("hum_state_tpl", "target_humidity_state_template"),
+    ("init", "initial"), ("max_hum", "max_humidity"), ("min_hum", "min_humidity"),
+    ("mode_cmd_t", "mode_command_topic"), ("mode_cmd_tpl", "mode_command_template"),
+    ("mode_stat_t", "mode_state_topic"), ("mode_stat_tpl", "mode_state_template"),
+    ("pow_cmd_t", "power_command_topic"), ("pow_cmd_tpl", "power_command_template"),
+    ("swing_h_mode_cmd_t", "swing_horizontal_mode_command_topic"),
+    ("swing_h_mode_cmd_tpl", "swing_horizontal_mode_command_template"),
+    ("swing_h_mode_stat_t", "swing_horizontal_mode_state_topic"),
+    ("swing_h_mode_stat_tpl", "swing_horizontal_mode_state_template"),
+    ("swing_h_modes", "swing_horizontal_modes"),
+    ("swing_mode_cmd_t", "swing_mode_command_topic"), ("swing_mode_cmd_tpl", "swing_mode_command_template"),
+    ("swing_mode_stat_t", "swing_mode_state_topic"), ("swing_mode_stat_tpl", "swing_mode_state_template"),
+    ("temp_cmd_t", "temperature_command_topic"), ("temp_cmd_tpl", "temperature_command_template"),
+    ("temp_hi_cmd_t", "temperature_high_command_topic"), ("temp_hi_cmd_tpl", "temperature_high_command_template"),
+    ("temp_hi_stat_t", "temperature_high_state_topic"), ("temp_hi_stat_tpl", "temperature_high_state_template"),
+    ("temp_lo_cmd_t", "temperature_low_command_topic"), ("temp_lo_cmd_tpl", "temperature_low_command_template"),
+    ("temp_lo_stat_t", "temperature_low_state_topic"), ("temp_lo_stat_tpl", "temperature_low_state_template"),
+    ("temp_stat_t", "temperature_state_topic"), ("temp_stat_tpl", "temperature_state_template"),
+    ("temp_unit", "temperature_unit"),
 ];
 
 const DEVICE_ABBREVIATIONS: &[(&str, &str)] = &[
@@ -199,6 +272,15 @@ fn template_variables(key: &str) -> Vec<&'static str> {
     if key == "command_off_template" {
         return vec!["value", "entity_id", "name", "state", "transition"];
     }
+    if key == "set_position_template" {
+        return vec!["value", "entity_id", "name", "position", "position_open", "position_closed", "tilt_min", "tilt_max"];
+    }
+    if key == "tilt_command_template" {
+        return vec!["value", "entity_id", "name", "tilt_position", "position_open", "position_closed", "tilt_min", "tilt_max"];
+    }
+    if key == "position_template" || key == "tilt_status_template" {
+        return vec!["value", "value_json", "position_open", "position_closed", "tilt_min", "tilt_max"];
+    }
     if key != "command_template" && !key.ends_with("_command_template") {
         return vec!["value", "value_json"];
     }
@@ -277,6 +359,10 @@ pub enum Domain {
     Light(Box<Light>),
     Number(Number),
     Select(Select),
+    Button(Button),
+    Fan(Box<Fan>),
+    Cover(Box<Cover>),
+    Climate(Box<Climate>),
 }
 
 impl Domain {
@@ -288,6 +374,10 @@ impl Domain {
             Domain::Light(_) => Kind::Light,
             Domain::Number(_) => Kind::Number,
             Domain::Select(_) => Kind::Select,
+            Domain::Button(_) => Kind::Button,
+            Domain::Fan(_) => Kind::Fan,
+            Domain::Cover(_) => Kind::Cover,
+            Domain::Climate(_) => Kind::Climate,
         }
     }
 
@@ -299,6 +389,10 @@ impl Domain {
             Kind::Light => Domain::Light(Box::new(Light::parse(f, p)?)),
             Kind::Number => Domain::Number(Number::parse(f, p)?),
             Kind::Select => Domain::Select(Select::parse(f, p)?),
+            Kind::Button => Domain::Button(Button::parse(f, p)?),
+            Kind::Fan => Domain::Fan(Box::new(Fan::parse(f, p)?)),
+            Kind::Cover => Domain::Cover(Box::new(Cover::parse(f, p)?)),
+            Kind::Climate => Domain::Climate(Box::new(Climate::parse(f, p)?)),
         })
     }
 
@@ -318,6 +412,10 @@ impl Domain {
         each!(self, d => d.commands())
     }
 
+    fn assumed_state(&self) -> bool {
+        each!(self, d => d.assumed_state())
+    }
+
     /// Take over `old`'s state; nothing is carried between domains.
     fn carry_over(&mut self, old: &Domain, capabilities: &mut Map<String, Value>, fixed: &mut Map<String, Value>) {
         match (self, old) {
@@ -327,6 +425,10 @@ impl Domain {
             (Domain::Light(d), Domain::Light(o)) => d.carry_over(o, capabilities, fixed),
             (Domain::Number(d), Domain::Number(o)) => d.carry_over(o, capabilities, fixed),
             (Domain::Select(d), Domain::Select(o)) => d.carry_over(o, capabilities, fixed),
+            (Domain::Button(d), Domain::Button(o)) => d.carry_over(o, capabilities, fixed),
+            (Domain::Fan(d), Domain::Fan(o)) => d.carry_over(o, capabilities, fixed),
+            (Domain::Cover(d), Domain::Cover(o)) => d.carry_over(o, capabilities, fixed),
+            (Domain::Climate(d), Domain::Climate(o)) => d.carry_over(o, capabilities, fixed),
             _ => {}
         }
     }
@@ -364,21 +466,27 @@ macro_rules! assumed_parts {
         /// The part of an entity's state a command may assume, for any domain.
         #[derive(Clone, Debug)]
         enum Held {
-            $($v(<$t as Platform>::Assumed),)*
+            $($v(Box<<$t as Platform>::Assumed>),)*
         }
 
         impl Domain {
             fn held(&self) -> Held {
                 match self {
-                    $(Domain::$v(d) => Held::$v(d.assumed()),)*
+                    $(Domain::$v(d) => Held::$v(Box::new(d.assumed())),)*
                 }
             }
 
             fn put_held(&mut self, held: Held) {
                 match (self, held) {
-                    $((Domain::$v(d), Held::$v(h)) => d.set_assumed(h),)*
+                    $((Domain::$v(d), Held::$v(h)) => d.set_assumed(*h),)*
                     // An entity's domain never changes: its discovery id names it.
                     _ => {}
+                }
+            }
+
+            fn take_intermediates(&mut self) -> VecDeque<Held> {
+                match self {
+                    $(Domain::$v(d) => d.take_intermediates().into_iter().map(|h| Held::$v(Box::new(h))).collect(),)*
                 }
             }
 
@@ -399,6 +507,10 @@ assumed_parts!(
     Light: Light,
     Number: Number,
     Select: Select,
+    Button: Button,
+    Fan: Fan,
+    Cover: Cover,
+    Climate: Climate,
 );
 
 /// A validated discovery payload: what every entity has, then its domain's
@@ -555,7 +667,7 @@ impl Config {
             }
             fixed.insert("icon".into(), json!(icon));
         }
-        if domain.commands().is_some_and(|c| c.optimistic) {
+        if domain.assumed_state() {
             fixed.insert("assumed_state".into(), Value::Bool(true));
         }
 
@@ -695,6 +807,8 @@ pub struct Command {
 pub struct Assumed {
     now: Held,
     was: Held,
+    /// Intermediate optimistic snapshots to write before `now`.
+    intermediates: VecDeque<Held>,
     /// The parts taken as the first message goes out have been.
     first_taken: bool,
 }
@@ -825,7 +939,7 @@ impl MqttEntity {
             accepted = true;
         }
         let Config { name, qos, domain, .. } = &mut self.config;
-        let cx = Cx { templates, key: template_key, entity_id: "", name, qos: *qos };
+        let cx = Cx { templates, key: template_key, entity_id: "", name, qos: *qos, now: "" };
         accepted |= domain.on_message(topic, payload, &cx);
         if self.config.json_attributes_topic.as_deref().is_some_and(|t| topic_matches(t, topic)) {
             accepted |= self.on_attributes(payload, templates, template_key);
@@ -868,11 +982,24 @@ impl MqttEntity {
         template_key: &str,
         entity_id: &str,
     ) -> Result<Option<Command>, Crash> {
+        self.command_with_at(call, templates, template_key, entity_id, "")
+    }
+
+    /// [`command_with`](Self::command_with), passing the current UTC ISO-8601
+    /// timestamp `now` (used by stateless timestamp entities like `button`).
+    pub fn command_with_at(
+        &mut self,
+        call: &Call,
+        templates: &Templates,
+        template_key: &str,
+        entity_id: &str,
+        now: &str,
+    ) -> Result<Option<Command>, Crash> {
         if !self.available() {
             return Ok(None);
         }
         let Config { name, qos, domain, .. } = &mut self.config;
-        domain.command(call, &Cx { templates, key: template_key, entity_id, name, qos: *qos })
+        domain.command(call, &Cx { templates, key: template_key, entity_id, name, qos: *qos, now })
     }
 
     /// [`command_with`](Self::command_with), except that what an optimistic
@@ -887,16 +1014,30 @@ impl MqttEntity {
         template_key: &str,
         entity_id: &str,
     ) -> Result<Option<(Command, Option<Assumed>)>, Crash> {
+        self.command_held_at(call, templates, template_key, entity_id, "")
+    }
+
+    /// [`command_held`](Self::command_held), passing the current UTC ISO-8601
+    /// timestamp `now`.
+    pub fn command_held_at(
+        &mut self,
+        call: &Call,
+        templates: &Templates,
+        template_key: &str,
+        entity_id: &str,
+        now_ts: &str,
+    ) -> Result<Option<(Command, Option<Assumed>)>, Crash> {
         let was = self.config.domain.held();
-        let Some(command) = self.command_with(call, templates, template_key, entity_id)? else {
+        let Some(command) = self.command_with_at(call, templates, template_key, entity_id, now_ts)? else {
             return Ok(None);
         };
+        let intermediates = self.config.domain.take_intermediates();
         if !command.write_state {
             return Ok(Some((command, None)));
         }
         let now = self.config.domain.held();
         self.config.domain.put_held(was.clone());
-        Ok(Some((command, Some(Assumed { now, was, first_taken: false }))))
+        Ok(Some((command, Some(Assumed { now, was, intermediates, first_taken: false }))))
     }
 
     /// Take on what the entity showed before a restart: its state and
@@ -939,6 +1080,17 @@ impl MqttEntity {
     pub fn assume_sent(&mut self, assumed: &mut Assumed) {
         if !std::mem::replace(&mut assumed.first_taken, true) {
             self.config.domain.take_held(&assumed.now, &assumed.was, Moment::FirstSent);
+        }
+    }
+
+    /// Apply the next intermediate optimistic snapshot, if any. Returns true
+    /// when a snapshot was applied and should be written as a state change.
+    pub fn apply_intermediate(&mut self, assumed: &mut Assumed) -> bool {
+        if let Some(step) = assumed.intermediates.pop_front() {
+            self.config.domain.take_held(&step, &assumed.was, Moment::AllSent);
+            true
+        } else {
+            false
         }
     }
 

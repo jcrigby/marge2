@@ -1,0 +1,164 @@
+description: MQTT climate discovery, modes, single/range setpoints, humidity, fan/swing/preset, power, optimistic mode, and services
+steps:
+  - id: discover_full
+    mqtt:
+      topic: homeassistant/climate/main/config
+      payload:
+        name: Main HVAC
+        unique_id: clim_full
+        modes: ["off", "heat", "cool", "heat_cool"]
+        mode_state_topic: hvac/mode
+        mode_command_topic: hvac/mode/set
+        current_temperature_topic: hvac/curr_temp
+        temperature_state_topic: hvac/temp
+        temperature_command_topic: hvac/temp/set
+        temperature_low_state_topic: hvac/temp_lo
+        temperature_low_command_topic: hvac/temp_lo/set
+        temperature_high_state_topic: hvac/temp_hi
+        temperature_high_command_topic: hvac/temp_hi/set
+        action_topic: hvac/action
+        current_humidity_topic: hvac/curr_hum
+        target_humidity_state_topic: hvac/hum
+        target_humidity_command_topic: hvac/hum/set
+        min_humidity: 35
+        max_humidity: 80
+        fan_mode_state_topic: hvac/fan
+        fan_mode_command_topic: hvac/fan/set
+        swing_mode_state_topic: hvac/swing
+        swing_mode_command_topic: hvac/swing/set
+        swing_horizontal_mode_state_topic: hvac/swing_h
+        swing_horizontal_mode_command_topic: hvac/swing_h/set
+        preset_mode_state_topic: hvac/preset
+        preset_mode_command_topic: hvac/preset/set
+        preset_modes: ["eco", "boost"]
+        power_command_topic: hvac/power/set
+        min_temp: 10
+        max_temp: 30
+        temp_step: 0.5
+        precision: 0.5
+  - id: discover_opt
+    mqtt:
+      topic: homeassistant/climate/study/config
+      payload:
+        name: Study Heater
+        unique_id: clim_opt
+        modes: ["off", "heat", "cool", "heat_cool"]
+        mode_command_topic: study/mode/set
+        temperature_command_topic: study/temp/set
+        temperature_low_command_topic: study/temp_lo/set
+        temperature_high_command_topic: study/temp_hi/set
+        fan_mode_command_topic: study/fan/set
+        swing_mode_command_topic: study/swing/set
+        preset_mode_command_topic: study/preset/set
+        preset_modes: ["eco"]
+  - id: full_updates
+    mqtt: {topic: hvac/mode, payload: heat}
+  - id: full_curr_temp
+    mqtt: {topic: hvac/curr_temp, payload: "21.4"}
+  - id: full_target_temp
+    mqtt: {topic: hvac/temp, payload: "22.5"}
+  - id: full_action
+    mqtt: {topic: hvac/action, payload: heating}
+  - id: full_curr_hum
+    mqtt: {topic: hvac/curr_hum, payload: "48"}
+  - id: full_target_hum
+    mqtt: {topic: hvac/hum, payload: "50"}
+  - id: full_fan
+    mqtt: {topic: hvac/fan, payload: high}
+  - id: full_swing
+    mqtt: {topic: hvac/swing, payload: "on"}
+  - id: full_swing_h
+    mqtt: {topic: hvac/swing_h, payload: "on"}
+  - id: full_preset
+    mqtt: {topic: hvac/preset, payload: eco}
+  - id: full_preset_none
+    mqtt: {topic: hvac/preset, payload: "None"}
+  - id: full_range_lo
+    mqtt: {topic: hvac/temp_lo, payload: "19"}
+  - id: full_range_hi
+    mqtt: {topic: hvac/temp_hi, payload: "24"}
+  - id: full_set_temp_range
+    rest:
+      method: POST
+      path: /api/services/climate/set_temperature
+      body: {entity_id: climate.main_hvac, target_temp_low: 18, target_temp_high: 25, hvac_mode: heat_cool}
+  - id: full_set_humidity
+    rest:
+      method: POST
+      path: /api/services/climate/set_humidity
+      body: {entity_id: climate.main_hvac, humidity: 55}
+  - id: full_set_fan
+    rest:
+      method: POST
+      path: /api/services/climate/set_fan_mode
+      body: {entity_id: climate.main_hvac, fan_mode: medium}
+  - id: full_set_swing
+    rest:
+      method: POST
+      path: /api/services/climate/set_swing_mode
+      body: {entity_id: climate.main_hvac, swing_mode: "off"}
+  - id: full_set_swing_h
+    rest:
+      method: POST
+      path: /api/services/climate/set_swing_horizontal_mode
+      body: {entity_id: climate.main_hvac, swing_horizontal_mode: "off"}
+  - id: full_set_preset
+    rest:
+      method: POST
+      path: /api/services/climate/set_preset_mode
+      body: {entity_id: climate.main_hvac, preset_mode: boost}
+  - id: full_turn_on_power
+    rest:
+      method: POST
+      path: /api/services/climate/turn_on
+      body: {entity_id: climate.main_hvac}
+  - id: full_turn_off_power
+    rest:
+      method: POST
+      path: /api/services/climate/turn_off
+      body: {entity_id: climate.main_hvac}
+  - id: opt_turn_on
+    rest:
+      method: POST
+      path: /api/services/climate/turn_on
+      body: {entity_id: climate.study_heater}
+  - id: opt_set_mode_heat
+    rest:
+      method: POST
+      path: /api/services/climate/set_hvac_mode
+      body: {entity_id: climate.study_heater, hvac_mode: heat}
+  - id: opt_set_temp
+    rest:
+      method: POST
+      path: /api/services/climate/set_temperature
+      body: {entity_id: climate.study_heater, temperature: 23}
+  - id: opt_set_range
+    rest:
+      method: POST
+      path: /api/services/climate/set_temperature
+      body: {entity_id: climate.study_heater, target_temp_low: 19, target_temp_high: 24, hvac_mode: heat_cool}
+  - id: opt_swap_back_heat
+    rest:
+      method: POST
+      path: /api/services/climate/set_hvac_mode
+      body: {entity_id: climate.study_heater, hvac_mode: heat}
+  - id: opt_toggle_off
+    rest:
+      method: POST
+      path: /api/services/climate/toggle
+      body: {entity_id: climate.study_heater}
+  - id: opt_toggle_on
+    rest:
+      method: POST
+      path: /api/services/climate/toggle
+      body: {entity_id: climate.study_heater}
+  - id: invalid_mode
+    rest:
+      method: POST
+      path: /api/services/climate/set_hvac_mode
+      body: {entity_id: climate.study_heater, hvac_mode: dry}
+  - id: temp_out_of_range
+    rest:
+      method: POST
+      path: /api/services/climate/set_temperature
+      body: {entity_id: climate.main_hvac, temperature: 50}

@@ -171,6 +171,16 @@ fn base(kind: Kind, wide: bool, flavour: u8) -> Value {
     let extra = match kind {
         Kind::Sensor | Kind::BinarySensor => json!({}),
         Kind::Switch | Kind::Number | Kind::Select => json!({"command_topic": "c", "options": ["a", "b"]}),
+        Kind::Button => {
+            v.as_object_mut().unwrap().remove("state_topic");
+            json!({"command_topic": "c"})
+        }
+        Kind::Fan => json!({"command_topic": "c", "percentage_command_topic": "c/p", "preset_mode_command_topic": "c/m", "preset_modes": ["a", "b"]}),
+        Kind::Cover => json!({"command_topic": "c", "position_topic": "p", "set_position_topic": "p/s", "tilt_command_topic": "t/s"}),
+        Kind::Climate => {
+            v.as_object_mut().unwrap().remove("state_topic");
+            json!({"mode_command_topic": "m/s", "mode_state_topic": "m", "temperature_command_topic": "t/s"})
+        }
         Kind::Light => match flavour {
             0 => json!({"command_topic": "c"}),
             1 => json!({"command_topic": "c", "brightness_command_topic": "c/b", "rgb_command_topic": "c/rgb",
@@ -204,7 +214,10 @@ const FIELDS: &[&str] = &[
     "white_command_topic", "effect_command_topic", "default_entity_id", "expire_after", "suggested_display_precision",
 ];
 
-const KINDS: &[Kind] = &[Kind::Sensor, Kind::BinarySensor, Kind::Switch, Kind::Number, Kind::Select, Kind::Light];
+const KINDS: &[Kind] = &[
+    Kind::Sensor, Kind::BinarySensor, Kind::Switch, Kind::Number, Kind::Select, Kind::Light,
+    Kind::Button, Kind::Fan, Kind::Cover, Kind::Climate,
+];
 
 const SERVICES: &[&str] = &[
     "turn_on", "turn_off", "toggle", "set_value", "select_option", "select_first", "select_last", "select_next",
