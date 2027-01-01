@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARGE // WASM Forth Studio</title>
+  <meta name="description" content="Write Home Assistant automations.yaml in the browser, compile via real marge-core in WebAssembly into an MFB1 Forth ROM, download the .mfb binary, and execute it live on a token-threaded Forth VM." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../">&larr; Visual Explainer</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a class="back-link" href="../house/">3-House Replay</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <div class="brand">
+          <span class="brand-title">MARGE // WASM FORTH STUDIO</span>
+          <span class="brand-sub">Real <code>marge-core</code> + <code>MFB1</code> VM in WebAssembly</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="preset-label" for="preset-select">
+          <span>Preset</span>
+          <select id="preset-select" aria-label="Automation YAML Preset">
+            <option value="motion-lamp">Motion Sensor -&gt; Hall Lamp</option>
+            <option value="overheat-fan">Porch Overheat Fan</option>
+            <option value="auto-off-restart">5-Min Auto-Off Delay (Restart)</option>
+            <option value="choose-night-mode">Branching Choose / Night Mode</option>
+          </select>
+        </label>
+
+        <span id="compile-badge" class="status-badge loading tabular">LOADING WASM...</span>
+
+        <button id="btn-download-mfb" class="primary" type="button" disabled>
+          Download .mfb ROM
+        </button>
+      </div>
+    </header>
+
+    <main class="bench-grid">
+      <!-- PANEL 1: Home Assistant automations.yaml Editor -->
+      <section class="panel" aria-label="Home Assistant YAML Editor">
+        <div class="panel-head">
+          <div class="panel-title-row">
+            <span class="panel-idx">01</span>
+            <h2>automations.yaml</h2>
+            <span class="tag tag-rust">marge-core</span>
+          </div>
+          <div class="panel-actions">
+            <span id="compile-ms" class="mono muted tabular">-- ms</span>
+            <button id="btn-reset-preset" type="button" title="Restore selected preset YAML">Reset</button>
+          </div>
+        </div>
+
+        <div class="editor-wrap">
+          <div id="editor-gutter" class="editor-gutter mono tabular" aria-hidden="true">1</div>
+          <textarea
+            id="yaml-editor"
+            class="yaml-editor mono"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            aria-label="Home Assistant automations.yaml source"
+          ></textarea>
+        </div>
+
+        <div id="compile-error" class="diag-box diag-error hidden" role="alert"></div>
+        <div id="compile-warnings" class="diag-box diag-warn hidden" role="status"></div>
+
+        <div class="panel-foot mono tabular">
+          <span>Autos: <strong id="stat-autos">0</strong></span>
+          <span>Triggers: <strong id="stat-triggers">0</strong></span>
+          <span>Strings: <strong id="stat-strings">0</strong></span>
+          <span>Bytecode: <strong id="stat-code-bytes">0 B</strong></span>
+        </div>
+      </section>
+
+      <!-- PANEL 2: Compiled Forth .fth + MFB1 ROM Anatomy -->
+      <section class="panel" aria-label="Compiled Forth Listing and MFB1 ROM Anatomy">
+        <div class="panel-head">
+          <div class="panel-title-row">
+            <span class="panel-idx">02</span>
+            <h2>Forth .fth &amp; MFB1 ROM</h2>
+            <span id="rom-total-pill" class="tag tag-forth tabular">0 B</span>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-copy-fth" type="button">Copy .fth</button>
+          </div>
+        </div>
+
+        <div class="rom-anatomy">
+          <div class="section-label-row">
+            <span class="section-label">MFB1 Binary Layout</span>
+            <span id="rom-ratio-label" class="mono muted tabular">Header · Strings · Autos · Triggers · Code</span>
+          </div>
+          <div id="rom-bar" class="rom-bar tabular" role="img" aria-label="MFB1 ROM byte breakdown"></div>
+          <div id="rom-legend" class="rom-legend mono tabular"></div>
+        </div>
+
+        <div class="fth-box">
+          <div class="sub-head mono">
+            <span>Compiled Token-Threaded Listing</span>
+            <span id="fth-lines-count" class="muted tabular">0 lines</span>
+          </div>
+          <pre id="fth-listing" class="fth-listing mono"></pre>
+        </div>
+
+        <details id="hexdump-details" class="hexdump-details">
+          <summary class="mono">
+            <span>Raw MFB1 Binary Hex Dump</span>
+            <span id="hexdump-size" class="muted tabular">0 bytes</span>
+          </summary>
+          <div id="hexdump-body" class="hexdump-body mono tabular"></div>
+        </details>
+      </section>
+
+      <!-- PANEL 3: Live WASM Forth VM Simulator -->
+      <section class="panel" aria-label="Live WASM Forth VM Simulator">
+        <div class="panel-head">
+          <div class="panel-title-row">
+            <span class="panel-idx">03</span>
+            <h2>Live WASM Forth VM</h2>
+            <span class="tag tag-ok">0 mallocs</span>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-reset-vm" type="button">Reset VM</button>
+          </div>
+        </div>
+
+        <!-- Virtual Clock + Time Travel -->
+        <div class="clock-bar">
+          <div class="clock-readout mono tabular">
+            <span class="clock-k">VM CLOCK</span>
+            <span id="vm-clock" class="clock-v">00:00.000</span>
+          </div>
+          <div class="clock-btns">
+            <button data-advance="10000" class="btn-time mono" type="button">+10s</button>
+            <button data-advance="60000" class="btn-time mono" type="button">+1m</button>
+            <button data-advance="300000" class="btn-time mono" type="button">+5m</button>
+          </div>
+        </div>
+
+        <!-- Telemetry Strip -->
+        <div class="telemetry-grid mono tabular">
+          <div class="tele-tile">
+            <span class="tele-k">Ops Executed</span>
+            <strong id="tele-ops" class="tele-v c-forth">0</strong>
+          </div>
+          <div class="tele-tile">
+            <span class="tele-k">Stack Peak</span>
+            <strong id="tele-stack" class="tele-v">0 / 32</strong>
+          </div>
+          <div class="tele-tile">
+            <span class="tele-k">VM Heap</span>
+            <strong class="tele-v c-ok">0 mallocs</strong>
+          </div>
+          <div class="tele-tile">
+            <span class="tele-k">MQTT Pubs</span>
+            <strong id="tele-mqtt" class="tele-v c-ha">0</strong>
+          </div>
+        </div>
+
+        <!-- Auto-Generated Virtual Entities & Events -->
+        <div class="sim-block">
+          <div class="sub-head mono">
+            <span>Virtual Entities &amp; Events (Auto-Discovered)</span>
+            <span id="entity-count" class="muted tabular">0 entities</span>
+          </div>
+          <div id="entity-controls" class="entity-controls"></div>
+        </div>
+
+        <!-- Active Delayed Tasks & Hold Timers -->
+        <div class="sim-block">
+          <div class="sub-head mono">
+            <span>Cooperative Forth Tasks &amp; Hold Timers</span>
+            <span id="task-count" class="muted tabular">0 active</span>
+          </div>
+          <div id="active-tasks" class="active-tasks mono tabular"></div>
+        </div>
+
+        <!-- Real-Time Forth Bytecode Execution Trace -->
+        <div class="sim-block trace-block">
+          <div class="sub-head mono">
+            <span>Bytecode Execution Trace</span>
+            <span id="trace-count" class="muted tabular">0 events</span>
+          </div>
+          <div id="trace-list" class="trace-list mono tabular"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2048 @@
+{
+ "recorded_at_utc": "2027-01-01T23:34:30Z",
+ "git_sha": "6570c19",
+ "ha_version": "2026.12.2",
+ "yaml": "automations:\n- id: hall_motion_lamp\n  alias: Hall motion lamp\n  triggers:\n  - trigger: state\n    entity_id: binary_sensor.hall_motion\n    to: 'on'\n  conditions:\n  - condition: state\n    entity_id: switch.hall_lamp\n    state: 'off'\n  actions:\n  - action: switch.turn_on\n    target:\n      entity_id: switch.hall_lamp\n- id: hall_lamp_auto_off\n  alias: Hall lamp auto-off\n  mode: restart\n  triggers:\n  - trigger: state\n    entity_id: binary_sensor.hall_motion\n    to: 'off'\n  conditions:\n  - condition: state\n    entity_id: switch.hall_lamp\n    state: 'on'\n  actions:\n  - delay: 00:05:00\n  - action: switch.turn_off\n    target:\n      entity_id: switch.hall_lamp\n- id: porch_overheat_fan\n  alias: Porch overheat fan\n  triggers:\n  - trigger: numeric_state\n    entity_id: sensor.porch_temp\n    above: 28\n  conditions:\n  - condition: state\n    entity_id: switch.porch_fan\n    state: 'off'\n  actions:\n  - action: switch.turn_on\n    target:\n      entity_id: switch.porch_fan\n- id: porch_cool_fan\n  alias: Porch cool fan off\n  triggers:\n  - trigger: numeric_state\n    entity_id: sensor.porch_temp\n    below: 24\n  conditions:\n  - condition: state\n    entity_id: switch.porch_fan\n    state: 'on'\n  actions:\n  - action: switch.turn_off\n    target:\n      entity_id: switch.porch_fan\n- id: morning_routine\n  alias: Morning routine\n  triggers:\n  - trigger: event\n    event_type: morning_wake\n  actions:\n  - action: switch.turn_on\n    target:\n      entity_id: switch.coffee_maker\n  - action: switch.turn_on\n    target:\n      entity_id: switch.living_lamp\n- id: goodnight_sweep\n  alias: Goodnight sweep\n  triggers:\n  - trigger: event\n    event_type: goodnight\n  actions:\n  - action: switch.turn_off\n    target:\n      entity_id: switch.hall_lamp\n  - action: switch.turn_off\n    target:\n      entity_id: switch.living_lamp\n  - action: switch.turn_off\n    target:\n      entity_id: switch.coffee_maker\n  - action: switch.turn_off\n    target:\n      entity_id: switch.porch_fan\n",
+ "forth_listing": "\\ Marge-Forth compiled automation image (MFB1)\n\\ Source: /tmp/forth-cc-52ad6zxb/automations.yaml\n\n\\ ------------------------------------------------------------\n\\ Automation #0: automation.hall_motion_lamp (alias: \"Hall motion lamp\", mode: single)\n\\   TRIGGER state binary_sensor.hall_motion from=\"*\" to=\"on\" hold=0ms\n: auto_0_cond  ( -- flag )  \\ @0x0000\n  S\" switch.hall_lamp\" S\" off\" STATE=\n;  \\ 6 bytes\n: auto_0_act   ( -- )       \\ @0x0006\n  S\" switch.turn_on\" S\" switch.hall_lamp\" SVC-CALL\n;  \\ 8 bytes\n\n\\ ------------------------------------------------------------\n\\ Automation #1: automation.hall_lamp_auto_off (alias: \"Hall lamp auto-off\", mode: restart)\n\\   TRIGGER state binary_sensor.hall_motion from=\"*\" to=\"off\" hold=0ms\n: auto_1_cond  ( -- flag )  \\ @0x000e\n  S\" switch.hall_lamp\" S\" on\" STATE=\n;  \\ 6 bytes\n: auto_1_act   ( -- )       \\ @0x0014\n  300000 MS-DELAY\n  S\" switch.turn_off\" S\" switch.hall_lamp\" SVC-CALL\n;  \\ 13 bytes\n\n\\ ------------------------------------------------------------\n\\ Automation #2: automation.porch_overheat_fan (alias: \"Porch overheat fan\", mode: single)\n\\   TRIGGER numeric_state sensor.porch_temp above=28.0 below=NaN\n: auto_2_cond  ( -- flag )  \\ @0x0021\n  S\" switch.porch_fan\" S\" off\" STATE=\n;  \\ 6 bytes\n: auto_2_act   ( -- )       \\ @0x0027\n  S\" switch.turn_on\" S\" switch.porch_fan\" SVC-CALL\n;  \\ 8 bytes\n\n\\ ------------------------------------------------------------\n\\ Automation #3: automation.porch_cool_fan_off (alias: \"Porch cool fan off\", mode: single)\n\\   TRIGGER numeric_state sensor.porch_temp above=NaN below=24.0\n: auto_3_cond  ( -- flag )  \\ @0x002f\n  S\" switch.porch_fan\" S\" on\" STATE=\n;  \\ 6 bytes\n: auto_3_act   ( -- )       \\ @0x0035\n  S\" switch.turn_off\" S\" switch.porch_fan\" SVC-CALL\n;  \\ 8 bytes\n\n\\ ------------------------------------------------------------\n\\ Automation #4: automation.morning_routine (alias: \"Morning routine\", mode: single)\n\\   TRIGGER event morning_wake\n: auto_4_act   ( -- )       \\ @0x003d\n  S\" switch.turn_on\" S\" switch.coffee_maker\" SVC-CALL\n  S\" switch.turn_on\" S\" switch.living_lamp\" SVC-CALL\n;  \\ 15 bytes\n\n\\ ------------------------------------------------------------\n\\ Automation #5: automation.goodnight_sweep (alias: \"Goodnight sweep\", mode: single)\n\\   TRIGGER event goodnight\n: auto_5_act   ( -- )       \\ @0x004c\n  S\" switch.turn_off\" S\" switch.hall_lamp\" SVC-CALL\n  S\" switch.turn_off\" S\" switch.living_lamp\" SVC-CALL\n  S\" switch.turn_off\" S\" switch.coffee_maker\" SVC-CALL\n  S\" switch.turn_off\" S\" switch.porch_fan\" SVC-CALL\n;  \\ 29 bytes\n\n\\ === Summary: 6 automations, 6 triggers, 105 bytecode bytes, 613 string pool bytes, 1006 total ROM bytes ===\n",
+ "forth_compile": {
+  "automations": 6,
+  "triggers": 6,
+  "strings": 31,
+  "code_bytes": 105,
+  "string_pool_bytes": 613,
+  "rom_total_bytes": 1006,
+  "warnings": []
+ },
+ "engines": {
+  "forth": {
+   "boot_ms": 24.88,
+   "initial_rss_mb": 1.07,
+   "binary_bytes": 55800,
+   "forth_stats": {
+    "engine": "marge-forth",
+    "binary_bytes": 55800,
+    "rss_kb": 1088,
+    "vm_arena_bytes": 423040,
+    "rom_total_bytes": 1006,
+    "rom_code_bytes": 105,
+    "rom_string_bytes": 613,
+    "ram_active_bytes": 40674,
+    "bare_metal_ram_bytes": 4462,
+    "entities_count": 13,
+    "mqtt_entities_count": 7,
+    "automations_count": 6,
+    "triggers_count": 6,
+    "active_tasks": 0,
+    "ops_executed": 4,
+    "stack_high_water": 1,
+    "state_changes": 20,
+    "events_fired": 0,
+    "mqtt_published": 5
+   },
+   "peak_rss_mb": 1.07,
+   "final_forth_stats": {
+    "engine": "marge-forth",
+    "binary_bytes": 55800,
+    "rss_kb": 1100,
+    "vm_arena_bytes": 423040,
+    "rom_total_bytes": 1006,
+    "rom_code_bytes": 105,
+    "rom_string_bytes": 613,
+    "ram_active_bytes": 40674,
+    "bare_metal_ram_bytes": 4462,
+    "entities_count": 13,
+    "mqtt_entities_count": 7,
+    "automations_count": 6,
+    "triggers_count": 6,
+    "active_tasks": 0,
+    "ops_executed": 52,
+    "stack_high_water": 1,
+    "state_changes": 72,
+    "events_fired": 13,
+    "mqtt_published": 22
+   }
+  },
+  "marge": {
+   "boot_ms": 19.59,
+   "initial_rss_mb": 21.43,
+   "binary_bytes": 19579656,
+   "forth_stats": null,
+   "peak_rss_mb": 21.75
+  },
+  "ha": {
+   "boot_ms": 2501.44,
+   "initial_rss_mb": 291.24,
+   "binary_bytes": 845344074,
+   "forth_stats": null,
+   "peak_rss_mb": 291.31
+  }
+ },
+ "initial_states": {
+  "forth": {
+   "automation.hall_motion_lamp": "on",
+   "automation.hall_lamp_auto_off": "on",
+   "automation.porch_overheat_fan": "on",
+   "automation.porch_cool_fan_off": "on",
+   "automation.morning_routine": "on",
+   "automation.goodnight_sweep": "on",
+   "binary_sensor.hall_motion": "off",
+   "binary_sensor.front_door": "off",
+   "sensor.porch_temp": "18.8",
+   "switch.hall_lamp": "off",
+   "switch.porch_fan": "off",
+   "switch.coffee_maker": "off",
+   "switch.living_lamp": "off"
+  },
+  "marge": {
+   "automation.porch_overheat_fan": "on",
+   "switch.living_lamp": "off",
+   "automation.morning_routine": "on",
+   "automation.hall_motion_lamp": "on",
+   "automation.porch_cool_fan_off": "on",
+   "binary_sensor.front_door": "off",
+   "sensor.porch_temp": "18.8",
+   "automation.goodnight_sweep": "on",
+   "switch.hall_lamp": "off",
+   "automation.hall_lamp_auto_off": "on",
+   "binary_sensor.hall_motion": "off",
+   "switch.porch_fan": "off",
+   "switch.coffee_maker": "off"
+  },
+  "ha": {
+   "automation.hall_motion_lamp": "on",
+   "automation.hall_lamp_auto_off": "on",
+   "automation.porch_overheat_fan": "on",
+   "automation.porch_cool_fan_off": "on",
+   "automation.morning_routine": "on",
+   "automation.goodnight_sweep": "on",
+   "binary_sensor.hall_motion": "off",
+   "binary_sensor.front_door": "off",
+   "sensor.porch_temp": "18.8",
+   "switch.hall_lamp": "off",
+   "switch.porch_fan": "off",
+   "switch.coffee_maker": "off",
+   "switch.living_lamp": "off"
+  }
+ },
+ "events": [
+  {
+   "id": "morning_wake",
+   "sim_min": 390,
+   "time_str": "06:30",
+   "title": "Morning Wake Routine",
+   "room": "kitchen",
+   "detail": "Event `morning_wake` fires \u2014 coffee maker and living room lamp switch ON.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 4.11,
+     "rss_mb": 291.24,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/kitchen/coffee/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 2.55,
+     "rss_mb": 21.48,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/kitchen/coffee/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 1.12,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/kitchen/coffee/set",
+       "payload": "ON"
+      },
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1096,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 7,
+      "stack_high_water": 1,
+      "state_changes": 24,
+      "events_fired": 2,
+      "mqtt_published": 7
+     }
+    }
+   }
+  },
+  {
+   "id": "morning_hall_motion",
+   "sim_min": 402,
+   "time_str": "06:42",
+   "title": "Morning Walk Down Hallway",
+   "room": "hallway",
+   "detail": "Hall motion sensor detects movement \u2014 `hall_motion_lamp` turns Hall Lamp ON.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.86,
+     "rss_mb": 291.24,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 3.18,
+     "rss_mb": 21.54,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.86,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 11,
+      "stack_high_water": 1,
+      "state_changes": 28,
+      "events_fired": 3,
+      "mqtt_published": 8
+     }
+    }
+   }
+  },
+  {
+   "id": "morning_hall_clear",
+   "sim_min": 404,
+   "time_str": "06:44",
+   "title": "Hallway Clears (5m Timer Armed)",
+   "room": "hallway",
+   "detail": "Motion clears \u2014 `hall_lamp_auto_off` enters 5-minute Forth `OP_DELAY_MS` sleep.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 3.25,
+     "rss_mb": 291.24,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.29,
+     "rss_mb": 21.55,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.79,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 1,
+      "ops_executed": 14,
+      "stack_high_water": 1,
+      "state_changes": 30,
+      "events_fired": 4,
+      "mqtt_published": 8
+     }
+    }
+   }
+  },
+  {
+   "id": "morning_hall_timeout",
+   "sim_min": 409,
+   "time_str": "06:49",
+   "title": "5-Min Timer Expires \u2192 Hall Lamp OFF",
+   "room": "hallway",
+   "detail": "Virtual clock advances +305s \u2014 delayed task wakes up and switches Hall Lamp OFF.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 19.55,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.58,
+     "rss_mb": 21.63,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.82,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "on",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 16,
+      "stack_high_water": 1,
+      "state_changes": 32,
+      "events_fired": 4,
+      "mqtt_published": 9
+     }
+    }
+   }
+  },
+  {
+   "id": "leave_door_open",
+   "sim_min": 490,
+   "time_str": "08:10",
+   "title": "Heading Out for the Day",
+   "room": "entry",
+   "detail": "Front door opens; kitchen coffee maker and living lamp are switched OFF.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 3.41,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "on",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.95,
+     "rss_mb": 21.64,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "on",
+      "sensor.porch_temp": "18.8",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 1.07,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "on",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/kitchen/coffee/set",
+       "payload": "OFF"
+      },
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 16,
+      "stack_high_water": 1,
+      "state_changes": 35,
+      "events_fired": 4,
+      "mqtt_published": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "leave_door_closed",
+   "sim_min": 491,
+   "time_str": "08:11",
+   "title": "Front Door Latches \u2014 House Quiet",
+   "room": "entry",
+   "detail": "Front door closes. Quiet away hours ahead \u2014 adaptive clock fast-forwards to afternoon.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.26,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.19,
+     "rss_mb": 21.64,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.64,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "18.8",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 16,
+      "stack_high_water": 1,
+      "state_changes": 36,
+      "events_fired": 4,
+      "mqtt_published": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "midday_warm",
+   "sim_min": 735,
+   "time_str": "12:15",
+   "title": "Midday Sun Warming Porch",
+   "room": "porch",
+   "detail": "Porch rises to 26.4\u00b0C \u2014 still below 28\u00b0C threshold so Porch Fan stays OFF.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.09,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "26.4",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.28,
+     "rss_mb": 21.64,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "26.4",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.67,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "26.4",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 16,
+      "stack_high_water": 1,
+      "state_changes": 37,
+      "events_fired": 4,
+      "mqtt_published": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "afternoon_overheat",
+   "sim_min": 878,
+   "time_str": "14:38",
+   "title": "Afternoon Heat Wave (29.4\u00b0C > 28\u00b0C)",
+   "room": "porch",
+   "detail": "Porch crosses 28\u00b0C \u2014 `porch_overheat_fan` automatically starts the Porch Fan.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.77,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "29.4",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "on",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 47.59,
+     "rss_mb": 21.64,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "29.4",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "on",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.81,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "29.4",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "on",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 20,
+      "stack_high_water": 1,
+      "state_changes": 41,
+      "events_fired": 5,
+      "mqtt_published": 12
+     }
+    }
+   }
+  },
+  {
+   "id": "afternoon_peak",
+   "sim_min": 970,
+   "time_str": "16:10",
+   "title": "Peak Afternoon Heat (32.1\u00b0C)",
+   "room": "porch",
+   "detail": "Porch hits 32.1\u00b0C \u2014 fan is already running; condition prevents redundant command.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.34,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "32.1",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "on",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.3,
+     "rss_mb": 21.64,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "32.1",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "on",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.76,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "32.1",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "on",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 20,
+      "stack_high_water": 1,
+      "state_changes": 42,
+      "events_fired": 5,
+      "mqtt_published": 12
+     }
+    }
+   }
+  },
+  {
+   "id": "evening_cooldown",
+   "sim_min": 1068,
+   "time_str": "17:48",
+   "title": "Sunset Cool-Down (23.2\u00b0C < 24\u00b0C)",
+   "room": "porch",
+   "detail": "Temperature drops under 24\u00b0C \u2014 `porch_cool_fan` turns Porch Fan OFF.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.69,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 41.16,
+     "rss_mb": 21.7,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.93,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 24,
+      "stack_high_water": 1,
+      "state_changes": 46,
+      "events_fired": 6,
+      "mqtt_published": 13
+     }
+    }
+   }
+  },
+  {
+   "id": "arrive_home",
+   "sim_min": 1085,
+   "time_str": "18:05",
+   "title": "Evening Arrival Home",
+   "room": "entry",
+   "detail": "Front door opens, hallway motion fires \u2192 Hall Lamp snaps ON; Living Room Lamp ON.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 4.33,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "on",
+      "binary_sensor.front_door": "on",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 4.96,
+     "rss_mb": 21.71,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "on",
+      "sensor.porch_temp": "23.2",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      },
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 4.64,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "on",
+      "binary_sensor.front_door": "on",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      },
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 28,
+      "stack_high_water": 1,
+      "state_changes": 52,
+      "events_fired": 7,
+      "mqtt_published": 15
+     }
+    }
+   }
+  },
+  {
+   "id": "evening_hall_clear_1",
+   "sim_min": 1087,
+   "time_str": "18:07",
+   "title": "Door Closed & Hall Clears (5m Timer #1)",
+   "room": "hallway",
+   "detail": "Motion clears \u2014 5-minute auto-off timer starts ticking.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 2.59,
+     "rss_mb": 291.3,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.96,
+     "rss_mb": 21.71,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 1.4,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 1,
+      "ops_executed": 31,
+      "stack_high_water": 1,
+      "state_changes": 55,
+      "events_fired": 8,
+      "mqtt_published": 15
+     }
+    }
+   }
+  },
+  {
+   "id": "evening_retrigger_restart",
+   "sim_min": 1090,
+   "time_str": "18:10",
+   "title": "Second Hall Pass (+3m) \u2014 Restart Mode",
+   "room": "hallway",
+   "detail": "Advance +180s then motion fires & clears again \u2014 `mode: restart` cancels Timer #1 and starts fresh 5-min Timer #2!",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 17.74,
+     "rss_mb": 291.31,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 2.71,
+     "rss_mb": 21.72,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 1.73,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 1,
+      "ops_executed": 36,
+      "stack_high_water": 1,
+      "state_changes": 58,
+      "events_fired": 9,
+      "mqtt_published": 15
+     }
+    }
+   }
+  },
+  {
+   "id": "evening_timer_2_expires",
+   "sim_min": 1095,
+   "time_str": "18:15",
+   "title": "Restarted Timer #2 Expires \u2192 Lamp OFF",
+   "room": "hallway",
+   "detail": "Advance +305s \u2014 Hall Lamp turns OFF right on schedule after the restarted countdown.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 15.59,
+     "rss_mb": 291.31,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 32.04,
+     "rss_mb": 21.73,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.8,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "23.2",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 38,
+      "stack_high_water": 1,
+      "state_changes": 60,
+      "events_fired": 9,
+      "mqtt_published": 16
+     }
+    }
+   }
+  },
+  {
+   "id": "late_evening_temp",
+   "sim_min": 1275,
+   "time_str": "21:15",
+   "title": "Cool Night Air (19.6\u00b0C)",
+   "room": "porch",
+   "detail": "Nighttime porch temperature settles at 19.6\u00b0C while living room lamp stays cozy.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.33,
+     "rss_mb": 291.31,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 1.46,
+     "rss_mb": 21.73,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "on",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.8,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "on"
+     },
+     "mqtt_out": [],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 38,
+      "stack_high_water": 1,
+      "state_changes": 61,
+      "events_fired": 9,
+      "mqtt_published": 16
+     }
+    }
+   }
+  },
+  {
+   "id": "goodnight",
+   "sim_min": 1365,
+   "time_str": "22:45",
+   "title": "Goodnight Sweep \u2014 All Off",
+   "room": "living",
+   "detail": "Event `goodnight` fires \u2014 coordinated automation sweeps all house switches OFF.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 2.58,
+     "rss_mb": 291.31,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 2.71,
+     "rss_mb": 21.73,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 1.7,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      },
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "OFF"
+      },
+      {
+       "topic": "house/kitchen/coffee/set",
+       "payload": "OFF"
+      },
+      {
+       "topic": "house/porch/fan/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 43,
+      "stack_high_water": 1,
+      "state_changes": 64,
+      "events_fired": 11,
+      "mqtt_published": 20
+     }
+    }
+   }
+  },
+  {
+   "id": "midnight_hall_trip",
+   "sim_min": 1408,
+   "time_str": "23:28",
+   "title": "Late-Night Hallway Motion",
+   "room": "hallway",
+   "detail": "Quick midnight trip down the hall \u2014 Hall Lamp wakes immediately.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 1.91,
+     "rss_mb": 291.31,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/living/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 2.19,
+     "rss_mb": 21.74,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 0.77,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "on",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 47,
+      "stack_high_water": 1,
+      "state_changes": 68,
+      "events_fired": 12,
+      "mqtt_published": 21
+     }
+    }
+   }
+  },
+  {
+   "id": "midnight_hall_clear",
+   "sim_min": 1410,
+   "time_str": "23:30",
+   "title": "Back to Sleep (5m Auto-Off)",
+   "room": "hallway",
+   "detail": "Motion clears and +305s later the Hall Lamp shuts off \u2014 quiet house through midnight.",
+   "match": true,
+   "engines": {
+    "ha": {
+     "ok": true,
+     "latency_ms": 17.61,
+     "rss_mb": 291.31,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "ON"
+      }
+     ],
+     "forth_stats": null
+    },
+    "marge": {
+     "ok": true,
+     "latency_ms": 2.73,
+     "rss_mb": 21.75,
+     "states": {
+      "automation.porch_overheat_fan": "on",
+      "switch.living_lamp": "off",
+      "automation.morning_routine": "on",
+      "automation.hall_motion_lamp": "on",
+      "automation.porch_cool_fan_off": "on",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "automation.goodnight_sweep": "on",
+      "switch.hall_lamp": "off",
+      "automation.hall_lamp_auto_off": "on",
+      "binary_sensor.hall_motion": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off"
+     },
+     "mqtt_out": [],
+     "forth_stats": null
+    },
+    "forth": {
+     "ok": true,
+     "latency_ms": 1.52,
+     "rss_mb": 1.07,
+     "states": {
+      "automation.hall_motion_lamp": "on",
+      "automation.hall_lamp_auto_off": "on",
+      "automation.porch_overheat_fan": "on",
+      "automation.porch_cool_fan_off": "on",
+      "automation.morning_routine": "on",
+      "automation.goodnight_sweep": "on",
+      "binary_sensor.hall_motion": "off",
+      "binary_sensor.front_door": "off",
+      "sensor.porch_temp": "19.6",
+      "switch.hall_lamp": "off",
+      "switch.porch_fan": "off",
+      "switch.coffee_maker": "off",
+      "switch.living_lamp": "off"
+     },
+     "mqtt_out": [
+      {
+       "topic": "house/hall/lamp/set",
+       "payload": "OFF"
+      }
+     ],
+     "forth_stats": {
+      "engine": "marge-forth",
+      "binary_bytes": 55800,
+      "rss_kb": 1100,
+      "vm_arena_bytes": 423040,
+      "rom_total_bytes": 1006,
+      "rom_code_bytes": 105,
+      "rom_string_bytes": 613,
+      "ram_active_bytes": 40674,
+      "bare_metal_ram_bytes": 4462,
+      "entities_count": 13,
+      "mqtt_entities_count": 7,
+      "automations_count": 6,
+      "triggers_count": 6,
+      "active_tasks": 0,
+      "ops_executed": 52,
+      "stack_high_water": 1,
+      "state_changes": 72,
+      "events_fired": 13,
+      "mqtt_published": 22
+     }
+    }
+   }
+  }
+ ]
+}

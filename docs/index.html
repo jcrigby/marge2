@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Marge — From 290 MB Python to 29 Bytes of Forth</title>
-  <meta name="description" content="Interactive animated explainer: Home Assistant (290 MB Python) vs Marge (21 MB Rust) vs Marge-Forth (55 KB C99 VM, 2.3 KB RAM, 29 B Forth bytecode) — verified with 0 diffs against Home Assistant 2026.12.2." />
-  <meta property="og:title" content="Marge — From 290 MB Python to 29 Bytes of Forth" />
-  <meta property="og:description" content="Keep the fat Home Assistant YAML compiler on the host. Ship a 489-byte static Forth ROM to the device — verified byte-for-byte against Home Assistant 2026.12.2." />
+  <title>Marge — 290 MB Python → 21 MB Rust → 1 MB Forth VM</title>
+  <meta name="description" content="Interactive animated explainer: Home Assistant (290 MB Python) vs Marge (21 MB Rust) vs Marge-Forth (1 MB RSS / 55 KB binary / 489 B compiled ROM) — verified with 0 diffs against Home Assistant 2026.12.2." />
+  <meta property="og:title" content="Marge — 290 MB Python → 21 MB Rust → 1 MB Forth VM" />
+  <meta property="og:description" content="Keep the fat Home Assistant YAML compiler on the host. Ship a 55 KB Forth VM and a 489-byte static ROM to the device — verified against Home Assistant 2026.12.2." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
   <style>
@@ -166,10 +166,12 @@
           <span>·</span>
           <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">github.com/jcrigby/marge2</a>
         </div>
-        <h1>From 290 MB Python to 29 Bytes of Forth</h1>
-        <p class="sub">Keep the fat Home Assistant YAML compiler on the host. Ship a static, zero-malloc Forth ROM to the device.</p>
+        <h1>290 MB Python → 21 MB Rust → 1 MB Forth VM</h1>
+        <p class="sub">Keep the Home Assistant YAML compiler on the host. Ship a 55 KB zero-malloc Forth VM executing a 489-byte static ROM (29 B of bytecode).</p>
       </div>
-      <div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <a href="./house/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rust);border-radius:6px;font-size:12px;font-weight:600;color:var(--rust);background:var(--surface);text-decoration:none;">24-Hour 3-House Replay &rarr;</a>
+        <a href="./studio/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--forth);border-radius:6px;font-size:12px;font-weight:600;color:var(--forth);background:var(--surface);text-decoration:none;">WASM Forth Studio &rarr;</a>
         <button id="btn-autoplay" class="primary" type="button">Auto-Play All 4 Acts</button>
       </div>
     </header>
@@ -381,7 +383,7 @@
         <div class="card-head">
           <div>
             <h2>Same 489-Byte ROM, Same Forth VM — Swap Only the Bottom Wire</h2>
-            <div class="sub">Toggle between the Linux verification build and a bare-metal embedded panel/MCU target (ESP32, RP2040, STM32, Vivint SoC).</div>
+            <div class="sub">Toggle between the Linux verification build and a bare-metal embedded panel/MCU target (ESP32, RP2040, STM32, nRF52).</div>
           </div>
           <div class="pill-row">
             <button data-target="linux" class="target-btn pill active" type="button">Linux Proof (55 KB)</button>

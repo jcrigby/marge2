@@ -1,0 +1,20 @@
+[package]
+name = "marge-forth-wasm"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "WebAssembly compiler (marge-core -> MFB1 Forth ROM) and MFB1 token-threaded Forth VM for the Marge Browser Studio."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+marge-core = { path = "../../crates/marge-core" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

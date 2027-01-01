@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARGE // 24-Hour 3-House Smart-Home Replay</title>
+  <meta name="description" content="Watch Home Assistant (Python), Marge (Rust), and Marge-Forth (C99 VM) run the exact same 24-hour smart-home day side-by-side from live recorded traces — 18/18 verified state matches." />
+  <meta property="og:title" content="MARGE // 24-Hour 3-House Smart-Home Replay" />
+  <meta property="og:description" content="Live-recorded 24-hour differential replay comparing Home Assistant (291 MB Python), Marge (21 MB Rust), and Marge-Forth (1.07 MB C99 VM, 1006 B ROM)." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="console-wrap">
+    <!-- TOP NAVIGATION & PROVENANCE BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="nav-links">
+          <a class="nav-link" href="../">&larr; Explainer</a>
+          <span class="nav-sep" aria-hidden="true">/</span>
+          <a class="nav-link" href="../studio/">WASM Studio &rarr;</a>
+        </div>
+        <h1>MARGE // 24-HOUR 3-HOUSE REPLAY</h1>
+        <p id="provenance-line" class="provenance mono tabular">
+          Loading live recording&hellip;
+        </p>
+      </div>
+      <div class="topbar-right">
+        <span id="verify-pill" class="verify-pill mono tabular">LOADING</span>
+      </div>
+    </header>
+
+    <!-- ERROR BANNER (hidden unless fetch fails) -->
+    <div id="load-error" class="error-banner hidden" role="alert"></div>
+
+    <!-- ADAPTIVE 24-HOUR SMART CLOCK & TRANSPORT DECK -->
+    <section class="clock-deck" aria-label="24-Hour Adaptive Clock and Transport Controls">
+      <div class="clock-top">
+        <div class="clock-display">
+          <div class="analog-wrap" aria-hidden="true">
+            <svg id="analog-clock" class="analog-clock" viewBox="0 0 80 80" width="76" height="76">
+              <circle class="clk-face" cx="40" cy="40" r="37" />
+              <circle class="clk-ring" cx="40" cy="40" r="32" />
+              <!-- 12 hour ticks -->
+              <g class="clk-ticks">
+                <line x1="40" y1="6" x2="40" y2="11" class="major" />
+                <line x1="57" y1="10.5" x2="55" y2="14" />
+                <line x1="69.5" y1="23" x2="66" y2="25" />
+                <line x1="74" y1="40" x2="69" y2="40" class="major" />
+                <line x1="69.5" y1="57" x2="66" y2="55" />
+                <line x1="57" y1="69.5" x2="55" y2="66" />
+                <line x1="40" y1="74" x2="40" y2="69" class="major" />
+                <line x1="23" y1="69.5" x2="25" y2="66" />
+                <line x1="10.5" y1="57" x2="14" y2="55" />
+                <line x1="6" y1="40" x2="11" y2="40" class="major" />
+                <line x1="10.5" y1="23" x2="14" y2="25" />
+                <line x1="23" y1="10.5" x2="25" y2="14" />
+              </g>
+              <g id="clk-hour-hand" transform="rotate(180 40 40)">
+                <line class="hand-hour" x1="40" y1="43" x2="40" y2="21" />
+              </g>
+              <g id="clk-min-hand" transform="rotate(0 40 40)">
+                <line class="hand-min" x1="40" y1="44" x2="40" y2="13" />
+              </g>
+              <circle class="clk-pivot" cx="40" cy="40" r="2.8" />
+            </svg>
+          </div>
+
+          <div class="digital-block">
+            <div class="digital-row">
+              <span id="digital-time" class="digital-time mono tabular">06:00 AM</span>
+              <span id="digital-24h" class="digital-24h mono tabular">06:00</span>
+            </div>
+            <div class="phase-row">
+              <span id="sky-phase" class="sky-phase mono" data-phase="dawn">
+                <span class="sky-swatch" aria-hidden="true"></span>
+                <span id="sky-phase-label">DAWN</span>
+              </span>
+              <span id="warp-badge" class="warp-badge mono tabular" data-mode="paused">
+                &#9208; READY &middot; 06:00
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport-controls">
+          <button id="btn-play" class="primary" type="button" title="Play or Pause replay (Space)">
+            &#9654; Play 24h Day
+          </button>
+          <div class="btn-group">
+            <button id="btn-prev" type="button" title="Previous event (Left Arrow)">
+              &larr; Prev Event
+            </button>
+            <button id="btn-next" type="button" title="Next event (Right Arrow)">
+              Next Event &rarr;
+            </button>
+          </div>
+          <button id="btn-slowmo" class="toggle-btn active" type="button" aria-pressed="true" title="Scale recorded latency so you see Forth finish before Marge and Home Assistant (S)">
+            Reaction Slow-Mo: ON
+          </button>
+          <button id="btn-boot" type="button" title="Replay real 1:1 wall-clock cold boot across all 3 engines (B)">
+            &#8635; Replay Cold Boot
+          </button>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE 24-HOUR SCRUBBER TIMELINE -->
+      <div class="scrubber-section">
+        <div class="scrubber-meta mono tabular">
+          <span class="muted">06:00 DAWN</span>
+          <span id="scrubber-hint" class="muted">Click or drag timeline &middot; hover pins for measured latencies</span>
+          <span class="muted">24:00 MIDNIGHT</span>
+        </div>
+        <div id="timeline-rail" class="timeline-rail" role="slider" tabindex="0" aria-label="24-Hour Replay Timeline" aria-valuemin="360" aria-valuemax="1440" aria-valuenow="360">
+          <div class="timeline-daylight" aria-hidden="true"></div>
+          <div id="timeline-progress" class="timeline-progress" style="width:0%"></div>
+          <div id="timeline-pins" class="timeline-pins"></div>
+          <div id="timeline-playhead" class="timeline-playhead" style="left:0%"></div>
+          <div id="timeline-tooltip" class="timeline-tooltip hidden" role="tooltip"></div>
+        </div>
+        <div class="timeline-ticks mono tabular" aria-hidden="true">
+          <span style="left:0%">06:00</span>
+          <span style="left:16.67%">09:00</span>
+          <span style="left:33.33%">12:00</span>
+          <span style="left:50%">15:00</span>
+          <span style="left:66.67%">18:00</span>
+          <span style="left:83.33%">21:00</span>
+          <span style="left:100%">24:00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CURRENT MOMENT NARRATION BANNER -->
+    <section class="narration-bar" aria-live="polite" aria-label="Active Event Narration">
+      <div class="narration-main">
+        <div class="narration-kicker mono tabular">
+          <span id="narr-idx" class="narr-idx">BOOT / 06:00</span>
+          <span id="narr-room" class="room-tag">WHOLE HOUSE</span>
+          <span id="narr-title" class="narr-title">Initial 06:00 Baseline &mdash; All 3 Houses Synchronized</span>
+        </div>
+        <p id="narr-detail" class="narration-detail">
+          Press Play to watch the adaptive 24-hour day, or Replay Cold Boot to see Forth &amp; Marge come online in milliseconds while Python imports for 2.5 seconds.
+        </p>
+      </div>
+      <div class="narration-right">
+        <span id="narr-match" class="match-chip mono tabular">3/3 VERIFIED MATCH</span>
+        <span id="narr-delta" class="delta-chip mono tabular">--</span>
+      </div>
+    </section>
+
+    <!-- 3 SIDE-BY-SIDE INTERACTIVE SVG ARCHITECTURAL HOUSES -->
+    <section class="houses-grid" aria-label="Three Smart-Home Engines Side by Side">
+      <!-- HOUSE 1: HOME ASSISTANT (PYTHON) -->
+      <article id="house-ha" class="house-card engine-ha" data-engine="ha">
+        <div class="house-head">
+          <div class="house-title-col">
+            <div class="house-title-row">
+              <span class="chan-dot ha" aria-hidden="true"></span>
+              <h2>Home Assistant</h2>
+              <span class="engine-lang mono">Python</span>
+            </div>
+            <div id="meta-ha" class="house-sub mono tabular">Oracle baseline &middot; --</div>
+          </div>
+          <div class="reaction-box">
+            <div id="react-ha" class="reaction-pill mono tabular" data-rank="idle">STANDBY</div>
+            <div id="watch-ha" class="stopwatch mono tabular">-- ms</div>
+          </div>
+        </div>
+
+        <div class="floorplan-frame">
+          <div class="floorplan-mount" data-mount="ha"></div>
+          <div id="boot-overlay-ha" class="boot-overlay hidden">
+            <div class="boot-overlay-inner">
+              <div class="boot-label mono">COLD BOOTING PYTHON&hellip;</div>
+              <div id="boot-ms-ha" class="boot-timer mono tabular">0 ms</div>
+              <div class="boot-track"><div id="boot-fill-ha" class="boot-fill ha"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="house-telemetry">
+          <div class="rss-row">
+            <div class="rss-labels mono tabular">
+              <span class="muted">LIVE MEMORY</span>
+              <span id="rss-val-ha" class="rss-val c-ha">-- MB RSS</span>
+            </div>
+            <div class="rss-track">
+              <div id="rss-bar-ha" class="rss-bar ha" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="engine-stats-grid mono tabular">
+            <div class="stat-cell">
+              <span class="stat-k">BOOT</span>
+              <span id="stat-boot-ha" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">INSTALL</span>
+              <span id="stat-bin-ha" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell span-2">
+              <span class="stat-k">LAST MQTT OUT</span>
+              <span id="stat-mqtt-ha" class="stat-v truncate">idle</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- HOUSE 2: MARGE (RUST) -->
+      <article id="house-marge" class="house-card engine-marge" data-engine="marge">
+        <div class="house-head">
+          <div class="house-title-col">
+            <div class="house-title-row">
+              <span class="chan-dot marge" aria-hidden="true"></span>
+              <h2>Marge</h2>
+              <span class="engine-lang mono">Rust</span>
+            </div>
+            <div id="meta-marge" class="house-sub mono tabular">Native Linux hub &middot; --</div>
+          </div>
+          <div class="reaction-box">
+            <div id="react-marge" class="reaction-pill mono tabular" data-rank="idle">STANDBY</div>
+            <div id="watch-marge" class="stopwatch mono tabular">-- ms</div>
+          </div>
+        </div>
+
+        <div class="floorplan-frame">
+          <div class="floorplan-mount" data-mount="marge"></div>
+          <div id="boot-overlay-marge" class="boot-overlay hidden">
+            <div class="boot-overlay-inner">
+              <div class="boot-label mono">COLD BOOTING RUST&hellip;</div>
+              <div id="boot-ms-marge" class="boot-timer mono tabular">0 ms</div>
+              <div class="boot-track"><div id="boot-fill-marge" class="boot-fill marge"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="house-telemetry">
+          <div class="rss-row">
+            <div class="rss-labels mono tabular">
+              <span class="muted">LIVE MEMORY</span>
+              <span id="rss-val-marge" class="rss-val c-rust">-- MB RSS</span>
+            </div>
+            <div class="rss-track">
+              <div id="rss-bar-marge" class="rss-bar marge" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="engine-stats-grid mono tabular">
+            <div class="stat-cell">
+              <span class="stat-k">BOOT</span>
+              <span id="stat-boot-marge" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">ELF BIN</span>
+              <span id="stat-bin-marge" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell span-2">
+              <span class="stat-k">LAST MQTT OUT</span>
+              <span id="stat-mqtt-marge" class="stat-v truncate">idle</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- HOUSE 3: MARGE-FORTH (C99 VM) -->
+      <article id="house-forth" class="house-card engine-forth" data-engine="forth">
+        <div class="house-head">
+          <div class="house-title-col">
+            <div class="house-title-row">
+              <span class="chan-dot forth" aria-hidden="true"></span>
+              <h2>Marge-Forth</h2>
+              <span class="engine-lang mono">C99 VM</span>
+            </div>
+            <div id="meta-forth" class="house-sub mono tabular">Token-threaded VM &middot; --</div>
+          </div>
+          <div class="reaction-box">
+            <div id="react-forth" class="reaction-pill mono tabular" data-rank="idle">STANDBY</div>
+            <div id="watch-forth" class="stopwatch mono tabular">-- ms</div>
+          </div>
+        </div>
+
+        <div class="floorplan-frame">
+          <div class="floorplan-mount" data-mount="forth"></div>
+          <div id="boot-overlay-forth" class="boot-overlay hidden">
+            <div class="boot-overlay-inner">
+              <div class="boot-label mono">COLD BOOTING C99 VM&hellip;</div>
+              <div id="boot-ms-forth" class="boot-timer mono tabular">0 ms</div>
+              <div class="boot-track"><div id="boot-fill-forth" class="boot-fill forth"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="house-telemetry">
+          <div class="rss-row">
+            <div class="rss-labels mono tabular">
+              <span class="muted">LIVE MEMORY</span>
+              <span id="rss-val-forth" class="rss-val c-forth">-- MB RSS &middot; -- KB VM</span>
+            </div>
+            <div class="rss-track">
+              <div id="rss-bar-forth" class="rss-bar forth" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="engine-stats-grid forth-grid mono tabular">
+            <div class="stat-cell">
+              <span class="stat-k">VM OPS</span>
+              <span id="stat-ops-forth" class="stat-v c-forth">--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">ROM TOTAL</span>
+              <span id="stat-rom-forth" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">CODE B</span>
+              <span id="stat-code-forth" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">VM RAM</span>
+              <span id="stat-vmram-forth" class="stat-v">--</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 24-HOUR EVENT FEED TABLE -->
+    <section class="panel" aria-label="24-Hour Recorded Event Log">
+      <div class="panel-head">
+        <div>
+          <h2>24-Hour Differential Event Log</h2>
+          <p class="panel-sub">Click any row to jump directly to that moment and watch all 3 engines react with their recorded latencies.</p>
+        </div>
+        <div class="panel-controls">
+          <span id="log-summary" class="mono muted tabular">--</span>
+          <button id="btn-sort-log" type="button" title="Toggle chronological or newest-first order">
+            Order: 06:00 &rarr; 23:30
+          </button>
+        </div>
+      </div>
+
+      <div id="event-table-wrap" class="table-wrap">
+        <table class="event-table">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th class="col-time">Time</th>
+              <th class="col-event">Event</th>
+              <th class="col-room">Room</th>
+              <th class="right col-lat c-ha">HA (ms)</th>
+              <th class="right col-lat c-rust">Marge (ms)</th>
+              <th class="right col-lat c-forth">Forth (ms)</th>
+              <th class="right col-ops">Forth Ops</th>
+              <th class="right col-match">State</th>
+            </tr>
+          </thead>
+          <tbody id="event-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE AUTOMATIONS YAML & COMPILED FORTH ROM INSPECTOR -->
+    <section class="panel inspector-panel" aria-label="Automations YAML and Compiled Forth ROM">
+      <button id="btn-toggle-inspector" class="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-body">
+        <div class="inspector-head-left">
+          <span id="inspector-chevron" class="chevron" aria-hidden="true">&#9656;</span>
+          <div>
+            <h2>Automations YAML &amp; Compiled Forth ROM Inspector</h2>
+            <p id="inspector-summary" class="panel-sub mono tabular">
+              Loading compiled ROM metrics&hellip;
+            </p>
+          </div>
+        </div>
+        <span class="inspector-hint mono">INSPECT SOURCE &amp; BYTECODE</span>
+      </button>
+
+      <div id="inspector-body" class="inspector-body hidden">
+        <div class="rom-breakdown">
+          <div class="rom-breakdown-head mono tabular">
+            <span>MFB1 STATIC ROM BREAKDOWN</span>
+            <span id="rom-breakdown-text" class="muted">--</span>
+          </div>
+          <div id="rom-bar" class="rom-bar" aria-label="Forth ROM byte distribution">
+            <div id="rom-seg-hdr" class="rom-seg seg-hdr"></div>
+            <div id="rom-seg-code" class="rom-seg seg-code"></div>
+            <div id="rom-seg-str" class="rom-seg seg-str"></div>
+          </div>
+        </div>
+
+        <div class="code-split">
+          <div class="code-pane">
+            <div class="code-pane-head mono">
+              <span>automations.yaml</span>
+              <span class="muted">Input to HA, Marge &amp; Forth compiler</span>
+            </div>
+            <pre id="code-yaml" class="code-pre mono"></pre>
+          </div>
+          <div class="code-pane">
+            <div class="code-pane-head mono">
+              <span class="c-forth">compiled.fth</span>
+              <span id="code-forth-meta" class="muted">Token-threaded bytecode</span>
+            </div>
+            <pre id="code-forth" class="code-pre mono"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer mono">
+      <span>Keyboard: <kbd>Space</kbd> Play/Pause &middot; <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Step Event &middot; <kbd>S</kbd> Slow-Mo &middot; <kbd>B</kbd> Cold Boot</span>
+      <span>100% static replay from live local measurements &middot; <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">jcrigby/marge2</a></span>
+    </footer>
+  </div>
+
+  <!-- SHARED ARCHITECTURAL 5-ZONE FLOORPLAN SVG TEMPLATE (cloned identically into all 3 houses) -->
+  <template id="tpl-floorplan">
+    <svg class="floorplan-svg" viewBox="0 0 360 250" role="img" aria-label="5-Zone Smart-Home Architectural Floorplan">
+      <!-- Ambient Outdoor Sky Strip behind Porch -->
+      <rect class="sky-backdrop" data-el="sky" x="16" y="14" width="328" height="54" rx="2" />
+
+      <!-- PORCH DECK PLANKS & RAILING -->
+      <g class="porch-deck">
+        <line x1="16" y1="28" x2="344" y2="28" />
+        <line x1="16" y1="42" x2="344" y2="42" />
+        <line x1="16" y1="56" x2="344" y2="56" />
+        <rect class="porch-rail" x="16" y="14" width="328" height="54" rx="2" />
+      </g>
+
+      <!-- INTERIOR FLOOR BASE -->
+      <rect class="interior-floor" x="16" y="68" width="328" height="168" />
+
+      <!-- ROOM ILLUMINATION WASHES (controlled by lamp switches) -->
+      <rect class="room-glow hall-glow" data-el="hall-glow" x="135" y="69" width="90" height="166" />
+      <rect class="room-glow living-glow" data-el="living-glow" x="227" y="69" width="116" height="166" />
+
+      <!-- KITCHEN ARCHITECTURAL FIXTURES (L-counter + sink) -->
+      <g class="arch-fixture">
+        <path d="M 21 73 L 122 73 L 122 97 L 45 97 L 45 224 L 21 224 Z" />
+        <rect x="25" y="160" width="16" height="32" rx="2" />
+        <circle cx="33" cy="176" r="2.2" />
+      </g>
+
+      <!-- LIVING ROOM ARCHITECTURAL FIXTURES (Sofa + coffee table) -->
+      <g class="arch-fixture">
+        <!-- Sofa against right wall -->
+        <rect x="307" y="114" width="28" height="84" rx="3" />
+        <line x1="327" y1="114" x2="327" y2="198" />
+        <line x1="307" y1="142" x2="327" y2="142" />
+        <line x1="307" y1="170" x2="327" y2="170" />
+        <!-- Coffee table -->
+        <rect x="264" y="134" width="28" height="44" rx="2" />
+      </g>
+
+      <!-- STRUCTURAL WALLS & DOORWAY OPENINGS -->
+      <g class="arch-walls">
+        <!-- Exterior Perimeter (with Front Door opening x=152..208 on top interior wall y=68) -->
+        <line x1="16" y1="68" x2="152" y2="68" />
+        <line x1="208" y1="68" x2="344" y2="68" />
+        <line x1="16" y1="68" x2="16" y2="236" />
+        <line x1="344" y1="68" x2="344" y2="236" />
+        <line x1="16" y1="236" x2="344" y2="236" />
+        <!-- Kitchen / Hallway Partition (opening y=128..176) -->
+        <line x1="134" y1="68" x2="134" y2="128" />
+        <line x1="134" y1="176" x2="134" y2="236" />
+        <!-- Hallway / Living Room Partition (opening y=128..176) -->
+        <line x1="226" y1="68" x2="226" y2="128" />
+        <line x1="226" y1="176" x2="226" y2="236" />
+      </g>
+
+      <!-- ACTIVE ROOM HIGHLIGHT FRAMES -->
+      <rect class="room-focus" data-focus="porch" x="18" y="16" width="324" height="50" rx="2" />
+      <rect class="room-focus" data-focus="entry" x="142" y="58" width="76" height="66" rx="2" />
+      <rect class="room-focus" data-focus="hallway" x="137" y="71" width="86" height="162" rx="2" />
+      <rect class="room-focus" data-focus="kitchen" x="19" y="71" width="112" height="162" rx="2" />
+      <rect class="room-focus" data-focus="living" x="229" y="71" width="112" height="162" rx="2" />
+
+      <!-- ZONE 1: PORCH — TEMPERATURE SENSOR -->
+      <g class="temp-sensor" data-el="temp-group" transform="translate(26, 23)">
+        <rect class="temp-pill" x="0" y="0" width="90" height="24" rx="4" />
+        <!-- Thermometer glyph -->
+        <path class="temp-icon" d="M 11 6 v 8.5 a 2.8 2.8 0 1 0 3.2 0 V 6 a 1.6 1.6 0 0 0 -3.2 0 z" />
+        <circle class="temp-bulb" cx="12.6" cy="16.8" r="1.8" />
+        <text class="temp-text mono" data-el="temp-val" x="24" y="16">18.8&deg;C</text>
+      </g>
+
+      <!-- ZONE 1: PORCH — CEILING FAN -->
+      <g class="porch-fan" data-el="porch-fan" transform="translate(274, 41)">
+        <circle class="fan-ring" cx="0" cy="0" r="19" />
+        <g class="fan-rotor">
+          <path class="fan-blade" d="M -2.2 -3 L -3.5 -15 Q 0 -17 3.5 -15 L 2.2 -3 Z" />
+          <path class="fan-blade" d="M 3 -2.2 L 15 -3.5 Q 17 0 15 3.5 L 3 2.2 Z" />
+          <path class="fan-blade" d="M 2.2 3 L 3.5 15 Q 0 17 -3.5 15 L -2.2 3 Z" />
+          <path class="fan-blade" d="M -3 2.2 L -15 3.5 Q -17 0 -15 -3.5 L -3 -2.2 Z" />
+        </g>
+        <circle class="fan-hub" cx="0" cy="0" r="3.6" />
+      </g>
+      <text class="device-tag mono" data-el="fan-tag" x="302" y="44">FAN OFF</text>
+
+      <!-- ZONE 2: FRONT ENTRY — SWINGING DOOR -->
+      <g class="front-entry" data-el="front-door">
+        <!-- Quarter-circle architectural swing arc -->
+        <path class="door-arc" d="M 208 68 A 56 56 0 0 1 152 124" />
+        <!-- Door jamb markers -->
+        <circle class="door-jamb" cx="152" cy="68" r="2.6" />
+        <circle class="door-jamb" cx="208" cy="68" r="2.2" />
+        <!-- Rotating door leaf anchored at hinge (152, 68) -->
+        <g transform="translate(152, 68)">
+          <g class="door-leaf">
+            <line x1="0" y1="0" x2="56" y2="0" />
+            <circle class="door-handle" cx="48" cy="3.5" r="1.6" />
+          </g>
+        </g>
+        <text class="door-tag mono" data-el="door-tag" x="180" y="83" text-anchor="middle">DOOR OPEN</text>
+      </g>
+
+      <!-- ZONE 3: HALLWAY — 5M AUTO-OFF TIMER BADGE -->
+      <g class="timer-badge" data-el="hall-timer" transform="translate(145, 92)">
+        <rect x="0" y="0" width="70" height="17" rx="3" />
+        <text class="mono" data-el="hall-timer-text" x="35" y="11.5" text-anchor="middle">5m TIMER</text>
+      </g>
+
+      <!-- ZONE 3: HALLWAY — CEILING LAMP -->
+      <g class="lamp-unit" data-el="hall-lamp" transform="translate(180, 146)">
+        <circle class="lamp-halo-outer" cx="0" cy="0" r="24" />
+        <circle class="lamp-halo-inner" cx="0" cy="0" r="14" />
+        <circle class="lamp-fixture" cx="0" cy="0" r="8" />
+        <circle class="lamp-core" cx="0" cy="0" r="3.6" />
+      </g>
+      <text class="device-tag mono" data-el="hall-lamp-tag" x="180" y="170" text-anchor="middle">LAMP OFF</text>
+
+      <!-- ZONE 3: HALLWAY — MOTION RADAR SENSOR -->
+      <g class="motion-unit" data-el="hall-motion" transform="translate(180, 198)">
+        <circle class="radar-ring r1" cx="0" cy="0" r="10" />
+        <circle class="radar-ring r2" cx="0" cy="0" r="18" />
+        <circle class="radar-ring r3" cx="0" cy="0" r="26" />
+        <rect class="pir-body" x="-7" y="-4.5" width="14" height="9" rx="2" />
+        <circle class="pir-lens" cx="0" cy="0" r="2.2" />
+      </g>
+      <text class="device-tag mono" data-el="motion-tag" x="180" y="216" text-anchor="middle">QUIET</text>
+
+      <!-- ZONE 4: KITCHEN — COFFEE MAKER -->
+      <g class="coffee-unit" data-el="coffee-maker" transform="translate(82, 146)">
+        <!-- Rising steam wisps (animated when brewing) -->
+        <path class="steam s1" d="M -6 -16 Q -9 -22 -5 -28" />
+        <path class="steam s2" d="M 0 -18 Q 3 -25 -1 -31" />
+        <path class="steam s3" d="M 6 -16 Q 9 -22 5 -28" />
+        <!-- Coffee maker body -->
+        <rect class="coffee-body" x="-14" y="-12" width="28" height="28" rx="3" />
+        <rect class="coffee-top" x="-11" y="-9" width="22" height="6" rx="1.5" />
+        <!-- Glass carafe -->
+        <path class="coffee-carafe" d="M -7 0 L 7 0 L 9 11 Q 9 13 6 13 L -6 13 Q -9 13 -9 11 Z" />
+        <rect class="coffee-led" x="6" y="-7.5" width="3" height="3" rx="1" />
+      </g>
+      <text class="device-tag mono" data-el="coffee-tag" x="82" y="177" text-anchor="middle">COFFEE OFF</text>
+
+      <!-- ZONE 5: LIVING ROOM — FLOOR LAMP -->
+      <g class="lamp-unit" data-el="living-lamp" transform="translate(278, 98)">
+        <circle class="lamp-halo-outer" cx="0" cy="0" r="28" />
+        <circle class="lamp-halo-inner" cx="0" cy="0" r="16" />
+        <circle class="lamp-fixture" cx="0" cy="0" r="9.5" />
+        <circle class="lamp-core" cx="0" cy="0" r="4" />
+      </g>
+      <text class="device-tag mono" data-el="living-lamp-tag" x="278" y="121" text-anchor="middle">LAMP OFF</text>
+
+      <!-- ROOM ARCHITECTURAL LABELS -->
+      <text class="room-label mono" x="26" y="61">PORCH</text>
+      <text class="room-label mono" x="54" y="227">KITCHEN</text>
+      <text class="room-label mono" x="180" y="230" text-anchor="middle">HALLWAY</text>
+      <text class="room-label mono" x="236" y="227">LIVING ROOM</text>
+    </svg>
+  </template>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
