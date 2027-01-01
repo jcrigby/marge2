@@ -32,6 +32,35 @@ are written by `oracle/z2m/corpus_scenario.py` and
 `oracle/z2m/number_select_scenario.py`, each run as
 `python3 -I <script> crates/marge-core/tests/data/z2m_discovery.json <scenario>`.
 
+## What Marge implements
+
+Every capability below is verified against the pinned Home Assistant oracle
+(`100/103` scenarios match `homeassistant==2026.12.2`; the 3 remaining files in
+`oracle/gaps/` are intentional scope/policy differences):
+
+- **MQTT discovery (10 domains)**: `sensor` (numeric unit conversions, `enum`,
+  `date`, `timestamp`, `force_update`), `binary_sensor` (`force_update`),
+  `switch`, `light` (`json`, `basic` and `template` schemas), `number`,
+  `select`, `button`, `fan`, `cover` and `climate`; UTF-8 `encoding`
+  validation, availability (`all`, `any`, `latest`), JSON attributes,
+  abbreviations and `~` base topic, and discovery deduplication.
+- **Automations and scripts**: `automations.yaml` and `scripts.yaml`; triggers
+  (`state`, `numeric_state`, `event` with `event_data` and lists, `time`,
+  DST-safe `time_pattern`); conditions (`state`, `numeric_state`, `template`,
+  `trigger`, `and`/`or`/`not`); actions (service calls including in-engine
+  `automation.*` and `script.*`, `delay`, `wait_for_trigger`, `if`/`then`/`else`,
+  `choose`/`default`, inline `condition`, `variables`, `repeat` with `count`,
+  `for_each`, `while` and `until`); modes (`single`, `restart`, `queued`,
+  `parallel`); Jinja templates including `{% set %}` and `{% for %}`; hot
+  `automation.reload` and `script.reload`.
+- **Scenes and core services**: `scenes.yaml`, `scene.{turn_on,apply,create,delete,reload}`,
+  and `homeassistant.{turn_on,turn_off,toggle}` with multi-domain
+  `reproduce_state`.
+- **Input helpers**: `input_boolean`, `input_text`, `input_number`,
+  `input_select` and `input_datetime` loaded from YAML, with all entity
+  services, hot `*.reload`, scene reproduction and state restoration.
+- **APIs**: REST (`/api/*`) and WebSocket (`/api/websocket`).
+
 ## How verification works
 
 ```
@@ -48,7 +77,9 @@ scenario.yaml --> Marge                   --> trace --> diff against golden  (or
   restarts the target (`restart: {}` with SIGTERM, `restart: {kill: true}`
   with SIGKILL; `away:` is how much time passes on its clock meanwhile, as
   `advance` takes it), with the broker up or down. A `config` step rewrites the
-  target's `automations.yaml`, `scripts.yaml` or `scenes.yaml` while it runs
+  target's `automations.yaml`, `scripts.yaml`, `scenes.yaml` or input helper
+  files (`input_boolean.yaml`, `input_text.yaml`, `input_number.yaml`,
+  `input_select.yaml`, `input_datetime.yaml`) while it runs
   (`config: {automations: [...]}`, or text, written as it is), deletes one (`remove: [automations]`) or
   leaves one empty (`empty: [automations]`). An `advance: <seconds>` step
   moves both targets' clocks forward, so delays and timers fall due
@@ -101,7 +132,7 @@ they end in the same state, and prints the comparison.
 
 ## Requirements
 
-Rust 1.88+, [uv](https://docs.astral.sh/uv/), and `mosquitto`. Recording new
+Rust 1.99+, [uv](https://docs.astral.sh/uv/), and `mosquitto`. Recording new
 golden traces additionally downloads Home Assistant into `oracle/.cache/`.
 
 ## Running
@@ -139,13 +170,15 @@ used stops Marge at start with exit code 2:
   filter as `RUST_LOG` takes one (`debug`, `warn`, `marge::mqtt=debug,info`).
   `MARGE_LOG_FORMAT`: `text` (the default) or `json`, one object a line
   with the message and its fields (entity id, topic, error, ...).
-- `MARGE_CONFIG_DIR`: where `automations.yaml` is read from, at start and
-  when `automation.reload` is called. A reload leaves automations whose
-  configuration is unchanged as they are, and replaces the rest, as Home
-  Assistant does (`automation_reload`); if the file is missing, cannot be
-  read or is not a list, the call fails and nothing changes. At a start,
-  no file, or an empty one, is no automations; one that cannot be read or
-  is not a list stops Marge with exit code 2.
+- `MARGE_CONFIG_DIR`: where `automations.yaml`, `scripts.yaml`, `scenes.yaml`,
+  and the input helper files (`input_boolean.yaml`, `input_text.yaml`,
+  `input_number.yaml`, `input_select.yaml`, `input_datetime.yaml`) are read
+  from, at start and when their `*.reload` service is called. A reload leaves
+  unchanged automations as they are and replaces the rest, as Home Assistant
+  does (`automation_reload`); if a file cannot be read or is invalid, the call
+  fails and nothing changes. At a start, a missing or empty file means no
+  entries for that domain; an unreadable or malformed file stops Marge with
+  exit code 2.
 - `MARGE_STORAGE_DIR`: where Marge keeps what outlives a restart. Default
   `$MARGE_CONFIG_DIR/.storage`. With neither set, nothing is kept, and Marge
   says so at start. A directory it cannot open stops it with exit code 2;
@@ -185,9 +218,10 @@ that restore. After a restart it shows what Home Assistant shows, and the
 - An entity whose discovery is not retained shows `unavailable`, with the
   attributes the registry kept, until its discovery returns. It then comes
   back under the same entity id. Entities without a unique id are forgotten.
-- Optimistic switches, lights, numbers and selects come back as they were.
-  Automations come back on or off, unless `initial_state` says otherwise,
-  and keep `last_triggered`.
+- Optimistic MQTT entities (switches, lights, numbers, selects, buttons, fans,
+  covers, climates), scenes, scripts and input helpers come back as they were
+  (unless a helper specifies `initial`). Automations come back on or off,
+  unless `initial_state` says otherwise, and keep `last_triggered`.
 - A removed entity gives up its id. If it returns while the id is still
   free, it gets the id back.
 - On a clean stop (SIGTERM, SIGINT or SIGHUP) Marge ends every automation
