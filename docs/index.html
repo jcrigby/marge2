@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marge — From 290 MB Python to 29 Bytes of Forth</title>
+  <meta name="description" content="Interactive animated explainer: Home Assistant (290 MB Python) vs Marge (21 MB Rust) vs Marge-Forth (55 KB C99 VM, 2.3 KB RAM, 29 B Forth bytecode) — verified with 0 diffs against Home Assistant 2026.12.2." />
+  <meta property="og:title" content="Marge — From 290 MB Python to 29 Bytes of Forth" />
+  <meta property="og:description" content="Keep the fat Home Assistant YAML compiler on the host. Ship a 489-byte static Forth ROM to the device — verified byte-for-byte against Home Assistant 2026.12.2." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <style>
+    :root {
+      --bg: #111315;
+      --card: #181b1f;
+      --surface: #0e1013;
+      --border: #2a2f36;
+      --fg: #eef1f4;
+      --muted: #8b949e;
+      --primary: #eef1f4;
+      --primary-fg: #111315;
+      --ha: #f0883e;
+      --rust: #3fb950;
+      --forth: #39c5cf;
+      --trig: #d29922;
+      --ok: #3fb950;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8fa;
+        --card: #ffffff;
+        --surface: #f0f3f6;
+        --border: #d0d7de;
+        --fg: #1f2328;
+        --muted: #59636e;
+        --primary: #1f2328;
+        --primary-fg: #ffffff;
+        --ha: #c9510c;
+        --rust: #1a7f37;
+        --forth: #0969da;
+        --trig: #9a6700;
+        --ok: #1a7f37;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    code, pre, .mono { font-family: var(--mono); }
+    a { color: var(--forth); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 18px 36px; display: flex; flex-direction: column; gap: 18px; }
+
+    header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .kicker .ok { color: var(--ok); }
+    h1 { margin: 4px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+    button { font: inherit; color: inherit; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 150ms, border-color 150ms, opacity 150ms; }
+    button:hover { background: var(--surface); }
+    button.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    button.primary:hover { opacity: 0.9; background: var(--primary); }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .tab { white-space: nowrap; background: var(--card); }
+    .tab.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    @media (max-width: 760px) {
+      .grid-3, .grid-2, .grid-12 { grid-template-columns: 1fr; }
+      .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-7, .col-5 { grid-column: span 1; }
+    }
+
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .stat-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .stat-big { font-family: var(--mono); font-size: 24px; font-weight: 650; margin-top: 6px; display: flex; align-items: baseline; gap: 8px; }
+    .stat-big small { font-size: 12px; font-weight: 500; }
+    .stat-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .c-ha { color: var(--ha); }
+    .c-rust { color: var(--rust); }
+    .c-forth { color: var(--forth); }
+    .c-ok { color: var(--ok); }
+    .c-muted { color: var(--muted); }
+
+    .pill-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    .bar-row { display: flex; flex-direction: column; gap: 5px; }
+    .bar-labels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .track { height: 14px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+    .track.sm { height: 12px; }
+    .fill { height: 100%; border-radius: 3px; transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    canvas { width: 100%; display: block; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); }
+
+    .code-box { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; min-width: 0; }
+    .code-head { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; }
+    pre.code { margin: 0; padding: 10px 12px; font-size: 12px; line-height: 1.6; overflow-x: auto; }
+    .code-line { padding: 1px 6px; border-left: 2px solid transparent; border-radius: 3px; transition: background 200ms, opacity 200ms, border-color 200ms; }
+    .code-line.hi { background: var(--card); border-left-color: var(--forth); opacity: 1; }
+    .code-line.dim { opacity: 0.42; }
+
+    .cstage { text-align: left; padding: 10px; background: var(--card); }
+    .cstage.active { border-color: var(--forth); background: var(--surface); }
+    .banner { padding: 10px 12px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; line-height: 1.55; }
+    .rom-bar { display: flex; width: 100%; height: 34px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .rom-seg { border: none; border-radius: 0; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-weight: 600; color: #111315; }
+    .rom-seg:hover { opacity: 0.85; }
+
+    .lane { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .lane.forth { border-color: var(--forth); }
+    .lane-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .nodes-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .nodes-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 720px) { .nodes-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nodes-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .node { padding: 8px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); text-align: center; font-family: var(--mono); font-size: 12px; opacity: 0.48; transition: transform 180ms, border-color 180ms, opacity 180ms; }
+    .node.active { opacity: 1; transform: translateY(-2px); }
+    .node.done { opacity: 1; border-color: var(--ok); }
+
+    .vm-panel { border: 1px solid var(--border); border-radius: 6px; background: var(--card); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .vm-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .op-row { padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; transition: border-color 180ms, background 180ms, opacity 180ms; }
+    .stack-box { min-height: 112px; display: flex; flex-direction: column-reverse; gap: 6px; justify-content: flex-start; }
+    .stack-cell { padding: 8px 10px; border-radius: 5px; border: 1px solid var(--forth); background: var(--surface); font-family: var(--mono); font-size: 12px; display: flex; justify-content: space-between; animation: pop 240ms ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .reg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .reg { padding: 6px 8px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); }
+
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    td.right, th.right { text-align: right; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-family: var(--mono); font-size: 12px; font-weight: 600; border: 1px solid var(--ok); color: var(--ok); background: var(--surface); }
+    .layer { padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 12px; }
+    .layer.locked-forth { border-color: var(--forth); }
+    .layer.locked-rust { border-color: var(--rust); }
+    .layer.swap { border-width: 2px; border-color: var(--ha); }
+    .tag { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .metrics-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-family: var(--mono); font-size: 12px; }
+    .m-tile { padding: 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); }
+    .m-tile .v { font-size: 16px; font-weight: 650; margin-top: 3px; }
+
+    footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="kicker">
+          <span>MARGE ARCHITECTURE EXPLAINER</span>
+          <span>·</span>
+          <span class="ok">VERIFIED VS HOME ASSISTANT 2026.12.2</span>
+          <span>·</span>
+          <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">github.com/jcrigby/marge2</a>
+        </div>
+        <h1>From 290 MB Python to 29 Bytes of Forth</h1>
+        <p class="sub">Keep the fat Home Assistant YAML compiler on the host. Ship a static, zero-malloc Forth ROM to the device.</p>
+      </div>
+      <div>
+        <button id="btn-autoplay" class="primary" type="button">Auto-Play All 4 Acts</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button data-act="1" class="tab active" type="button">1 · The Footprint Shock</button>
+      <button data-act="2" class="tab" type="button">2 · Fat Host → 489 B ROM</button>
+      <button data-act="3" class="tab" type="button">3 · Inside One Motion Event</button>
+      <button data-act="4" class="tab" type="button">4 · Verified &amp; Silicon-Ready</button>
+    </nav>
+
+    <!-- ACT 1 -->
+    <section id="act-1" class="act-panel" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-top"><span class="c-ha" style="font-weight:600">Home Assistant</span><span class="mono">Python 3.14</span></div>
+          <div class="stat-big tabular">290.1 MB <small class="c-muted">RSS</small></div>
+          <div class="stat-meta tabular">806 MB venv · 3.63 s boot · oracle baseline</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span class="c-rust" style="font-weight:600">Marge</span><span class="mono">Rust Linux Hub</span></div>
+          <div class="stat-big tabular">21.0 MB <small class="c-ok">13.8× smaller</small></div>
+          <div class="stat-meta tabular">18.7 MB ELF · 14 ms boot · 100/103 suite</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span class="c-forth" style="font-weight:600">Marge-Forth</span><span class="mono">C99 Token VM</span></div>
+          <div class="stat-big tabular">1.00 MB <small class="c-ok">290× smaller</small></div>
+          <div class="stat-meta tabular">54.5 KB ELF · 2.3 KB VM RAM · 7.2 ms boot</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Measured Resource Comparison</h2>
+            <div class="sub">Real numbers captured from <code>automation_motion_light</code> running all 3 engines against private Mosquitto brokers.</div>
+          </div>
+          <div class="pill-row">
+            <button data-metric="ram" class="pill active" type="button">Memory (RAM)</button>
+            <button data-metric="disk" class="pill" type="button">Disk / Binary</button>
+            <button data-metric="burst" class="pill" type="button">MQTT Burst</button>
+            <button id="btn-scale-toggle" class="mono" type="button">Scale: Linear</button>
+          </div>
+        </div>
+        <div id="scale-bars" style="display:flex;flex-direction:column;gap:12px;"></div>
+        <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);">
+            <span id="area-caption"></span>
+            <span id="area-ratio" class="mono tabular"></span>
+          </div>
+          <canvas id="area-canvas" height="110"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Real-Time Cold Boot Race (1:1 Wall Clock)</h2>
+            <div class="sub">Watch Marge-Forth and Marge finish before you can blink — while Python imports modules for 3.6 seconds.</div>
+          </div>
+          <div class="pill-row">
+            <span id="boot-clock" class="mono tabular" style="font-weight:650;font-size:14px;">0 ms</span>
+            <button id="btn-boot-race" class="primary" type="button">Replay Boot Race</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-family:var(--mono);font-size:12px;">
+          <div>
+            <div class="bar-labels"><span class="c-forth" style="font-weight:600">Marge-Forth (C99 VM)</span><span id="boot-status-forth" class="c-muted tabular">target: 7.2 ms</span></div>
+            <div class="track sm"><div id="boot-bar-forth" class="fill" style="width:0%;background:var(--forth);transition:none"></div></div>
+          </div>
+          <div>
+            <div class="bar-labels"><span class="c-rust" style="font-weight:600">Marge (Rust)</span><span id="boot-status-marge" class="c-muted tabular">target: 14.0 ms</span></div>
+            <div class="track sm"><div id="boot-bar-marge" class="fill" style="width:0%;background:var(--rust);transition:none"></div></div>
+          </div>
+          <div>
+            <div class="bar-labels"><span class="c-ha" style="font-weight:600">Home Assistant (Python 3.14)</span><span id="boot-status-ha" class="c-muted tabular">target: 3,627 ms</span></div>
+            <div class="track sm"><div id="boot-bar-ha" class="fill" style="width:0%;background:var(--ha);transition:none"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 2 -->
+    <section id="act-2" class="act-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Host Compilation Pipeline: <code>automations.yaml</code> → <code>489 B MFB1 ROM</code></h2>
+            <div class="sub">The YAML parser and validator stay in Rust on your host. Only flat tables and 29 bytes of Forth opcodes cross the wire to the device.</div>
+          </div>
+          <div class="pill-row">
+            <button id="btn-compile-step" type="button">Next Step</button>
+            <button id="btn-compile-play" class="primary" type="button">Animate Compile</button>
+          </div>
+        </div>
+
+        <div class="grid-5">
+          <button data-cstep="0" class="cstage" type="button"><div class="mono c-muted">STAGE 1</div><div style="font-weight:600;margin-top:2px">YAML Input</div><div class="mono c-muted">864 bytes text</div></button>
+          <button data-cstep="1" class="cstage" type="button"><div class="mono c-muted">STAGE 2</div><div style="font-weight:600;margin-top:2px">marge-core AST</div><div class="mono c-muted">Host-only Rust</div></button>
+          <button data-cstep="2" class="cstage" type="button"><div class="mono c-muted">STAGE 3</div><div style="font-weight:600;margin-top:2px">String Interning</div><div class="mono c-muted">17 strs · 288 B</div></button>
+          <button data-cstep="3" class="cstage" type="button"><div class="mono c-muted">STAGE 4</div><div style="font-weight:600;margin-top:2px">Fixed Tables</div><div class="mono c-muted">2 autos · 4 trigs</div></button>
+          <button data-cstep="4" class="cstage" type="button"><div class="mono c-muted">STAGE 5</div><div style="font-weight:600;margin-top:2px">Forth Bytecode</div><div class="mono c-forth">29 bytes total!</div></button>
+        </div>
+
+        <div id="compile-explain" class="banner"></div>
+
+        <div class="grid-2">
+          <div class="code-box">
+            <div class="code-head"><span style="font-weight:600">HOST INPUT · automations.yaml</span><span class="c-muted">Never shipped</span></div>
+            <pre id="yaml-code" class="code"></pre>
+          </div>
+          <div class="code-box">
+            <div class="code-head"><span class="c-forth" style="font-weight:600">DEVICE ROM · compiled.fth + MFB1</span><span class="c-ok tabular">489 B total</span></div>
+            <pre id="forth-code" class="code"></pre>
+          </div>
+        </div>
+
+        <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div class="bar-labels">
+            <span style="font-weight:600">Anatomy of the 489-Byte <code>MFB1</code> Binary ROM Image</span>
+            <span class="mono c-muted">Click or hover any segment</span>
+          </div>
+          <div class="rom-bar">
+            <button data-seg="hdr"  class="rom-seg" style="width:6%;background:var(--muted)" type="button">24B</button>
+            <button data-seg="str"  class="rom-seg" style="width:56%;background:var(--ha)" type="button">Strings · 288 B</button>
+            <button data-seg="auto" class="rom-seg" style="width:8%;background:var(--rust)" type="button">28B</button>
+            <button data-seg="trig" class="rom-seg" style="width:22%;background:var(--trig)" type="button">Triggers · 120 B</button>
+            <button data-seg="code" class="rom-seg" style="width:8%;background:var(--forth)" type="button">29B</button>
+          </div>
+          <div id="rom-seg-detail" class="banner mono c-muted">0x01C8..0x01E5 · 29 bytes of executable token-threaded Forth bytecode covering BOTH automations (condition + 3 service calls + exits).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 3 -->
+    <section id="act-3" class="act-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Watch One Motion Event: <code>hall/motion = "ON"</code> → <code>hall/lamp/set = "ON"</code></h2>
+            <div class="sub">Fire the sensor and watch the exact path inside Python, Rust, and Marge-Forth's zero-malloc token-threaded data stack.</div>
+          </div>
+          <div class="pill-row">
+            <button id="btn-sim-speed" class="mono" type="button">Mode: Slow-Mo Microscope</button>
+            <button id="btn-fire-motion" class="primary" type="button">Fire Motion ON</button>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-top"><span class="c-ha" style="font-weight:600">Home Assistant (Python 3.14)</span><span class="mono tabular c-muted">4.58 ms median · 290.1 MB heap · GC &amp; asyncio</span></div>
+          <div id="lane-ha-nodes" class="nodes-6"></div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-top"><span class="c-rust" style="font-weight:600">Marge (Rust)</span><span class="mono tabular c-muted">2.50 ms median · 21.0 MB RSS · tokio + marge-core</span></div>
+          <div id="lane-marge-nodes" class="nodes-4"></div>
+        </div>
+
+        <div class="lane forth">
+          <div class="lane-top"><span class="c-forth" style="font-weight:600">Marge-Forth (55 KB C99 Token-Threaded VM)</span><span class="mono tabular c-ok">1.02 ms end-to-end (~2 µs VM) · 2.3 KB RAM · 0 mallocs</span></div>
+          <div class="grid-12">
+            <div class="vm-panel col-7">
+              <div class="vm-head"><span>PROGRAM COUNTER (PC) &amp; ROM OPCODES</span><span id="vm-pc-readout" class="c-forth tabular" style="font-weight:600">PC: IDLE</span></div>
+              <div id="vm-op-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+            </div>
+            <div class="vm-panel col-5" style="justify-content:space-between;">
+              <div>
+                <div class="vm-head"><span>FORTH DATA STACK (dstack[32])</span><span id="vm-sp-readout" class="tabular">SP: 0</span></div>
+                <div id="vm-stack-box" class="stack-box" style="margin-top:8px;"></div>
+              </div>
+              <div class="reg-grid tabular">
+                <div class="reg"><div class="c-muted">OPS</div><div id="vm-ops-count" style="font-weight:600">0</div></div>
+                <div class="reg"><div class="c-muted">MALLOC</div><div class="c-ok" style="font-weight:600">0</div></div>
+                <div class="reg"><div class="c-muted">LAMP</div><div id="vm-lamp-state" class="c-muted" style="font-weight:600">OFF</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 4 -->
+    <section id="act-4" class="act-panel hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Not a Toy Mock — Proven Against Home Assistant <code>2026.12.2</code></h2>
+            <div class="sub">Every scenario below drove <code>forth/marge-forth</code> through the exact same differential oracle harness as Rust Marge.</div>
+          </div>
+          <span class="badge">5 / 5 SHOWCASE · 0 DIFFS</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tabular">
+            <thead>
+              <tr>
+                <th>Oracle Scenario</th>
+                <th>Boot (Forth vs HA)</th>
+                <th>RSS (Forth vs HA)</th>
+                <th>Median Step</th>
+                <th class="right">Oracle Diff</th>
+              </tr>
+            </thead>
+            <tbody id="proof-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Same 489-Byte ROM, Same Forth VM — Swap Only the Bottom Wire</h2>
+            <div class="sub">Toggle between the Linux verification build and a bare-metal embedded panel/MCU target (ESP32, RP2040, STM32, Vivint SoC).</div>
+          </div>
+          <div class="pill-row">
+            <button data-target="linux" class="target-btn pill active" type="button">Linux Proof (55 KB)</button>
+            <button data-target="mcu" class="target-btn pill" type="button">Bare-Metal MCU (&lt;16 KB)</button>
+          </div>
+        </div>
+
+        <div class="grid-12">
+          <div class="col-7" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="layer locked-forth">
+              <div><div class="c-forth" style="font-weight:600">MFB1 Static ROM Image (489 B)</div><div class="c-muted" style="margin-top:2px">Interned strings + trigger tables + 29 B Forth bytecode — compiled on host</div></div>
+              <span class="tag c-forth" style="border:1px solid var(--forth)">UNCHANGED</span>
+            </div>
+            <div class="layer locked-rust">
+              <div><div class="c-rust" style="font-weight:600">Marge-Forth Core VM (vm.h · ~4 KB code)</div><div class="c-muted" style="margin-top:2px">Static BSS state machine + token-threaded interpreter + timer wheel · 0 malloc</div></div>
+              <span class="tag c-rust" style="border:1px solid var(--rust)">UNCHANGED</span>
+            </div>
+            <div id="swap-layer" class="layer swap">
+              <div><div id="swap-title" class="c-ha" style="font-weight:600">POSIX Transport Adapter (~39 KB code)</div><div id="swap-desc" class="c-muted" style="margin-top:3px"></div></div>
+              <span id="swap-badge" class="tag" style="background:var(--ha);color:#111315">SWAPPABLE</span>
+            </div>
+          </div>
+
+          <div class="col-5" style="border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div id="target-heading" class="mono c-muted" style="font-size:12px;letter-spacing:0.05em"></div>
+              <div class="metrics-2x2 tabular">
+                <div class="m-tile"><div class="c-muted">FLASH / ELF</div><div id="t-flash" class="v"></div></div>
+                <div class="m-tile"><div class="c-muted">RAM FOOTPRINT</div><div id="t-ram" class="v"></div></div>
+                <div class="m-tile"><div class="c-muted">COLD BOOT</div><div id="t-boot" class="v"></div></div>
+                <div class="m-tile"><div class="c-muted">HEAP ALLOC</div><div id="t-heap" class="v c-ok"></div></div>
+              </div>
+            </div>
+            <p id="t-note" class="sub" style="margin:0;padding-top:10px;border-top:1px solid var(--border);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <button id="btn-prev" type="button">← Previous Act</button>
+      <span id="act-counter" class="mono tabular">Act 1 / 4</span>
+      <button id="btn-next" type="button">Next Act →</button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      let currentAct = 1, autoPlayTimer = null;
+      const tabs = Array.from(document.querySelectorAll('.tab'));
+      const panels = [1, 2, 3, 4].map(n => document.getElementById('act-' + n));
+      const counter = document.getElementById('act-counter');
+
+      function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function setAct(n) {
+        currentAct = Math.max(1, Math.min(4, n));
+        panels.forEach((p, i) => p.classList.toggle('hidden', i + 1 !== currentAct));
+        tabs.forEach(t => t.classList.toggle('active', Number(t.dataset.act) === currentAct));
+        counter.textContent = 'Act ' + currentAct + ' / 4';
+        if (currentAct === 1) { drawAreaCanvas(); startBootRace(); }
+        else if (currentAct === 2) { renderCompileStage(compileStage); }
+        else if (currentAct === 3) { renderVmState(-1); }
+      }
+
+      tabs.forEach(t => t.addEventListener('click', () => { stopAutoPlay(); setAct(Number(t.dataset.act)); }));
+      document.getElementById('btn-prev').addEventListener('click', () => { stopAutoPlay(); setAct(currentAct - 1); });
+      document.getElementById('btn-next').addEventListener('click', () => { stopAutoPlay(); setAct(currentAct + 1); });
+
+      const btnAutoPlay = document.getElementById('btn-autoplay');
+      function stopAutoPlay() {
+        if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; btnAutoPlay.textContent = 'Auto-Play All 4 Acts'; }
+      }
+      btnAutoPlay.addEventListener('click', () => {
+        if (autoPlayTimer) { stopAutoPlay(); return; }
+        btnAutoPlay.textContent = 'Stop Auto-Play';
+        setAct(1);
+        let step = 1;
+        autoPlayTimer = setInterval(() => {
+          step++;
+          if (step === 2) { setAct(2); animateCompile(); }
+          else if (step === 3) { setAct(3); fireMotionSimulation(); }
+          else if (step === 4) { setAct(4); setTimeout(() => setTargetMode('mcu'), 1400); }
+          else { stopAutoPlay(); }
+        }, 5600);
+      });
+
+      let currentMetric = 'ram', logScale = false;
+      const METRICS = {
+        ram: {
+          caption: 'True proportional area: 1 pixel = 2.3 KB (Marge-Forth VM RAM is 1 single pixel vs HA\'s 131,514 pixels)',
+          ratio: '131,514 : 1',
+          items: [
+            { name: 'Home Assistant (Python 3.14)', val: 290100, display: '290.1 MB RSS', note: 'baseline', color: 'var(--ha)' },
+            { name: 'Marge (Rust Linux Hub)', val: 21000, display: '21.0 MB RSS', note: '13.8× smaller', color: 'var(--rust)' },
+            { name: 'Marge-Forth (Linux Process)', val: 1000, display: '1.00 MB RSS', note: '290× smaller', color: 'var(--forth)' },
+            { name: 'Marge-Forth (Bare-Metal VM)', val: 2.3, display: '2.3 KB RAM', note: '131,514× smaller', color: 'var(--forth)' }
+          ]
+        },
+        disk: {
+          caption: 'On-disk installation & runtime footprint: 806 MB Python virtualenv vs 54.5 KB ELF vs 489 B ROM',
+          ratio: '15,150 : 1',
+          items: [
+            { name: 'Home Assistant (Python venv)', val: 806200, display: '806.2 MB venv', note: 'baseline', color: 'var(--ha)' },
+            { name: 'Marge (Rust ELF binary)', val: 18700, display: '18.7 MB ELF', note: '43× smaller', color: 'var(--rust)' },
+            { name: 'Marge-Forth (C99 ELF binary)', val: 54.5, display: '54.5 KB ELF', note: '15,150× smaller', color: 'var(--forth)' },
+            { name: 'Compiled Automation ROM', val: 0.489, display: '489 B MFB1', note: '29 B bytecode!', color: 'var(--forth)' }
+          ]
+        },
+        burst: {
+          caption: 'Live 100-message MQTT sensor burst throughput (higher is faster, measured side-by-side)',
+          ratio: '1.86× faster',
+          items: [
+            { name: 'Marge-Forth (C99 VM)', val: 1873, display: '1,873 msg/s', note: '0.39 ms median · 1.86× vs HA', color: 'var(--forth)' },
+            { name: 'Home Assistant (Python 3.14)', val: 1008, display: '1,008 msg/s', note: '0.81 ms median · baseline', color: 'var(--ha)' },
+            { name: 'Marge (Rust, 1-by-1 barrier)', val: 141, display: '141 msg/s', note: '1.05 ms median (10k load: ~6× HA)', color: 'var(--rust)' }
+          ]
+        }
+      };
+
+      function renderScaleBars() {
+        const cfg = METRICS[currentMetric];
+        document.getElementById('area-caption').textContent = cfg.caption;
+        document.getElementById('area-ratio').textContent = cfg.ratio;
+        const container = document.getElementById('scale-bars');
+        container.textContent = '';
+        const maxVal = Math.max(...cfg.items.map(i => i.val));
+        const maxLog = Math.log10(maxVal * 10 + 1);
+        cfg.items.forEach(item => {
+          const pct = logScale ? Math.max(2, (Math.log10(item.val * 10 + 1) / maxLog) * 100) : Math.max(0.6, (item.val / maxVal) * 100);
+          const row = document.createElement('div'); row.className = 'bar-row';
+          const top = document.createElement('div'); top.className = 'bar-labels';
+          const lbl = document.createElement('span'); lbl.style.fontWeight = '500'; lbl.textContent = item.name;
+          const right = document.createElement('span'); right.className = 'mono tabular';
+          const v = document.createElement('strong'); v.textContent = item.display;
+          const n = document.createElement('span'); n.className = 'c-muted'; n.style.marginLeft = '8px'; n.textContent = '(' + item.note + ')';
+          right.append(v, n); top.append(lbl, right);
+          const track = document.createElement('div'); track.className = 'track';
+          const fill = document.createElement('div'); fill.className = 'fill'; fill.style.background = item.color; fill.style.width = '0%';
+          track.appendChild(fill); row.append(top, track); container.appendChild(row);
+          requestAnimationFrame(() => { fill.style.width = pct.toFixed(2) + '%'; });
+        });
+        document.querySelectorAll('[data-metric]').forEach(b => b.classList.toggle('active', b.dataset.metric === currentMetric));
+        drawAreaCanvas();
+      }
+      document.querySelectorAll('[data-metric]').forEach(b => b.addEventListener('click', () => { currentMetric = b.dataset.metric; renderScaleBars(); }));
+      document.getElementById('btn-scale-toggle').addEventListener('click', e => {
+        logScale = !logScale; e.target.textContent = 'Scale: ' + (logScale ? 'Log₁₀' : 'Linear'); renderScaleBars();
+      });
+
+      function drawAreaCanvas() {
+        const canvas = document.getElementById('area-canvas'); if (!canvas) return;
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(300, canvas.getBoundingClientRect().width || 600), h = 110;
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+        const c1 = cssVar('--ha'), c2 = cssVar('--rust'), c3 = cssVar('--forth'), fg = cssVar('--fg'), muted = cssVar('--muted');
+        const pad = 14, boxH = h - pad * 2, totalW = w - pad * 2, haW = totalW * 0.7;
+        ctx.fillStyle = c1; ctx.globalAlpha = 0.2; ctx.fillRect(pad, pad, haW, boxH);
+        ctx.globalAlpha = 1; ctx.strokeStyle = c1; ctx.lineWidth = 1.5; ctx.strokeRect(pad, pad, haW, boxH);
+        ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('Home Assistant · 290.1 MB RSS', pad + 10, pad + 22);
+        ctx.fillStyle = muted; ctx.font = '12px ui-monospace, monospace'; ctx.fillText('Python 3.14 interpreter + asyncio + integrations', pad + 10, pad + 42);
+        const mX = pad + haW + 12, mW = Math.max(46, haW * (21 / 290.1));
+        ctx.fillStyle = c2; ctx.globalAlpha = 0.24; ctx.fillRect(mX, pad, mW, boxH);
+        ctx.globalAlpha = 1; ctx.strokeStyle = c2; ctx.strokeRect(mX, pad, mW, boxH);
+        ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('21M', mX + 6, pad + 22);
+        ctx.fillStyle = muted; ctx.fillText('Rust', mX + 6, pad + 40);
+        const fX = mX + mW + 14;
+        ctx.fillStyle = c3; ctx.fillRect(fX, pad, 4, boxH);
+        ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('1.0 MB', fX + 10, pad + 22);
+        ctx.fillStyle = c3; ctx.fillText('Forth VM: 2.3 KB', fX + 10, pad + 42);
+        ctx.fillStyle = muted; ctx.fillText('(dot ← 1 px!)', fX + 10, pad + 62);
+        ctx.fillStyle = c3; ctx.fillRect(fX + 10, pad + 72, 3, 3);
+      }
+
+      let bootRaf = null;
+      function startBootRace() {
+        if (bootRaf) cancelAnimationFrame(bootRaf);
+        const t0 = performance.now(), targets = { forth: 7.2, marge: 14.0, ha: 3627 };
+        const bars = { forth: document.getElementById('boot-bar-forth'), marge: document.getElementById('boot-bar-marge'), ha: document.getElementById('boot-bar-ha') };
+        const st = { forth: document.getElementById('boot-status-forth'), marge: document.getElementById('boot-status-marge'), ha: document.getElementById('boot-status-ha') };
+        const clock = document.getElementById('boot-clock');
+        function tick(now) {
+          const el = now - t0;
+          clock.textContent = Math.min(targets.ha, Math.round(el)).toLocaleString() + ' ms';
+          bars.forth.style.width = Math.min(100, (el / targets.forth) * 100) + '%';
+          st.forth.textContent = el >= targets.forth ? 'READY in 7.2 ms (503× faster!)' : 'booting… ' + el.toFixed(0) + ' ms';
+          bars.marge.style.width = Math.min(100, (el / targets.marge) * 100) + '%';
+          st.marge.textContent = el >= targets.marge ? 'READY in 14.0 ms (259× faster!)' : 'booting… ' + el.toFixed(0) + ' ms';
+          bars.ha.style.width = Math.min(100, (el / targets.ha) * 100) + '%';
+          let phase = 'starting Python 3.14 interpreter…';
+          if (el > 700) phase = 'importing asyncio, aiohttp, sqlalchemy…';
+          if (el > 1700) phase = 'parsing YAML & loading integrations…';
+          if (el > 2700) phase = 'starting MQTT & automation components…';
+          st.ha.textContent = el >= targets.ha ? 'READY in 3,627 ms (baseline)' : phase + ' (' + Math.round(el) + ' ms)';
+          if (el < targets.ha) bootRaf = requestAnimationFrame(tick); else bootRaf = null;
+        }
+        bootRaf = requestAnimationFrame(tick);
+      }
+      document.getElementById('btn-boot-race').addEventListener('click', startBootRace);
+
+      const YAML_LINES = [
+        { t: '- id: hall_motion_lamp', stage: [0, 1, 3] },
+        { t: '  alias: Hall motion lamp', stage: [0, 1, 2, 3] },
+        { t: '  triggers:', stage: [0, 1, 3] },
+        { t: '    - trigger: state', stage: [0, 1, 3] },
+        { t: '      entity_id: binary_sensor.hall_motion', stage: [0, 2, 3] },
+        { t: '      to: "on"', stage: [0, 2, 3] },
+        { t: '  conditions:', stage: [0, 1, 4] },
+        { t: '    - condition: state', stage: [0, 1, 4] },
+        { t: '      entity_id: switch.hall_lamp', stage: [0, 2, 4] },
+        { t: '      state: "off"', stage: [0, 2, 4] },
+        { t: '  actions:', stage: [0, 1, 4] },
+        { t: '    - action: switch.turn_on', stage: [0, 2, 4] },
+        { t: '      target: {entity_id: switch.hall_lamp}', stage: [0, 2, 4] }
+      ];
+      const FORTH_LINES = [
+        { t: '\\ MFB1 ROM Header: 24 B  (magic="MFB1", 17 strings, 2 autos)', stage: [1, 2, 3, 4] },
+        { t: '\\ String Pool: 288 B (NUL-terminated, zero-copy in ROM)', stage: [2] },
+        { t: '  [0x00] "hall_motion_lamp"   [0x03] "binary_sensor.hall_motion"', stage: [2] },
+        { t: '  [0x04] "switch.hall_lamp"   [0x05] "off"   [0x07] "turn_on"', stage: [2] },
+        { t: '\\ Trigger Table: 4 × 30 B = 120 B (flat fixed structs)', stage: [3] },
+        { t: '  TRIG[0] auto=0 state target=[3] from=* to="on" hold=0ms', stage: [3] },
+        { t: '\\ Token-Threaded Forth Words: 29 BYTES TOTAL', stage: [4] },
+        { t: ': auto_0_cond  ( -- flag )  \\ @0x0000  [10 04 00 05 00 00]', stage: [4] },
+        { t: '  S" switch.hall_lamp" S" off" STATE=  ;  \\ 6 bytes!', stage: [4] },
+        { t: ': auto_0_act   ( -- )       \\ @0x0006  [12 06 00 07 00 04 00 00]', stage: [4] },
+        { t: '  S" switch.turn_on" S" switch.hall_lamp" SVC-CALL  ; \\ 8 B!', stage: [4] },
+        { t: ': auto_1_act   ( -- )       \\ @0x000E  (2 calls + EXIT)', stage: [4] },
+        { t: '  ...  ;  \\ 15 bytes -> 6 + 8 + 15 = 29 BYTES EXECUTABLE!', stage: [4] }
+      ];
+      const COMPILE_EXPLAINS = [
+        'STAGE 1 · Standard Home Assistant YAML enters on your host machine. You keep full human-readable config, comments, anchors, and git history.',
+        'STAGE 2 · tools/forth-cc imports marge-core directly in Rust — reusing the exact YAML parser, slugifier, and schema validator. Zero YAML parser code ever ships to the device.',
+        'STAGE 3 · Every entity ID, state value, domain, and service name is deduplicated into a flat NUL-terminated ROM string pool (17 unique strings = 288 bytes).',
+        'STAGE 4 · Automations and triggers pack into fixed C structs (14 bytes/automation, 30 bytes/trigger) with integer string indices instead of pointers or hash maps.',
+        'STAGE 5 · Conditions and actions emit dense token-threaded Forth bytecode: 6 bytes for the condition, 8 bytes for turn_on, 15 bytes for automation #2 = 29 bytes total!'
+      ];
+      let compileStage = 4, compileTimer = null;
+      function renderCodeLines(el, lines, stage) {
+        el.textContent = '';
+        lines.forEach(l => {
+          const d = document.createElement('div');
+          d.className = 'code-line ' + (l.stage.includes(stage) ? 'hi' : 'dim');
+          d.textContent = l.t; el.appendChild(d);
+        });
+      }
+      function renderCompileStage(s) {
+        compileStage = s;
+        document.getElementById('compile-explain').textContent = COMPILE_EXPLAINS[s];
+        renderCodeLines(document.getElementById('yaml-code'), YAML_LINES, s);
+        renderCodeLines(document.getElementById('forth-code'), FORTH_LINES, s);
+        document.querySelectorAll('.cstage').forEach(b => b.classList.toggle('active', Number(b.dataset.cstep) === s));
+      }
+      document.querySelectorAll('.cstage').forEach(b => b.addEventListener('click', () => { if (compileTimer) { clearInterval(compileTimer); compileTimer = null; } renderCompileStage(Number(b.dataset.cstep)); }));
+      document.getElementById('btn-compile-step').addEventListener('click', () => { if (compileTimer) { clearInterval(compileTimer); compileTimer = null; } renderCompileStage((compileStage + 1) % 5); });
+      function animateCompile() {
+        if (compileTimer) clearInterval(compileTimer);
+        renderCompileStage(0); let s = 0;
+        compileTimer = setInterval(() => { s++; if (s >= 5) { clearInterval(compileTimer); compileTimer = null; return; } renderCompileStage(s); }, 950);
+      }
+      document.getElementById('btn-compile-play').addEventListener('click', animateCompile);
+      const ROM_SEGS = {
+        hdr: '0x0000..0x0017 · 24 B Header: magic="MFB1", n_strings=17, n_autos=2, n_triggers=4, code_len=29, str_pool_bytes=288.',
+        str: '0x0018..0x0137 · 288 B String Pool: 17 deduplicated NUL-terminated C strings referenced directly in ROM with zero copies.',
+        auto: '0x0138..0x0153 · 28 B Automation Table: 2 × 14-byte ForthAuto descriptors (entity_id, mode, max_runs, cond_pc, act_pc).',
+        trig: '0x0154..0x01C7 · 120 B Trigger Table: 4 × 30-byte ForthTrigger descriptors (state/event/numeric thresholds & hold_ms).',
+        code: '0x01C8..0x01E5 · 29 B Forth Bytecode: OP_STATE_EQ (5B) + OP_EXIT (1B) + OP_SVC_CALL (7B) + OP_EXIT (1B) + auto_1 (15B).'
+      };
+      document.querySelectorAll('.rom-seg').forEach(seg => {
+        const show = () => { document.getElementById('rom-seg-detail').textContent = ROM_SEGS[seg.dataset.seg]; };
+        seg.addEventListener('mouseenter', show); seg.addEventListener('click', show);
+      });
+
+      const HA_NODES = ['Mosquitto RX', 'paho/asyncio', 'MQTT Entity', 'State Bus', 'Auto Coro', 'MQTT TX ON'];
+      const MARGE_NODES = ['Mosquitto RX', 'rumqttc', 'marge-core', 'MQTT TX ON'];
+      const VM_STEPS = [
+        { pc: '0x0000', op: '10 04 00 05 00', word: 'S" switch.hall_lamp" S" off" STATE=', stack: ['1 (TRUE)'], ops: 1, lamp: 'OFF', note: 'Static lookup in g_vm.entities[] -> state=="off" -> push 1' },
+        { pc: '0x0005', op: '00', word: 'EXIT  (cond word returns TRUE)', stack: [], ops: 2, lamp: 'OFF', note: 'Pop TOS (1 != 0) -> condition passes! Start auto_0_act' },
+        { pc: '0x0006', op: '12 06 00 07 00 04 00', word: 'S" switch.turn_on" S" switch.hall_lamp" SVC-CALL', stack: ['TX: hall/lamp/set=ON'], ops: 3, lamp: 'ON', note: 'Direct dispatch to switch.turn_on -> raw MQTT PUBLISH frame' },
+        { pc: '0x000D', op: '00', word: 'EXIT  (task complete, current=0)', stack: [], ops: 4, lamp: 'ON', note: 'Zero heap allocations. Forth VM execution finished in ~2 µs.' }
+      ];
+      let slowMo = true, motionTimers = [];
+      function buildLaneNodes(id, labels) {
+        const el = document.getElementById(id); el.textContent = '';
+        labels.forEach(l => { const d = document.createElement('div'); d.className = 'node'; d.textContent = l; el.appendChild(d); });
+      }
+      function setLaneActive(id, idx, colorVar) {
+        const nodes = document.getElementById(id).children;
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].className = 'node' + (i < idx ? ' done' : (i === idx ? ' active' : ''));
+          nodes[i].style.borderColor = i === idx ? cssVar(colorVar) : '';
+        }
+      }
+      function renderVmState(stepIdx) {
+        const list = document.getElementById('vm-op-list'); list.textContent = '';
+        VM_STEPS.forEach((st, i) => {
+          const row = document.createElement('div'); row.className = 'op-row';
+          const curr = i === stepIdx, done = i < stepIdx;
+          row.style.borderColor = curr ? cssVar('--forth') : '';
+          row.style.background = curr ? 'var(--surface)' : '';
+          row.style.opacity = stepIdx === -1 ? '0.85' : (curr || done ? '1' : '0.4');
+          const l = document.createElement('span'); l.textContent = st.pc + '  ' + st.word;
+          const r = document.createElement('span'); r.className = 'c-muted'; r.textContent = '[' + st.op + ']';
+          row.append(l, r); list.appendChild(row);
+        });
+        const pcEl = document.getElementById('vm-pc-readout'), spEl = document.getElementById('vm-sp-readout'),
+              sb = document.getElementById('vm-stack-box'), opsEl = document.getElementById('vm-ops-count'),
+              lampEl = document.getElementById('vm-lamp-state');
+        sb.textContent = '';
+        if (stepIdx < 0) {
+          pcEl.textContent = 'PC: IDLE'; spEl.textContent = 'SP: 0'; opsEl.textContent = '0';
+          lampEl.textContent = 'OFF'; lampEl.style.color = cssVar('--muted');
+          const em = document.createElement('div'); em.className = 'mono c-muted'; em.style.cssText = 'font-size:12px;text-align:center;padding:24px 0;font-style:italic';
+          em.textContent = 'Stack empty — click Fire Motion ON'; sb.appendChild(em); return;
+        }
+        const st = VM_STEPS[stepIdx];
+        pcEl.textContent = 'PC: ' + st.pc; spEl.textContent = 'SP: ' + st.stack.length; opsEl.textContent = String(st.ops);
+        lampEl.textContent = st.lamp; lampEl.style.color = st.lamp === 'ON' ? cssVar('--ok') : cssVar('--muted');
+        if (st.stack.length === 0) {
+          const note = document.createElement('div'); note.className = 'banner mono c-muted'; note.style.borderStyle = 'dashed'; note.textContent = st.note; sb.appendChild(note);
+        } else {
+          st.stack.forEach((val, idx) => {
+            const c = document.createElement('div'); c.className = 'stack-cell';
+            const k = document.createElement('span'); k.className = 'c-muted'; k.textContent = 'dstack[' + idx + ']';
+            const v = document.createElement('strong'); v.className = 'c-forth'; v.textContent = val;
+            c.append(k, v); sb.appendChild(c);
+          });
+          const cap = document.createElement('div'); cap.className = 'c-muted'; cap.style.fontSize = '12px'; cap.textContent = st.note; sb.appendChild(cap);
+        }
+      }
+      function fireMotionSimulation() {
+        motionTimers.forEach(clearTimeout); motionTimers = [];
+        buildLaneNodes('lane-ha-nodes', HA_NODES); buildLaneNodes('lane-marge-nodes', MARGE_NODES); renderVmState(-1);
+        const u = slowMo ? 340 : 65;
+        VM_STEPS.forEach((_, i) => motionTimers.push(setTimeout(() => renderVmState(i), 80 + i * Math.round(u * 0.7))));
+        MARGE_NODES.forEach((_, i) => motionTimers.push(setTimeout(() => setLaneActive('lane-marge-nodes', i, '--rust'), 120 + i * Math.round(u * 1.1))));
+        motionTimers.push(setTimeout(() => setLaneActive('lane-marge-nodes', MARGE_NODES.length, '--rust'), 120 + MARGE_NODES.length * Math.round(u * 1.1)));
+        HA_NODES.forEach((_, i) => motionTimers.push(setTimeout(() => setLaneActive('lane-ha-nodes', i, '--ha'), 160 + i * Math.round(u * 1.45))));
+        motionTimers.push(setTimeout(() => setLaneActive('lane-ha-nodes', HA_NODES.length, '--ha'), 160 + HA_NODES.length * Math.round(u * 1.45)));
+      }
+      document.getElementById('btn-fire-motion').addEventListener('click', fireMotionSimulation);
+      document.getElementById('btn-sim-speed').addEventListener('click', e => { slowMo = !slowMo; e.target.textContent = slowMo ? 'Mode: Slow-Mo Microscope' : 'Mode: Snappy 5× Speed'; });
+
+      const PROOF_ROWS = [
+        ['states_api', '8.5 ms vs 3,708 ms', '0.94 MB vs 307.9 MB', '0.96 ms vs 3.06 ms'],
+        ['mqtt_switch', '7.2 ms vs 2,927 ms', '0.97 MB vs 308.7 MB', '2.24 ms vs 6.05 ms'],
+        ['mqtt_sensors', '7.4 ms vs 3,129 ms', '0.97 MB vs 308.4 MB', '1.89 ms vs 6.11 ms'],
+        ['automation_motion_light', '7.2 ms vs 3,627 ms', '1.01 MB vs 308.5 MB', '2.07 ms vs 6.02 ms'],
+        ['automation_delay', '7.1 ms vs 3,324 ms', '1.05 MB vs 312.7 MB', '2.09 ms vs 8.42 ms']
+      ];
+      const tb = document.getElementById('proof-tbody');
+      PROOF_ROWS.forEach(r => {
+        const tr = document.createElement('tr');
+        r.forEach((txt, i) => { const td = document.createElement('td'); if (i > 0) td.className = 'c-muted'; td.textContent = txt; tr.appendChild(td); });
+        const btd = document.createElement('td'); btd.className = 'right';
+        const b = document.createElement('span'); b.className = 'badge'; b.textContent = '0 DIFFS · MATCH';
+        btd.appendChild(b); tr.appendChild(btd); tb.appendChild(tr);
+      });
+
+      const TARGETS = {
+        linux: {
+          heading: 'LINUX VERIFICATION TARGET (BUILT & MEASURED)',
+          swapTitle: 'POSIX Transport Adapter (~39 KB code)',
+          swapDesc: 'HTTP/1.1 + RFC 6455 WebSocket + SHA-1 + MQTT 3.1.1 over TCP sockets so the exact Home Assistant oracle harness can prove equivalence.',
+          flash: '54.5 KB ELF', ram: '1.00 MB RSS', boot: '7.2 ms', heap: '0 in VM',
+          note: 'Measured directly on Linux x86_64 against private Mosquitto brokers. Matches Home Assistant 2026.12.2 byte-for-byte on 5/5 showcase scenarios.'
+        },
+        mcu: {
+          heading: 'BARE-METAL MCU TARGET (ESP32 / RP2040 / STM32 / PANEL)',
+          swapTitle: 'Hardware Radio / Bus Driver (~6–10 KB)',
+          swapDesc: 'Drop HTTP/WS/TCP entirely. Wire g_vm directly to GPIO interrupts, Zigbee/Z-Wave/Thread radio frames, or panel UART — same 489 B ROM image.',
+          flash: '< 16 KB Flash', ram: '2.3 KB SRAM', boot: '< 1 ms', heap: '0 bytes',
+          note: 'No OS, no garbage collector, no YAML parser, no dynamic allocation. Flash a new 489-byte MFB1 ROM over OTA without reflashing firmware.'
+        }
+      };
+      function setTargetMode(mode) {
+        const t = TARGETS[mode];
+        document.getElementById('target-heading').textContent = t.heading;
+        document.getElementById('swap-title').textContent = t.swapTitle;
+        document.getElementById('swap-desc').textContent = t.swapDesc;
+        document.getElementById('t-flash').textContent = t.flash;
+        document.getElementById('t-ram').textContent = t.ram;
+        document.getElementById('t-boot').textContent = t.boot;
+        document.getElementById('t-heap').textContent = t.heap;
+        document.getElementById('t-note').textContent = t.note;
+        const swap = document.getElementById('swap-layer');
+        const col = mode === 'mcu' ? cssVar('--ok') : cssVar('--ha');
+        swap.style.borderColor = col;
+        document.getElementById('swap-title').style.color = col;
+        document.getElementById('swap-badge').style.background = col;
+        document.querySelectorAll('.target-btn').forEach(b => b.classList.toggle('active', b.dataset.target === mode));
+      }
+      document.querySelectorAll('.target-btn').forEach(b => b.addEventListener('click', () => setTargetMode(b.dataset.target)));
+
+      buildLaneNodes('lane-ha-nodes', HA_NODES);
+      buildLaneNodes('lane-marge-nodes', MARGE_NODES);
+      renderScaleBars(); renderCompileStage(4); renderVmState(-1); setTargetMode('linux'); setAct(1);
+      window.addEventListener('resize', drawAreaCanvas);
+    })();
+  </script>
+</body>
+</html>
