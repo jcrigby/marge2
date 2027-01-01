@@ -31,7 +31,7 @@ pub type Cmd = Command<Reply>;
 /// What the automation task is sent.
 pub enum Msg {
     /// A call to `automation.turn_on`, `turn_off`, `toggle` or `trigger`.
-    Call(Cmd),
+    Call(Box<Cmd>),
     /// Marge is stopping: stop every run, answer every call waiting on one,
     /// and end. The reply says it is done.
     Stop(oneshot::Sender<()>),
@@ -374,7 +374,7 @@ pub fn spawn(
                     None
                 }
                 Next::Msg(Msg::Call(cmd)) => {
-                    command(&mut engine, cmd, config_dir.as_deref()).await;
+                    command(&mut engine, *cmd, config_dir.as_deref()).await;
                     pending_saves.retain(|h| !h.is_finished());
                     if let Some(h) = save_registry_bg(&engine, &mut saved, &retry) {
                         pending_saves.push(h);
@@ -391,7 +391,7 @@ pub fn spawn(
                 while let Ok(msg) = rx.try_recv() {
                     match msg {
                         Msg::Call(cmd) => {
-                            command(&mut engine, cmd, config_dir.as_deref()).await;
+                            command(&mut engine, *cmd, config_dir.as_deref()).await;
                             pending_saves.retain(|h| !h.is_finished());
                             if let Some(h) = save_registry_bg(&engine, &mut saved, &retry) {
                                 pending_saves.push(h);

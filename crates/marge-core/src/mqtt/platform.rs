@@ -202,6 +202,11 @@ pub trait Platform: Sized {
         true
     }
 
+    /// Whether unchanged state writes still fire `state_changed`.
+    fn force_update(&self) -> bool {
+        false
+    }
+
     /// Add what the entity is doing to its attributes, while it is available.
     fn attributes(&self, _a: &mut Map<String, Value>) {}
 

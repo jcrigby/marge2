@@ -163,6 +163,20 @@ impl StateMachine {
         context: Context,
         now: DateTime<Utc>,
     ) -> Result<SetOutcome, SetError> {
+        self.set_with_force(entity_id, state, attributes, context, now, false)
+    }
+
+    /// Write an entity's state, optionally forcing a `state_changed` event and
+    /// advancing `last_changed` even when the state and attributes are unchanged.
+    pub fn set_with_force(
+        &mut self,
+        entity_id: &str,
+        state: &str,
+        attributes: Map<String, Value>,
+        context: Context,
+        now: DateTime<Utc>,
+        force_update: bool,
+    ) -> Result<SetOutcome, SetError> {
         if !valid_entity_id(entity_id) {
             return Err(SetError::InvalidEntityId);
         }
@@ -170,7 +184,7 @@ impl StateMachine {
             return Err(SetError::InvalidState);
         }
         let old = self.states.get(entity_id).cloned();
-        let same_state = old.as_ref().is_some_and(|o| o.state == state);
+        let same_state = !force_update && old.as_ref().is_some_and(|o| o.state == state);
         // Attributes are compared as the oracle compares its dicts, and
         // equal ones keep the form they were first written in.
         let mut attributes = attributes;
@@ -370,6 +384,47 @@ mod tests {
                         let ev = sm.remove(id, Context::new("c", None), clock);
                         prop_assert_eq!(ev.is_some(), existed);
                         prop_assert!(sm.get(id).is_none());
+                    }
+                }
+            }
+        }
+
+        /// With `force_update`, every write emits `state_changed`, advances
+        /// `last_changed == last_updated == last_reported == now`, and keeps
+        /// Python-equal attributes in their original form.
+        #[test]
+        fn forced_writes_always_emit_and_advance_last_changed(ops in proptest::collection::vec(op(), 1..40)) {
+            let ids = ["sensor.a", "sensor.b", "light.c"];
+            let mut sm = StateMachine::default();
+            let mut clock = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+            for o in ops {
+                clock += chrono::Duration::microseconds(1);
+                match o {
+                    Op::Set { entity, state, attr } => {
+                        let id = ids[entity];
+                        let mut attrs = Map::new();
+                        attrs.insert("n".into(), json!(attr));
+                        let before = sm.get(id);
+                        let out = sm.set_with_force(id, &state, attrs.clone(), Context::new("c", None), clock, true).unwrap();
+                        let after = sm.get(id).unwrap();
+                        prop_assert_eq!(out.state(), &after);
+                        match (&out, &before) {
+                            (SetOutcome::Created(..), None) | (SetOutcome::Updated(..), Some(_)) => {}
+                            other => prop_assert!(false, "forced write must create or update: {:?}", other),
+                        }
+                        prop_assert_eq!(after.last_changed, clock);
+                        prop_assert_eq!(after.last_updated, clock);
+                        prop_assert_eq!(after.last_reported, clock);
+                        let ev = out.into_event().expect("forced write must emit state_changed");
+                        let EventData::StateChanged { old_state, new_state, .. } = ev.data else {
+                            panic!("expected state_changed");
+                        };
+                        prop_assert_eq!(old_state, before);
+                        prop_assert_eq!(new_state.as_ref(), Some(&after));
+                    }
+                    Op::Remove { entity } => {
+                        let id = ids[entity];
+                        let _ = sm.remove(id, Context::new("c", None), clock);
                     }
                 }
             }

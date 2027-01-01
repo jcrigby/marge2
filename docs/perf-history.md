@@ -47,3 +47,5 @@ the same load on the same machine in the same run, for scale.
 | 2026-12-31 | milestones 1-6 (automations, scripts, mqtt button/fan/cover/climate) | 500x20 | 9.9 | 16.6 | 17.8 | 0.066 | 0.3 | 2.35 | 295.5 | 1.16 |
 | 2026-12-31 | Milestone 7: homeassistant services and scenes | 500x20 | 10.1 | 16.8 | 18.3 | 0.064 | 0.28 | 2.26 | 295.5 | 1.15 |
 | 2027-01-01 | Milestone 4: input helpers (boolean, text, number, select, datetime) | 500x20 | 10.5 | 17.4 | 19.5 | 0.106 | 0.23 | 2.23 | 296.5 | 1.06 |
+| 2027-01-01 | Milestone 8: MQTT force_update/encoding and clippy cleanup | 500x20 | 10.5 | 18.1 | 19.3 | 0.048 | 0.25 | 2.35 | 296.8 | 1.03 |
+| 2027-01-01 | Milestone 8: MQTT force_update/encoding and clippy cleanup (repeat) | 500x20 | 10.6 | 18.2 | 19.6 | 0.052 | 0.24 | 2.23 | 248.9 | 0.97 |

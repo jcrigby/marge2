@@ -87,7 +87,7 @@ impl SystemClock {
     /// Move both clocks forward by `by`.
     pub fn advance(&self, by: Duration) {
         let ns = u64::try_from(by.as_nanos()).unwrap_or(u64::MAX);
-        let _ = self.offset_ns.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |o| Some(o.saturating_add(ns)));
+        let _ = self.offset_ns.try_update(Ordering::SeqCst, Ordering::SeqCst, |o| Some(o.saturating_add(ns)));
     }
 
     pub fn offset(&self) -> Duration {
@@ -260,8 +260,21 @@ impl Hub {
         attributes: Map<String, Value>,
         context: Context,
     ) -> Result<(Arc<State>, Change), SetError> {
+        self.set_forced(entity_id, state, attributes, context, false)
+    }
+
+    /// Write an entity's state, optionally forcing `state_changed` even when
+    /// the state and attributes have not changed.
+    pub fn set_forced(
+        &self,
+        entity_id: &str,
+        state: &str,
+        attributes: Map<String, Value>,
+        context: Context,
+        force_update: bool,
+    ) -> Result<(Arc<State>, Change), SetError> {
         let mut sm = self.machine();
-        let outcome = sm.set(entity_id, state, attributes, context, self.now())?;
+        let outcome = sm.set_with_force(entity_id, state, attributes, context, self.now(), force_update)?;
         let change = match &outcome {
             SetOutcome::Created(..) => Change::Created,
             SetOutcome::Updated(..) => Change::Updated,

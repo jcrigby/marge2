@@ -75,6 +75,7 @@ pub struct Sensor {
     pub state_topic: String,
     pub value_template: Option<String>,
     pub reading: Reading,
+    pub force_update: bool,
     /// The value shown; None is unknown.
     value: Option<String>,
     /// The device's last reading was unusable, for example text from a
@@ -144,7 +145,14 @@ impl Platform for Sensor {
             None if unit.is_some() || state_class.is_some() => Reading::Number(None),
             None => Reading::Text,
         };
-        Ok(Sensor { state_topic, value_template: f.text("value_template")?, reading, value: None, invalid: false })
+        Ok(Sensor {
+            state_topic,
+            value_template: f.text("value_template")?,
+            reading,
+            force_update: f.flag("force_update", false)?,
+            value: None,
+            invalid: false,
+        })
     }
 
     fn state_topic(&self) -> Option<&str> {
@@ -164,7 +172,9 @@ impl Platform for Sensor {
         if !topic_matches(&self.state_topic, topic) {
             return false;
         }
-        let Some(value) = cx.read(self.value_template.is_some(), "", payload) else { return false };
+        let Some(value) = cx.read(self.value_template.is_some(), "", payload) else {
+            return self.force_update;
+        };
         // The word a template renders for "no value".
         if value == "None" {
             self.value = None;
@@ -172,7 +182,7 @@ impl Platform for Sensor {
             return true;
         }
         match self.read(&value) {
-            Read::Nothing => false,
+            Read::Nothing => self.force_update,
             Read::Invalid => {
                 self.invalid = true;
                 false
@@ -191,6 +201,10 @@ impl Platform for Sensor {
 
     fn writable(&self) -> bool {
         !self.invalid
+    }
+
+    fn force_update(&self) -> bool {
+        self.force_update
     }
 
     type Assumed = ();
@@ -214,7 +228,7 @@ impl Sensor {
                 None => Read::Invalid,
             },
             Reading::Enum(options) => {
-                if options.iter().any(|o| o == value) { Read::Show(Some(value.to_string())) } else { Read::Invalid }
+                if options.iter().any(|o| o == value) { Read::Show(Some(value.to_string())) } else { Read::Nothing }
             }
             Reading::Date => match parse_timestamp(value) {
                 Some((local, _)) => Read::Show(Some(local.date().format("%Y-%m-%d").to_string())),
@@ -289,6 +303,7 @@ mod tests {
             state_topic: "t".into(),
             value_template: None,
             reading: Reading::Date,
+            force_update: false,
             value: None,
             invalid: false,
         };
@@ -309,6 +324,7 @@ mod tests {
                 state_topic: "t".into(),
                 value_template: None,
                 reading: Reading::Date,
+                force_update: false,
                 value: None,
                 invalid: false,
             };

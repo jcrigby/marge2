@@ -108,7 +108,8 @@ const ABBREVIATIONS: &[(&str, &str)] = &[
     ("avty_tpl", "availability_template"), ("bri_scl", "brightness_scale"), ("cmd_t", "command_topic"),
     ("cmd_tpl", "command_template"),
     ("def_ent_id", "default_entity_id"), ("dev", "device"), ("dev_cla", "device_class"),
-    ("en", "enabled_by_default"), ("ent_cat", "entity_category"), ("ic", "icon"),
+    ("e", "encoding"), ("en", "enabled_by_default"), ("ent_cat", "entity_category"),
+    ("frc_upd", "force_update"), ("ic", "icon"),
     ("json_attr_t", "json_attributes_topic"), ("json_attr_tpl", "json_attributes_template"),
     ("obj_id", "object_id"), ("o", "origin"), ("opt", "optimistic"), ("ops", "options"),
     ("pl_avail", "payload_available"), ("pl_not_avail", "payload_not_available"), ("pl_on", "payload_on"),
@@ -228,7 +229,7 @@ fn with_base(base: &str, topic: &str) -> String {
 }
 
 /// The payload with abbreviations spelled out and the base topic filled in.
-fn normalise(payload: &Value) -> Result<Map<String, Value>, String> {
+pub fn normalise_discovery(payload: &Value) -> Result<Map<String, Value>, String> {
     let obj = payload.as_object().ok_or("discovery payload is not a JSON object")?;
     let mut obj = expand(obj, ABBREVIATIONS)?;
     if let Some(Value::Array(items)) = obj.get_mut("availability") {
@@ -257,6 +258,72 @@ fn normalise(payload: &Value) -> Result<Map<String, Value>, String> {
         }
     }
     Ok(obj)
+}
+
+/// Hash a normalised discovery map independently of object key order into two
+/// independent 64-bit hashes in a single traversal, avoiding retaining full
+/// JSON trees per entity.
+pub fn discovery_fingerprint(obj: &Map<String, Value>) -> (u64, u64) {
+    use std::hash::{Hash, Hasher};
+
+    fn feed_map<H1: Hasher, H2: Hasher>(map: &Map<String, Value>, h1: &mut H1, h2: &mut H2) {
+        5u8.hash(h1);
+        5u8.hash(h2);
+        map.len().hash(h1);
+        map.len().hash(h2);
+        let mut keys: Vec<&str> = map.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        for k in keys {
+            k.hash(h1);
+            k.hash(h2);
+            feed(&map[k], h1, h2);
+        }
+    }
+
+    fn feed<H1: Hasher, H2: Hasher>(v: &Value, h1: &mut H1, h2: &mut H2) {
+        match v {
+            Value::Null => {
+                0u8.hash(h1);
+                0u8.hash(h2);
+            }
+            Value::Bool(b) => {
+                1u8.hash(h1);
+                1u8.hash(h2);
+                b.hash(h1);
+                b.hash(h2);
+            }
+            Value::Number(n) => {
+                2u8.hash(h1);
+                2u8.hash(h2);
+                let s = n.to_string();
+                s.hash(h1);
+                s.hash(h2);
+            }
+            Value::String(s) => {
+                3u8.hash(h1);
+                3u8.hash(h2);
+                s.hash(h1);
+                s.hash(h2);
+            }
+            Value::Array(arr) => {
+                4u8.hash(h1);
+                4u8.hash(h2);
+                arr.len().hash(h1);
+                arr.len().hash(h2);
+                for item in arr {
+                    feed(item, h1, h2);
+                }
+            }
+            Value::Object(map) => feed_map(map, h1, h2),
+        }
+    }
+
+    let mut h1 = std::hash::DefaultHasher::new();
+    0x9e37_79b9_7f4a_7c15_u64.hash(&mut h1);
+    let mut h2 = std::hash::DefaultHasher::new();
+    0xbf58_476d_1ce4_e5b9_u64.hash(&mut h2);
+    feed_map(obj, &mut h1, &mut h2);
+    (h1.finish(), h2.finish())
 }
 
 /// The variables a template under discovery key `key` is given: value
@@ -445,6 +512,10 @@ impl Domain {
         each!(self, d => d.writable())
     }
 
+    fn force_update(&self) -> bool {
+        each!(self, d => d.force_update())
+    }
+
     fn attributes(&self, a: &mut Map<String, Value>) {
         each!(self, d => d.attributes(a))
     }
@@ -540,9 +611,12 @@ pub struct Config {
 
 impl Config {
     pub fn parse(kind: Kind, payload: &Value) -> Result<Config, String> {
+        Self::parse_normalised(kind, &normalise_discovery(payload)?)
+    }
+
+    pub fn parse_normalised(kind: Kind, obj: &Map<String, Value>) -> Result<Config, String> {
         let meta = kind.meta();
-        let obj = normalise(payload)?;
-        let f = Fields::new(&obj);
+        let f = Fields::new(obj);
         // Accepted, and nothing Marge does depends on them.
         f.ignore(&["origin", "object_id"]);
         let default_name = by_kind!(kind, T => T::default_name(&f))?;
@@ -648,6 +722,11 @@ impl Config {
                 _ => return Err(format!("qos {q} is not 0, 1 or 2")),
             },
         };
+        if let Some(enc) = f.text("encoding")?
+            && !(enc.eq_ignore_ascii_case("utf-8") || enc.eq_ignore_ascii_case("utf8") || enc.eq_ignore_ascii_case("utf_8"))
+        {
+            return Err(format!("encoding {enc:?} is not implemented"));
+        }
 
         let mut capabilities = Map::new();
         let mut fixed = Map::new();
@@ -888,6 +967,22 @@ impl MqttEntity {
         !self.available() || self.config.domain.writable()
     }
 
+    /// True when unchanged state writes should still emit `state_changed`.
+    pub fn force_update(&self) -> bool {
+        self.config.domain.force_update()
+    }
+
+    /// True when any of the four entity-registry fields that HA checks inside
+    /// `_async_write_ha_state` (`capabilities`, `original_device_class`,
+    /// `supported_features`, `original_name`) differ between the current entity
+    /// and a replacement config.
+    pub fn registry_metadata_differs(&self, next: &Config) -> bool {
+        self.config.capabilities != next.capabilities
+            || self.config.fixed.get("device_class") != next.fixed.get("device_class")
+            || self.config.fixed.get("supported_features") != next.fixed.get("supported_features")
+            || self.config.name != next.name
+    }
+
     pub fn state(&self) -> &str {
         if !self.available() { "unavailable" } else { self.config.domain.shown().unwrap_or("unknown") }
     }
@@ -932,6 +1027,7 @@ impl MqttEntity {
             } else if said == a.not_available.as_str() {
                 false
             } else {
+                accepted |= self.force_update();
                 continue;
             };
             self.online[i] = now;
@@ -953,12 +1049,14 @@ impl MqttEntity {
         let text: Cow<str> = if self.config.json_attributes_template.is_some() {
             match templates.render_value(&format!("{template_key}{ATTRIBUTES_SUFFIX}"), payload) {
                 Ok(t) => Cow::Owned(t),
-                Err(_) => return false,
+                Err(_) => return self.force_update(),
             }
         } else {
             Cow::Borrowed(payload)
         };
-        let Ok(Value::Object(sent)) = serde_json::from_str::<Value>(&text) else { return false };
+        let Ok(Value::Object(sent)) = serde_json::from_str::<Value>(&text) else {
+            return self.force_update();
+        };
         let reserved = self.kind().meta().reserved;
         self.extra = sent
             .into_iter()

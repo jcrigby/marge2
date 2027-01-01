@@ -1,0 +1,211 @@
+description: MQTT force_update (sensor and binary_sensor) and encoding discovery fields
+steps:
+  - id: discover_sensor_uid
+    mqtt:
+      topic: homeassistant/sensor/forced_uid/config
+      retain: true
+      payload:
+        name: Forced UID
+        unique_id: f_uid_1
+        state_topic: forced/uid
+        availability_topic: forced/uid/avail
+        json_attributes_topic: forced/uid/attrs
+        json_attributes_template: "{{ value_json.inner | tojson }}"
+        icon: mdi:thermometer
+        unit_of_measurement: W
+        force_update: true
+        encoding: utf-8
+  - id: discover_sensor_no_uid
+    mqtt:
+      topic: homeassistant/sensor/forced_nouid/config
+      payload:
+        name: Forced NoUID
+        state_topic: forced/nouid
+        frc_upd: true
+        e: UTF-8
+  - id: discover_num_sensor_forced
+    mqtt:
+      topic: homeassistant/sensor/forced_num/config
+      payload:
+        name: Forced Num
+        state_topic: forced/num
+        unit_of_measurement: "°C"
+        value_template: "{{ value_json.v }}"
+        force_update: true
+  - id: discover_enum_sensor_forced
+    mqtt:
+      topic: homeassistant/sensor/forced_enum/config
+      payload:
+        name: Forced Enum
+        state_topic: forced/enum
+        device_class: enum
+        options: ["a", "b"]
+        force_update: true
+  - id: discover_binary_forced
+    mqtt:
+      topic: homeassistant/binary_sensor/forced_bin/config
+      payload:
+        name: Forced Bin
+        unique_id: fb1
+        state_topic: forced/bin
+        value_template: "{{ value_json.b }}"
+        frc_upd: true
+        e: utf8
+  - id: discover_switch_encoding
+    mqtt:
+      topic: homeassistant/switch/enc_sw/config
+      payload:
+        name: Enc Switch
+        unique_id: esw1
+        command_topic: enc_sw/set
+        state_topic: enc_sw/state
+        encoding: utf_8
+  - id: discover_bad_encoding_rejected
+    mqtt:
+      topic: homeassistant/sensor/bad_enc/config
+      payload:
+        name: Bad Enc
+        unique_id: be1
+        state_topic: be/v
+        encoding: not-a-real-encoding-xyz
+  - id: avail_online
+    mqtt: {topic: forced/uid/avail, payload: online}
+  - id: avail_online_again
+    mqtt: {topic: forced/uid/avail, payload: online}
+  - id: avail_bogus
+    mqtt: {topic: forced/uid/avail, payload: maybe}
+  - id: attrs_set
+    mqtt: {topic: forced/uid/attrs, payload: '{"inner": {"k": 1}}'}
+  - id: attrs_template_error
+    mqtt: {topic: forced/uid/attrs, payload: "not-json"}
+  - id: sensor_first
+    mqtt: {topic: forced/uid, payload: "5"}
+  - id: sensor_same
+    mqtt: {topic: forced/uid, payload: "5"}
+  - id: sensor_nouid_first
+    mqtt: {topic: forced/nouid, payload: "7"}
+  - id: sensor_nouid_same
+    mqtt: {topic: forced/nouid, payload: "7"}
+  - id: num_valid
+    mqtt: {topic: forced/num, payload: '{"v": 21.5}'}
+  - id: num_empty_string
+    mqtt: {topic: forced/num, payload: '{"v": ""}'}
+  - id: num_template_error_while_valid
+    mqtt: {topic: forced/num, payload: "not-json"}
+  - id: num_invalid_reading
+    mqtt: {topic: forced/num, payload: '{"v": "abc"}'}
+  - id: num_template_error_while_invalid
+    mqtt: {topic: forced/num, payload: "not-json"}
+  - id: num_recover
+    mqtt: {topic: forced/num, payload: '{"v": 22.0}'}
+  - id: enum_valid
+    mqtt: {topic: forced/enum, payload: "a"}
+  - id: enum_invalid_option
+    mqtt: {topic: forced/enum, payload: "bogus"}
+  - id: bin_on_1
+    mqtt: {topic: forced/bin, payload: '{"b": "ON"}'}
+  - id: bin_on_2
+    mqtt: {topic: forced/bin, payload: '{"b": "ON"}'}
+  - id: bin_ignored_payload
+    mqtt: {topic: forced/bin, payload: '{"b": "BOGUS"}'}
+  - id: bin_template_error
+    mqtt: {topic: forced/bin, payload: "not-json"}
+  - id: sw_on_1
+    mqtt: {topic: enc_sw/state, payload: "ON"}
+  - id: sw_on_2
+    mqtt: {topic: enc_sw/state, payload: "ON"}
+  - id: rediscover_same_abbreviated
+    mqtt:
+      topic: homeassistant/sensor/forced_uid/config
+      retain: true
+      payload:
+        "~": forced/uid
+        name: Forced UID
+        uniq_id: f_uid_1
+        stat_t: "~"
+        avty_t: "~/avail"
+        json_attr_t: "~/attrs"
+        json_attr_tpl: "{{ value_json.inner | tojson }}"
+        ic: mdi:thermometer
+        unit_of_meas: W
+        frc_upd: true
+        e: utf-8
+  - id: rediscover_icon_and_unit
+    mqtt:
+      topic: homeassistant/sensor/forced_uid/config
+      retain: true
+      payload:
+        name: Forced UID
+        unique_id: f_uid_1
+        state_topic: forced/uid
+        availability_topic: forced/uid/avail
+        json_attributes_topic: forced/uid/attrs
+        json_attributes_template: "{{ value_json.inner | tojson }}"
+        icon: mdi:fire
+        unit_of_measurement: kW
+        force_update: true
+        encoding: utf-8
+  - id: rediscover_rename_nouid
+    mqtt:
+      topic: homeassistant/sensor/forced_nouid/config
+      payload:
+        name: Forced NoUID Renamed
+        state_topic: forced/nouid
+        frc_upd: true
+        e: UTF-8
+  - id: rediscover_disable_force
+    mqtt:
+      topic: homeassistant/sensor/forced_uid/config
+      retain: true
+      payload:
+        name: Forced UID
+        unique_id: f_uid_1
+        state_topic: forced/uid
+        availability_topic: forced/uid/avail
+        json_attributes_topic: forced/uid/attrs
+        json_attributes_template: "{{ value_json.inner | tojson }}"
+        icon: mdi:fire
+        unit_of_measurement: kW
+        force_update: false
+        encoding: utf-8
+  - id: sensor_same_after_disable
+    mqtt: {topic: forced/uid, payload: "5"}
+  - id: rediscover_reenable_force
+    mqtt:
+      topic: homeassistant/sensor/forced_uid/config
+      retain: true
+      payload:
+        name: Forced UID
+        unique_id: f_uid_1
+        state_topic: forced/uid
+        availability_topic: forced/uid/avail
+        json_attributes_topic: forced/uid/attrs
+        json_attributes_template: "{{ value_json.inner | tojson }}"
+        icon: mdi:fire
+        unit_of_measurement: kW
+        force_update: true
+        encoding: utf-8
+  - id: sensor_same_after_reenable
+    mqtt: {topic: forced/uid, payload: "5"}
+  - id: delete_binary_forced
+    mqtt:
+      topic: homeassistant/binary_sensor/forced_bin/config
+      payload: ""
+  - id: readd_binary_forced
+    mqtt:
+      topic: homeassistant/binary_sensor/forced_bin/config
+      payload:
+        name: Forced Bin
+        unique_id: fb1
+        state_topic: forced/bin
+        value_template: "{{ value_json.b }}"
+        frc_upd: true
+        e: utf8
+  - id: restart_preserves_registry
+    restart: {}
+  - id: avail_after_restart
+    mqtt: {topic: forced/uid/avail, payload: online}
+  - id: reading_after_restart
+    mqtt: {topic: forced/uid, payload: "5"}
+  - id: same_after_restart
+    mqtt: {topic: forced/uid, payload: "5"}

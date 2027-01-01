@@ -20,7 +20,10 @@ pub mod sensor;
 mod slug;
 pub mod template_light;
 
-pub use entity::{Assumed, AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, MqttEntity};
+pub use entity::{
+    Assumed, AvailabilityMode, AvailabilityTopic, Command, Config, Device, Domain, Kind, MqttEntity,
+    discovery_fingerprint, normalise_discovery,
+};
 pub use light_entity::Light;
 pub use slug::slugify;
 

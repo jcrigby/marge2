@@ -79,6 +79,7 @@ pub struct BinarySensor {
     pub state_topic: String,
     /// The payloads are its state words.
     pub words: Words,
+    pub force_update: bool,
     value: Option<String>,
 }
 
@@ -99,7 +100,12 @@ impl Platform for BinarySensor {
             on: f.text("payload_on")?.unwrap_or_else(|| "ON".into()),
             off: f.text("payload_off")?.unwrap_or_else(|| "OFF".into()),
         };
-        Ok(BinarySensor { state_topic, words, value: None })
+        Ok(BinarySensor {
+            state_topic,
+            words,
+            force_update: f.flag("force_update", false)?,
+            value: None,
+        })
     }
 
     fn state_topic(&self) -> Option<&str> {
@@ -115,11 +121,31 @@ impl Platform for BinarySensor {
     }
 
     fn on_message(&mut self, topic: &str, payload: &str, cx: &Cx) -> bool {
-        topic_matches(&self.state_topic, topic) && self.words.on_message(&mut self.value, payload, cx)
+        if !topic_matches(&self.state_topic, topic) {
+            return false;
+        }
+        let Some(said) = cx.read(self.words.value_template.is_some(), "", payload) else {
+            return self.force_update;
+        };
+        if said == "None" {
+            self.value = None;
+            return true;
+        }
+        match self.words.read(&said) {
+            Some(word) => {
+                self.value = Some(word.into());
+                true
+            }
+            None => self.force_update,
+        }
     }
 
     fn shown(&self) -> Option<&str> {
         self.value.as_deref()
+    }
+
+    fn force_update(&self) -> bool {
+        self.force_update
     }
 
     type Assumed = ();

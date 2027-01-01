@@ -4,7 +4,10 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
 
-use marge_core::mqtt::{Assumed, Config, Kind, MqttEntity, is_wildcard, parse_config_topic, topic_matches};
+use marge_core::mqtt::{
+    Assumed, Config, Kind, MqttEntity, discovery_fingerprint, is_wildcard, normalise_discovery,
+    parse_config_topic, topic_matches,
+};
 use marge_core::template::Templates;
 use marge_core::{Context, State};
 use rumqttc::tokio_rustls::rustls::pki_types::pem::PemObject;
@@ -512,6 +515,10 @@ pub(crate) fn load_registry(storage: &Storage) -> Result<Loaded, String> {
 struct Slot {
     entity_id: String,
     entity: MqttEntity,
+    /// Fingerprint of the last accepted discovery JSON payload (key-order
+    /// independent), so unchanged re-sent discovery messages are ignored as
+    /// the oracle ignores them without holding the full JSON tree in memory.
+    discovery_fingerprint: (u64, u64),
     /// The last service call aimed at this entity, and when.
     /// The context of the last command, and when it was sent, by the
     /// hub's monotonic clock.
@@ -746,10 +753,13 @@ impl Platform {
         if listeners.is_empty() {
             return;
         }
-        let payload = String::from_utf8_lossy(payload);
+        let Ok(payload) = std::str::from_utf8(payload) else {
+            tracing::warn!(topic, "ignoring non-UTF-8 MQTT payload");
+            return;
+        };
         for id in listeners {
             let Some(slot) = self.slots.get_mut(&id) else { continue };
-            if slot.entity.on_message(topic, &payload, &self.templates, &id) {
+            if slot.entity.on_message(topic, payload, &self.templates, &id) {
                 write_state(&self.hub, slot);
             }
         }
@@ -909,10 +919,6 @@ impl Platform {
     }
 
     async fn on_discovery(&mut self, id: &str, kind: Kind, payload: &[u8]) {
-        // A command in flight assumed the entity as it was announced before.
-        for part in self.pending.values_mut().filter(|p| p.id == id) {
-            part.stale = true;
-        }
         if self.disabled.contains_key(id) {
             if payload.is_empty() {
                 self.ignored(id, payload, format_args!("removing a disabled entity is not implemented"));
@@ -922,6 +928,10 @@ impl Platform {
             return;
         }
         if payload.is_empty() {
+            // A command in flight assumed the entity as it was announced before.
+            for part in self.pending.values_mut().filter(|p| p.id == id) {
+                part.stale = true;
+            }
             self.warned.remove(id);
             if let Some(slot) = self.slots.shift_remove(id) {
                 for (suffix, _) in slot.entity.config.templates() {
@@ -942,9 +952,25 @@ impl Platform {
             }
             return;
         }
-        let config = match serde_json::from_slice(payload).map_err(|e| e.to_string())
-            .and_then(|v| Config::parse(kind, &v))
-        {
+        let raw_payload: Value = match serde_json::from_slice(payload) {
+            Ok(v) => v,
+            Err(e) => {
+                self.ignored(id, payload, format_args!("{e}"));
+                return;
+            }
+        };
+        let normalised = match normalise_discovery(&raw_payload) {
+            Ok(m) => m,
+            Err(e) => {
+                self.ignored(id, payload, format_args!("{e}"));
+                return;
+            }
+        };
+        let fingerprint = discovery_fingerprint(&normalised);
+        if self.slots.get(id).is_some_and(|s| s.discovery_fingerprint == fingerprint) {
+            return;
+        }
+        let config = match Config::parse_normalised(kind, &normalised) {
             Ok(c) => c,
             Err(e) => {
                 self.ignored(id, payload, format_args!("{e}"));
@@ -964,6 +990,10 @@ impl Platform {
                 self.ignored(id, payload, format_args!("unique_id {uid} already in use"));
                 return;
             }
+        }
+        // A command in flight assumed the entity as it was announced before.
+        for part in self.pending.values_mut().filter(|p| p.id == id) {
+            part.stale = true;
         }
         self.warned.remove(id);
 
@@ -991,18 +1021,21 @@ impl Platform {
         let friendly_name = config.friendly_name(device_name.as_deref());
 
         let new_topics: Vec<String> = config.topics().iter().map(|t| t.to_string()).collect();
-        let old_topics: Vec<String> = match self.slots.get_mut(id) {
+        let (old_topics, registry_updated): (Vec<String>, bool) = match self.slots.get_mut(id) {
             Some(slot) => {
                 let old = slot.entity.config.topics().iter().map(|t| t.to_string()).collect();
+                let metadata_updated =
+                    slot.entity.config.unique_id.is_some() && slot.entity.registry_metadata_differs(&config);
                 for (suffix, _) in slot.entity.config.templates() {
                     self.templates.remove(&format!("{id}{suffix}"));
                 }
                 slot.entity.reconfigure(config);
                 slot.entity.friendly_name = friendly_name;
-                old
+                slot.discovery_fingerprint = fingerprint;
+                (old, metadata_updated)
             }
             None => {
-                let entity_id = self.entity_id_for(kind, &config, device_name.as_deref());
+                let (entity_id, newly_registered) = self.entity_id_for(kind, &config, device_name.as_deref());
                 let key = config.unique_id.as_ref().map(|uid| (kind.domain(), uid.clone()));
                 // The registry decides, once the entity is in it.
                 let disabled = match key.as_ref().and_then(|k| self.registry.get(k)) {
@@ -1016,8 +1049,8 @@ impl Platform {
                 }
                 let mut entity = MqttEntity::new(config);
                 entity.friendly_name = friendly_name;
-                self.slots.insert(id.to_string(), Slot { entity_id, entity, context: None });
-                Vec::new()
+                self.slots.insert(id.to_string(), Slot { entity_id, entity, discovery_fingerprint: fingerprint, context: None });
+                (Vec::new(), newly_registered)
             }
         };
         self.restore(id);
@@ -1030,6 +1063,14 @@ impl Platform {
         // message delivered on subscribe finds it.
         if self.slots[id].entity.writable() {
             write_state(&self.hub, &self.slots[id]);
+            if registry_updated && self.slots[id].entity.force_update() {
+                // On the oracle, registering a brand-new entity or updating its
+                // registry metadata (`capabilities`, `device_class`,
+                // `supported_features`, `original_name`) emits
+                // `entity_registry_updated`, whose listener calls
+                // `async_write_ha_state()` a second time.
+                write_state(&self.hub, &self.slots[id]);
+            }
         }
         for t in old_topics.iter().filter(|t| !new_topics.contains(t)) {
             self.unlisten(t, id).await;
@@ -1040,11 +1081,13 @@ impl Platform {
     }
 
     /// The entity id for a newly announced entity: the one its unique id had
-    /// before, or else the first free one made from its name.
-    fn entity_id_for(&mut self, kind: Kind, config: &Config, device_name: Option<&str>) -> String {
+    /// before, or else the first free one made from its name. Also returns
+    /// whether this created a brand-new entity-registry entry (not previously
+    /// registered or deleted).
+    fn entity_id_for(&mut self, kind: Kind, config: &Config, device_name: Option<&str>) -> (String, bool) {
         let key = config.unique_id.as_ref().map(|uid| (kind.domain(), uid.clone()));
         if let Some(r) = key.as_ref().and_then(|k| self.registry.get(k)) {
-            return r.entity_id.clone();
+            return (r.entity_id.clone(), false);
         }
         // `Config::parse` guarantees the object id is a non-empty slug.
         let base = format!("{}.{}", kind.domain(), config.object_id(device_name));
@@ -1060,13 +1103,16 @@ impl Platform {
             None if taken(&base) => (2..).map(|n| format!("{base}_{n}")).find(|c| !taken(c)).expect("unbounded"),
             None => base,
         };
-        if let Some(key) = key {
-            self.deleted.remove(&key);
+        let newly_registered = if let Some(key) = key {
+            let was_deleted = self.deleted.remove(&key).is_some();
             let disabled = !config.enabled_by_default;
             self.registry.insert(key, Registered { entity_id: entity_id.clone(), disabled, attributes: Map::new() });
             self.registry_changed();
-        }
-        entity_id
+            !was_deleted
+        } else {
+            false
+        };
+        (entity_id, newly_registered)
     }
 
     async fn listen(&mut self, topic: &str, id: &str) {
@@ -1141,7 +1187,7 @@ fn write_state(hub: &Hub, slot: &Slot) -> Option<Arc<State>> {
         Some((ctx, at)) if hub.monotonic().saturating_sub(*at) < CONTEXT_RECENT => ctx.clone(),
         _ => hub.context(None),
     };
-    match hub.set(&slot.entity_id, slot.entity.state(), slot.entity.attributes(), context) {
+    match hub.set_forced(&slot.entity_id, slot.entity.state(), slot.entity.attributes(), context, slot.entity.force_update()) {
         Ok((state, Change::Created | Change::Updated)) => Some(state),
         _ => None,
     }

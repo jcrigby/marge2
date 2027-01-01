@@ -168,6 +168,12 @@ fn unimplemented_discovery_is_refused_not_guessed() {
         (json!({"name": "S", "state_topic": "s", "availability": [{"topic": "a", "value_template": "{{ now() }}"}]}), "calls"),
         (json!({"name": "S", "state_topic": "s", "stat_t": "t"}), "twice"),
         (json!({"name": "S", "state_topic": "s", "unique_id": "u", "device": dev, "icon": "nocolon"}), "icon"),
+        (json!({"name": "S", "state_topic": "s", "encoding": "latin-1"}), "encoding"),
+        (json!({"name": "S", "state_topic": "s", "encoding": ""}), "encoding"),
+        (json!({"name": "S", "state_topic": "s", "encoding": null}), "encoding"),
+        (json!({"name": "S", "state_topic": "s", "e": "utf-8", "encoding": "utf-8"}), "twice"),
+        (json!({"name": "S", "state_topic": "s", "force_update": "yes"}), "force_update"),
+        (json!({"name": "S", "state_topic": "s", "frc_upd": true, "force_update": true}), "twice"),
     ] {
         let err = parse(Kind::Sensor, cfg.clone()).expect_err(&cfg.to_string());
         assert!(err.contains(why), "{cfg}: {err}");
@@ -192,12 +198,12 @@ fn unimplemented_discovery_is_refused_not_guessed() {
 fn each_domain_accepts_exactly_its_fields() {
     const COMMON: &[&str] = &[
         "name", "unique_id", "object_id", "default_entity_id", "device", "device_class", "enabled_by_default",
-        "entity_category", "icon", "origin", "availability", "availability_mode", "availability_topic",
+        "encoding", "entity_category", "icon", "origin", "availability", "availability_mode", "availability_topic",
         "availability_template", "payload_available", "payload_not_available", "json_attributes_topic",
         "json_attributes_template", "qos", "state_topic",
     ];
-    const SENSOR: &[&str] = &["value_template", "unit_of_measurement", "state_class", "options"];
-    const BINARY: &[&str] = &["value_template", "payload_on", "payload_off"];
+    const SENSOR: &[&str] = &["value_template", "unit_of_measurement", "state_class", "options", "force_update"];
+    const BINARY: &[&str] = &["value_template", "payload_on", "payload_off", "force_update"];
     const SWITCH: &[&str] = &[
         "value_template", "command_topic", "payload_on", "payload_off", "state_on", "state_off", "optimistic", "retain",
     ];
@@ -234,7 +240,8 @@ fn each_domain_accepts_exactly_its_fields() {
             "object_id" => json!("o"),
             "default_entity_id" => json!("x.chosen"),
             "device" => json!({"identifiers": ["d"], "name": "D"}),
-            "enabled_by_default" | "brightness" | "color_temp_kelvin" | "effect" | "flash" | "transition" => json!(true),
+            "enabled_by_default" | "force_update" | "brightness" | "color_temp_kelvin" | "effect" | "flash" | "transition" => json!(true),
+            "encoding" => json!("utf-8"),
             "optimistic" | "retain" => json!(false),
             "entity_category" => json!("diagnostic"),
             "icon" => json!("mdi:x"),
@@ -939,3 +946,67 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn discovery_fingerprint_normalises_abbreviations_and_key_order() {
+    let full = normalise_discovery(&json!({
+        "name": "Forced",
+        "unique_id": "u1",
+        "state_topic": "a/b/state",
+        "availability_topic": "a/b/avail",
+        "force_update": true,
+        "encoding": "utf-8",
+    }))
+    .unwrap();
+    let abbrev = normalise_discovery(&json!({
+        "e": "utf-8",
+        "frc_upd": true,
+        "avty_t": "~/avail",
+        "stat_t": "~/state",
+        "uniq_id": "u1",
+        "name": "Forced",
+        "~": "a/b",
+    }))
+    .unwrap();
+    let changed = normalise_discovery(&json!({
+        "name": "Forced",
+        "unique_id": "u1",
+        "state_topic": "a/b/state",
+        "availability_topic": "a/b/avail",
+        "force_update": false,
+        "encoding": "utf-8",
+    }))
+    .unwrap();
+    assert_eq!(discovery_fingerprint(&full), discovery_fingerprint(&abbrev));
+    assert_ne!(discovery_fingerprint(&full), discovery_fingerprint(&changed));
+}
+
+#[test]
+fn registry_metadata_differs_tracks_only_ha_registry_fields() {
+    let base = MqttEntity::new(
+        parse(
+            Kind::Sensor,
+            json!({"name": "S", "unique_id": "u1", "state_topic": "s", "icon": "mdi:a", "unit_of_measurement": "W", "force_update": true}),
+        )
+        .unwrap(),
+    );
+    let icon_unit_changed = parse(
+        Kind::Sensor,
+        json!({"name": "S", "unique_id": "u1", "state_topic": "s", "icon": "mdi:b", "unit_of_measurement": "kW", "force_update": true}),
+    )
+    .unwrap();
+    let renamed = parse(
+        Kind::Sensor,
+        json!({"name": "S2", "unique_id": "u1", "state_topic": "s", "icon": "mdi:a", "unit_of_measurement": "W", "force_update": true}),
+    )
+    .unwrap();
+    let cap_changed = parse(
+        Kind::Sensor,
+        json!({"name": "S", "unique_id": "u1", "state_topic": "s", "state_class": "measurement", "force_update": true}),
+    )
+    .unwrap();
+    assert!(!base.registry_metadata_differs(&icon_unit_changed));
+    assert!(base.registry_metadata_differs(&renamed));
+    assert!(base.registry_metadata_differs(&cap_changed));
+}
+

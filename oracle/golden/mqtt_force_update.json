@@ -1,0 +1,2191 @@
+{
+ "metrics": {
+  "boot_s": 3.086,
+  "cpu_s": 3.11,
+  "idle_rss_mb": 289.9,
+  "peak_rss_mb": 286.0,
+  "step_max_ms": 32.3,
+  "step_median_ms": 7.27
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "3df6c931049656d8",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "friendly_name": "Forced Bin",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx38",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "binary_sensor.forced_bin",
+    "last_changed": "t7",
+    "last_reported": "t7",
+    "last_updated": "t7",
+    "state": "unavailable"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Forced UID",
+     "icon": "mdi:fire",
+     "unit_of_measurement": "kW"
+    },
+    "context": {
+     "id": "ctx37",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "sensor.forced_uid",
+    "last_changed": "t15",
+    "last_reported": "t15",
+    "last_updated": "t15",
+    "state": "5"
+   },
+   {
+    "attributes": {
+     "friendly_name": "Enc Switch",
+     "restored": true,
+     "supported_features": 0
+    },
+    "context": {
+     "id": "ctx39",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "switch.enc_switch",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "unavailable"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "forced/uid/avail",
+       "encoding": "utf-8",
+       "force_update": true,
+       "icon": "mdi:thermometer",
+       "json_attributes_template": "{{ value_json.inner | tojson }}",
+       "json_attributes_topic": "forced/uid/attrs",
+       "name": "Forced UID",
+       "state_topic": "forced/uid",
+       "unique_id": "f_uid_1",
+       "unit_of_measurement": "W"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/forced_uid/config"
+     }
+    },
+    "events": [],
+    "id": "discover_sensor_uid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "e": "UTF-8",
+       "frc_upd": true,
+       "name": "Forced NoUID",
+       "state_topic": "forced/nouid"
+      },
+      "topic": "homeassistant/sensor/forced_nouid/config"
+     }
+    },
+    "events": [],
+    "id": "discover_sensor_no_uid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_nouid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "force_update": true,
+       "name": "Forced Num",
+       "state_topic": "forced/num",
+       "unit_of_measurement": "°C",
+       "value_template": "{{ value_json.v }}"
+      },
+      "topic": "homeassistant/sensor/forced_num/config"
+     }
+    },
+    "events": [],
+    "id": "discover_num_sensor_forced",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_num",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "device_class": "enum",
+       "force_update": true,
+       "name": "Forced Enum",
+       "options": [
+        "a",
+        "b"
+       ],
+       "state_topic": "forced/enum"
+      },
+      "topic": "homeassistant/sensor/forced_enum/config"
+     }
+    },
+    "events": [],
+    "id": "discover_enum_sensor_forced",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx4",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_enum",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Forced Enum",
+        "options": [
+         "a",
+         "b"
+        ]
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_enum",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "e": "utf8",
+       "frc_upd": true,
+       "name": "Forced Bin",
+       "state_topic": "forced/bin",
+       "unique_id": "fb1",
+       "value_template": "{{ value_json.b }}"
+      },
+      "topic": "homeassistant/binary_sensor/forced_bin/config"
+     }
+    },
+    "events": [],
+    "id": "discover_binary_forced",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "command_topic": "enc_sw/set",
+       "encoding": "utf_8",
+       "name": "Enc Switch",
+       "state_topic": "enc_sw/state",
+       "unique_id": "esw1"
+      },
+      "topic": "homeassistant/switch/enc_sw/config"
+     }
+    },
+    "events": [],
+    "id": "discover_switch_encoding",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.enc_switch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Enc Switch"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.enc_switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "encoding": "not-a-real-encoding-xyz",
+       "name": "Bad Enc",
+       "state_topic": "be/v",
+       "unique_id": "be1"
+      },
+      "topic": "homeassistant/sensor/bad_enc/config"
+     }
+    },
+    "events": [],
+    "id": "discover_bad_encoding_rejected",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "forced/uid/avail"
+     }
+    },
+    "events": [],
+    "id": "avail_online",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "forced/uid/avail"
+     }
+    },
+    "events": [],
+    "id": "avail_online_again",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "maybe",
+      "topic": "forced/uid/avail"
+     }
+    },
+    "events": [],
+    "id": "avail_bogus",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"inner\": {\"k\": 1}}",
+      "topic": "forced/uid/attrs"
+     }
+    },
+    "events": [],
+    "id": "attrs_set",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "not-json",
+      "topic": "forced/uid/attrs"
+     }
+    },
+    "events": [],
+    "id": "attrs_template_error",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/uid"
+     }
+    },
+    "events": [],
+    "id": "sensor_first",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/uid"
+     }
+    },
+    "events": [],
+    "id": "sensor_same",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t7",
+       "last_reported": "t7",
+       "last_updated": "t7",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "7",
+      "topic": "forced/nouid"
+     }
+    },
+    "events": [],
+    "id": "sensor_nouid_first",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_nouid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "7",
+      "topic": "forced/nouid"
+     }
+    },
+    "events": [],
+    "id": "sensor_nouid_same",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx16",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_nouid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "7"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 21.5}",
+      "topic": "forced/num"
+     }
+    },
+    "events": [],
+    "id": "num_valid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_num",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": \"\"}",
+      "topic": "forced/num"
+     }
+    },
+    "events": [],
+    "id": "num_empty_string",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx18",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_num",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx17",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "not-json",
+      "topic": "forced/num"
+     }
+    },
+    "events": [],
+    "id": "num_template_error_while_valid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx19",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_num",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21.5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": \"abc\"}",
+      "topic": "forced/num"
+     }
+    },
+    "events": [],
+    "id": "num_invalid_reading",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "not-json",
+      "topic": "forced/num"
+     }
+    },
+    "events": [],
+    "id": "num_template_error_while_invalid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"v\": 22.0}",
+      "topic": "forced/num"
+     }
+    },
+    "events": [],
+    "id": "num_recover",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx20",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_num",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx20",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "22.0"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Num",
+        "unit_of_measurement": "°C"
+       },
+       "context": {
+        "id": "ctx19",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_num",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "21.5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "a",
+      "topic": "forced/enum"
+     }
+    },
+    "events": [],
+    "id": "enum_valid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx21",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_enum",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Forced Enum",
+        "options": [
+         "a",
+         "b"
+        ]
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_enum",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "a"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Forced Enum",
+        "options": [
+         "a",
+         "b"
+        ]
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_enum",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "bogus",
+      "topic": "forced/enum"
+     }
+    },
+    "events": [],
+    "id": "enum_invalid_option",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx22",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_enum",
+      "new_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Forced Enum",
+        "options": [
+         "a",
+         "b"
+        ]
+       },
+       "context": {
+        "id": "ctx22",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_enum",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "a"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "enum",
+        "friendly_name": "Forced Enum",
+        "options": [
+         "a",
+         "b"
+        ]
+       },
+       "context": {
+        "id": "ctx21",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_enum",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "a"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"b\": \"ON\"}",
+      "topic": "forced/bin"
+     }
+    },
+    "events": [],
+    "id": "bin_on_1",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx23",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"b\": \"ON\"}",
+      "topic": "forced/bin"
+     }
+    },
+    "events": [],
+    "id": "bin_on_2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx24",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx23",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "{\"b\": \"BOGUS\"}",
+      "topic": "forced/bin"
+     }
+    },
+    "events": [],
+    "id": "bin_ignored_payload",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx25",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx24",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "not-json",
+      "topic": "forced/bin"
+     }
+    },
+    "events": [],
+    "id": "bin_template_error",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx26",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx25",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "enc_sw/state"
+     }
+    },
+    "events": [],
+    "id": "sw_on_1",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx27",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "switch.enc_switch",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Enc Switch"
+       },
+       "context": {
+        "id": "ctx27",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.enc_switch",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Enc Switch"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "switch.enc_switch",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "ON",
+      "topic": "enc_sw/state"
+     }
+    },
+    "events": [],
+    "id": "sw_on_2",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "avty_t": "~/avail",
+       "e": "utf-8",
+       "frc_upd": true,
+       "ic": "mdi:thermometer",
+       "json_attr_t": "~/attrs",
+       "json_attr_tpl": "{{ value_json.inner | tojson }}",
+       "name": "Forced UID",
+       "stat_t": "~",
+       "uniq_id": "f_uid_1",
+       "unit_of_meas": "W",
+       "~": "forced/uid"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/forced_uid/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_same_abbreviated",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "forced/uid/avail",
+       "encoding": "utf-8",
+       "force_update": true,
+       "icon": "mdi:fire",
+       "json_attributes_template": "{{ value_json.inner | tojson }}",
+       "json_attributes_topic": "forced/uid/attrs",
+       "name": "Forced UID",
+       "state_topic": "forced/uid",
+       "unique_id": "f_uid_1",
+       "unit_of_measurement": "kW"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/forced_uid/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_icon_and_unit",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx28",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "k": 1,
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:thermometer",
+        "k": 1,
+        "unit_of_measurement": "W"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t8",
+       "last_reported": "t8",
+       "last_updated": "t8",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "e": "UTF-8",
+       "frc_upd": true,
+       "name": "Forced NoUID Renamed",
+       "state_topic": "forced/nouid"
+      },
+      "topic": "homeassistant/sensor/forced_nouid/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_rename_nouid",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx29",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_nouid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID Renamed"
+       },
+       "context": {
+        "id": "ctx29",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "7"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced NoUID"
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_nouid",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "7"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "forced/uid/avail",
+       "encoding": "utf-8",
+       "force_update": false,
+       "icon": "mdi:fire",
+       "json_attributes_template": "{{ value_json.inner | tojson }}",
+       "json_attributes_topic": "forced/uid/attrs",
+       "name": "Forced UID",
+       "state_topic": "forced/uid",
+       "unique_id": "f_uid_1",
+       "unit_of_measurement": "kW"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/forced_uid/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_disable_force",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/uid"
+     }
+    },
+    "events": [],
+    "id": "sensor_same_after_disable",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "availability_topic": "forced/uid/avail",
+       "encoding": "utf-8",
+       "force_update": true,
+       "icon": "mdi:fire",
+       "json_attributes_template": "{{ value_json.inner | tojson }}",
+       "json_attributes_topic": "forced/uid/attrs",
+       "name": "Forced UID",
+       "state_topic": "forced/uid",
+       "unique_id": "f_uid_1",
+       "unit_of_measurement": "kW"
+      },
+      "retain": true,
+      "topic": "homeassistant/sensor/forced_uid/config"
+     }
+    },
+    "events": [],
+    "id": "rediscover_reenable_force",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx30",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "k": 1,
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "k": 1,
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx28",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t9",
+       "last_reported": "t9",
+       "last_updated": "t9",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/uid"
+     }
+    },
+    "events": [],
+    "id": "sensor_same_after_reenable",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx31",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "k": 1,
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx31",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t11",
+       "last_reported": "t11",
+       "last_updated": "t11",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "k": 1,
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx30",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t10",
+       "last_reported": "t10",
+       "last_updated": "t10",
+       "state": "5"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "",
+      "topic": "homeassistant/binary_sensor/forced_bin/config"
+     }
+    },
+    "events": [],
+    "id": "delete_binary_forced",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx32",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx26",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t5",
+       "last_reported": "t5",
+       "last_updated": "t5",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": {
+       "e": "utf8",
+       "frc_upd": true,
+       "name": "Forced Bin",
+       "state_topic": "forced/bin",
+       "unique_id": "fb1",
+       "value_template": "{{ value_json.b }}"
+      },
+      "topic": "homeassistant/binary_sensor/forced_bin/config"
+     }
+    },
+    "events": [],
+    "id": "readd_binary_forced",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx33",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "binary_sensor.forced_bin",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced Bin"
+       },
+       "context": {
+        "id": "ctx33",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "binary_sensor.forced_bin",
+       "last_changed": "t6",
+       "last_reported": "t6",
+       "last_updated": "t6",
+       "state": "unknown"
+      },
+      "old_state": null
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart_preserves_registry",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "online",
+      "topic": "forced/uid/avail"
+     }
+    },
+    "events": [],
+    "id": "avail_after_restart",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx34",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "unknown"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx35",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t12",
+       "last_reported": "t12",
+       "last_updated": "t12",
+       "state": "unavailable"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/uid"
+     }
+    },
+    "events": [],
+    "id": "reading_after_restart",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx36",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx34",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t13",
+       "last_reported": "t13",
+       "last_updated": "t13",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "mqtt": {
+      "payload": "5",
+      "topic": "forced/uid"
+     }
+    },
+    "events": [],
+    "id": "same_after_restart",
+    "mqtt": [],
+    "response": null,
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx37",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "sensor.forced_uid",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx37",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t15",
+       "last_reported": "t15",
+       "last_updated": "t15",
+       "state": "5"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "Forced UID",
+        "icon": "mdi:fire",
+        "unit_of_measurement": "kW"
+       },
+       "context": {
+        "id": "ctx36",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "sensor.forced_uid",
+       "last_changed": "t14",
+       "last_reported": "t14",
+       "last_updated": "t14",
+       "state": "5"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

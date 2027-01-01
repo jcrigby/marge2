@@ -969,7 +969,7 @@ pub(crate) async fn call_inner(
         };
         match hub.automation.get() {
             None => return Ok(Vec::new()),
-            Some(tx) => tx.send(automation::Msg::Call(cmd)).await.is_ok(),
+            Some(tx) => tx.send(automation::Msg::Call(Box::new(cmd))).await.is_ok(),
         }
     } else {
         let Some(call) = call else { return Err(ServiceError::NotFound) };
