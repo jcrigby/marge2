@@ -1,0 +1,51 @@
+name: chaos
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Starting PRNG seed (leave blank for YYYYMMDD)'
+        required: false
+        default: ''
+      runs:
+        description: 'Number of consecutive seeds'
+        required: false
+        default: '5'
+      ops:
+        description: 'Chaos operations per seed'
+        required: false
+        default: '100'
+
+jobs:
+  chaos-3way:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto
+      - run: scripts/ci-allow-mosquitto.sh
+      - uses: astral-sh/setup-uv@v6
+      - uses: Swatinem/rust-cache@v2
+      - name: Build Marge and Forth host compiler
+        run: |
+          cargo build --release -p marge
+          cargo build --release --manifest-path tools/forth-cc/Cargo.toml
+      - name: Run 3-Way Differential Chaos Monkey (ASan + UBSan on Forth VM)
+        run: |
+          SEED_ARG=""
+          if [ -n "${{ inputs.seed }}" ]; then
+            SEED_ARG="--seed ${{ inputs.seed }}"
+          fi
+          RUNS="${{ inputs.runs || '5' }}"
+          OPS="${{ inputs.ops || '100' }}"
+          uv --directory oracle run python ../tools/chaos/chaos.py \
+            --runs "$RUNS" --ops "$OPS" --asan $SEED_ARG
+      - name: Upload failure reproducers
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-reproducers
+          path: tools/chaos/repro/
+          if-no-files-found: ignore

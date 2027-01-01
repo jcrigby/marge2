@@ -4,4 +4,6 @@ oracle/.venv/
 __pycache__/
 .pytest_cache/
 forth/marge-forth
+forth/marge-forth-asan
+tools/chaos/repro/
 

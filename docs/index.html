@@ -428,6 +428,25 @@
       <span id="act-counter" class="mono tabular">Act 1 / 4</span>
       <button id="btn-next" type="button">Next Act →</button>
     </footer>
+
+    <section aria-label="Interactive Demos" class="grid-2" style="padding-top:6px;">
+      <a href="./house/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--rust);">
+        <div class="stat-top">
+          <span class="c-rust" style="font-weight:600">24-HOUR 3-HOUSE REPLAY</span>
+          <span class="mono c-rust">Open &rarr;</span>
+        </div>
+        <div style="font-size:14px;font-weight:600;">Watch 3 Synchronized Smart Houses Race a Full Day</div>
+        <div class="sub" style="margin:0;">Real 18-event recording of Home Assistant (291 MB), Marge Rust (21 MB), and Marge-Forth (1.07 MB / 4.4 KB VM) with adaptive fast-forward clock and reaction slow-mo.</div>
+      </a>
+      <a href="./studio/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--forth);">
+        <div class="stat-top">
+          <span class="c-forth" style="font-weight:600">BROWSER WASM FORTH STUDIO</span>
+          <span class="mono c-forth">Open &rarr;</span>
+        </div>
+        <div style="font-size:14px;font-weight:600;">Compile Home Assistant YAML to Forth Live in Your Browser</div>
+        <div class="sub" style="margin:0;">Zero-install WebAssembly compiler (real <code>marge-core</code>) + live <code>MFB1</code> Forth VM simulator with virtual sensors, time-travel clock, and <code>.mfb</code> ROM download.</div>
+      </a>
+    </section>
   </div>
 
   <script>

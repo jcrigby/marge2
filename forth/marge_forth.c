@@ -1698,8 +1698,8 @@ static void handle_mqtt_discovery(const char *topic, const char *payload, size_t
         if (!slug[0]) strcpy(slug, "unnamed");
         snprintf(m->entity_id, EID_MAX, "%.24s.%.60s", comp_str, slug);
         if (find_entity(m->entity_id)) {
-            for (int n = 2; n < 999; n++) {
-                snprintf(m->entity_id, EID_MAX, "%.24s.%.60s_%d", comp_str, slug, n);
+            for (unsigned n = 2; n < 999u; n++) {
+                snprintf(m->entity_id, EID_MAX, "%.24s.%.56s_%u", comp_str, slug, n);
                 if (!find_entity(m->entity_id)) break;
             }
         }
