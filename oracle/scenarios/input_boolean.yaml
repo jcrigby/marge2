@@ -1,0 +1,64 @@
+description: input_boolean YAML config, services, automation integration, homeassistant.*, scene.apply, restart restore, and reload
+config:
+  input_boolean:
+    vacation_mode:
+      name: Vacation Mode
+      initial: true
+      icon: mdi:beach
+    guest_mode:
+      name: Guest Mode
+    bare_flag:
+  automations:
+    - id: mirror_guest
+      alias: Mirror Guest
+      triggers:
+        - trigger: state
+          entity_id: input_boolean.guest_mode
+          to: "on"
+      actions:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.bare_flag
+steps:
+  - id: turn_on_guest
+    rest:
+      method: POST
+      path: /api/services/input_boolean/turn_on
+      body: {entity_id: input_boolean.guest_mode}
+  - id: toggle_vacation
+    rest:
+      method: POST
+      path: /api/services/input_boolean/toggle
+      body: {entity_id: input_boolean.vacation_mode}
+  - id: ha_turn_off_guest
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_off
+      body: {entity_id: input_boolean.guest_mode}
+  - id: scene_apply_booleans
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          input_boolean.guest_mode: "on"
+          input_boolean.vacation_mode: "off"
+  - id: restart_restore
+    restart: {}
+  - id: rewrite_input_boolean
+    config:
+      input_boolean:
+        vacation_mode:
+          name: Holiday Mode
+          initial: true
+          icon: mdi:airplane
+        guest_mode:
+          name: Guest Mode
+        night_flag:
+          name: Night Flag
+          initial: false
+  - id: reload_input_boolean
+    rest:
+      method: POST
+      path: /api/services/input_boolean/reload
+      body: {}

@@ -1,0 +1,1175 @@
+{
+ "metrics": {
+  "boot_s": 3.595,
+  "cpu_s": 3.43,
+  "idle_rss_mb": 291.2,
+  "peak_rss_mb": 287.1,
+  "step_max_ms": 13.7,
+  "step_median_ms": 10.24
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "0c95bb6d58a55a1e",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "editable": false,
+     "friendly_name": "Morning Alarm",
+     "has_date": false,
+     "has_time": true,
+     "hour": 7,
+     "icon": "mdi:alarm",
+     "minute": 30,
+     "second": 0,
+     "timestamp": 27000
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "input_datetime.alarm",
+    "last_changed": "t3",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "07:30:00"
+   },
+   {
+    "attributes": {
+     "editable": false,
+     "friendly_name": "Wake Time",
+     "has_date": false,
+     "has_time": true,
+     "hour": 6,
+     "minute": 45,
+     "second": 0,
+     "timestamp": 24300
+    },
+    "context": {
+     "id": "ctx19",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "input_datetime.wake_time",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "06:45:00"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_datetime.alarm",
+       "time": "08:15:30"
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "entity_id": "input_datetime.alarm",
+        "time": "08:15:30"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_time_on_alarm",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 8,
+        "minute": 15,
+        "second": 30,
+        "timestamp": 29730
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "08:15:30"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.alarm",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 8,
+        "minute": 15,
+        "second": 30,
+        "timestamp": 29730
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "08:15:30"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 7,
+        "minute": 30,
+        "second": 0,
+        "timestamp": 27000
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "07:30:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "date": "2026-01-01",
+       "entity_id": "input_datetime.alarm"
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx2",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "date": "2026-01-01",
+        "entity_id": "input_datetime.alarm"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_date_on_time_only_error",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "date": "2026-12-25",
+       "entity_id": "input_datetime.birthday"
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "date": "2026-12-25",
+        "entity_id": "input_datetime.birthday"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_date_on_birthday",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "day": 25,
+        "editable": false,
+        "friendly_name": "Birthday",
+        "has_date": true,
+        "has_time": false,
+        "icon": "mdi:cake",
+        "month": 12,
+        "timestamp": 1798156800.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.birthday",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-12-25"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx3",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.birthday",
+      "new_state": {
+       "attributes": {
+        "day": 25,
+        "editable": false,
+        "friendly_name": "Birthday",
+        "has_date": true,
+        "has_time": false,
+        "icon": "mdi:cake",
+        "month": 12,
+        "timestamp": 1798156800.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.birthday",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-12-25"
+      },
+      "old_state": {
+       "attributes": {
+        "day": 15,
+        "editable": false,
+        "friendly_name": "Birthday",
+        "has_date": true,
+        "has_time": false,
+        "icon": "mdi:cake",
+        "month": 5,
+        "timestamp": 1778803200.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.birthday",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "2026-05-15"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "date": "2026-07-04",
+       "entity_id": "input_datetime.appointment"
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "date": "2026-07-04",
+        "entity_id": "input_datetime.appointment"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_partial_date",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "day": 4,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 14,
+        "minute": 30,
+        "month": 7,
+        "second": 0,
+        "timestamp": 1783175400.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-07-04 14:30:00"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.appointment",
+      "new_state": {
+       "attributes": {
+        "day": 4,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 14,
+        "minute": 30,
+        "month": 7,
+        "second": 0,
+        "timestamp": 1783175400.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-07-04 14:30:00"
+      },
+      "old_state": {
+       "attributes": {
+        "day": 1,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 14,
+        "minute": 30,
+        "month": 6,
+        "second": 0,
+        "timestamp": 1780324200.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "2026-06-01 14:30:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_datetime.appointment",
+       "time": "09:00:00"
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "entity_id": "input_datetime.appointment",
+        "time": "09:00:00"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_partial_time",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "day": 4,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 9,
+        "minute": 0,
+        "month": 7,
+        "second": 0,
+        "timestamp": 1783155600.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2026-07-04 09:00:00"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.appointment",
+      "new_state": {
+       "attributes": {
+        "day": 4,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 9,
+        "minute": 0,
+        "month": 7,
+        "second": 0,
+        "timestamp": 1783155600.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2026-07-04 09:00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "day": 4,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 14,
+        "minute": 30,
+        "month": 7,
+        "second": 0,
+        "timestamp": 1783175400.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "2026-07-04 14:30:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "datetime": "2026-01-01 00:00:00",
+       "entity_id": "input_datetime.appointment",
+       "timestamp": 1780000000
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [],
+    "id": "set_conflict_error",
+    "mqtt": [],
+    "response": {
+     "body": "400: Bad Request",
+     "status": 400
+    },
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_datetime.appointment",
+       "timestamp": 1780000000
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "entity_id": "input_datetime.appointment",
+        "timestamp": 1780000000
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_timestamp",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "day": 28,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 20,
+        "minute": 26,
+        "month": 5,
+        "second": 40,
+        "timestamp": 1780000000.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "2026-05-28 20:26:40"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.appointment",
+      "new_state": {
+       "attributes": {
+        "day": 28,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 20,
+        "minute": 26,
+        "month": 5,
+        "second": 40,
+        "timestamp": 1780000000.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "2026-05-28 20:26:40"
+      },
+      "old_state": {
+       "attributes": {
+        "day": 4,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 9,
+        "minute": 0,
+        "month": 7,
+        "second": 0,
+        "timestamp": 1783155600.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2026-07-04 09:00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_datetime.wake_time",
+       "time": "06:45:00"
+      },
+      "method": "POST",
+      "path": "/api/services/input_datetime/set_datetime"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "entity_id": "input_datetime.wake_time",
+        "time": "06:45:00"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "set_wake_time",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Wake Time",
+        "has_date": false,
+        "has_time": true,
+        "hour": 6,
+        "minute": 45,
+        "second": 0,
+        "timestamp": 24300
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.wake_time",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "06:45:00"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.wake_time",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Wake Time",
+        "has_date": false,
+        "has_time": true,
+        "hour": 6,
+        "minute": 45,
+        "second": 0,
+        "timestamp": 24300
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.wake_time",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "06:45:00"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Wake Time",
+        "has_date": false,
+        "has_time": true,
+        "hour": 0,
+        "minute": 0,
+        "second": 0,
+        "timestamp": 0
+       },
+       "context": {
+        "id": "ctx10",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.wake_time",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "00:00:00"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entities": {
+        "input_datetime.alarm": "09:00:00"
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/scene/apply"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "scene",
+       "service": "apply",
+       "service_data": {
+        "entities": {
+         "input_datetime.alarm": "09:00:00"
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "set_datetime",
+       "service_data": {
+        "entity_id": "input_datetime.alarm",
+        "time": "09:00:00"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "scene_apply_datetime",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 9,
+        "minute": 0,
+        "second": 0,
+        "timestamp": 32400
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "09:00:00"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_datetime.alarm",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 9,
+        "minute": 0,
+        "second": 0,
+        "timestamp": 32400
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "09:00:00"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 8,
+        "minute": 15,
+        "second": 30,
+        "timestamp": 29730
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "08:15:30"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart_restore",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "config": {
+      "input_datetime": {
+       "alarm": {
+        "has_time": true,
+        "icon": "mdi:alarm",
+        "initial": "07:30",
+        "name": "Morning Alarm"
+       },
+       "wake_time": {
+        "has_time": true,
+        "name": "Wake Time"
+       }
+      }
+     }
+    },
+    "events": [],
+    "id": "rewrite_input_datetime",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/services/input_datetime/reload"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx12",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_datetime",
+       "service": "reload",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reload_input_datetime",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "input_datetime.alarm",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Morning Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 7,
+        "icon": "mdi:alarm",
+        "minute": 30,
+        "second": 0,
+        "timestamp": 27000
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t3",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "07:30:00"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Alarm",
+        "has_date": false,
+        "has_time": true,
+        "hour": 7,
+        "minute": 30,
+        "second": 0,
+        "timestamp": 27000
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.alarm",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "07:30:00"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx15",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "input_datetime.appointment",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "day": 1,
+        "editable": false,
+        "friendly_name": "Appointment",
+        "has_date": true,
+        "has_time": true,
+        "hour": 14,
+        "minute": 30,
+        "month": 6,
+        "second": 0,
+        "timestamp": 1780324200.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx16",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.appointment",
+       "last_changed": "t4",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "2026-06-01 14:30:00"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx17",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "input_datetime.birthday",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "day": 15,
+        "editable": false,
+        "friendly_name": "Birthday",
+        "has_date": true,
+        "has_time": false,
+        "icon": "mdi:cake",
+        "month": 5,
+        "timestamp": 1778803200.0,
+        "year": 2026
+       },
+       "context": {
+        "id": "ctx18",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_datetime.birthday",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "2026-05-15"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

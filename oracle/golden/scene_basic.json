@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 3.092,
-  "cpu_s": 4.18,
-  "idle_rss_mb": 290.3,
-  "peak_rss_mb": 290.4,
-  "step_max_ms": 21.42,
-  "step_median_ms": 8.78
+  "boot_s": 2.867,
+  "cpu_s": 3.32,
+  "idle_rss_mb": 234.7,
+  "peak_rss_mb": 237.2,
+  "step_max_ms": 25.49,
+  "step_median_ms": 6.08
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "fceee50c2d2788f3",
+ "scenario_sha": "1b80e1cb83f95b57",
  "trace": {
   "boot_mqtt": [
    {
@@ -70,27 +70,27 @@
     "attributes": {
      "assumed_state": true,
      "friendly_name": "Desk",
-     "percentage": 75,
+     "percentage": 50,
      "percentage_step": 1.0,
      "preset_mode": null,
      "preset_modes": [],
      "supported_features": 49
     },
     "context": {
-     "id": "ctx7",
+     "id": "ctx11",
      "parent_id": null,
      "user_id": "<user>"
     },
     "entity_id": "fan.desk",
     "last_changed": "t2",
-    "last_reported": "t2",
-    "last_updated": "t2",
+    "last_reported": "t3",
+    "last_updated": "t3",
     "state": "on"
    },
    {
     "attributes": {
      "assumed_state": true,
-     "brightness": null,
+     "brightness": 80,
      "color_mode": "rgb",
      "color_temp_kelvin": null,
      "friendly_name": "Bulb",
@@ -116,14 +116,14 @@
      ]
     },
     "context": {
-     "id": "ctx7",
+     "id": "ctx11",
      "parent_id": null,
      "user_id": "<user>"
     },
     "entity_id": "light.bulb",
     "last_changed": "t1",
-    "last_reported": "t1",
-    "last_updated": "t1",
+    "last_reported": "t2",
+    "last_updated": "t2",
     "state": "on"
    },
    {
@@ -154,14 +154,14 @@
      "supported_features": 0
     },
     "context": {
-     "id": "ctx24",
+     "id": "ctx28",
      "parent_id": null,
      "user_id": null
     },
     "entity_id": "scene.movie_time",
-    "last_changed": "t1",
-    "last_reported": "t1",
-    "last_updated": "t1",
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
     "state": "unavailable"
    },
    {
@@ -172,15 +172,15 @@
      "friendly_name": "movie_time"
     },
     "context": {
-     "id": "ctx30",
+     "id": "ctx31",
      "parent_id": null,
      "user_id": null
     },
     "entity_id": "scene.movie_time_2",
-    "last_changed": "t1",
-    "last_reported": "t1",
-    "last_updated": "t1",
-    "state": "unknown"
+    "last_changed": "t2",
+    "last_reported": "t2",
+    "last_updated": "t2",
+    "state": "<ts>"
    },
    {
     "attributes": {
@@ -191,7 +191,7 @@
      "id": "night_mode"
     },
     "context": {
-     "id": "ctx28",
+     "id": "ctx29",
      "parent_id": null,
      "user_id": null
     },
@@ -227,14 +227,14 @@
      "friendly_name": "Lamp"
     },
     "context": {
-     "id": "ctx7",
+     "id": "ctx13",
      "parent_id": null,
      "user_id": "<user>"
     },
     "entity_id": "switch.lamp",
-    "last_changed": "t1",
-    "last_reported": "t1",
-    "last_updated": "t1",
+    "last_changed": "t3",
+    "last_reported": "t3",
+    "last_updated": "t3",
     "state": "on"
    }
   ],
@@ -1747,6 +1747,645 @@
     "action": {
      "rest": {
       "body": {
+       "entity_id": "scene.movie_time",
+       "transition": 1.5
+      },
+      "method": "POST",
+      "path": "/api/services/scene/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "scene",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "scene.movie_time",
+        "transition": 1.5
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "switch.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "light",
+       "service": "turn_on",
+       "service_data": {
+        "brightness": 80,
+        "entity_id": "light.bulb",
+        "transition": 1.5
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "fan",
+       "service": "set_percentage",
+       "service_data": {
+        "entity_id": "fan.desk",
+        "percentage": 50
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "turn_on_movie_time",
+    "mqtt": [
+     {
+      "payload": "50",
+      "qos": 0,
+      "retain": false,
+      "topic": "sfn1/pct"
+     },
+     {
+      "payload": {
+       "json": {
+        "brightness": 80,
+        "state": "ON",
+        "transition": 1.5
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "slt1/set"
+     },
+     {
+      "payload": "OFF",
+      "qos": 0,
+      "retain": false,
+      "topic": "ssw1/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "percentage": 50,
+        "percentage_step": 1.0,
+        "preset_mode": null,
+        "preset_modes": [],
+        "supported_features": 49
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 80,
+        "color_mode": "rgb",
+        "color_temp_kelvin": null,
+        "friendly_name": "Bulb",
+        "hs_color": [
+         14.534,
+         80.5
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         200,
+         78,
+         39
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.623,
+         0.337
+        ]
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      {
+       "attributes": {
+        "entity_id": [
+         "switch.lamp",
+         "light.bulb",
+         "fan.desk"
+        ],
+        "friendly_name": "Movie Time",
+        "icon": "mdi:movie",
+        "id": "movie_time"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "scene.movie_time",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "fan.desk",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "percentage": 50,
+        "percentage_step": 1.0,
+        "preset_mode": null,
+        "preset_modes": [],
+        "supported_features": 49
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Desk",
+        "percentage": 75,
+        "percentage_step": 1.0,
+        "preset_mode": null,
+        "preset_modes": [],
+        "supported_features": 49
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "fan.desk",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "light.bulb",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": 80,
+        "color_mode": "rgb",
+        "color_temp_kelvin": null,
+        "friendly_name": "Bulb",
+        "hs_color": [
+         14.534,
+         80.5
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         200,
+         78,
+         39
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.623,
+         0.337
+        ]
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "brightness": null,
+        "color_mode": "rgb",
+        "color_temp_kelvin": null,
+        "friendly_name": "Bulb",
+        "hs_color": [
+         14.534,
+         80.5
+        ],
+        "max_color_temp_kelvin": 6535,
+        "min_color_temp_kelvin": 2000,
+        "rgb_color": [
+         200,
+         78,
+         39
+        ],
+        "supported_color_modes": [
+         "color_temp",
+         "rgb"
+        ],
+        "supported_features": 40,
+        "xy_color": [
+         0.623,
+         0.337
+        ]
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "light.bulb",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "scene.movie_time",
+      "new_state": {
+       "attributes": {
+        "entity_id": [
+         "switch.lamp",
+         "light.bulb",
+         "fan.desk"
+        ],
+        "friendly_name": "Movie Time",
+        "icon": "mdi:movie",
+        "id": "movie_time"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "scene.movie_time",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
+      },
+      "old_state": {
+       "attributes": {
+        "entity_id": [
+         "switch.lamp",
+         "light.bulb",
+         "fan.desk"
+        ],
+        "friendly_name": "Movie Time",
+        "icon": "mdi:movie",
+        "id": "movie_time"
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "scene.movie_time",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "scene.movie_time_2"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "scene.movie_time_2"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "scene",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "scene.movie_time_2"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "switch",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "switch.lamp"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_on_scene_2",
+    "mqtt": [
+     {
+      "payload": "ON",
+      "qos": 0,
+      "retain": false,
+      "topic": "ssw1/set"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "entity_id": [
+         "switch.lamp"
+        ],
+        "friendly_name": "Movie Time"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "scene.movie_time_2",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
+      },
+      {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "scene.movie_time_2",
+      "new_state": {
+       "attributes": {
+        "entity_id": [
+         "switch.lamp"
+        ],
+        "friendly_name": "Movie Time"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "scene.movie_time_2",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
+      },
+      "old_state": {
+       "attributes": {
+        "entity_id": [
+         "switch.lamp"
+        ],
+        "friendly_name": "Movie Time"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "scene.movie_time_2",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "switch.lamp",
+      "new_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "assumed_state": true,
+        "friendly_name": "Lamp"
+       },
+       "context": {
+        "id": "ctx11",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "switch.lamp",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
        "entities": {
         "select.mode": "low"
        },
@@ -1764,7 +2403,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx11",
+       "id": "ctx15",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -1796,7 +2435,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx12",
+       "id": "ctx16",
        "parent_id": null,
        "user_id": null
       },
@@ -1811,7 +2450,7 @@
         "friendly_name": "temp_snap"
        },
        "context": {
-        "id": "ctx12",
+        "id": "ctx16",
         "parent_id": null,
         "user_id": null
        },
@@ -1841,7 +2480,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx13",
+       "id": "ctx17",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -1868,7 +2507,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx14",
+       "id": "ctx18",
        "parent_id": null,
        "user_id": null
       },
@@ -1884,7 +2523,7 @@
         "friendly_name": "temp_snap"
        },
        "context": {
-        "id": "ctx12",
+        "id": "ctx16",
         "parent_id": null,
         "user_id": null
        },
@@ -1897,7 +2536,7 @@
      },
      {
       "context": {
-       "id": "ctx15",
+       "id": "ctx19",
        "parent_id": null,
        "user_id": null
       },
@@ -1910,7 +2549,7 @@
         "friendly_name": "temp_snap"
        },
        "context": {
-        "id": "ctx15",
+        "id": "ctx19",
         "parent_id": null,
         "user_id": null
        },
@@ -1960,7 +2599,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx16",
+       "id": "ctx20",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -1999,7 +2638,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx17",
+       "id": "ctx21",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2037,7 +2676,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx18",
+       "id": "ctx22",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2075,7 +2714,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx19",
+       "id": "ctx23",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2113,7 +2752,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx20",
+       "id": "ctx24",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2149,7 +2788,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx21",
+       "id": "ctx25",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2173,7 +2812,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx22",
+       "id": "ctx26",
        "parent_id": null,
        "user_id": null
       },
@@ -2187,7 +2826,7 @@
         "friendly_name": "temp_snap"
        },
        "context": {
-        "id": "ctx15",
+        "id": "ctx19",
         "parent_id": null,
         "user_id": null
        },
@@ -2231,7 +2870,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx23",
+       "id": "ctx27",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2253,7 +2892,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx24",
+       "id": "ctx28",
        "parent_id": null,
        "user_id": null
       },
@@ -2266,14 +2905,14 @@
         "supported_features": 0
        },
        "context": {
-        "id": "ctx24",
+        "id": "ctx28",
         "parent_id": null,
         "user_id": null
        },
        "entity_id": "scene.movie_time",
-       "last_changed": "t1",
-       "last_reported": "t1",
-       "last_updated": "t1",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
        "state": "unavailable"
       },
       "old_state": {
@@ -2288,22 +2927,22 @@
         "id": "movie_time"
        },
        "context": {
-        "id": "ctx25",
+        "id": "ctx11",
         "parent_id": null,
-        "user_id": null
+        "user_id": "<user>"
        },
        "entity_id": "scene.movie_time",
-       "last_changed": "t0",
-       "last_reported": "t0",
-       "last_updated": "t0",
-       "state": "unknown"
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
       }
      },
      {
       "context": {
-       "id": "ctx26",
+       "id": "ctx13",
        "parent_id": null,
-       "user_id": null
+       "user_id": "<user>"
       },
       "entity_id": "scene.movie_time_2",
       "new_state": null,
@@ -2315,20 +2954,20 @@
         "friendly_name": "Movie Time"
        },
        "context": {
-        "id": "ctx27",
+        "id": "ctx13",
         "parent_id": null,
-        "user_id": null
+        "user_id": "<user>"
        },
        "entity_id": "scene.movie_time_2",
-       "last_changed": "t0",
-       "last_reported": "t0",
-       "last_updated": "t0",
-       "state": "unknown"
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
       }
      },
      {
       "context": {
-       "id": "ctx28",
+       "id": "ctx29",
        "parent_id": null,
        "user_id": null
       },
@@ -2342,7 +2981,7 @@
         "id": "night_mode"
        },
        "context": {
-        "id": "ctx28",
+        "id": "ctx29",
         "parent_id": null,
         "user_id": null
        },
@@ -2372,7 +3011,7 @@
     "events": [
      {
       "context": {
-       "id": "ctx29",
+       "id": "ctx30",
        "parent_id": null,
        "user_id": "<user>"
       },
@@ -2399,7 +3038,7 @@
     "state_changes": [
      {
       "context": {
-       "id": "ctx30",
+       "id": "ctx31",
        "parent_id": null,
        "user_id": null
       },
@@ -2412,15 +3051,15 @@
         "friendly_name": "movie_time"
        },
        "context": {
-        "id": "ctx30",
+        "id": "ctx31",
         "parent_id": null,
         "user_id": null
        },
        "entity_id": "scene.movie_time_2",
-       "last_changed": "t1",
-       "last_reported": "t1",
-       "last_updated": "t1",
-       "state": "unknown"
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "<ts>"
       },
       "old_state": null
      }

@@ -1,0 +1,74 @@
+description: input_text YAML config, set_value, min/max/pattern validation, scene.apply, restart restore, and reload
+config:
+  input_text:
+    greeting:
+      name: Greeting
+      initial: hello
+      min: 2
+      max: 10
+      pattern: "[a-z]+"
+      icon: mdi:text
+    secret:
+      name: Secret
+      mode: password
+      min: 0
+      max: 20
+    bare_text:
+steps:
+  - id: set_valid_greeting
+    rest:
+      method: POST
+      path: /api/services/input_text/set_value
+      body: {entity_id: input_text.greeting, value: world}
+  - id: set_too_short_ignored
+    rest:
+      method: POST
+      path: /api/services/input_text/set_value
+      body: {entity_id: input_text.greeting, value: a}
+  - id: set_pattern_mismatch_ignored
+    rest:
+      method: POST
+      path: /api/services/input_text/set_value
+      body: {entity_id: input_text.greeting, value: "1234"}
+  - id: set_pattern_prefix_match_ok
+    rest:
+      method: POST
+      path: /api/services/input_text/set_value
+      body: {entity_id: input_text.greeting, value: abc123}
+  - id: set_secret
+    rest:
+      method: POST
+      path: /api/services/input_text/set_value
+      body: {entity_id: input_text.secret, value: hunter2}
+  - id: scene_apply_text
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          input_text.bare_text: "from scene"
+  - id: restart_restore
+    restart: {}
+  - id: rewrite_input_text
+    config:
+      input_text:
+        greeting:
+          name: Greeting
+          initial: hello
+          min: 2
+          max: 10
+          pattern: "[a-z]+"
+          icon: mdi:text
+        secret:
+          name: Secret
+          mode: password
+          min: 10
+          max: 20
+        note:
+          name: Note
+          initial: ready
+  - id: reload_input_text
+    rest:
+      method: POST
+      path: /api/services/input_text/reload
+      body: {}

@@ -56,6 +56,33 @@ impl Zone {
             Some(AmbiguousOffset::Gap { .. }) | None => [None, None],
         }
     }
+
+    /// Unix epoch seconds for a local `shown` datetime (matching Python's
+    /// `datetime(..., tzinfo=zone).timestamp()`, picking the earlier fold or
+    /// pre-gap offset when ambiguous).
+    pub fn to_timestamp(&self, shown: NaiveDateTime) -> f64 {
+        let utc = if let Some(dt) = self.times(shown)[0] {
+            dt
+        } else {
+            let off = civil::DateTime::new(
+                shown.year().try_into().unwrap_or(1970),
+                shown.month() as i8,
+                shown.day() as i8,
+                shown.hour() as i8,
+                shown.minute() as i8,
+                shown.second() as i8,
+                0,
+            )
+            .ok()
+            .map(|dt| match self.rules.to_ambiguous_timestamp(dt).offset() {
+                AmbiguousOffset::Unambiguous { offset } => offset,
+                AmbiguousOffset::Fold { before, .. } | AmbiguousOffset::Gap { before, .. } => before,
+            })
+            .unwrap_or(Offset::UTC);
+            (shown - TimeDelta::seconds(off.seconds().into())).and_utc()
+        };
+        utc.timestamp() as f64 + (utc.timestamp_subsec_nanos() as f64) / 1e9
+    }
 }
 
 #[cfg(test)]

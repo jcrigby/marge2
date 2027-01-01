@@ -37,6 +37,16 @@ steps:
       body: {entity_id: button.reboot, bogus: 1}
   - id: online
     mqtt: {topic: dev/avail, payload: online}
+  - id: press_reboot
+    rest:
+      method: POST
+      path: /api/services/button/press
+      body: {entity_id: button.reboot}
+  - id: press_plain
+    rest:
+      method: POST
+      path: /api/services/button/press
+      body: {entity_id: button.mqtt_button}
   - id: rediscover_class
     mqtt:
       topic: homeassistant/button/reboot/config

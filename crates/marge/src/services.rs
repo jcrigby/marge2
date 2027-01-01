@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use marge_core::automation::{ServiceAction, has_template};
 use marge_core::call::Call;
+use marge_core::helper::{HelperDomain, SetDatetimeArgs, parse_ha_date, parse_ha_datetime, parse_ha_time};
 use marge_core::light::{self, Params, Refused, TARGET_FIELDS};
 use marge_core::number::{py_float, py_repr_float};
 use marge_core::{Context, Event, EventData, State, called_ids, entity_ids};
@@ -12,7 +13,7 @@ use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 
 use crate::hub::Hub;
-use crate::{automation, mqtt, scene};
+use crate::{automation, helper, mqtt, scene};
 
 #[derive(Debug, PartialEq)]
 pub enum ServiceError {
@@ -321,6 +322,58 @@ fn validate(domain: &str, service: &str, data: &Map<String, Value>) -> Result<Op
             Ok(None)
         }
         ("scene", "delete") => only(data, &[]).map(|_| None),
+        ("input_boolean", "turn_on" | "turn_off" | "toggle") => only(data, &[]).map(|_| None),
+        ("input_text", "set_value") => {
+            only(data, &["value"])?;
+            let v = data
+                .get("value")
+                .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['value']".into()))?;
+            let _ = text(v)
+                .ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['value']".into()))?;
+            Ok(None)
+        }
+        ("input_number", "set_value") => {
+            only(data, &["value"])?;
+            let v = data
+                .get("value")
+                .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['value']".into()))?;
+            let _ = float_arg(v, "value")?;
+            Ok(None)
+        }
+        ("input_number", "increment" | "decrement") => only(data, &[]).map(|_| None),
+        ("input_select", "select_option") => {
+            only(data, &["option"])?;
+            let v = data
+                .get("option")
+                .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['option']".into()))?;
+            let _ = text(v)
+                .ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['option']".into()))?;
+            Ok(None)
+        }
+        ("input_select", "select_next" | "select_previous") => {
+            only(data, &["cycle"])?;
+            if let Some(v) = data.get("cycle")
+                && !v.is_boolean()
+            {
+                return Err(ServiceError::Invalid("expected bool for dictionary value @ data['cycle']".into()));
+            }
+            Ok(None)
+        }
+        ("input_select", "select_first" | "select_last") => only(data, &[]).map(|_| None),
+        ("input_select", "set_options") => {
+            only(data, &["options"])?;
+            let v = data
+                .get("options")
+                .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['options']".into()))?;
+            let _ = options_arg(v)?;
+            Ok(None)
+        }
+        ("input_datetime", "set_datetime") => {
+            only(data, &["date", "time", "datetime", "timestamp"])?;
+            let _ = set_datetime_args(data)?;
+            Ok(None)
+        }
+        (d, "reload") if HelperDomain::from_domain(d).is_some() => exact_keys(data, &[]).map(|_| None),
         _ => Ok(None),
     }
 }
@@ -450,13 +503,16 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
     if !exists_with(domain, service, |s| known_scripts.contains(s)) {
         return Err(format!("action {domain}.{service}: no such service"));
     }
-    if matches!((domain, service), ("automation", "reload") | ("script", "reload") | ("scene", "reload")) {
+    if service == "reload" && matches!(domain, "automation" | "script" | "scene")
+        || (service == "reload" && HelperDomain::from_domain(domain).is_some())
+    {
         return Err(format!("action {domain}.{service}: calling {domain}.reload from an action is not implemented"));
     }
     let (rendered, data): (Map<_, _>, Map<_, _>) = data.clone().into_iter().partition(|(_, v)| has_template(v));
     let is_no_target = domain == "mqtt"
         || is_direct_script(domain, service)
-        || matches!((domain, service), ("scene", "apply" | "create" | "reload"));
+        || matches!((domain, service), ("scene", "apply" | "create" | "reload"))
+        || (service == "reload" && HelperDomain::from_domain(domain).is_some());
     if !is_no_target
         && let Some(ids) = data.get("entity_id")
     {
@@ -522,6 +578,19 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
             return Err(why(ServiceError::Invalid("must contain at least one of entities, snapshot_entities.".into())));
         }
     }
+    if domain == "input_datetime" && service == "set_datetime" {
+        let has = |k: &str| data.contains_key(k) || rendered.contains_key(k);
+        let g_dt = has("date") || has("time");
+        let g_datetime = has("datetime");
+        let g_ts = has("timestamp");
+        let groups = u8::from(g_dt) + u8::from(g_datetime) + u8::from(g_ts);
+        if groups == 0 {
+            return Err(why(ServiceError::Invalid("must contain at least one of date, time, datetime, timestamp.".into())));
+        }
+        if groups > 1 {
+            return Err(why(ServiceError::Invalid("Cannot use together: date/time, datetime, timestamp".into())));
+        }
+    }
     match validate(domain, service, &data) {
         // It is there, as a template.
         Err(ServiceError::Invalid(m)) if rendered.keys().any(|k| m == format!("required key not provided @ data['{k}']")) => Ok(()),
@@ -540,8 +609,19 @@ pub fn check_for_automation(call: &ServiceAction, known_scripts: &std::collectio
         {
             Ok(())
         }
+        Err(ServiceError::Invalid(m))
+            if domain == "input_datetime"
+                && service == "set_datetime"
+                && m.starts_with("must contain at least one of date, time, datetime, timestamp") =>
+        {
+            Ok(())
+        }
         checked => checked.map(drop).map_err(why),
     }
+}
+
+fn is_local_composite(domain: &str) -> bool {
+    matches!(domain, "homeassistant" | "scene") || HelperDomain::from_domain(domain).is_some()
 }
 
 fn exists_with(domain: &str, service: &str, has_script: impl FnOnce(&str) -> bool) -> bool {
@@ -567,6 +647,14 @@ fn exists_with(domain: &str, service: &str, has_script: impl FnOnce(&str) -> boo
                 | "turn_on" | "turn_off" | "toggle"
         ),
         "scene" => matches!(service, "turn_on" | "reload" | "apply" | "create" | "delete"),
+        "input_boolean" => matches!(service, "turn_on" | "turn_off" | "toggle" | "reload"),
+        "input_text" => matches!(service, "set_value" | "reload"),
+        "input_number" => matches!(service, "set_value" | "increment" | "decrement" | "reload"),
+        "input_select" => matches!(
+            service,
+            "select_option" | "select_first" | "select_last" | "select_next" | "select_previous" | "set_options" | "reload"
+        ),
+        "input_datetime" => matches!(service, "set_datetime" | "reload"),
         "automation" => matches!(service, "trigger" | "turn_on" | "turn_off" | "toggle" | "reload"),
         "script" => matches!(service, "turn_on" | "turn_off" | "toggle" | "reload") || has_script(service),
         _ => false,
@@ -599,7 +687,9 @@ fn announce(
             }
             Vec::new()
         }
-        _ if matches!((domain, service), ("script", "reload") | ("scene", "reload")) => {
+        _ if matches!((domain, service), ("script", "reload") | ("scene", "reload"))
+            || (service == "reload" && HelperDomain::from_domain(domain).is_some()) =>
+        {
             if let Some(k) = data.keys().next() {
                 return Err(ServiceError::Invalid(format!("extra keys not allowed @ data['{k}']")));
             }
@@ -618,7 +708,11 @@ fn announce(
         None | Some(Value::Null) => return Err(ServiceError::NoTarget),
         Some(ids) => called_ids(ids).map_err(ServiceError::Invalid)?,
     };
-    let call = if !printed.is_empty() && matches!((domain, service), ("mqtt", "publish") | ("select", "select_option")) {
+    let call = if !printed.is_empty()
+        && matches!(
+            (domain, service),
+            ("mqtt", "publish") | ("select", "select_option") | ("input_text", "set_value") | ("input_select", "select_option")
+        ) {
         let mut as_text = data.clone();
         as_text.extend(printed.clone());
         validate(domain, service, &as_text)?
@@ -627,6 +721,7 @@ fn announce(
     };
     if !is_direct_script(domain, service)
         && !matches!((domain, service), ("scene", "apply" | "create" | "reload"))
+        && !(service == "reload" && HelperDomain::from_domain(domain).is_some())
         && let Some(k) = TARGET_FIELDS[1..].iter().find(|k| data.contains_key(**k))
     {
         // As on an oracle install with no devices, areas, floors or labels:
@@ -643,8 +738,7 @@ fn announce(
     Ok((entity_ids, call))
 }
 
-/// Carry out `homeassistant.*` or `scene.*`, which compose over other domain
-/// service calls.
+/// Carry out `homeassistant.*`, `scene.*`, or `input_*` helper calls.
 async fn run_composite(
     hub: &Hub,
     domain: &str,
@@ -722,6 +816,45 @@ async fn run_composite(
         }
         ("scene", "delete") => scene::delete(hub, &target_ids),
         ("scene", "reload") => scene::reload(hub, &context).await,
+        (d, "reload") if HelperDomain::from_domain(d).is_some() => {
+            helper::reload(hub, HelperDomain::from_domain(d).unwrap()).await
+        }
+        ("input_boolean", "turn_on" | "turn_off" | "toggle") => {
+            helper::call_input_boolean(hub, service, &target_ids, &context)
+        }
+        ("input_text", "set_value") => {
+            let val = text(
+                data.get("value")
+                    .ok_or_else(|| ServiceError::Invalid("required key not provided @ data['value']".into()))?,
+            )
+            .ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['value']".into()))?;
+            helper::call_input_text_set(hub, &target_ids, val, &context)
+        }
+        ("input_number", "set_value" | "increment" | "decrement") => {
+            let val = match data.get("value") {
+                Some(v) => Some(float_arg(v, "value")?),
+                None => None,
+            };
+            helper::call_input_number(hub, service, &target_ids, val, &context)
+        }
+        ("input_select", "select_option" | "select_first" | "select_last" | "select_next" | "select_previous" | "set_options") => {
+            let option = match data.get("option") {
+                Some(v) => Some(
+                    text(v).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['option']".into()))?,
+                ),
+                None => None,
+            };
+            let options = match data.get("options") {
+                Some(v) => Some(options_arg(v)?),
+                None => None,
+            };
+            let cycle = data.get("cycle").and_then(Value::as_bool).unwrap_or(true);
+            helper::call_input_select(hub, service, &target_ids, option, options, cycle, &context)
+        }
+        ("input_datetime", "set_datetime") => {
+            let args = set_datetime_args(&data)?;
+            helper::call_input_datetime_set(hub, &target_ids, args, &context)
+        }
         _ => Err(ServiceError::NotFound),
     }
 }
@@ -731,6 +864,64 @@ fn entities_arg(v: &Value) -> Result<Vec<marge_core::scene::SceneEntityState>, S
         .as_object()
         .ok_or_else(|| ServiceError::Invalid("expected a dictionary for dictionary value @ data['entities']".into()))?;
     marge_core::scene::parse_entities_map(obj).map_err(ServiceError::Invalid)
+}
+
+fn options_arg(v: &Value) -> Result<Vec<String>, ServiceError> {
+    let list: Vec<String> = match v {
+        Value::Array(arr) => arr
+            .iter()
+            .map(|x| text(x).ok_or_else(|| ServiceError::Invalid("string value is None for dictionary value @ data['options']".into())))
+            .collect::<Result<_, _>>()?,
+        other => vec![text(other).ok_or_else(|| ServiceError::Invalid("expected a list for dictionary value @ data['options']".into()))?],
+    };
+    if list.is_empty() {
+        return Err(ServiceError::Invalid("length of value must be at least 1 for dictionary value @ data['options']".into()));
+    }
+    Ok(list)
+}
+
+fn set_datetime_args(data: &Map<String, Value>) -> Result<SetDatetimeArgs, ServiceError> {
+    let has_date = data.contains_key("date");
+    let has_time = data.contains_key("time");
+    let has_dt = data.contains_key("datetime");
+    let has_ts = data.contains_key("timestamp");
+    let groups = u8::from(has_date || has_time) + u8::from(has_dt) + u8::from(has_ts);
+    if groups == 0 {
+        return Err(ServiceError::Invalid("must contain at least one of date, time, datetime, timestamp.".into()));
+    }
+    if groups > 1 {
+        return Err(ServiceError::Invalid("Cannot use together: date/time, datetime, timestamp".into()));
+    }
+    let date = match data.get("date") {
+        None => None,
+        Some(v) => {
+            let s = text(v).ok_or_else(|| ServiceError::Invalid("expected date @ data['date']".into()))?;
+            Some(parse_ha_date(&s).ok_or_else(|| ServiceError::Invalid(format!("Could not parse date {s:?} @ data['date']")))?)
+        }
+    };
+    let time = match data.get("time") {
+        None => None,
+        Some(v) => {
+            let s = text(v).ok_or_else(|| ServiceError::Invalid("expected time @ data['time']".into()))?;
+            Some(parse_ha_time(&s).ok_or_else(|| ServiceError::Invalid(format!("Could not parse time {s:?} @ data['time']")))?)
+        }
+    };
+    let datetime = match data.get("datetime") {
+        None => None,
+        Some(v) => {
+            let s = text(v).ok_or_else(|| ServiceError::Invalid("expected datetime @ data['datetime']".into()))?;
+            Some(
+                parse_ha_datetime(&s)
+                    .map(|(naive, _)| naive)
+                    .ok_or_else(|| ServiceError::Invalid(format!("Could not parse datetime {s:?} @ data['datetime']")))?,
+            )
+        }
+    };
+    let timestamp = match data.get("timestamp") {
+        None => None,
+        Some(v) => Some(float_arg(v, "timestamp")?),
+    };
+    Ok(SetDatetimeArgs { date, time, datetime, timestamp })
 }
 
 /// Run a service and return the states it changed. A `call_service` event is
@@ -760,7 +951,7 @@ pub(crate) async fn call_inner(
     let mut bus = collect_bus.then(|| hub.subscribe());
     let ctx_id = context.id.clone();
     let (entity_ids, call) = announce(hub, domain, service, &data, &Map::new(), &context)?;
-    if matches!(domain, "homeassistant" | "scene") {
+    if is_local_composite(domain) {
         return run_composite(hub, domain, service, entity_ids, data, context, in_automation).await;
     }
     let (reply, mut changed) = oneshot::channel();
@@ -882,7 +1073,9 @@ pub fn prepare(
     printed: &Map<String, Value>,
     context: Context,
 ) -> Result<marge_core::engine::PreparedCall<Prepared>, ServiceError> {
-    if matches!((domain, service), ("automation", "reload") | ("script", "reload") | ("scene", "reload")) {
+    if (service == "reload" && matches!(domain, "automation" | "script" | "scene"))
+        || (service == "reload" && HelperDomain::from_domain(domain).is_some())
+    {
         return Err(ServiceError::Unimplemented(format!("calling {domain}.reload from an action")));
     }
     let (entity_ids, call) = announce(hub, domain, service, &data, printed, &context)?;
@@ -895,12 +1088,16 @@ pub fn prepare(
             context,
         })));
     }
-    if matches!(domain, "homeassistant" | "scene") {
+    if is_local_composite(domain) {
+        let mut resolved = data;
+        if !printed.is_empty() && matches!((domain, service), ("input_text", "set_value") | ("input_select", "select_option")) {
+            resolved.extend(printed.clone());
+        }
         return Ok(marge_core::engine::PreparedCall::External(Prepared::Composite {
             domain: domain.to_string(),
             service: service.to_string(),
             entity_ids,
-            data,
+            data: resolved,
             context,
         }));
     }

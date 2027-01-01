@@ -698,6 +698,7 @@ dependencies = [
  "jiff-tzdb",
  "minijinja",
  "proptest",
+ "regex-automata",
  "serde",
  "serde_json",
  "ulid",

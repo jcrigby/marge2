@@ -30,6 +30,14 @@ HA_PYTHON = "3.14"
 
 CONFIG_FILES = {"automations": "automations.yaml", "scripts": "scripts.yaml", "scenes": "scenes.yaml"}
 EMPTY = {"automations": [], "scripts": {}, "scenes": []}
+HELPER_FILES = {
+    "input_boolean": "input_boolean.yaml",
+    "input_text": "input_text.yaml",
+    "input_number": "input_number.yaml",
+    "input_select": "input_select.yaml",
+    "input_datetime": "input_datetime.yaml",
+}
+ALL_CONFIG_FILES = {**CONFIG_FILES, **HELPER_FILES}
 
 
 @dataclass
@@ -77,6 +85,9 @@ def as_yaml(value) -> str:
 def write_scenario_config(cfg_dir: Path, config: dict) -> None:
     for key, fname in CONFIG_FILES.items():
         (cfg_dir / fname).write_text(as_yaml(config.get(key, EMPTY[key])))
+    for key, fname in HELPER_FILES.items():
+        if key in config:
+            (cfg_dir / fname).write_text(as_yaml(config[key]))
 
 
 def rewrite_config(cfg_dir: Path, changes: dict) -> None:
@@ -87,17 +98,17 @@ def rewrite_config(cfg_dir: Path, changes: dict) -> None:
     remove = changes.pop("remove", [])
     empty = changes.pop("empty", [])
     named = [*changes, *remove, *empty]
-    unknown = set(named) - set(CONFIG_FILES)
+    unknown = set(named) - set(ALL_CONFIG_FILES)
     if unknown:
-        raise ValueError(f"config step: unknown files {sorted(unknown)}; known: {sorted(CONFIG_FILES)}")
+        raise ValueError(f"config step: unknown files {sorted(unknown)}; known: {sorted(ALL_CONFIG_FILES)}")
     if len(named) != len(set(named)):
         raise ValueError(f"config step: a file is named twice in {named}")
     for key, value in changes.items():
-        (cfg_dir / CONFIG_FILES[key]).write_text(as_yaml(value))
+        (cfg_dir / ALL_CONFIG_FILES[key]).write_text(as_yaml(value))
     for key in remove:
-        (cfg_dir / CONFIG_FILES[key]).unlink(missing_ok=True)
+        (cfg_dir / ALL_CONFIG_FILES[key]).unlink(missing_ok=True)
     for key in empty:
-        (cfg_dir / CONFIG_FILES[key]).write_text("")
+        (cfg_dir / ALL_CONFIG_FILES[key]).write_text("")
 
 
 # --------------------------------------------------------------------------
@@ -267,7 +278,12 @@ async def start_ha(workdir: Path, mqtt_port: int, config: dict, clock: bool = Fa
     if clock:
         shutil.copytree(Path(__file__).parent / "ha_clock", cfg / "custom_components" / "oracle_clock",
                         ignore=shutil.ignore_patterns("__pycache__"))
-    (cfg / "configuration.yaml").write_text(HA_CONFIG.format(port=port, time_zone=config.get("time_zone", "UTC")) + ("oracle_clock:\n" if clock else ""))
+    helper_lines = "".join(f"{key}: !include {fname}\n" for key, fname in HELPER_FILES.items() if key in config)
+    (cfg / "configuration.yaml").write_text(
+        HA_CONFIG.format(port=port, time_zone=config.get("time_zone", "UTC"))
+        + helper_lines
+        + ("oracle_clock:\n" if clock else "")
+    )
     write_scenario_config(cfg, config)
     entries_path = cfg / ".storage" / "core.config_entries"
     entries = json.loads(entries_path.read_text())

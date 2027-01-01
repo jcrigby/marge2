@@ -2,6 +2,7 @@
 
 mod api;
 mod automation;
+mod helper;
 mod hub;
 mod mqtt;
 mod scene;
@@ -155,6 +156,13 @@ async fn main() {
         None => Vec::new(),
     };
     scene::init(&hub, scenes, config_dir.clone());
+
+    // Input helpers (input_boolean, input_text, input_number, input_select, input_datetime).
+    let helpers = match config_dir.as_deref() {
+        Some(dir) => helper::read_all(dir).unwrap_or_else(|e| unusable(format!("{e}; exiting"))),
+        None => helper::LoadedHelpers::default(),
+    };
+    helper::init(&hub, helpers, config_dir.clone());
 
     let registered = match &hub.storage {
         Some(s) => s.load(automation::REGISTRY_FILE).unwrap_or_else(|e| unreadable(e)).unwrap_or_default(),

@@ -97,6 +97,16 @@ steps:
       method: POST
       path: /api/services/scene/turn_on
       body: {entity_id: scene.movie_time, transition: "bad"}
+  - id: turn_on_movie_time
+    rest:
+      method: POST
+      path: /api/services/scene/turn_on
+      body: {entity_id: scene.movie_time, transition: 1.5}
+  - id: ha_turn_on_scene_2
+    rest:
+      method: POST
+      path: /api/services/homeassistant/turn_on
+      body: {entity_id: scene.movie_time_2}
   - id: create_dynamic_with_snapshot
     rest:
       method: POST

@@ -207,12 +207,17 @@ pub fn reproduce_state(
     match domain {
         "switch" => reproduce_switch_like("switch", target, current),
         "automation" => reproduce_switch_like("automation", target, current),
+        "input_boolean" => reproduce_switch_like("input_boolean", target, current),
         "light" => reproduce_light(target, current, transition),
         "fan" => reproduce_fan(target, current),
         "cover" => reproduce_cover(target, current),
         "climate" => reproduce_climate(target),
-        "number" => reproduce_number(target, current),
+        "number" => reproduce_number_like("number", target, current),
+        "input_number" => reproduce_number_like("input_number", target, current),
         "select" => reproduce_select(target, current),
+        "input_text" => reproduce_input_text(target, current),
+        "input_select" => reproduce_input_select(target, current),
+        "input_datetime" => reproduce_input_datetime(target, current),
         _ => Vec::new(),
     }
 }
@@ -520,7 +525,11 @@ fn reproduce_climate(target: &SceneEntityState) -> Vec<ReproducedCall> {
     calls
 }
 
-fn reproduce_number(target: &SceneEntityState, current: Option<(&str, &Map<String, Value>)>) -> Vec<ReproducedCall> {
+fn reproduce_number_like(
+    domain: &str,
+    target: &SceneEntityState,
+    current: Option<(&str, &Map<String, Value>)>,
+) -> Vec<ReproducedCall> {
     let Some((cur_state, _)) = current else { return Vec::new() };
     if py_float(&target.state).filter(|n| n.is_finite()).is_none() || cur_state == target.state {
         return Vec::new();
@@ -528,7 +537,71 @@ fn reproduce_number(target: &SceneEntityState, current: Option<(&str, &Map<Strin
     let mut data = Map::new();
     data.insert("entity_id".into(), json!(target.entity_id));
     data.insert("value".into(), json!(target.state));
-    vec![ReproducedCall { domain: "number".into(), service: "set_value".into(), data }]
+    vec![ReproducedCall { domain: domain.into(), service: "set_value".into(), data }]
+}
+
+fn reproduce_input_text(target: &SceneEntityState, current: Option<(&str, &Map<String, Value>)>) -> Vec<ReproducedCall> {
+    let Some((cur_state, _)) = current else { return Vec::new() };
+    if cur_state == target.state {
+        return Vec::new();
+    }
+    let mut data = Map::new();
+    data.insert("entity_id".into(), json!(target.entity_id));
+    data.insert("value".into(), json!(target.state));
+    vec![ReproducedCall { domain: "input_text".into(), service: "set_value".into(), data }]
+}
+
+fn reproduce_input_select(target: &SceneEntityState, current: Option<(&str, &Map<String, Value>)>) -> Vec<ReproducedCall> {
+    let Some((cur_state, cur_attrs)) = current else { return Vec::new() };
+    if cur_state == target.state && cur_attrs.get("options") == target.attributes.get("options") {
+        return Vec::new();
+    }
+    let mut calls = Vec::new();
+    if let Some(opts) = target.attributes.get("options") {
+        let mut data = Map::new();
+        data.insert("entity_id".into(), json!(target.entity_id));
+        data.insert("options".into(), opts.clone());
+        calls.push(ReproducedCall { domain: "input_select".into(), service: "set_options".into(), data });
+    }
+    let mut data = Map::new();
+    data.insert("entity_id".into(), json!(target.entity_id));
+    data.insert("option".into(), json!(target.state));
+    calls.push(ReproducedCall { domain: "input_select".into(), service: "select_option".into(), data });
+    calls
+}
+
+fn reproduce_input_datetime(target: &SceneEntityState, current: Option<(&str, &Map<String, Value>)>) -> Vec<ReproducedCall> {
+    let Some((cur_state, cur_attrs)) = current else { return Vec::new() };
+    let has_date = cur_attrs.get("has_date").and_then(Value::as_bool).unwrap_or(false);
+    let has_time = cur_attrs.get("has_time").and_then(Value::as_bool).unwrap_or(false);
+    let key = match (has_date, has_time) {
+        (true, true) => {
+            if crate::helper::parse_ha_datetime(&target.state).is_none() {
+                return Vec::new();
+            }
+            "datetime"
+        }
+        (true, false) => {
+            if crate::helper::parse_ha_date(&target.state).is_none() {
+                return Vec::new();
+            }
+            "date"
+        }
+        (false, true) => {
+            if crate::helper::parse_ha_time(&target.state).is_none() {
+                return Vec::new();
+            }
+            "time"
+        }
+        (false, false) => return Vec::new(),
+    };
+    if cur_state == target.state {
+        return Vec::new();
+    }
+    let mut data = Map::new();
+    data.insert("entity_id".into(), json!(target.entity_id));
+    data.insert(key.into(), json!(target.state));
+    vec![ReproducedCall { domain: "input_datetime".into(), service: "set_datetime".into(), data }]
 }
 
 fn reproduce_select(target: &SceneEntityState, current: Option<(&str, &Map<String, Value>)>) -> Vec<ReproducedCall> {

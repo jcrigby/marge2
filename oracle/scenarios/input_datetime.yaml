@@ -1,0 +1,86 @@
+description: input_datetime YAML config, set_datetime (date/time/datetime/timestamp/partial/errors), scene.apply, restart restore, and reload
+config:
+  input_datetime:
+    alarm:
+      name: Alarm
+      has_time: true
+      initial: "07:30"
+    birthday:
+      name: Birthday
+      has_date: true
+      initial: "2026-05-15"
+      icon: mdi:cake
+    appointment:
+      name: Appointment
+      has_date: true
+      has_time: true
+      initial: "2026-06-01 14:30:00"
+    wake_time:
+      name: Wake Time
+      has_time: true
+steps:
+  - id: set_time_on_alarm
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.alarm, time: "08:15:30"}
+  - id: set_date_on_time_only_error
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.alarm, date: "2026-01-01"}
+  - id: set_date_on_birthday
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.birthday, date: "2026-12-25"}
+  - id: set_partial_date
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.appointment, date: "2026-07-04"}
+  - id: set_partial_time
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.appointment, time: "09:00:00"}
+  - id: set_conflict_error
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.appointment, datetime: "2026-01-01 00:00:00", timestamp: 1780000000}
+  - id: set_timestamp
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.appointment, timestamp: 1780000000}
+  - id: set_wake_time
+    rest:
+      method: POST
+      path: /api/services/input_datetime/set_datetime
+      body: {entity_id: input_datetime.wake_time, time: "06:45:00"}
+  - id: scene_apply_datetime
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          input_datetime.alarm: "09:00:00"
+  - id: restart_restore
+    restart: {}
+  - id: rewrite_input_datetime
+    config:
+      input_datetime:
+        alarm:
+          name: Morning Alarm
+          has_time: true
+          initial: "07:30"
+          icon: mdi:alarm
+        wake_time:
+          name: Wake Time
+          has_time: true
+  - id: reload_input_datetime
+    rest:
+      method: POST
+      path: /api/services/input_datetime/reload
+      body: {}

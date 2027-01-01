@@ -72,12 +72,18 @@ def _walk(o, fn):
 # a clock field missing from this list shows up as a recording that does not
 # reproduce.
 CLOCK_FIELDS = {"last_triggered"}
+CLOCK_STATE_DOMAINS = ("button.", "scene.")
 
 
 def _scrub_clocks(o):
     if isinstance(o, dict):
-        return {k: "<ts>" if k in CLOCK_FIELDS and isinstance(v, str) and ISO.match(v) else _scrub_clocks(v)
-                for k, v in o.items()}
+        is_clock_state = isinstance(o.get("entity_id"), str) and o["entity_id"].startswith(CLOCK_STATE_DOMAINS)
+        return {
+            k: "<ts>"
+            if ((k in CLOCK_FIELDS or (k == "state" and is_clock_state)) and isinstance(v, str) and ISO.match(v))
+            else _scrub_clocks(v)
+            for k, v in o.items()
+        }
     if isinstance(o, list):
         return [_scrub_clocks(v) for v in o]
     return o

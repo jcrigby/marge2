@@ -1,0 +1,975 @@
+{
+ "metrics": {
+  "boot_s": 3.355,
+  "cpu_s": 3.23,
+  "idle_rss_mb": 291.0,
+  "peak_rss_mb": 288.7,
+  "step_max_ms": 12.49,
+  "step_median_ms": 10.27
+ },
+ "oracle": "homeassistant==2026.12.2",
+ "scenario_sha": "3cddc8c080f66fbc",
+ "trace": {
+  "boot_mqtt": [
+   {
+    "payload": "online",
+    "qos": 0,
+    "retain": false,
+    "topic": "homeassistant/status"
+   }
+  ],
+  "final_states": [
+   {
+    "attributes": {
+     "current": 0,
+     "friendly_name": "Mirror Guest",
+     "id": "mirror_guest",
+     "last_triggered": "<ts>",
+     "mode": "single"
+    },
+    "context": {
+     "id": "ctx16",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "automation.mirror_guest",
+    "last_changed": "t5",
+    "last_reported": "t5",
+    "last_updated": "t5",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "editable": false,
+     "friendly_name": "Guest Mode"
+    },
+    "context": {
+     "id": "ctx17",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "input_boolean.guest_mode",
+    "last_changed": "t4",
+    "last_reported": "t4",
+    "last_updated": "t4",
+    "state": "on"
+   },
+   {
+    "attributes": {
+     "editable": false,
+     "friendly_name": "Night Flag"
+    },
+    "context": {
+     "id": "ctx13",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "input_boolean.night_flag",
+    "last_changed": "t0",
+    "last_reported": "t0",
+    "last_updated": "t0",
+    "state": "off"
+   },
+   {
+    "attributes": {
+     "editable": false,
+     "friendly_name": "Holiday Mode",
+     "icon": "mdi:airplane"
+    },
+    "context": {
+     "id": "ctx14",
+     "parent_id": null,
+     "user_id": null
+    },
+    "entity_id": "input_boolean.vacation_mode",
+    "last_changed": "t2",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "on"
+   }
+  ],
+  "steps": [
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_boolean.guest_mode"
+      },
+      "method": "POST",
+      "path": "/api/services/input_boolean/turn_on"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "input_boolean.guest_mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx0",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.mirror_guest",
+       "item_id": "mirror_guest",
+       "name": "Mirror Guest",
+       "run_id": "<run_id>",
+       "source": "state of input_boolean.guest_mode"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx0",
+       "user_id": null
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "input_boolean.bare_flag"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "turn_on_guest",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx0",
+       "user_id": null
+      },
+      "entity_id": "automation.mirror_guest",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx0",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": null,
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx0",
+       "user_id": null
+      },
+      "entity_id": "automation.mirror_guest",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx0",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx0",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx1",
+       "parent_id": "ctx0",
+       "user_id": null
+      },
+      "entity_id": "input_boolean.bare_flag",
+      "new_state": {
+       "attributes": {
+        "editable": false
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx0",
+        "user_id": null
+       },
+       "entity_id": "input_boolean.bare_flag",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false
+       },
+       "context": {
+        "id": "ctx3",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.bare_flag",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx0",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_boolean.guest_mode",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_boolean.vacation_mode"
+      },
+      "method": "POST",
+      "path": "/api/services/input_boolean/toggle"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "toggle",
+       "service_data": {
+        "entity_id": "input_boolean.vacation_mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "toggle_vacation",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Vacation Mode",
+        "icon": "mdi:beach"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.vacation_mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_boolean.vacation_mode",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Vacation Mode",
+        "icon": "mdi:beach"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.vacation_mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Vacation Mode",
+        "icon": "mdi:beach"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.vacation_mode",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "input_boolean.guest_mode"
+      },
+      "method": "POST",
+      "path": "/api/services/homeassistant/turn_off"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "homeassistant",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": "input_boolean.guest_mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "turn_off",
+       "service_data": {
+        "entity_id": [
+         "input_boolean.guest_mode"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "ha_turn_off_guest",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx7",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_boolean.guest_mode",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx0",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "on"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entities": {
+        "input_boolean.guest_mode": "on",
+        "input_boolean.vacation_mode": "off"
+       }
+      },
+      "method": "POST",
+      "path": "/api/services/scene/apply"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "scene",
+       "service": "apply",
+       "service_data": {
+        "entities": {
+         "input_boolean.guest_mode": "on",
+         "input_boolean.vacation_mode": "off"
+        }
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": "input_boolean.guest_mode"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "data": {
+       "entity_id": "automation.mirror_guest",
+       "item_id": "mirror_guest",
+       "name": "Mirror Guest",
+       "run_id": "<run_id>",
+       "source": "state of input_boolean.guest_mode"
+      },
+      "event_type": "automation_triggered",
+      "origin": "LOCAL"
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "turn_on",
+       "service_data": {
+        "entity_id": [
+         "input_boolean.bare_flag"
+        ]
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "scene_apply_booleans",
+    "mqtt": [],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "entity_id": "automation.mirror_guest",
+      "new_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx1",
+        "parent_id": "ctx0",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx9",
+       "parent_id": "ctx8",
+       "user_id": null
+      },
+      "entity_id": "automation.mirror_guest",
+      "new_state": {
+       "attributes": {
+        "current": 0,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t4",
+       "last_updated": "t4",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "current": 1,
+        "friendly_name": "Mirror Guest",
+        "id": "mirror_guest",
+        "last_triggered": "<ts>",
+        "mode": "single"
+       },
+       "context": {
+        "id": "ctx9",
+        "parent_id": "ctx8",
+        "user_id": null
+       },
+       "entity_id": "automation.mirror_guest",
+       "last_changed": "t0",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx8",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "input_boolean.guest_mode",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx8",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t3",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Guest Mode"
+       },
+       "context": {
+        "id": "ctx7",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "input_boolean.guest_mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "off"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "restart": {}
+    },
+    "events": [],
+    "id": "restart_restore",
+    "mqtt": [
+     {
+      "payload": "offline",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     },
+     {
+      "payload": "online",
+      "qos": 0,
+      "retain": false,
+      "topic": "homeassistant/status"
+     }
+    ],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "config": {
+      "input_boolean": {
+       "guest_mode": {
+        "name": "Guest Mode"
+       },
+       "night_flag": {
+        "initial": false,
+        "name": "Night Flag"
+       },
+       "vacation_mode": {
+        "icon": "mdi:airplane",
+        "initial": true,
+        "name": "Holiday Mode"
+       }
+      }
+     }
+    },
+    "events": [],
+    "id": "rewrite_input_boolean",
+    "mqtt": [],
+    "response": null,
+    "state_changes": []
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/services/input_boolean/reload"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx10",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "input_boolean",
+       "service": "reload",
+       "service_data": {}
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "reload_input_boolean",
+    "mqtt": [],
+    "response": {
+     "body": [],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx11",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "input_boolean.bare_flag",
+      "new_state": null,
+      "old_state": {
+       "attributes": {
+        "editable": false
+       },
+       "context": {
+        "id": "ctx12",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.bare_flag",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     },
+     {
+      "context": {
+       "id": "ctx13",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "input_boolean.night_flag",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Night Flag"
+       },
+       "context": {
+        "id": "ctx13",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.night_flag",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "off"
+      },
+      "old_state": null
+     },
+     {
+      "context": {
+       "id": "ctx14",
+       "parent_id": null,
+       "user_id": null
+      },
+      "entity_id": "input_boolean.vacation_mode",
+      "new_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Holiday Mode",
+        "icon": "mdi:airplane"
+       },
+       "context": {
+        "id": "ctx14",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.vacation_mode",
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "on"
+      },
+      "old_state": {
+       "attributes": {
+        "editable": false,
+        "friendly_name": "Vacation Mode",
+        "icon": "mdi:beach"
+       },
+       "context": {
+        "id": "ctx15",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "input_boolean.vacation_mode",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "on"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

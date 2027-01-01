@@ -1,0 +1,79 @@
+description: input_select YAML config, select_option/first/last/next/previous, set_options, scene.apply, restart restore, and reload
+config:
+  input_select:
+    house_mode:
+      name: House Mode
+      options: [Home, Away, Sleep, Home]
+      initial: Away
+      icon: mdi:home
+    speed:
+      name: Speed
+      options: [low, med, high]
+steps:
+  - id: select_option_ok
+    rest:
+      method: POST
+      path: /api/services/input_select/select_option
+      body: {entity_id: input_select.speed, option: high}
+  - id: select_option_invalid
+    rest:
+      method: POST
+      path: /api/services/input_select/select_option
+      body: {entity_id: input_select.speed, option: turbo}
+  - id: select_next_cycle
+    rest:
+      method: POST
+      path: /api/services/input_select/select_next
+      body: {entity_id: input_select.speed}
+  - id: select_previous_no_cycle
+    rest:
+      method: POST
+      path: /api/services/input_select/select_previous
+      body: {entity_id: input_select.speed, cycle: false}
+  - id: select_last
+    rest:
+      method: POST
+      path: /api/services/input_select/select_last
+      body: {entity_id: input_select.speed}
+  - id: select_first
+    rest:
+      method: POST
+      path: /api/services/input_select/select_first
+      body: {entity_id: input_select.speed}
+  - id: select_med_before_restart
+    rest:
+      method: POST
+      path: /api/services/input_select/select_option
+      body: {entity_id: input_select.speed, option: med}
+  - id: scene_apply_select
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          input_select.house_mode: Sleep
+  - id: restart_restore
+    restart: {}
+  - id: set_options_ok
+    rest:
+      method: POST
+      path: /api/services/input_select/set_options
+      body: {entity_id: input_select.speed, options: [slow, fast]}
+  - id: set_options_duplicate_error
+    rest:
+      method: POST
+      path: /api/services/input_select/set_options
+      body: {entity_id: input_select.speed, options: [a, a]}
+  - id: rewrite_input_select
+    config:
+      input_select:
+        house_mode:
+          name: House Mode
+          options: [Home, Sleep]
+          initial: Home
+          icon: mdi:home
+  - id: reload_input_select
+    rest:
+      method: POST
+      path: /api/services/input_select/reload
+      body: {}

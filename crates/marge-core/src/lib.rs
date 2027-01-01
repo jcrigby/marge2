@@ -19,6 +19,7 @@ pub mod light;
 pub mod mqtt;
 pub mod color;
 pub mod engine;
+pub mod helper;
 pub mod number;
 pub mod scene;
 pub mod script;

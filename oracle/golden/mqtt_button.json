@@ -1,14 +1,14 @@
 {
  "metrics": {
-  "boot_s": 3.53,
-  "cpu_s": 3.33,
-  "idle_rss_mb": 234.8,
-  "peak_rss_mb": 235.3,
-  "step_max_ms": 15.93,
-  "step_median_ms": 8.76
+  "boot_s": 2.877,
+  "cpu_s": 3.1,
+  "idle_rss_mb": 234.6,
+  "peak_rss_mb": 235.1,
+  "step_max_ms": 10.87,
+  "step_median_ms": 6.47
  },
  "oracle": "homeassistant==2026.12.2",
- "scenario_sha": "e92ec5523affe6dc",
+ "scenario_sha": "ba6f1e5825e3fd25",
  "trace": {
   "boot_mqtt": [
    {
@@ -24,15 +24,15 @@
      "friendly_name": "MQTT Button"
     },
     "context": {
-     "id": "ctx2",
+     "id": "ctx6",
      "parent_id": null,
-     "user_id": null
+     "user_id": "<user>"
     },
     "entity_id": "button.mqtt_button",
-    "last_changed": "t0",
-    "last_reported": "t0",
-    "last_updated": "t0",
-    "state": "unknown"
+    "last_changed": "t1",
+    "last_reported": "t1",
+    "last_updated": "t1",
+    "state": "<ts>"
    },
    {
     "attributes": {
@@ -42,13 +42,13 @@
     "context": {
      "id": "ctx5",
      "parent_id": null,
-     "user_id": null
+     "user_id": "<user>"
     },
     "entity_id": "button.reboot",
-    "last_changed": "t1",
-    "last_reported": "t2",
-    "last_updated": "t2",
-    "state": "unknown"
+    "last_changed": "t2",
+    "last_reported": "t3",
+    "last_updated": "t3",
+    "state": "<ts>"
    },
    {
     "attributes": {
@@ -312,6 +312,210 @@
    },
    {
     "action": {
+     "rest": {
+      "body": {
+       "entity_id": "button.reboot"
+      },
+      "method": "POST",
+      "path": "/api/services/button/press"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "button",
+       "service": "press",
+       "service_data": {
+        "entity_id": "button.reboot"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "press_reboot",
+    "mqtt": [
+     {
+      "payload": {
+       "json": {
+        "cmd": "DO_REBOOT",
+        "id": "button.reboot"
+       }
+      },
+      "qos": 0,
+      "retain": false,
+      "topic": "dev/reboot"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "<ts>"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx5",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "button.reboot",
+      "new_state": {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx5",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "<ts>"
+      },
+      "old_state": {
+       "attributes": {
+        "device_class": "restart",
+        "friendly_name": "Reboot"
+       },
+       "context": {
+        "id": "ctx4",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.reboot",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
+     "rest": {
+      "body": {
+       "entity_id": "button.mqtt_button"
+      },
+      "method": "POST",
+      "path": "/api/services/button/press"
+     }
+    },
+    "events": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "data": {
+       "domain": "button",
+       "service": "press",
+       "service_data": {
+        "entity_id": "button.mqtt_button"
+       }
+      },
+      "event_type": "call_service",
+      "origin": "LOCAL"
+     }
+    ],
+    "id": "press_plain",
+    "mqtt": [
+     {
+      "payload": "PRESS",
+      "qos": 0,
+      "retain": false,
+      "topic": "dev/plain"
+     }
+    ],
+    "response": {
+     "body": [
+      {
+       "attributes": {
+        "friendly_name": "MQTT Button"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "button.mqtt_button",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
+      }
+     ],
+     "status": 200
+    },
+    "state_changes": [
+     {
+      "context": {
+       "id": "ctx6",
+       "parent_id": null,
+       "user_id": "<user>"
+      },
+      "entity_id": "button.mqtt_button",
+      "new_state": {
+       "attributes": {
+        "friendly_name": "MQTT Button"
+       },
+       "context": {
+        "id": "ctx6",
+        "parent_id": null,
+        "user_id": "<user>"
+       },
+       "entity_id": "button.mqtt_button",
+       "last_changed": "t1",
+       "last_reported": "t1",
+       "last_updated": "t1",
+       "state": "<ts>"
+      },
+      "old_state": {
+       "attributes": {
+        "friendly_name": "MQTT Button"
+       },
+       "context": {
+        "id": "ctx2",
+        "parent_id": null,
+        "user_id": null
+       },
+       "entity_id": "button.mqtt_button",
+       "last_changed": "t0",
+       "last_reported": "t0",
+       "last_updated": "t0",
+       "state": "unknown"
+      }
+     }
+    ]
+   },
+   {
+    "action": {
      "mqtt": {
       "payload": {
        "availability_topic": "dev/avail",
@@ -332,7 +536,7 @@
       "context": {
        "id": "ctx5",
        "parent_id": null,
-       "user_id": null
+       "user_id": "<user>"
       },
       "entity_id": "button.reboot",
       "new_state": {
@@ -343,13 +547,13 @@
        "context": {
         "id": "ctx5",
         "parent_id": null,
-        "user_id": null
+        "user_id": "<user>"
        },
        "entity_id": "button.reboot",
-       "last_changed": "t1",
-       "last_reported": "t2",
-       "last_updated": "t2",
-       "state": "unknown"
+       "last_changed": "t2",
+       "last_reported": "t3",
+       "last_updated": "t3",
+       "state": "<ts>"
       },
       "old_state": {
        "attributes": {
@@ -357,15 +561,15 @@
         "friendly_name": "Reboot"
        },
        "context": {
-        "id": "ctx4",
+        "id": "ctx5",
         "parent_id": null,
-        "user_id": null
+        "user_id": "<user>"
        },
        "entity_id": "button.reboot",
-       "last_changed": "t1",
-       "last_reported": "t1",
-       "last_updated": "t1",
-       "state": "unknown"
+       "last_changed": "t2",
+       "last_reported": "t2",
+       "last_updated": "t2",
+       "state": "<ts>"
       }
      }
     ]

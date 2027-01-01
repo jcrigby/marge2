@@ -67,6 +67,8 @@ pub struct Hub {
     scripts: std::sync::RwLock<std::collections::HashSet<String>>,
     /// Active scenes and id-bearing scene registry.
     pub scenes: Mutex<crate::scene::SceneStore>,
+    /// Active YAML input helpers (`input_boolean`, `input_text`, `input_number`, `input_select`, `input_datetime`).
+    pub helpers: Mutex<crate::helper::HelperStore>,
 }
 
 /// The real clock: wall time from the system, and a monotonic reading from
@@ -178,6 +180,7 @@ impl Hub {
             automation_events: OnceLock::new(),
             scripts: std::sync::RwLock::new(std::collections::HashSet::new()),
             scenes: Mutex::new(crate::scene::SceneStore::default()),
+            helpers: Mutex::new(crate::helper::HelperStore::default()),
         }
     }
 

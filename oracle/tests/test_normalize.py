@@ -88,6 +88,15 @@ def test_timestamp_values_are_data_but_clock_fields_are_not():
     assert [x["path"].rsplit(".", 1)[-1] for x in d] == ["state"]
 
 
+def test_button_and_scene_timestamp_states_are_scrubbed():
+    for eid in ("button.reboot", "scene.movie"):
+        a = state(eid, "2026-01-02T03:04:05.123456+00:00", T(1), T(1), "A")
+        b = state(eid, "2026-01-02T03:04:09.654321+00:00", T(1), T(1), "B")
+        na, nb = normalize(raw([change(None, a)], [a])), normalize(raw([change(None, b)], [b]))
+        assert diff(na, nb) == []
+        assert na["final_states"][0]["state"] == "<ts>"
+
+
 def test_the_outbound_marker_leaves_no_trace():
     """The driver's sentinel switch, its service call, its command and its
     state are dropped; a real switch's are kept, and contexts number the same."""

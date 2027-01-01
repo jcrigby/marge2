@@ -1,9 +1,10 @@
 //! Runtime scene store (`scenes.yaml`, `scene.turn_on`, `scene.apply`,
 //! `scene.create`, `scene.delete`, `scene.reload`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use indexmap::IndexMap;
 use marge_core::scene::{SceneConfig, SceneEntityState, load_scenes, reproduce_state, scene_entity_id};
@@ -16,11 +17,16 @@ use crate::services::{self, ServiceError};
 /// Cap on `scenes.yaml` size, matching `automation.rs`'s `LARGEST_FILE`.
 const LARGEST_FILE: u64 = 4 << 20;
 
+/// HA `CONTEXT_RECENT_TIME_SECONDS`: entity reuses its last service context
+/// for state writes/removals within 5 seconds.
+const CONTEXT_RECENT: Duration = Duration::from_secs(5);
+
 #[derive(Clone, Debug)]
 struct LiveScene {
     config: SceneConfig,
     from_service: bool,
     last_activated: Option<String>,
+    last_context: Option<(Context, Instant)>,
 }
 
 #[derive(Clone, Debug)]
@@ -38,6 +44,9 @@ pub struct SceneStore {
     /// `unique_id` -> registry metadata (so removed YAML scenes with `id` become
     /// `unavailable` + `restored: true` on `scene.reload`, matching HA).
     registry: IndexMap<String, RegEntry>,
+    /// Last non-unknown state per `scene.<id>` (mirrors HA `RestoreStateData`
+    /// when a scene entity is removed and later re-added with the same entity_id).
+    restored_states: HashMap<String, String>,
 }
 
 /// Read `scenes.yaml` from `dir`.
@@ -92,7 +101,7 @@ pub fn init(hub: &Hub, scenes: Vec<SceneConfig>, config_dir: Option<PathBuf>) {
 }
 
 struct SyncWrites {
-    remove: Vec<String>,
+    remove: Vec<(String, Option<Context>)>,
     set: Vec<(String, String, Map<String, Value>)>,
 }
 
@@ -129,25 +138,37 @@ fn apply_yaml_scenes(store: &mut SceneStore, configs: Vec<SceneConfig>, is_reloa
                 new_scenes.contains_key(cand) || reg_entity_ids.contains(cand)
             })
         };
-        let last_activated = old_scenes.get(&eid).and_then(|old| old.last_activated.clone());
+        let last_activated = old_scenes
+            .get(&eid)
+            .and_then(|old| old.last_activated.clone())
+            .or_else(|| store.restored_states.get(&eid).cloned());
         new_scenes.insert(
             eid,
-            LiveScene { config: cfg, from_service: false, last_activated },
+            LiveScene { config: cfg, from_service: false, last_activated, last_context: None },
         );
     }
 
     let mut remove = Vec::new();
     let mut set = Vec::new();
+    let now = Instant::now();
 
     if is_reload {
         for (old_eid, old_live) in &old_scenes {
             if !new_scenes.contains_key(old_eid) {
+                if let Some(ts) = &old_live.last_activated {
+                    store.restored_states.insert(old_eid.clone(), ts.clone());
+                }
                 if let Some(uid) = &old_live.config.id
                     && let Some(reg) = store.registry.get(uid)
                 {
                     set.push((old_eid.clone(), "unavailable".into(), restored_attributes(reg)));
                 } else {
-                    remove.push(old_eid.clone());
+                    let recent_ctx = old_live
+                        .last_context
+                        .as_ref()
+                        .filter(|(_, at)| now.saturating_duration_since(*at) < CONTEXT_RECENT)
+                        .map(|(c, _)| c.clone());
+                    remove.push((old_eid.clone(), recent_ctx));
                 }
             }
         }
@@ -182,7 +203,7 @@ pub async fn reproduce_entities(
                     c.domain, c.service
                 )));
             }
-            let states = Box::pin(services::call_inner(
+            match Box::pin(services::call_inner(
                 hub,
                 &c.domain,
                 &c.service,
@@ -190,8 +211,14 @@ pub async fn reproduce_entities(
                 context.clone(),
                 in_automation,
             ))
-            .await?;
-            changed.extend(states);
+            .await
+            {
+                Ok(states) => changed.extend(states),
+                Err(ServiceError::Invalid(msg)) if c.domain == "input_number" && c.service == "set_value" => {
+                    tracing::warn!(entity_id = %target.entity_id, error = %msg, "ignoring out-of-range input_number in scene reproduce_state");
+                }
+                Err(e) => return Err(e),
+            }
         }
     }
     Ok(changed)
@@ -207,6 +234,7 @@ pub async fn turn_on(
 ) -> Result<Vec<Arc<State>>, ServiceError> {
     let all = entity_ids.iter().any(|e| e == "all");
     let now_ts = hub.now().to_rfc3339_opts(chrono::SecondsFormat::Micros, false);
+    let now_inst = Instant::now();
 
     let targets: Vec<(String, Map<String, Value>, Vec<SceneEntityState>)> = {
         let mut store = hub.scenes.lock().expect("scenes lock");
@@ -214,8 +242,12 @@ pub async fn turn_on(
         for (eid, live) in store.scenes.iter_mut() {
             if all || entity_ids.contains(eid) {
                 live.last_activated = Some(now_ts.clone());
+                live.last_context = Some((context.clone(), now_inst));
                 out.push((eid.clone(), scene_attributes(&live.config), live.config.entities.clone()));
             }
+        }
+        for (eid, _, _) in &out {
+            store.restored_states.insert(eid.clone(), now_ts.clone());
         }
         out
     };
@@ -261,18 +293,19 @@ pub fn create(
     let requested_eid = format!("scene.{scene_id}");
     let cfg = SceneConfig { id: None, name: scene_id.clone(), icon: None, entities };
     let attrs = scene_attributes(&cfg);
-    let (entity_id, replaced_dynamic) = {
+    let (entity_id, replaced_dynamic, initial_state) = {
         let mut store = hub.scenes.lock().expect("scenes lock");
         if let Some(existing) = store.scenes.get(&requested_eid) {
             if !existing.from_service {
                 tracing::warn!(entity_id = %requested_eid, "Scene already exists and was not created with scene.create");
                 return Ok(Vec::new());
             }
+            let restored = store.restored_states.get(&requested_eid).cloned();
             store.scenes.insert(
                 requested_eid.clone(),
-                LiveScene { config: cfg, from_service: true, last_activated: None },
+                LiveScene { config: cfg, from_service: true, last_activated: restored.clone(), last_context: None },
             );
-            (requested_eid, true)
+            (requested_eid, true, restored.unwrap_or_else(|| "unknown".into()))
         } else {
             let reg_eids: HashSet<String> = store.registry.values().map(|r| r.entity_id.clone()).collect();
             let entity_id = if reg_eids.contains(&requested_eid) {
@@ -282,17 +315,18 @@ pub fn create(
             } else {
                 requested_eid
             };
+            let restored = store.restored_states.get(&entity_id).cloned();
             store.scenes.insert(
                 entity_id.clone(),
-                LiveScene { config: cfg, from_service: true, last_activated: None },
+                LiveScene { config: cfg, from_service: true, last_activated: restored.clone(), last_context: None },
             );
-            (entity_id, false)
+            (entity_id, false, restored.unwrap_or_else(|| "unknown".into()))
         }
     };
     if replaced_dynamic {
         hub.remove(&entity_id, hub.context(None));
     }
-    let _ = hub.set(&entity_id, "unknown", attrs, hub.context(None));
+    let _ = hub.set(&entity_id, &initial_state, attrs, hub.context(None));
     Ok(Vec::new())
 }
 
@@ -350,8 +384,8 @@ pub async fn reload(hub: &Hub, context: &Context) -> Result<Vec<Arc<State>>, Ser
         let mut store = hub.scenes.lock().expect("scenes lock");
         apply_yaml_scenes(&mut store, configs, true)
     };
-    for eid in writes.remove {
-        hub.remove(&eid, hub.context(None));
+    for (eid, recent_ctx) in writes.remove {
+        hub.remove(&eid, recent_ctx.unwrap_or_else(|| hub.context(None)));
     }
     for (eid, state, attrs) in writes.set {
         let _ = hub.set(&eid, &state, attrs, hub.context(None));

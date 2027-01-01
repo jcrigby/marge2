@@ -1,0 +1,70 @@
+description: input_number YAML config, set_value, increment/decrement clamping, scene.apply, restart restore, and reload
+config:
+  input_number:
+    target_temp:
+      name: Target Temp
+      min: 10
+      max: 30
+      step: 0.5
+      initial: 20
+      unit_of_measurement: "°C"
+      mode: box
+      icon: mdi:thermometer
+    counter:
+      name: Counter
+      min: 0
+      max: 5
+      step: 2
+steps:
+  - id: set_value_unaligned_ok
+    rest:
+      method: POST
+      path: /api/services/input_number/set_value
+      body: {entity_id: input_number.target_temp, value: 21.25}
+  - id: set_value_out_of_range
+    rest:
+      method: POST
+      path: /api/services/input_number/set_value
+      body: {entity_id: input_number.target_temp, value: 99}
+  - id: increment_1
+    rest:
+      method: POST
+      path: /api/services/input_number/increment
+      body: {entity_id: input_number.counter}
+  - id: increment_2
+    rest:
+      method: POST
+      path: /api/services/input_number/increment
+      body: {entity_id: input_number.counter}
+  - id: increment_clamp_max
+    rest:
+      method: POST
+      path: /api/services/input_number/increment
+      body: {entity_id: input_number.counter}
+  - id: decrement_target
+    rest:
+      method: POST
+      path: /api/services/input_number/decrement
+      body: {entity_id: input_number.target_temp}
+  - id: scene_apply_number
+    rest:
+      method: POST
+      path: /api/services/scene/apply
+      body:
+        entities:
+          input_number.counter: "3.0"
+  - id: restart_restore
+    restart: {}
+  - id: rewrite_input_number
+    config:
+      input_number:
+        counter:
+          name: Counter Clamped
+          min: 0
+          max: 2
+          step: 1
+  - id: reload_input_number
+    rest:
+      method: POST
+      path: /api/services/input_number/reload
+      body: {}
