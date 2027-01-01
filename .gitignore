@@ -3,3 +3,5 @@ oracle/.cache/
 oracle/.venv/
 __pycache__/
 .pytest_cache/
+forth/marge-forth
+

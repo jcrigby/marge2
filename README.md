@@ -248,6 +248,28 @@ when writes start failing and when they work again.
 up to five times a minute, and keeps storage in `/var/lib/marge`.
 Installation steps are in its comments.
 
+## Marge-Forth and the 3-Way Simulation Station
+
+To explore how small an automation runtime gets when the YAML parser and
+compiler stay on the host, the repository also includes a host-compiled Forth
+target and a browser-based comparison bench:
+
+- `tools/forth-cc/` (`marge-forth-cc`): uses `marge-core` to parse Home
+  Assistant `automations.yaml` on the host and compile it into a compact `MFB1`
+  token-threaded binary ROM image (typically a few hundred bytes) plus a
+  readable `.fth` word listing.
+- `forth/` (`marge-forth`): a zero-dependency C99 token-threaded Forth VM and
+  Home Assistant-compatible runtime (~55 KB stripped binary, ~1 MB Linux RSS,
+  static zero-`malloc` VM arena) speaking HA REST, RFC 6455 WebSocket, and
+  MQTT 3.1.1.
+- `scripts/sim.sh` (`tools/sim-station/`): launches a browser-based **3-Way
+  Simulation Station** (`http://127.0.0.1:8765`) that runs **Home Assistant
+  (Python)**, **Marge (Rust)**, and **Marge-Forth (C99 VM)** live side by side
+  against isolated `mosquitto` brokers — streaming real boot times, RSS and
+  bare-metal VM memory, per-step reaction latencies, Home Assistant oracle
+  `MATCH` verdicts, a YAML-to-Forth bytecode inspector, and an interactive
+  3-engine smart-home sandbox with burst and cold-reboot benchmarks.
+
 ## History
 
 Marge began as a one-sitting demo in early 2026

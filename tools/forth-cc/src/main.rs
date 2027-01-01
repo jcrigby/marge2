@@ -1,0 +1,890 @@
+//! Host compiler: compiles Home Assistant `automations.yaml` (validated by
+//! `marge-core`) into a compact `MFB1` token-threaded Forth binary image and a
+//! readable `.fth` Forth word listing for the bare-metal-ready `marge-forth` VM.
+
+use std::collections::{HashMap, HashSet};
+use std::env;
+use std::fmt::Write as _;
+use std::fs;
+use std::path::PathBuf;
+
+use marge_core::automation::{
+    Action, Automation, Condition, NumericStateSpec, RepeatKind, ServiceAction, Step, Threshold,
+    Trigger,
+};
+use marge_core::mqtt::slugify;
+use marge_core::yaml::{self, Document};
+use serde_json::{Value, json};
+
+// Token-threaded Forth VM opcodes (1 byte each, matching forth/vm.h).
+const OP_EXIT: u8 = 0x00;
+const OP_LIT_I32: u8 = 0x01; // + i32 LE
+const OP_AND: u8 = 0x07;
+const OP_OR: u8 = 0x08;
+const OP_NOT: u8 = 0x09;
+const OP_BRANCH: u8 = 0x0E; // + i16 LE relative to PC after operand
+const OP_0BRANCH: u8 = 0x0F; // + i16 LE relative to PC after operand
+const OP_STATE_EQ: u8 = 0x10; // + u16 eid_str, u16 state_str
+const OP_STATE_NUM_CMP: u8 = 0x11; // + u16 eid_str, u8 mask (1=above,2=below), f64 above, f64 below
+const OP_SVC_CALL: u8 = 0x12; // + u16 domain_str, u16 service_str, u16 eid_str (0xFFFF = none/all in data)
+const OP_MQTT_PUB: u8 = 0x13; // + u16 topic_str, u16 payload_str, u8 qos, u8 retain
+const OP_DELAY_MS: u8 = 0x14; // + u32 ms LE
+const OP_ASSERT_COND: u8 = 0x15; // pops flag; if 0 -> abort current sequence
+#[allow(dead_code)]
+const OP_DUP: u8 = 0x03;
+const OP_DROP: u8 = 0x04;
+const OP_DEC_JNZ: u8 = 0x16; // + i16 LE relative jump: TOS = TOS - 1; if TOS > 0 jump
+const OP_SVC_CALL_ONE: u8 = 0x17; // + u16 domain_str, u16 service_str, u16 eid_str (scalar data.entity_id)
+
+const NO_STR: u16 = 0xFFFF;
+const NO_PC: u16 = 0xFFFF;
+
+struct StringPool {
+    map: HashMap<String, u16>,
+    items: Vec<String>,
+}
+
+impl StringPool {
+    fn new() -> Self {
+        Self { map: HashMap::new(), items: Vec::new() }
+    }
+
+    fn intern(&mut self, s: &str) -> u16 {
+        if let Some(&idx) = self.map.get(s) {
+            return idx;
+        }
+        let idx = u16::try_from(self.items.len()).expect("string pool exceeds 65534 entries");
+        self.items.push(s.to_string());
+        self.map.insert(s.to_string(), idx);
+        idx
+    }
+
+    fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        for s in &self.items {
+            let bytes = s.as_bytes();
+            let len = u16::try_from(bytes.len()).expect("string exceeds 65535 bytes");
+            out.extend_from_slice(&len.to_le_bytes());
+            out.extend_from_slice(bytes);
+            out.push(0); // NUL terminator for zero-copy C access in ROM
+        }
+        out
+    }
+}
+
+struct CompiledTrigger {
+    auto_idx: u16,
+    kind: u8, // 0=state, 1=event, 2=numeric_state
+    flags: u8,
+    target_str: u16,
+    from_str: u16,
+    to_str: u16,
+    hold_ms: u32,
+    above: f64,
+    below: f64,
+}
+
+struct CompiledAuto {
+    id_str: u16,
+    alias_str: u16,
+    entity_id_str: u16,
+    mode: u8,
+    initial_state: u8,
+    max_runs: u16,
+    cond_pc: u16,
+    act_pc: u16,
+}
+
+struct Compiler {
+    strings: StringPool,
+    code: Vec<u8>,
+    autos: Vec<CompiledAuto>,
+    triggers: Vec<CompiledTrigger>,
+    listing: String,
+    warnings: Vec<String>,
+}
+
+impl Compiler {
+    fn new() -> Self {
+        Self {
+            strings: StringPool::new(),
+            code: Vec::new(),
+            autos: Vec::new(),
+            triggers: Vec::new(),
+            listing: String::new(),
+            warnings: Vec::new(),
+        }
+    }
+
+    fn pc(&self) -> u16 {
+        u16::try_from(self.code.len()).expect("Forth bytecode exceeds 64 KiB")
+    }
+
+    fn emit_u8(&mut self, v: u8) {
+        self.code.push(v);
+    }
+
+    fn emit_u16(&mut self, v: u16) {
+        self.code.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn emit_i16(&mut self, v: i16) {
+        self.code.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn emit_i32(&mut self, v: i32) {
+        self.code.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn emit_u32(&mut self, v: u32) {
+        self.code.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn emit_f64(&mut self, v: f64) {
+        self.code.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn emit_branch_placeholder(&mut self, op: u8) -> usize {
+        self.emit_u8(op);
+        let patch_at = self.code.len();
+        self.emit_i16(0);
+        patch_at
+    }
+
+    fn patch_branch(&mut self, patch_at: usize) {
+        let target = self.code.len() as isize;
+        let base = (patch_at + 2) as isize;
+        let rel = i16::try_from(target - base).expect("branch offset overflow");
+        let bytes = rel.to_le_bytes();
+        self.code[patch_at] = bytes[0];
+        self.code[patch_at + 1] = bytes[1];
+    }
+
+    fn compile_automation(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
+        let auto_idx = u16::try_from(self.autos.len()).map_err(|_| "too many automations")?;
+        let id_str = auto.id.as_deref().map(|s| self.strings.intern(s)).unwrap_or(NO_STR);
+        let alias_str = self.strings.intern(&auto.alias);
+        let entity_id_str = self.strings.intern(entity_id);
+        let mode = match auto.mode.as_str() {
+            "single" => 0,
+            "restart" => 1,
+            "queued" => 2,
+            "parallel" => 3,
+            other => return Err(format!("unsupported mode `{other}`")),
+        };
+        let initial_state = u8::from(auto.initial_state.unwrap_or(true));
+        let max_runs = u16::try_from(auto.max.min(u16::MAX as u32)).unwrap_or(10);
+
+        let _ = writeln!(
+            self.listing,
+            "\\ ------------------------------------------------------------"
+        );
+        let _ = writeln!(
+            self.listing,
+            "\\ Automation #{auto_idx}: {entity_id} (alias: {:?}, mode: {})",
+            auto.alias, auto.mode
+        );
+
+        // Compile triggers into the static trigger dispatch table.
+        for trig in &auto.triggers {
+            match trig {
+                Trigger::State { entity_ids, from, to, attribute, hold } => {
+                    if attribute.is_some() {
+                        return Err("attribute state triggers are not yet compiled to Forth".into());
+                    }
+                    let hold_ms = hold.map(|d| d.as_millis().min(u32::MAX as u128) as u32).unwrap_or(0);
+                    let froms: Vec<Option<&str>> = match from {
+                        Some(v) if !v.is_empty() => v.iter().map(|s| Some(s.as_str())).collect(),
+                        _ => vec![None],
+                    };
+                    let tos: Vec<Option<&str>> = match to {
+                        Some(v) if !v.is_empty() => v.iter().map(|s| Some(s.as_str())).collect(),
+                        _ => vec![None],
+                    };
+                    for eid in entity_ids {
+                        let target_str = self.strings.intern(eid);
+                        for &f in &froms {
+                            let from_str = f.map(|s| self.strings.intern(s)).unwrap_or(NO_STR);
+                            for &t in &tos {
+                                let to_str = t.map(|s| self.strings.intern(s)).unwrap_or(NO_STR);
+                                self.triggers.push(CompiledTrigger {
+                                    auto_idx,
+                                    kind: 0,
+                                    flags: 0,
+                                    target_str,
+                                    from_str,
+                                    to_str,
+                                    hold_ms,
+                                    above: f64::NAN,
+                                    below: f64::NAN,
+                                });
+                                let _ = writeln!(
+                                    self.listing,
+                                    "\\   TRIGGER state {eid} from={:?} to={:?} hold={}ms",
+                                    f.unwrap_or("*"),
+                                    t.unwrap_or("*"),
+                                    hold_ms
+                                );
+                            }
+                        }
+                    }
+                }
+                Trigger::Event { event_types, event_data } => {
+                    if event_data.is_some() {
+                        return Err("event_data filters are not yet compiled to Forth".into());
+                    }
+                    for et in event_types {
+                        let target_str = self.strings.intern(et);
+                        self.triggers.push(CompiledTrigger {
+                            auto_idx,
+                            kind: 1,
+                            flags: 0,
+                            target_str,
+                            from_str: NO_STR,
+                            to_str: NO_STR,
+                            hold_ms: 0,
+                            above: f64::NAN,
+                            below: f64::NAN,
+                        });
+                        let _ = writeln!(self.listing, "\\   TRIGGER event {et}");
+                    }
+                }
+                Trigger::NumericState { spec, hold } => {
+                    let hold_ms = hold.map(|d| d.as_millis().min(u32::MAX as u128) as u32).unwrap_or(0);
+                    let (mask, above, below) = compile_numeric_bounds(spec)?;
+                    for eid in &spec.entity_ids {
+                        let target_str = self.strings.intern(eid);
+                        self.triggers.push(CompiledTrigger {
+                            auto_idx,
+                            kind: 2,
+                            flags: mask,
+                            target_str,
+                            from_str: NO_STR,
+                            to_str: NO_STR,
+                            hold_ms,
+                            above,
+                            below,
+                        });
+                        let _ = writeln!(
+                            self.listing,
+                            "\\   TRIGGER numeric_state {eid} above={above:?} below={below:?}"
+                        );
+                    }
+                }
+                _ => return Err("time/time_pattern triggers are not yet compiled to Forth".into()),
+            }
+        }
+
+        // Compile top-level conditions word (if any).
+        let cond_pc = if auto.conditions.is_empty() {
+            NO_PC
+        } else {
+            let start = self.pc();
+            let _ = writeln!(self.listing, ": auto_{auto_idx}_cond  ( -- flag )  \\ @0x{start:04x}");
+            self.compile_conditions(&auto.conditions, "  ")?;
+            self.emit_u8(OP_EXIT);
+            let _ = writeln!(self.listing, ";  \\ {} bytes", self.pc() - start);
+            start
+        };
+
+        // Compile action sequence word.
+        let act_pc = self.pc();
+        let _ = writeln!(self.listing, ": auto_{auto_idx}_act   ( -- )       \\ @0x{act_pc:04x}");
+        self.compile_steps(&auto.actions, "  ")?;
+        self.emit_u8(OP_EXIT);
+        let _ = writeln!(self.listing, ";  \\ {} bytes\n", self.pc() - act_pc);
+
+        self.autos.push(CompiledAuto {
+            id_str,
+            alias_str,
+            entity_id_str,
+            mode,
+            initial_state,
+            max_runs,
+            cond_pc,
+            act_pc,
+        });
+        Ok(())
+    }
+
+    fn compile_conditions(&mut self, conds: &[Condition], indent: &str) -> Result<(), String> {
+        if conds.is_empty() {
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(1);
+            let _ = writeln!(self.listing, "{indent}1");
+            return Ok(());
+        }
+        for (i, cond) in conds.iter().enumerate() {
+            self.compile_condition(cond, indent)?;
+            if i > 0 {
+                self.emit_u8(OP_AND);
+                let _ = writeln!(self.listing, "{indent}AND");
+            }
+        }
+        Ok(())
+    }
+
+    fn compile_condition(&mut self, cond: &Condition, indent: &str) -> Result<(), String> {
+        match cond {
+            Condition::State { entity_ids, states } => {
+                for (ei, eid) in entity_ids.iter().enumerate() {
+                    let eid_s = self.strings.intern(eid);
+                    for (si, st) in states.iter().enumerate() {
+                        let st_s = self.strings.intern(st);
+                        self.emit_u8(OP_STATE_EQ);
+                        self.emit_u16(eid_s);
+                        self.emit_u16(st_s);
+                        let _ = writeln!(self.listing, "{indent}S\" {eid}\" S\" {st}\" STATE=");
+                        if si > 0 {
+                            self.emit_u8(OP_OR);
+                            let _ = writeln!(self.listing, "{indent}OR");
+                        }
+                    }
+                    if ei > 0 {
+                        self.emit_u8(OP_AND);
+                        let _ = writeln!(self.listing, "{indent}AND");
+                    }
+                }
+                Ok(())
+            }
+            Condition::NumericState(spec) => {
+                let (mask, above, below) = compile_numeric_bounds(spec)?;
+                for (ei, eid) in spec.entity_ids.iter().enumerate() {
+                    let eid_s = self.strings.intern(eid);
+                    self.emit_u8(OP_STATE_NUM_CMP);
+                    self.emit_u16(eid_s);
+                    self.emit_u8(mask);
+                    self.emit_f64(above);
+                    self.emit_f64(below);
+                    let _ = writeln!(
+                        self.listing,
+                        "{indent}S\" {eid}\" {above} {below} NUM-IN-RANGE?"
+                    );
+                    if ei > 0 {
+                        self.emit_u8(OP_AND);
+                        let _ = writeln!(self.listing, "{indent}AND");
+                    }
+                }
+                Ok(())
+            }
+            Condition::And(subs) => self.compile_conditions(subs, indent),
+            Condition::Or(subs) => {
+                if subs.is_empty() {
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(0);
+                    let _ = writeln!(self.listing, "{indent}0");
+                    return Ok(());
+                }
+                for (i, sub) in subs.iter().enumerate() {
+                    self.compile_condition(sub, indent)?;
+                    if i > 0 {
+                        self.emit_u8(OP_OR);
+                        let _ = writeln!(self.listing, "{indent}OR");
+                    }
+                }
+                Ok(())
+            }
+            Condition::Not(subs) => {
+                if subs.is_empty() {
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(1);
+                    let _ = writeln!(self.listing, "{indent}1");
+                    return Ok(());
+                }
+                for (i, sub) in subs.iter().enumerate() {
+                    self.compile_condition(sub, indent)?;
+                    if i > 0 {
+                        self.emit_u8(OP_OR);
+                        let _ = writeln!(self.listing, "{indent}OR");
+                    }
+                }
+                self.emit_u8(OP_NOT);
+                let _ = writeln!(self.listing, "{indent}0=");
+                Ok(())
+            }
+            Condition::Template(src) => self.compile_template_condition(src, indent),
+            Condition::Trigger { .. } => {
+                Err("trigger condition is not yet compiled to Forth".into())
+            }
+        }
+    }
+
+    /// Compiles common Home Assistant boolean condition templates directly to
+    /// Forth stack operations (`is_state`, `states(...) == '...'`, `and`, `or`,
+    /// `not`, `true`, `false`) so zero Jinja engine is needed on the device.
+    fn compile_template_condition(&mut self, src: &str, indent: &str) -> Result<(), String> {
+        let trimmed = src.trim();
+        let inner = trimmed
+            .strip_prefix("{{")
+            .and_then(|s| s.strip_suffix("}}"))
+            .map(str::trim)
+            .ok_or_else(|| format!("template condition `{src}` cannot be statically compiled"))?;
+        self.compile_bool_expr(inner, indent)
+    }
+
+    fn compile_bool_expr(&mut self, expr: &str, indent: &str) -> Result<(), String> {
+        let expr = expr.trim();
+        if let Some((left, right)) = split_top_level(expr, " or ") {
+            self.compile_bool_expr(left, indent)?;
+            self.compile_bool_expr(right, indent)?;
+            self.emit_u8(OP_OR);
+            let _ = writeln!(self.listing, "{indent}OR");
+            return Ok(());
+        }
+        if let Some((left, right)) = split_top_level(expr, " and ") {
+            self.compile_bool_expr(left, indent)?;
+            self.compile_bool_expr(right, indent)?;
+            self.emit_u8(OP_AND);
+            let _ = writeln!(self.listing, "{indent}AND");
+            return Ok(());
+        }
+        if let Some(rest) = expr.strip_prefix("not ") {
+            self.compile_bool_expr(rest, indent)?;
+            self.emit_u8(OP_NOT);
+            let _ = writeln!(self.listing, "{indent}0=");
+            return Ok(());
+        }
+        if expr.eq_ignore_ascii_case("true") {
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(1);
+            let _ = writeln!(self.listing, "{indent}1");
+            return Ok(());
+        }
+        if expr.eq_ignore_ascii_case("false") {
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(0);
+            let _ = writeln!(self.listing, "{indent}0");
+            return Ok(());
+        }
+        if let Some(args) = expr.strip_prefix("is_state(").and_then(|s| s.strip_suffix(')')) {
+            let parts: Vec<&str> = args.split(',').map(str::trim).collect();
+            if parts.len() == 2 {
+                let eid = unquote(parts[0])
+                    .ok_or_else(|| format!("non-literal entity_id in `{expr}`"))?;
+                let st = unquote(parts[1])
+                    .ok_or_else(|| format!("non-literal state in `{expr}`"))?;
+                let eid_s = self.strings.intern(eid);
+                let st_s = self.strings.intern(st);
+                self.emit_u8(OP_STATE_EQ);
+                self.emit_u16(eid_s);
+                self.emit_u16(st_s);
+                let _ = writeln!(self.listing, "{indent}S\" {eid}\" S\" {st}\" STATE=");
+                return Ok(());
+            }
+        }
+        if let Some((lhs, rhs)) = expr.split_once("==") {
+            let lhs = lhs.trim();
+            let rhs = rhs.trim();
+            if let Some(inner) = lhs.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
+                && let (Some(eid), Some(st)) = (unquote(inner.trim()), unquote(rhs))
+            {
+                let eid_s = self.strings.intern(eid);
+                let st_s = self.strings.intern(st);
+                self.emit_u8(OP_STATE_EQ);
+                self.emit_u16(eid_s);
+                self.emit_u16(st_s);
+                let _ = writeln!(self.listing, "{indent}S\" {eid}\" S\" {st}\" STATE=");
+                return Ok(());
+            }
+        }
+        Err(format!("template expression `{expr}` is not statically compilable to Forth"))
+    }
+
+    fn compile_steps(&mut self, steps: &[Step], indent: &str) -> Result<(), String> {
+        for step in steps {
+            self.compile_action(&step.action, indent)?;
+        }
+        Ok(())
+    }
+
+    fn compile_action(&mut self, action: &Action, indent: &str) -> Result<(), String> {
+        match action {
+            Action::Call(call) => self.compile_call(call, indent),
+            Action::Delay(dur) => {
+                let ms = dur.as_millis().min(u32::MAX as u128) as u32;
+                self.emit_u8(OP_DELAY_MS);
+                self.emit_u32(ms);
+                let _ = writeln!(self.listing, "{indent}{ms} MS-DELAY");
+                Ok(())
+            }
+            Action::Condition(cond) => {
+                self.compile_condition(cond, indent)?;
+                self.emit_u8(OP_ASSERT_COND);
+                let _ = writeln!(self.listing, "{indent}ASSERT-COND");
+                Ok(())
+            }
+            Action::If { conditions, then, otherwise } => {
+                self.compile_conditions(conditions, indent)?;
+                let jump_else = self.emit_branch_placeholder(OP_0BRANCH);
+                let _ = writeln!(self.listing, "{indent}IF");
+                let inner_indent = format!("{indent}  ");
+                self.compile_steps(then, &inner_indent)?;
+                if let Some(else_steps) = otherwise {
+                    let jump_end = self.emit_branch_placeholder(OP_BRANCH);
+                    self.patch_branch(jump_else);
+                    let _ = writeln!(self.listing, "{indent}ELSE");
+                    self.compile_steps(else_steps, &inner_indent)?;
+                    self.patch_branch(jump_end);
+                } else {
+                    self.patch_branch(jump_else);
+                }
+                let _ = writeln!(self.listing, "{indent}THEN");
+                Ok(())
+            }
+            Action::Choose { choices, default } => {
+                let mut end_jumps = Vec::new();
+                let inner_indent = format!("{indent}  ");
+                for (ci, choice) in choices.iter().enumerate() {
+                    let _ = writeln!(self.listing, "{indent}\\ choose #{ci}");
+                    self.compile_conditions(&choice.conditions, indent)?;
+                    let skip_branch = self.emit_branch_placeholder(OP_0BRANCH);
+                    let _ = writeln!(self.listing, "{indent}IF");
+                    self.compile_steps(&choice.sequence, &inner_indent)?;
+                    end_jumps.push(self.emit_branch_placeholder(OP_BRANCH));
+                    self.patch_branch(skip_branch);
+                    let _ = writeln!(self.listing, "{indent}THEN");
+                }
+                if let Some(def_steps) = default {
+                    let _ = writeln!(self.listing, "{indent}\\ default");
+                    self.compile_steps(def_steps, &inner_indent)?;
+                }
+                for j in end_jumps {
+                    self.patch_branch(j);
+                }
+                Ok(())
+            }
+            Action::Repeat(rep) => match &rep.kind {
+                RepeatKind::Count(Value::Number(n)) => {
+                    let count = n.as_i64().unwrap_or(0).max(0) as i32;
+                    if count == 0 {
+                        return Ok(());
+                    }
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(count);
+                    let loop_start = self.code.len();
+                    let _ = writeln!(self.listing, "{indent}{count} BEGIN  \\ repeat count");
+                    let inner_indent = format!("{indent}  ");
+                    self.compile_steps(&rep.sequence, &inner_indent)?;
+                    self.emit_u8(OP_DEC_JNZ);
+                    let base = (self.code.len() + 2) as isize;
+                    let rel = i16::try_from(loop_start as isize - base).expect("loop jump overflow");
+                    self.emit_i16(rel);
+                    self.emit_u8(OP_DROP);
+                    let _ = writeln!(self.listing, "{indent}1- DUP 0> UNTIL DROP");
+                    Ok(())
+                }
+                _ => Err("only static numeric repeat.count is compiled to Forth so far".into()),
+            },
+            Action::WaitForTrigger(_) => Err("wait_for_trigger is not yet compiled to Forth".into()),
+            Action::Variables(_) => Err("variables action is not yet compiled to Forth".into()),
+        }
+    }
+
+    fn compile_call(&mut self, call: &ServiceAction, indent: &str) -> Result<(), String> {
+        if call.templated {
+            return Err(format!(
+                "templated call `{}.{}` is not statically compilable to Forth",
+                call.domain, call.service
+            ));
+        }
+        if call.domain == "mqtt" && call.service == "publish" {
+            let topic = call
+                .data
+                .get("topic")
+                .and_then(Value::as_str)
+                .ok_or("mqtt.publish missing string topic")?;
+            let payload = match call.data.get("payload") {
+                None | Some(Value::Null) => String::new(),
+                Some(Value::String(s)) => s.clone(),
+                Some(v) => v.to_string(),
+            };
+            let qos = call.data.get("qos").and_then(Value::as_u64).unwrap_or(0).min(2) as u8;
+            let retain = call.data.get("retain").and_then(Value::as_bool).unwrap_or(false) as u8;
+            let topic_s = self.strings.intern(topic);
+            let payload_s = self.strings.intern(&payload);
+            self.emit_u8(OP_MQTT_PUB);
+            self.emit_u16(topic_s);
+            self.emit_u16(payload_s);
+            self.emit_u8(qos);
+            self.emit_u8(retain);
+            let _ = writeln!(
+                self.listing,
+                "{indent}S\" {topic}\" S\" {payload}\" {qos} {retain} MQTT-PUB"
+            );
+            return Ok(());
+        }
+
+        let dom_s = self.strings.intern(&call.domain);
+        let svc_s = self.strings.intern(&call.service);
+        let (is_array, eids): (bool, Vec<String>) = match call.data.get("entity_id") {
+            Some(Value::String(s)) => (false, s.split(',').map(|x| x.trim().to_lowercase()).collect()),
+            Some(Value::Array(arr)) => (
+                true,
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(|s| s.to_lowercase())
+                    .collect(),
+            ),
+            _ => (false, vec![String::new()]),
+        };
+        let op = if is_array { OP_SVC_CALL } else { OP_SVC_CALL_ONE };
+        for eid in eids {
+            let eid_s = if eid.is_empty() { NO_STR } else { self.strings.intern(&eid) };
+            self.emit_u8(op);
+            self.emit_u16(dom_s);
+            self.emit_u16(svc_s);
+            self.emit_u16(eid_s);
+            let _ = writeln!(
+                self.listing,
+                "{indent}S\" {}.{}\" S\" {eid}\" SVC-CALL",
+                call.domain, call.service
+            );
+        }
+        Ok(())
+    }
+
+    fn finish_binary(&self) -> Vec<u8> {
+        let str_bytes = self.strings.encode();
+        let mut out = Vec::new();
+        // Header (24 bytes)
+        out.extend_from_slice(b"MFB1");
+        out.extend_from_slice(&(self.strings.items.len() as u16).to_le_bytes());
+        out.extend_from_slice(&(self.autos.len() as u16).to_le_bytes());
+        out.extend_from_slice(&(self.triggers.len() as u16).to_le_bytes());
+        out.extend_from_slice(&(self.code.len() as u16).to_le_bytes());
+        out.extend_from_slice(&(str_bytes.len() as u32).to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes()); // flags
+        out.extend_from_slice(&0u32.to_le_bytes()); // reserved
+
+        // String pool
+        out.extend_from_slice(&str_bytes);
+
+        // Automation table (14 bytes each)
+        for a in &self.autos {
+            out.extend_from_slice(&a.id_str.to_le_bytes());
+            out.extend_from_slice(&a.alias_str.to_le_bytes());
+            out.extend_from_slice(&a.entity_id_str.to_le_bytes());
+            out.push(a.mode);
+            out.push(a.initial_state);
+            out.extend_from_slice(&a.max_runs.to_le_bytes());
+            out.extend_from_slice(&a.cond_pc.to_le_bytes());
+            out.extend_from_slice(&a.act_pc.to_le_bytes());
+        }
+
+        // Trigger table (30 bytes each)
+        for t in &self.triggers {
+            out.extend_from_slice(&t.auto_idx.to_le_bytes());
+            out.push(t.kind);
+            out.push(t.flags);
+            out.extend_from_slice(&t.target_str.to_le_bytes());
+            out.extend_from_slice(&t.from_str.to_le_bytes());
+            out.extend_from_slice(&t.to_str.to_le_bytes());
+            out.extend_from_slice(&t.hold_ms.to_le_bytes());
+            out.extend_from_slice(&t.above.to_le_bytes());
+            out.extend_from_slice(&t.below.to_le_bytes());
+        }
+
+        // Token-threaded Forth bytecode
+        out.extend_from_slice(&self.code);
+        out
+    }
+}
+
+fn compile_numeric_bounds(spec: &NumericStateSpec) -> Result<(u8, f64, f64), String> {
+    if spec.attribute.is_some() || spec.value_template.is_some() {
+        return Err("numeric_state attribute/value_template not yet compiled to Forth".into());
+    }
+    let mut mask = 0u8;
+    let above = match &spec.above {
+        Some(Threshold::Number(n)) => {
+            mask |= 1;
+            *n
+        }
+        Some(Threshold::Entity(_)) => return Err("entity threshold not yet compiled to Forth".into()),
+        None => f64::NAN,
+    };
+    let below = match &spec.below {
+        Some(Threshold::Number(n)) => {
+            mask |= 2;
+            *n
+        }
+        Some(Threshold::Entity(_)) => return Err("entity threshold not yet compiled to Forth".into()),
+        None => f64::NAN,
+    };
+    Ok((mask, above, below))
+}
+
+fn unquote(s: &str) -> Option<&str> {
+    let s = s.trim();
+    if s.len() >= 2 && ((s.starts_with('\'') && s.ends_with('\'')) || (s.starts_with('"') && s.ends_with('"'))) {
+        Some(&s[1..s.len() - 1])
+    } else {
+        None
+    }
+}
+
+fn split_top_level<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let bytes = s.as_bytes();
+    let sep_b = sep.as_bytes();
+    let mut i = 0;
+    while i + sep_b.len() <= bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            _ if depth == 0 && &bytes[i..i + sep_b.len()] == sep_b => {
+                return Some((&s[..i], &s[i + sep_b.len()..]));
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() < 3 {
+        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--fth <out.fth>] [--json]");
+        std::process::exit(2);
+    }
+    let input = PathBuf::from(&args[1]);
+    let out_bin = PathBuf::from(&args[2]);
+    let mut out_fth: Option<PathBuf> = None;
+    let mut as_json = false;
+    let mut i = 3;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--fth" if i + 1 < args.len() => {
+                out_fth = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
+            "--json" => {
+                as_json = true;
+                i += 1;
+            }
+            other => {
+                eprintln!("unknown argument: {other}");
+                std::process::exit(2);
+            }
+        }
+    }
+
+    let text = if input.exists() {
+        fs::read_to_string(&input).unwrap_or_else(|e| {
+            eprintln!("cannot read {}: {e}", input.display());
+            std::process::exit(1);
+        })
+    } else {
+        String::new()
+    };
+
+    let entries = match yaml::read(&text) {
+        Ok(Document::List(a)) => a,
+        Ok(Document::Empty) => Vec::new(),
+        Ok(Document::Other) => {
+            eprintln!("{}: expected a YAML list of automations", input.display());
+            std::process::exit(1);
+        }
+        Err(e) => {
+            eprintln!("{}: YAML parse error: {e}", input.display());
+            std::process::exit(1);
+        }
+    };
+
+    let mut compiler = Compiler::new();
+    let _ = writeln!(
+        compiler.listing,
+        "\\ Marge-Forth compiled automation image (MFB1)"
+    );
+    let _ = writeln!(compiler.listing, "\\ Source: {}\n", input.display());
+
+    let mut used_ids: HashSet<String> = HashSet::new();
+    for (idx, entry) in entries.iter().enumerate() {
+        let auto = match entry.as_ref().map_err(String::clone).and_then(Automation::parse) {
+            Ok(a) => a,
+            Err(e) => {
+                compiler.warnings.push(format!("entry #{}: parse skipped: {e}", idx + 1));
+                continue;
+            }
+        };
+        let base_slug = {
+            let s = slugify(&auto.alias);
+            if s.is_empty() { "unnamed".to_string() } else { s }
+        };
+        let mut eid = format!("automation.{base_slug}");
+        if used_ids.contains(&eid) {
+            for n in 2.. {
+                let cand = format!("automation.{base_slug}_{n}");
+                if !used_ids.contains(&cand) {
+                    eid = cand;
+                    break;
+                }
+            }
+        }
+        used_ids.insert(eid.clone());
+        if let Err(e) = compiler.compile_automation(&auto, &eid) {
+            compiler.warnings.push(format!("{eid}: compile skipped: {e}"));
+        }
+    }
+
+    let bin = compiler.finish_binary();
+    if let Err(e) = fs::write(&out_bin, &bin) {
+        eprintln!("cannot write {}: {e}", out_bin.display());
+        std::process::exit(1);
+    }
+
+    let str_pool_bytes = compiler.strings.encode().len();
+    let _ = writeln!(
+        compiler.listing,
+        "\\ === Summary: {} automations, {} triggers, {} bytecode bytes, {} string pool bytes, {} total ROM bytes ===",
+        compiler.autos.len(),
+        compiler.triggers.len(),
+        compiler.code.len(),
+        str_pool_bytes,
+        bin.len()
+    );
+    if let Some(fth_path) = &out_fth
+        && let Err(e) = fs::write(fth_path, &compiler.listing)
+    {
+        eprintln!("cannot write {}: {e}", fth_path.display());
+        std::process::exit(1);
+    }
+
+    if as_json {
+        println!(
+            "{}",
+            json!({
+                "automations": compiler.autos.len(),
+                "triggers": compiler.triggers.len(),
+                "strings": compiler.strings.items.len(),
+                "code_bytes": compiler.code.len(),
+                "string_pool_bytes": str_pool_bytes,
+                "rom_total_bytes": bin.len(),
+                "warnings": compiler.warnings,
+            })
+        );
+    } else {
+        println!(
+            "compiled {} automations ({} triggers) -> {} bytes bytecode, {} bytes strings, {} bytes total ROM",
+            compiler.autos.len(),
+            compiler.triggers.len(),
+            compiler.code.len(),
+            str_pool_bytes,
+            bin.len()
+        );
+        for w in &compiler.warnings {
+            eprintln!("warning: {w}");
+        }
+    }
+}

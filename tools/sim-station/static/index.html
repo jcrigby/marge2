@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MARGE // 3-Way Bench — Home Assistant vs Marge vs Marge-Forth</title>
+  <meta name="description" content="Real-time differential telemetry and live 3-engine simulation bench comparing Home Assistant (Python), Marge (Rust), and Marge-Forth (C99 token-threaded VM).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="bench-shell">
+    <!-- Top Instrument Header -->
+    <header class="bench-header" id="bench-header">
+      <div class="header-brand">
+        <div class="brand-line">
+          <h1 class="bench-title">MARGE <span class="title-sep">//</span> 3-WAY BENCH</h1>
+          <span class="activity-dot" id="global-activity-dot" title="Bench status"></span>
+        </div>
+        <p class="bench-subtitle">
+          <span class="ch-text-ha">Home Assistant (Python 3.14)</span>
+          <span class="sub-sep">vs</span>
+          <span class="ch-text-marge">Marge (Rust)</span>
+          <span class="sub-sep">vs</span>
+          <span class="ch-text-forth">Marge-Forth (C99 VM)</span>
+        </p>
+      </div>
+
+      <nav class="mode-switcher" role="tablist" aria-label="Simulation Station Modes">
+        <button type="button" class="mode-tab is-active" id="tab-race" role="tab" aria-selected="true" aria-controls="view-race">
+          Scenario Race
+        </button>
+        <button type="button" class="mode-tab" id="tab-sandbox" role="tab" aria-selected="false" aria-controls="view-sandbox">
+          Live 3-Engine House
+        </button>
+      </nav>
+
+      <div class="header-oracle" aria-label="Pinned Home Assistant Oracle Version">
+        <span class="meta-label">ORACLE PIN</span>
+        <span class="oracle-version mono" id="oracle-version-readout">homeassistant==—</span>
+      </div>
+    </header>
+
+    <!-- Notification / Error Banner (hidden unless active) -->
+    <div class="bench-banner is-hidden" id="bench-banner" role="alert">
+      <span class="banner-tag">SYS</span>
+      <span class="banner-msg" id="bench-banner-msg"></span>
+      <button type="button" class="banner-close" id="bench-banner-close" aria-label="Dismiss message">×</button>
+    </div>
+
+    <!-- ============================================================
+         MODE 1: SCENARIO RACE
+         ============================================================ -->
+    <main class="view-panel" id="view-race" role="tabpanel" aria-labelledby="tab-race">
+      <!-- Race Control Bar -->
+      <section class="control-bar" aria-label="Scenario Race Controls">
+        <div class="control-group control-scenario">
+          <label class="field-label" for="scenario-select">SCENARIO</label>
+          <div class="select-wrap">
+            <select id="scenario-select" class="bench-select" aria-label="Select benchmark scenario">
+              <option value="">Loading scenarios…</option>
+            </select>
+          </div>
+          <p class="scenario-desc" id="scenario-desc">—</p>
+        </div>
+
+        <div class="control-actions">
+          <div class="segmented-control" role="group" aria-label="Memory chart scale">
+            <span class="seg-prefix">MEM SCALE</span>
+            <button type="button" class="seg-btn is-active" id="scale-linear" data-scale="linear">Linear</button>
+            <button type="button" class="seg-btn" id="scale-log" data-scale="log">Log</button>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btn-run-race">
+            <span class="btn-led" id="race-btn-led"></span>
+            <span id="race-btn-label">Run 3-Way Race</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3-Column Engine Telemetry Strip -->
+      <section class="engine-strip" id="race-engine-strip" aria-label="Engine Telemetry">
+        <!-- Home Assistant Column -->
+        <article class="engine-col engine-col-ha" id="card-ha">
+          <div class="engine-col-head">
+            <div class="engine-id">
+              <span class="ch-dot ch-dot-ha"></span>
+              <div>
+                <h2 class="engine-name">Home Assistant</h2>
+                <span class="engine-runtime mono">Python 3.14 · Oracle Reference</span>
+              </div>
+            </div>
+            <span class="status-tag status-idle mono" id="ha-verdict">IDLE</span>
+          </div>
+          <div class="progress-rail" aria-hidden="true">
+            <div class="progress-fill fill-ha" id="ha-progress"></div>
+          </div>
+          <div class="progress-meta mono">
+            <span id="ha-phase-text">Ready</span>
+            <span id="ha-step-progress">0 / —</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-cell">
+              <span class="metric-label">BOOT TIME</span>
+              <span class="metric-val mono" id="ha-boot">—</span>
+              <span class="metric-sub mono" id="ha-boot-sub">baseline</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">PROCESS RSS</span>
+              <span class="metric-val mono" id="ha-rss">—</span>
+              <span class="metric-sub mono" id="ha-rss-sub">peak —</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">MEDIAN STEP</span>
+              <span class="metric-val mono" id="ha-median">—</span>
+              <span class="metric-sub mono" id="ha-median-sub">baseline</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">P95 / MAX</span>
+              <span class="metric-val mono" id="ha-p95">—</span>
+              <span class="metric-sub mono" id="ha-max-sub">max —</span>
+            </div>
+          </div>
+          <div class="engine-foot-row mono">
+            <span class="foot-label">FOOTPRINT</span>
+            <span class="foot-val" id="ha-footprint">—</span>
+          </div>
+          <div class="diff-drawer is-hidden" id="ha-diff-drawer"></div>
+        </article>
+
+        <!-- Marge (Rust) Column -->
+        <article class="engine-col engine-col-marge" id="card-marge">
+          <div class="engine-col-head">
+            <div class="engine-id">
+              <span class="ch-dot ch-dot-marge"></span>
+              <div>
+                <h2 class="engine-name">Marge</h2>
+                <span class="engine-runtime mono">Rust · Native Async Runtime</span>
+              </div>
+            </div>
+            <span class="status-tag status-idle mono" id="marge-verdict">IDLE</span>
+          </div>
+          <div class="progress-rail" aria-hidden="true">
+            <div class="progress-fill fill-marge" id="marge-progress"></div>
+          </div>
+          <div class="progress-meta mono">
+            <span id="marge-phase-text">Ready</span>
+            <span id="marge-step-progress">0 / —</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-cell">
+              <span class="metric-label">BOOT TIME</span>
+              <span class="metric-val mono" id="marge-boot">—</span>
+              <span class="metric-sub mono delta-good" id="marge-boot-sub">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">PROCESS RSS</span>
+              <span class="metric-val mono" id="marge-rss">—</span>
+              <span class="metric-sub mono delta-good" id="marge-rss-sub">peak —</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">MEDIAN STEP</span>
+              <span class="metric-val mono" id="marge-median">—</span>
+              <span class="metric-sub mono delta-good" id="marge-median-sub">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">P95 / MAX</span>
+              <span class="metric-val mono" id="marge-p95">—</span>
+              <span class="metric-sub mono" id="marge-max-sub">max —</span>
+            </div>
+          </div>
+          <div class="engine-foot-row mono">
+            <span class="foot-label">FOOTPRINT</span>
+            <span class="foot-val" id="marge-footprint">—</span>
+          </div>
+          <div class="diff-drawer is-hidden" id="marge-diff-drawer"></div>
+        </article>
+
+        <!-- Marge-Forth (C99 VM) Column -->
+        <article class="engine-col engine-col-forth" id="card-forth">
+          <div class="engine-col-head">
+            <div class="engine-id">
+              <span class="ch-dot ch-dot-forth"></span>
+              <div>
+                <h2 class="engine-name">Marge-Forth</h2>
+                <span class="engine-runtime mono">C99 · Token-Threaded VM</span>
+              </div>
+            </div>
+            <span class="status-tag status-idle mono" id="forth-verdict">IDLE</span>
+          </div>
+          <div class="progress-rail" aria-hidden="true">
+            <div class="progress-fill fill-forth" id="forth-progress"></div>
+          </div>
+          <div class="progress-meta mono">
+            <span id="forth-phase-text">Ready</span>
+            <span id="forth-step-progress">0 / —</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-cell">
+              <span class="metric-label">BOOT TIME</span>
+              <span class="metric-val mono" id="forth-boot">—</span>
+              <span class="metric-sub mono delta-cyan" id="forth-boot-sub">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">PROCESS RSS</span>
+              <span class="metric-val mono" id="forth-rss">—</span>
+              <span class="metric-sub mono delta-cyan" id="forth-rss-sub">peak —</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">MEDIAN STEP</span>
+              <span class="metric-val mono" id="forth-median">—</span>
+              <span class="metric-sub mono delta-cyan" id="forth-median-sub">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">P95 / MAX</span>
+              <span class="metric-val mono" id="forth-p95">—</span>
+              <span class="metric-sub mono" id="forth-max-sub">max —</span>
+            </div>
+          </div>
+          <div class="forth-hw-bar mono" id="race-forth-hw">
+            <div class="hw-item">
+              <span class="hw-k">ROM</span>
+              <span class="hw-v" id="forth-rom-val">—</span>
+            </div>
+            <div class="hw-item">
+              <span class="hw-k">VM RAM</span>
+              <span class="hw-v" id="forth-vmram-val">—</span>
+            </div>
+            <div class="hw-item">
+              <span class="hw-k">VM OPS</span>
+              <span class="hw-v" id="forth-ops-val">—</span>
+            </div>
+          </div>
+          <div class="engine-foot-row mono">
+            <span class="foot-label">FOOTPRINT</span>
+            <span class="foot-val" id="forth-footprint">—</span>
+          </div>
+          <div class="diff-drawer is-hidden" id="forth-diff-drawer"></div>
+        </article>
+      </section>
+
+      <!-- Visual Footprint & Latency Comparison Panels -->
+      <section class="charts-grid" aria-label="Memory and Latency Charts">
+        <!-- Left: Memory Footprint Comparison -->
+        <div class="instrument-panel" id="panel-memory">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title">MEMORY &amp; ARTIFACT FOOTPRINT</h3>
+              <span class="panel-meta mono" id="mem-ratio-headline">Awaiting run</span>
+            </div>
+            <span class="scale-readout mono" id="mem-scale-badge">LINEAR</span>
+          </div>
+          <div class="panel-body memory-body">
+            <div class="bar-section">
+              <div class="bar-section-head">
+                <span class="section-kicker">RUNTIME MEMORY (LINUX RSS + BARE-METAL VM)</span>
+                <span class="axis-hint mono" id="mem-axis-hint">Scale: linear MB</span>
+              </div>
+              <div class="footprint-bars" id="rss-bars"></div>
+            </div>
+
+            <div class="bar-divider"></div>
+
+            <div class="bar-section">
+              <div class="bar-section-head">
+                <span class="section-kicker">DISTRIBUTION / BINARY FOOTPRINT</span>
+                <span class="axis-hint mono" id="bin-ratio-summary">—</span>
+              </div>
+              <div class="footprint-bars" id="binary-bars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Per-Step Reaction Time Trace -->
+        <div class="instrument-panel" id="panel-latency">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title">PER-STEP REACTION TRACE</h3>
+              <div class="inline-legend mono" aria-label="Chart Legend">
+                <span class="leg-item"><i class="leg-line leg-ha"></i>HA</span>
+                <span class="leg-item"><i class="leg-line leg-marge"></i>Marge</span>
+                <span class="leg-item"><i class="leg-line leg-forth"></i>Forth</span>
+              </div>
+            </div>
+            <div class="segmented-control seg-compact" role="group" aria-label="Latency chart scale">
+              <button type="button" class="seg-btn is-active" id="lat-scale-linear" data-lat-scale="linear">Lin</button>
+              <button type="button" class="seg-btn" id="lat-scale-log" data-lat-scale="log">Log</button>
+            </div>
+          </div>
+          <div class="panel-body chart-body">
+            <div class="svg-chart-wrap" id="latency-chart-wrap">
+              <svg id="latency-svg" class="trace-svg" viewBox="0 0 640 260" preserveAspectRatio="none" role="img" aria-label="Per-step reaction latency across Home Assistant, Marge, and Marge-Forth"></svg>
+              <div class="chart-empty mono" id="latency-empty">
+                Select a scenario and click <strong>Run 3-Way Race</strong> to capture per-step reaction traces.
+              </div>
+              <div class="chart-tooltip is-hidden mono" id="latency-tooltip" role="tooltip"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Split Panel: Step Table & Compiler Inspector -->
+      <section class="bottom-grid" aria-label="Step Trace and Forth Bytecode Inspector">
+        <!-- Left: Step-by-Step Timing Table -->
+        <div class="instrument-panel" id="panel-steps">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title">STEP-BY-STEP TIMING TRACE</h3>
+              <span class="panel-meta mono" id="steps-count-meta">0 steps</span>
+            </div>
+            <span class="panel-meta mono" id="steps-total-meta">—</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table mono" id="step-trace-table">
+              <thead>
+                <tr>
+                  <th class="col-num">#</th>
+                  <th class="col-id">STEP ID</th>
+                  <th class="col-ch">CH</th>
+                  <th class="col-ms ch-text-ha">HA</th>
+                  <th class="col-ms ch-text-marge">MARGE</th>
+                  <th class="col-ms ch-text-forth">FORTH</th>
+                  <th class="col-ratio">FORTH×</th>
+                </tr>
+              </thead>
+              <tbody id="step-trace-tbody">
+                <tr class="empty-row">
+                  <td colspan="7">No trace recorded yet. Run a 3-Way Race to stream live step timings.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: YAML -> Compiled Forth Bytecode Inspector -->
+        <div class="instrument-panel" id="panel-inspector">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title">YAML → FORTH BYTECODE INSPECTOR</h3>
+            </div>
+            <div class="segmented-control seg-compact" role="group" aria-label="Code inspector view">
+              <button type="button" class="seg-btn is-active" id="insp-tab-split" data-insp="split">Split</button>
+              <button type="button" class="seg-btn" id="insp-tab-yaml" data-insp="yaml">YAML</button>
+              <button type="button" class="seg-btn" id="insp-tab-forth" data-insp="forth">.fth</button>
+            </div>
+          </div>
+
+          <!-- ROM Byte Breakdown Bar -->
+          <div class="rom-breakdown mono" id="rom-breakdown">
+            <div class="rom-stats-row">
+              <span>AUTO <strong id="rom-automations">—</strong></span>
+              <span>TRIG <strong id="rom-triggers">—</strong></span>
+              <span>STR <strong id="rom-strings">—</strong></span>
+              <span class="rom-sep">|</span>
+              <span>CODE <strong class="ch-text-forth" id="rom-code-bytes">—</strong></span>
+              <span>POOL <strong id="rom-pool-bytes">—</strong></span>
+              <span>TOTAL ROM <strong id="rom-total-bytes">—</strong></span>
+            </div>
+            <div class="rom-bar-track" id="rom-bar-track" title="ROM byte layout: header + code + string pool">
+              <div class="rom-seg rom-seg-hdr" id="rom-seg-hdr"></div>
+              <div class="rom-seg rom-seg-code" id="rom-seg-code"></div>
+              <div class="rom-seg rom-seg-pool" id="rom-seg-pool"></div>
+            </div>
+          </div>
+
+          <div class="inspector-panes view-split" id="inspector-panes">
+            <div class="code-pane" id="pane-yaml">
+              <div class="code-pane-bar mono">
+                <span>automations.yaml</span>
+                <span class="pane-tag">HA YAML</span>
+              </div>
+              <pre class="code-block mono" id="code-yaml"></pre>
+            </div>
+            <div class="code-pane" id="pane-forth">
+              <div class="code-pane-bar mono">
+                <span>compiled.fth</span>
+                <span class="pane-tag ch-text-forth">FORTH VM</span>
+              </div>
+              <pre class="code-block mono" id="code-forth"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================================================
+         MODE 2: LIVE 3-ENGINE HOUSE SANDBOX
+         ============================================================ -->
+    <main class="view-panel is-hidden" id="view-sandbox" role="tabpanel" aria-labelledby="tab-sandbox">
+      <!-- Sandbox Control Strip -->
+      <section class="control-bar sandbox-control-bar" aria-label="Live House Engine Controls">
+        <div class="sandbox-status-cluster">
+          <span class="status-tag status-idle mono" id="sandbox-global-status">STOPPED</span>
+          <span class="sandbox-status-detail mono" id="sandbox-status-detail">
+            All 3 processes offline. Boot to attach live MQTT fan-out.
+          </span>
+        </div>
+
+        <div class="control-actions sandbox-actions">
+          <button type="button" class="btn btn-primary" id="btn-sandbox-start">
+            Boot All 3 Live Engines
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-sandbox-burst" disabled>
+            Burst 100 Sensor Readings
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-sandbox-reboot" disabled>
+            Cold Reboot All 3
+          </button>
+          <button type="button" class="btn btn-danger" id="btn-sandbox-stop" disabled>
+            Stop Engines
+          </button>
+        </div>
+      </section>
+
+      <!-- Interactive Smart-Home Control Rack -->
+      <section class="instrument-panel house-rack-panel" aria-label="Interactive Smart Home Controls">
+        <div class="panel-head">
+          <div class="panel-title-wrap">
+            <h3 class="panel-title">PHYSICAL SENSOR &amp; ACTUATOR FAN-OUT</h3>
+            <span class="panel-meta mono">Every trigger publishes simultaneously to HA, Marge, and Marge-Forth</span>
+          </div>
+          <div class="panel-head-right">
+            <span class="sync-badge mono" id="sandbox-sync-badge">OFFLINE</span>
+            <button type="button" class="btn-inline mono" id="btn-toggle-house-rules" aria-expanded="false">
+              Inspect House Rules
+            </button>
+          </div>
+        </div>
+
+        <div class="house-controls-grid" id="house-controls-grid">
+          <!-- Hall Motion Sensor -->
+          <div class="hw-control-module">
+            <div class="hw-mod-head">
+              <span class="hw-mod-title">Hall Motion Sensor</span>
+              <span class="hw-mod-entity mono">binary_sensor.hall_motion</span>
+            </div>
+            <div class="hw-toggle-pair">
+              <button type="button" class="ctrl-btn" id="act-motion-on" data-action="motion_on" disabled>
+                <span class="ctrl-led"></span>Detected ON
+              </button>
+              <button type="button" class="ctrl-btn" id="act-motion-off" data-action="motion_off" disabled>
+                <span class="ctrl-led"></span>Clear OFF
+              </button>
+            </div>
+            <p class="hw-mod-rule mono">rule: motion ON → switch.hall_lamp ON</p>
+          </div>
+
+          <!-- Front Door Contact -->
+          <div class="hw-control-module">
+            <div class="hw-mod-head">
+              <span class="hw-mod-title">Front Door Contact</span>
+              <span class="hw-mod-entity mono">binary_sensor.front_door</span>
+            </div>
+            <div class="hw-toggle-pair">
+              <button type="button" class="ctrl-btn" id="act-door-open" data-action="door_open" disabled>
+                <span class="ctrl-led"></span>Open
+              </button>
+              <button type="button" class="ctrl-btn" id="act-door-close" data-action="door_close" disabled>
+                <span class="ctrl-led"></span>Closed
+              </button>
+            </div>
+            <p class="hw-mod-rule mono">telemetry: MQTT contact state</p>
+          </div>
+
+          <!-- Porch Temperature Slider -->
+          <div class="hw-control-module hw-control-temp">
+            <div class="hw-mod-head">
+              <span class="hw-mod-title">Porch Temperature</span>
+              <span class="temp-readout mono" id="temp-slider-val">21.0°C</span>
+            </div>
+            <div class="slider-track-wrap">
+              <input type="range" id="act-temp-slider" class="bench-slider" min="15" max="38" step="0.5" value="21.0" aria-label="Porch Temperature in Celsius" disabled>
+              <div class="slider-scale mono">
+                <span>15°C</span>
+                <span class="threshold-mark" style="left: 56.52%;">▲ 28.0°C FAN</span>
+                <span>38°C</span>
+              </div>
+            </div>
+            <div class="temp-presets mono">
+              <button type="button" class="preset-btn" data-temp="21.0" disabled>21.0°</button>
+              <button type="button" class="preset-btn" data-temp="27.5" disabled>27.5°</button>
+              <button type="button" class="preset-btn preset-hot" data-temp="29.0" disabled>29.0°</button>
+              <button type="button" class="preset-btn preset-hot" data-temp="34.0" disabled>34.0°</button>
+            </div>
+          </div>
+
+          <!-- Manual Switch Overrides -->
+          <div class="hw-control-module">
+            <div class="hw-mod-head">
+              <span class="hw-mod-title">Manual Actuators</span>
+              <span class="hw-mod-entity mono">switch.hall_lamp · porch_fan</span>
+            </div>
+            <div class="actuator-rows">
+              <div class="actuator-row">
+                <span class="act-label mono">Hall Lamp</span>
+                <div class="act-btns">
+                  <button type="button" class="ctrl-btn ctrl-sm" id="act-lamp-on" data-action="lamp_on" disabled>ON</button>
+                  <button type="button" class="ctrl-btn ctrl-sm" id="act-lamp-off" data-action="lamp_off" disabled>OFF</button>
+                  <button type="button" class="ctrl-btn ctrl-sm" id="act-lamp-toggle" data-action="lamp_toggle" disabled>Toggle</button>
+                </div>
+              </div>
+              <div class="actuator-row">
+                <span class="act-label mono">Porch Fan</span>
+                <div class="act-btns">
+                  <button type="button" class="ctrl-btn ctrl-sm" id="act-fan-on" data-action="fan_on" disabled>ON</button>
+                  <button type="button" class="ctrl-btn ctrl-sm" id="act-fan-off" data-action="fan_off" disabled>OFF</button>
+                  <button type="button" class="ctrl-btn ctrl-sm" id="act-fan-toggle" data-action="fan_toggle" disabled>Toggle</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible House Rules Inspector -->
+        <div class="house-rules-drawer is-hidden" id="house-rules-drawer">
+          <div class="rom-breakdown mono" id="sandbox-rom-breakdown">
+            <div class="rom-stats-row">
+              <span>HOUSE AUTOMATIONS <strong id="sb-rom-automations">—</strong></span>
+              <span>TRIGGERS <strong id="sb-rom-triggers">—</strong></span>
+              <span>CODE <strong class="ch-text-forth" id="sb-rom-code">—</strong></span>
+              <span>POOL <strong id="sb-rom-pool">—</strong></span>
+              <span>TOTAL ROM <strong id="sb-rom-total">—</strong></span>
+            </div>
+          </div>
+          <div class="inspector-panes view-split">
+            <div class="code-pane">
+              <div class="code-pane-bar mono"><span>sandbox_automations.yaml</span><span class="pane-tag">HA YAML</span></div>
+              <pre class="code-block mono" id="sandbox-code-yaml"></pre>
+            </div>
+            <div class="code-pane">
+              <div class="code-pane-bar mono"><span>sandbox_compiled.fth</span><span class="pane-tag ch-text-forth">FORTH VM</span></div>
+              <pre class="code-block mono" id="sandbox-code-forth"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Synchronized Live Engine State Cards -->
+      <section class="engine-strip sandbox-engines" id="sandbox-engine-strip" aria-label="Live Engine States">
+        <!-- HA Live Card -->
+        <article class="engine-col engine-col-ha" id="sb-card-ha">
+          <div class="engine-col-head">
+            <div class="engine-id">
+              <span class="ch-dot ch-dot-ha"></span>
+              <div>
+                <h2 class="engine-name">Home Assistant</h2>
+                <span class="engine-runtime mono">Python 3.14 · Live Process</span>
+              </div>
+            </div>
+            <span class="status-tag status-idle mono" id="sb-ha-status">STOPPED</span>
+          </div>
+          <div class="sb-telemetry-row mono">
+            <div class="sb-tel-cell">
+              <span class="metric-label">LAST REACTION</span>
+              <span class="sb-tel-val" id="sb-ha-latency">—</span>
+              <span class="sb-tel-sub" id="sb-ha-lat-sub">baseline</span>
+            </div>
+            <div class="sb-tel-cell">
+              <span class="metric-label">LIVE RSS</span>
+              <span class="sb-tel-val" id="sb-ha-rss">—</span>
+              <span class="sb-tel-sub" id="sb-ha-boot">boot —</span>
+            </div>
+          </div>
+          <div class="entity-list mono" id="sb-ha-entities"></div>
+        </article>
+
+        <!-- Marge Live Card -->
+        <article class="engine-col engine-col-marge" id="sb-card-marge">
+          <div class="engine-col-head">
+            <div class="engine-id">
+              <span class="ch-dot ch-dot-marge"></span>
+              <div>
+                <h2 class="engine-name">Marge</h2>
+                <span class="engine-runtime mono">Rust · Live Process</span>
+              </div>
+            </div>
+            <span class="status-tag status-idle mono" id="sb-marge-status">STOPPED</span>
+          </div>
+          <div class="sb-telemetry-row mono">
+            <div class="sb-tel-cell">
+              <span class="metric-label">LAST REACTION</span>
+              <span class="sb-tel-val" id="sb-marge-latency">—</span>
+              <span class="sb-tel-sub delta-good" id="sb-marge-lat-sub">—</span>
+            </div>
+            <div class="sb-tel-cell">
+              <span class="metric-label">LIVE RSS</span>
+              <span class="sb-tel-val" id="sb-marge-rss">—</span>
+              <span class="sb-tel-sub delta-good" id="sb-marge-boot">boot —</span>
+            </div>
+          </div>
+          <div class="entity-list mono" id="sb-marge-entities"></div>
+        </article>
+
+        <!-- Marge-Forth Live Card -->
+        <article class="engine-col engine-col-forth" id="sb-card-forth">
+          <div class="engine-col-head">
+            <div class="engine-id">
+              <span class="ch-dot ch-dot-forth"></span>
+              <div>
+                <h2 class="engine-name">Marge-Forth</h2>
+                <span class="engine-runtime mono">C99 VM · Live Process</span>
+              </div>
+            </div>
+            <span class="status-tag status-idle mono" id="sb-forth-status">STOPPED</span>
+          </div>
+          <div class="sb-telemetry-row mono">
+            <div class="sb-tel-cell">
+              <span class="metric-label">LAST REACTION</span>
+              <span class="sb-tel-val" id="sb-forth-latency">—</span>
+              <span class="sb-tel-sub delta-cyan" id="sb-forth-lat-sub">—</span>
+            </div>
+            <div class="sb-tel-cell">
+              <span class="metric-label">LIVE RSS</span>
+              <span class="sb-tel-val" id="sb-forth-rss">—</span>
+              <span class="sb-tel-sub delta-cyan" id="sb-forth-boot">boot —</span>
+            </div>
+          </div>
+          <div class="forth-hw-bar mono" id="sb-forth-hw">
+            <div class="hw-item"><span class="hw-k">OPS</span><span class="hw-v" id="sb-forth-ops">—</span></div>
+            <div class="hw-item"><span class="hw-k">STACK</span><span class="hw-v" id="sb-forth-stack">—</span></div>
+            <div class="hw-item"><span class="hw-k">CODE</span><span class="hw-v" id="sb-forth-code">—</span></div>
+            <div class="hw-item"><span class="hw-k">VM RAM</span><span class="hw-v" id="sb-forth-ram">—</span></div>
+          </div>
+          <div class="entity-list mono" id="sb-forth-entities"></div>
+        </article>
+      </section>
+
+      <!-- Bottom Split: Burst Benchmark Readout + Live Event Log -->
+      <section class="sandbox-bottom" aria-label="Burst Benchmark and Event Log">
+        <!-- Burst Readout -->
+        <div class="instrument-panel" id="panel-burst">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title">BURST THROUGHPUT BENCHMARK</h3>
+              <span class="panel-meta mono" id="burst-meta">Not run yet</span>
+            </div>
+            <span class="panel-meta mono delta-cyan" id="burst-speedup">—</span>
+          </div>
+          <div class="panel-body burst-body" id="burst-body">
+            <div class="burst-empty mono" id="burst-empty">
+              Boot the 3 live engines and click <strong>Burst 100 Sensor Readings</strong> to measure sustained MQTT throughput.
+            </div>
+            <div class="burst-grid is-hidden" id="burst-grid"></div>
+          </div>
+        </div>
+
+        <!-- Live Event Log -->
+        <div class="instrument-panel" id="panel-sandbox-log">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title">LIVE INTERACTIVE EVENT LOG</h3>
+              <span class="panel-meta mono" id="sandbox-log-count">0 events</span>
+            </div>
+            <button type="button" class="btn-inline mono" id="btn-clear-log">Clear</button>
+          </div>
+          <div class="table-scroll sandbox-log-scroll">
+            <table class="data-table mono" id="sandbox-log-table">
+              <thead>
+                <tr>
+                  <th>TIME</th>
+                  <th>ACTION</th>
+                  <th class="col-ms ch-text-ha">HA</th>
+                  <th class="col-ms ch-text-marge">MARGE</th>
+                  <th class="col-ms ch-text-forth">FORTH</th>
+                  <th class="col-ratio">FORTH×</th>
+                  <th class="col-sync">SYNC</th>
+                </tr>
+              </thead>
+              <tbody id="sandbox-log-tbody">
+                <tr class="empty-row">
+                  <td colspan="7">No live actions recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
