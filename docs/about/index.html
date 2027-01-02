@@ -331,17 +331,33 @@
           <strong>Marge</strong> started with a simple question: <em>what happens if you implement the exact same observable Home Assistant semantics without Python — and prove it by racing every build directly against a pinned Home Assistant oracle?</em>
         </p>
         <p>
-          That led to <strong>three tiers beyond Home Assistant</strong> (four tiers total):
+          That led to <strong>Marge (Rust)</strong> on Linux — and <strong>two Forth editions</strong>: <strong>Forth Rules</strong> and <strong>Forth Hub</strong>:
         </p>
+        <div class="grid-2" style="margin:6px 0;">
+          <div class="mini-card" style="border-color:var(--forth);">
+            <div class="mini-top">
+              <span class="c-forth">Forth Rules &middot; Rules Engine Only</span>
+              <span class="c-ok">5.2 KB MCU SRAM</span>
+            </div>
+            <h3>Embedded Rule Brain Inside One Device</h3>
+            <p class="sub">
+              <strong>Forth Rules</strong> executes <em>only</em> your compiled automation rules (<code>MFB1</code> ROM, <code>~0.5–1.1 KB</code>) inside a single microcontroller device (<code>forth/vm_core.c</code>, <code>VMCORE_PROFILE_MICRO</code>, <strong>15.1 KB</strong> RV32IMC Flash, <strong>5.2 KB</strong> SRAM). Sensors, relays, and any radio stack stay outside Forth — e.g., the Lean-To Greenhouse controller verified on Cortex-M3 QEMU (<strong>13/13 + 4/4</strong> A/B rollback) and ESP32-C3/C6 (<strong>7/7</strong> ASan + <strong>6/6</strong> HA Discovery).
+            </p>
+          </div>
+          <div class="mini-card" style="border-color:var(--hub);">
+            <div class="mini-top">
+              <span class="c-hub">Forth Hub &middot; Alternative HA Runtime</span>
+              <span class="c-ok">21.4 KB MCU · 2 MB Linux</span>
+            </div>
+            <h3>Standalone Runtime-Only HA Hub (MCU &amp; Tiny Linux)</h3>
+            <p class="sub">
+              <strong>Forth Hub</strong> replaces the <strong>Home Assistant runtime itself</strong> — entities, scenes, scripts, <code>input_*</code> helpers, pre-normalized MQTT devices, and 10-year DST scheduling compiled at Config Time into <code>MFB1+CFG2</code> (<strong>0 YAML, 0 TZDB on device</strong>). Runs on an <strong>MCU</strong> (<code>mcu/hub90/</code>, <code>VMCORE_PROFILE_HUB</code>, <strong>15.2 KB</strong> Flash / <strong>21.4 KB</strong> SRAM, <code>2.8 KB</code> zero-copy Flash ROM, <strong>14/14 ASan</strong>) <em>or</em> self-hosted on tiny <strong>Linux</strong> (<code>forth-ha/</code>, <strong>71 KB</strong> ELF / <strong>1.8–2.1 MB</strong> RSS, live <code>POST /api/rom</code>, <strong>25/100</strong> Split Oracle ASan+UBSan).
+            </p>
+          </div>
+        </div>
         <ul class="clean">
           <li>
-            <strong>Tier 2 &middot; Marge (Rust Linux Hub)</strong> — a production-grade headless Linux hub (<code>14–21 MB</code> RSS, <code>14 ms</code> boot) passing <code>100/103</code> official HA 2026.12.2 scenarios and <code>565/584</code> real Zigbee2MQTT 2.14.4 payloads with full dynamic YAML, Jinja, REST, WebSocket, scripts, scenes, and input helpers.
-          </li>
-          <li>
-            <strong>Tier 3 &middot; <code>forth-ha</code> (Self-Hosted / Runtime-Only Forth Hub)</strong> — the middle tier between Rust Marge and bare-metal rule VMs. A <strong>71 KB</strong> zero-<code>malloc</code> C99 cell-threaded Forth kernel hosts ~6,000 LOC of genuine Forth (<code>1.8–2.1 MB</code> RSS, <code>24–55 ms</code> boot) implementing HTTP/1.1 REST, RFC 6455 WebSocket, MQTT 3.1.1, entity persistence, and the <code>MFB1+CFG2</code> engine. In strict Runtime-Only mode (<code>MARGE_BUNDLE=hub.mfb</code>), it boots with <strong>0 YAML files, 0 MQTT Discovery on the wire, and 0 TZDB</strong>, supports atomic <code>POST /api/rom</code> hot swaps preserving live entity states, and passes <strong>25/100</strong> on-the-fly Split Oracle scenarios under ASan+UBSan + <strong>5/5</strong> 3-way split parity vs live HA 2026.12.2 (plus <strong>29/103</strong> in dynamic mode).
-          </li>
-          <li>
-            <strong>Tier 4 &middot; <code>forth/vm_core.c</code> (Bare-Metal MCU Rule VM)</strong> — a freestanding, zero-<code>malloc</code>, zero-<code>libc</code> I/O C99 token-threaded VM compiled in two profiles: <strong>Micro</strong> (<code>15.1 KB</code> RV32IMC Flash, <code>5.2 KB</code> SRAM) and <strong>Hub90</strong> (<code>15.2 KB</code> RV32IMC Flash, <code>21.4 KB</code> SRAM). Reads <code>0.5–2.8 KB</code> <code>MFB1+CFG2</code> bundles zero-copy straight out of Flash with tableless IEEE CRC32, eBPF-style static bytecode verification, 10-year DST transition tables, and <code>MargeDualSlot</code> A/B watchdog rollback — proven in bare-metal ARM Cortex-M3 QEMU (<strong>13/13 + 4/4 rollback</strong>), Hub90+<code>CFG2</code> (<strong>14/14 ASan</strong>), and ESP32-C3/C6 hybrid firmware (<strong>7/7 ASan + 6/6 HA Discovery</strong>).
+            <strong>And on full Linux — Marge (Rust):</strong> a production-grade headless Linux hub (<code>14–21 MB</code> RSS, <code>14 ms</code> boot) passing <code>100/103</code> official HA 2026.12.2 scenarios and <code>565/584</code> real Zigbee2MQTT 2.14.4 payloads when you want full dynamic YAML + Jinja on a Pi or mini-PC.
           </li>
         </ul>
       </div>
@@ -351,8 +367,8 @@
     <section class="card" aria-labelledby="tiers-heading">
       <div class="card-head">
         <div>
-          <h2 id="tiers-heading">Four Tiers — Honest Apples-to-Apples Numbers</h2>
-          <div class="sub">Measured live against private Mosquitto brokers on the same Linux host + bare-metal ARM Cortex-M3 / RISC-V RV32IMC toolchains.</div>
+          <h2 id="tiers-heading">All Implementations — Honest Apples-to-Apples Numbers</h2>
+          <div class="sub">Comparing Home Assistant, Marge (Rust), <strong>Forth Hub</strong> (MCU &amp; Linux), and <strong>Forth Rules</strong> (MCU).</div>
         </div>
       </div>
 
@@ -360,52 +376,60 @@
         <table>
           <thead>
             <tr>
-              <th>Tier &amp; Engine</th>
-              <th>Status</th>
+              <th>Edition &amp; Implementation</th>
+              <th>Target</th>
               <th class="num">Memory (RSS / SRAM)</th>
               <th class="num">Disk / Flash</th>
               <th class="num">Cold Boot</th>
-              <th>Measured Scope &amp; Static Detail</th>
+              <th>Measured Scope &amp; Proof</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong class="c-ha">1 &middot; Home Assistant 2026.12.2</strong></td>
-              <td>Python 3.14 Oracle</td>
+              <td><strong class="c-ha">Home Assistant 2026.12.2</strong></td>
+              <td>Linux (Python Oracle)</td>
               <td class="num">235–319 MB RSS</td>
               <td class="num">806.2 MB venv</td>
               <td class="num">2,800–11,400 ms</td>
               <td>Ground-truth reference; full Python ecosystem</td>
             </tr>
             <tr>
-              <td><strong class="c-rust">2 &middot; Marge (Rust)</strong></td>
-              <td>Production-grade headless hub</td>
+              <td><strong class="c-rust">Marge (Rust)</strong> — Full Dynamic Hub</td>
+              <td>Linux / Pi / NUC</td>
               <td class="num">14–21 MB RSS</td>
               <td class="num">18.7 MB ELF</td>
               <td class="num">14 ms</td>
               <td><code>100/103</code> official oracle scenarios · <code>565/584</code> real Z2M payloads</td>
             </tr>
             <tr>
-              <td><strong class="c-hub">3 &middot; forth-ha (Forth Hub)</strong></td>
-              <td>Runtime-Only <code>CFG2</code> + dynamic hub</td>
+              <td><strong class="c-hub">Forth Hub (Linux · <code>forth-ha</code>)</strong></td>
+              <td>Tiny Linux (Self-Hosted)</td>
               <td class="num">1.8–2.1 MB RSS</td>
               <td class="num">71 KB ELF + 204 KB <code>.fth</code></td>
               <td class="num">24–55 ms</td>
-              <td><code>25/100</code> on-the-fly Split Oracle (ASan+UBSan, 0 YAML) · <code>5/5</code> 3-way split parity + <code>POST /api/rom</code> swap · <code>29/103</code> dynamic oracle</td>
+              <td>Full HTTP/WS/MQTT/engine in Forth · <code>25/100</code> Split Oracle (ASan, 0 YAML) · <code>5/5</code> 3-way split parity + <code>POST /api/rom</code> · <code>29/103</code> dynamic</td>
             </tr>
             <tr>
-              <td><strong class="c-forth">4 &middot; forth/vm_core.c (MCU)</strong></td>
-              <td>Hardened bare-metal rule VM + <code>CFG2</code></td>
-              <td class="num">5.2–21.4 KB SRAM</td>
-              <td class="num">15.1–15.6 KB RV32</td>
-              <td class="num">&lt; 1 ms MCU (7.2 ms Linux)</td>
-              <td>Zero-copy <code>0.5–2.8 KB</code> Flash ROM · <code>14/14</code> Hub90+<code>CFG2</code> ASan · <code>13/13 + 4/4</code> Cortex-M3 QEMU · <code>7/7</code> ESP32-C3/C6 ASan</td>
+              <td><strong class="c-hub">Forth Hub (MCU · <code>mcu/hub90</code>)</strong></td>
+              <td>Bare-Metal MCU (<code>PROFILE_HUB</code>)</td>
+              <td class="num">21.4 KB SRAM</td>
+              <td class="num">15.2 KB RV32 Flash</td>
+              <td class="num">&lt; 1 ms</td>
+              <td>64 entities, 32 autos/scripts, scenes, <code>input_*</code> helpers, <code>CFG2</code> devices + 10-yr DST in <code>2,801 B</code> Flash ROM · <code>14/14</code> ASan + <code>11/11</code> 3-way HA</td>
+            </tr>
+            <tr>
+              <td><strong class="c-forth">Forth Rules (MCU · <code>vm_core.c</code>)</strong></td>
+              <td>Bare-Metal MCU (<code>PROFILE_MICRO</code>)</td>
+              <td class="num">5.2 KB SRAM</td>
+              <td class="num">15.1 KB RV32 Flash</td>
+              <td class="num">&lt; 1 ms</td>
+              <td>Single-device rules ROM (<code>0.5–1.1 KB</code>) + dual-slot A/B rollback · <code>13/13 + 4/4</code> Cortex-M3 QEMU (<code>17.1 KB</code> ELF) · <code>7/7</code> ESP32-C3/C6 ASan</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="sub" style="margin-top:-4px;">
-        <strong>Candid accounting:</strong> <code>forth/vm_core.c</code> runs with <strong>0 bytes of heap allocation</strong> (<code>5,312 B</code> SRAM in Micro profile; <code>21,904 B</code> in Hub90; <code>0 B</code> <code>.data</code>/<code>.bss</code> in RV32IMC). On Wi-Fi MCUs like an ESP32-C3/C6 (4 MB Flash, 400–512 KB SRAM), the vendor Wi-Fi/LwIP/MQTT stack sets the floor (~800 KB–1.2 MB Flash, ~120–160 KB SRAM), and our entire Forth VM + app + HA Discovery adds only <code>22.5 KB</code> Flash (&lt;1%) and <code>5.2–21.4 KB</code> SRAM (~1–5%).
+        <strong>Candid accounting:</strong> Both bare-metal MCU builds (<code>forth/vm_core.c</code>) run with <strong>0 bytes of heap allocation</strong> (<code>5,312 B</code> SRAM for <strong>Forth Rules</strong>; <code>21,904 B</code> for <strong>Forth Hub (MCU)</strong>; <code>0 B</code> <code>.data</code>/<code>.bss</code> in RV32IMC). On Wi-Fi MCUs like an ESP32-C3/C6 (4 MB Flash, 400–512 KB SRAM), the vendor Wi-Fi/LwIP/MQTT stack sets the floor (~800 KB–1.2 MB Flash, ~120–160 KB SRAM), and our entire Forth stack adds only <code>15–23 KB</code> Flash (&lt;1%) and <code>5.2–21.4 KB</code> SRAM (~1–5%).
       </p>
     </section>
 

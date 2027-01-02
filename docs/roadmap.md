@@ -8,13 +8,26 @@
 
 ---
 
-## Core Idea: Forth Is Strictly the Event Engine
+## Core Idea: Two Forth Editions — `Forth Rules` vs. `Forth Hub`
 
-In Marge-Forth, Forth is **not** trying to be an OS, a web server, or a radio driver stack. It is strictly the **event and rule engine**:
+Marge uses Forth in **two distinct editions**, both powered by the same **Config-Time vs. Runtime-Only** (`MFB1+CFG2`) split:
 
-- A fat host compiler (`marge-forth-cc`, or the browser via WebAssembly) parses standard Home Assistant `automations.yaml` (and `scripts.yaml`) and compiles triggers, conditions, delays, scripts, fixed-point math, and actions into compact token-threaded bytecode (`MFB1`).
-- At runtime, the tiny C99 VM sits right alongside whatever I/O the chip already has (local GPIOs, I2C sensors, a Zigbee/Thread/BLE/Wi-Fi stack, or an MQTT link), taking state changes in and firing relay/service commands out.
-- The compiled rules can be differentially proven against a real pinned Home Assistant oracle *before* flashing a ~1 KB ROM onto a \$4 microcontroller.
+1. **`Forth Rules` — Rules Engine Only (`forth/vm_core.c`, `VMCORE_PROFILE_MICRO`, `5.2 KB` SRAM / `15.1 KB` Flash):**
+   - Only your automation rules (`automations.yaml` + `scripts.yaml`) compile into a `~0.5–1.1 KB` `MFB1` ROM. Device I/O, sensors, relays, and radios live outside Forth. Ideal for a single fixed-threshold edge device (like a lean-to greenhouse heater/vent controller) that must survive Wi-Fi or hub outages.
+2. **`Forth Hub` — Alternative Home Assistant Runtime (`mcu/hub90/` `21.4 KB` SRAM / `15.2 KB` Flash on an MCU, or `forth-ha/` `71 KB` ELF / `1.8–2.1 MB` RSS on tiny Linux):**
+   - Replaces the **Home Assistant runtime itself** — entities, scenes, scripts, `input_*` helpers, pre-normalized MQTT devices, and 10-year DST wall-clock scheduling from one zero-copy `MFB1+CFG2` bundle (**0 YAML, 0 TZDB on device**).
+
+### Why `Forth Hub` Matters While Disconnected (Honest Capability Comparison)
+
+| Capability When Wi-Fi / Central Hub Is Down | `Forth Rules` (Rules Engine Only · `5.2 KB` SRAM) | `Forth Hub` (Standalone HA Runtime · `21.4 KB` MCU / `71 KB` Linux) |
+| --- | --- | --- |
+| **Fixed local pin rules** (`temp < 45°F -> heater ON`) | **Yes** | **Yes** |
+| **Live user-adjustable setpoints & modes** (`input_number`, `input_boolean`, `input_select`) | No — baked into ROM until recompile | **Yes** — live helper entities over local AP/LAN, zero recompile |
+| **Multi-device scenes & reusable scripts** (`scenes.yaml`, `scripts.yaml`, `variables`, `repeat`) | No — single-board leaf node only | **Yes** — coordinates up to 64 entities across local devices |
+| **True local wall-clock + Daylight Saving Time schedules** (`07:30` MDT ↔ MST) | No — relative `delay`/`for:` timers only | **Yes** — `CFG2` 10-year DST table (`276 B` in Flash, zero TZDB) |
+| **Direct HA-compatible state & service surface** | No — custom single-device status JSON | **Yes** — full HA entity/service model (and REST/WS on `forth-ha`) |
+
+*Honest boundary:* For a single fixed-threshold relay box, **`Forth Rules` (`5.2 KB`)** is enough. **`Forth Hub` (`21.4 KB` MCU / `71 KB` Linux)** earns its keep when an off-grid cabin, RV, boat, workshop, or outbuilding needs a complete no-Pi standalone mini-hub with live helpers, scenes, scripts, and DST schedules while disconnected. (And if you already have a Raspberry Pi with 512 MB+ RAM, full dynamic **Marge Rust** at `14–21 MB` RSS remains the pragmatic hub.)
 
 ---
 

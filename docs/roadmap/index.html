@@ -40,6 +40,7 @@
         --primary-fg: #ffffff;
         --ha: #c9510c;
         --rust: #1a7f37;
+        --hub: #8250df;
         --forth: #0969da;
         --trig: #9a6700;
         --ok: #1a7f37;
@@ -435,26 +436,51 @@
       </nav>
     </header>
 
-    <!-- CORE THESIS -->
+    <!-- CORE THESIS: TWO FORTH EDITIONS -->
     <section class="card" aria-labelledby="thesis-heading">
       <div class="card-head">
         <div>
-          <h2 id="thesis-heading">First, What Forth Actually Is Here</h2>
-          <div class="sub">Two verified Forth runtimes built on one Config-Time <code>MFB1+CFG2</code> contract — zero YAML and zero TZDB on the device.</div>
+          <h2 id="thesis-heading">First: Two Forth Editions — <code>Forth Rules</code> vs. <code>Forth Hub</code></h2>
+          <div class="sub">Both offload YAML, MQTT Discovery, and timezone tables to <strong>Config Time</strong> (Browser WASM / Rust) — but they serve two different roles.</div>
         </div>
         <div class="pill-strip">
-          <span class="badge ok">5.2 KB Micro / 21.4 KB Hub90 SRAM</span>
-          <span class="badge forth">15.1–15.6 KB RV32 Flash</span>
-          <span class="badge trig">71 KB forth-ha Hub · Zero malloc</span>
+          <span class="badge forth">Forth Rules: 5.2 KB SRAM</span>
+          <span class="badge ok">Forth Hub: 21.4 KB MCU · 71 KB Linux</span>
         </div>
       </div>
 
-      <p>
-        In <strong>Marge-Forth</strong>, fat <strong>Config Time</strong> (<code>marge-forth-cc</code> or right in your browser via WebAssembly) parses Home Assistant <code>automations.yaml</code>, <code>scripts.yaml</code>, <code>scenes.yaml</code>, MQTT Discovery <code>devices.json</code>, <code>input_*.yaml</code> helpers, and 10-year IANA DST transitions into a single CRC32-verified <strong><code>MFB1+CFG2</code> binary bundle</strong> (<code>0.5–2.8 KB</code>). At <strong>Runtime Only</strong>, that exact bundle runs either on <strong>Tier 3 (<code>forth-ha</code>)</strong> — a <code>71 KB</code> zero-<code>malloc</code> self-hosted Forth Linux hub (<code>1.8–2.1 MB</code> RSS, <code>POST /api/rom</code> hot swap) — or on <strong>Tier 4 (<code>forth/vm_core.c</code>)</strong>, a freestanding <code>15.1–15.6 KB</code> bare-metal MCU VM that reads <code>CFG2</code> zero-copy straight from Flash beside whatever GPIOs, sensors, or radio stack the chip already has.
-      </p>
-      <p class="sub">
-        <strong>Already proven in CI today:</strong> A 7-automation Lean-To Greenhouse controller (<code>mcu/greenhouse/greenhouse.yaml</code> — heater &amp; vent hysteresis, mutual interlocks, freeze alarm, and a 2-minute door-open cutoff) compiles to a <strong>1,138 B Flash ROM</strong> (<strong>76 B</strong> bytecode) and boots via <code>MargeDualSlot</code> A/B CRC32 + static verifier + watchdog rollback on bare-metal ARM Cortex-M3 inside QEMU (<strong>17.1 KB</strong> total ELF, <strong>5,312 B</strong> VM SRAM), matching HA <code>2026.12.2</code> on <strong>13/13 + 4/4</strong> tests. The <strong>Hub90+<code>CFG2</code></strong> MCU profile (<strong>21,904 B</strong> SRAM, <strong>15.2 KB</strong> RV32IMC Flash, <strong>2,801 B</strong> ROM) passes <strong>14/14</strong> bare-metal ASan + <strong>11/11</strong> 3-way HA checks, and Runtime-Only <code>forth-ha</code> passes <strong>25/100</strong> on-the-fly Split Oracle scenarios (ASan+UBSan, <code>0 NEEDS_HINT</code>) + <strong>5/5</strong> 3-way split parity.
-        <a href="../studio/">Try the presets in WASM Studio &rarr;</a>
+      <div class="grid-2">
+        <div class="mini-card" style="border-color:var(--forth);">
+          <div class="mini-top">
+            <span class="c-forth">Forth Rules &middot; Rules Engine Only</span>
+            <span class="c-ok">5.2 KB SRAM · 15.1 KB Flash</span>
+          </div>
+          <h3>Embedded Rule Brain Inside One MCU Device</h3>
+          <p class="sub">
+            <strong>Forth Rules</strong> is <strong>not</strong> a hub, OS, or radio driver — it runs <em>only</em> compiled triggers, conditions, math, delays, and actions (<code>~0.5–1.1 KB</code> <code>MFB1</code> ROM) inside a single microcontroller alongside local GPIOs, sensors, or a radio stack (<code>VMCORE_PROFILE_MICRO</code>).
+          </p>
+          <p class="sub" style="margin-top:4px;">
+            <strong>Proven today:</strong> 7-automation Lean-To Greenhouse (<code>1,138 B</code> ROM, <code>76 B</code> bytecode) booting on bare-metal ARM Cortex-M3 QEMU (<code>17.1 KB</code> ELF, <strong>13/13 + 4/4</strong> dual-slot A/B rollback) and ESP32-C3/C6 hybrid firmware (<strong>7/7</strong> ASan + <strong>6/6</strong> live HA Discovery).
+          </p>
+        </div>
+
+        <div class="mini-card" style="border-color:var(--hub);">
+          <div class="mini-top">
+            <span style="color:var(--hub);font-weight:700;">Forth Hub &middot; Alternative HA Runtime</span>
+            <span class="c-ok">21.4 KB MCU · 2 MB Linux</span>
+          </div>
+          <h3>Standalone Home Assistant Runtime on an MCU (or Tiny Linux)</h3>
+          <p class="sub">
+            <strong>Forth Hub</strong> replaces the <strong>Home Assistant runtime itself</strong> — entities, scenes, scripts, <code>input_*</code> helpers, pre-normalized MQTT devices, and 10-year DST wall-clock triggers compiled into one zero-copy <code>MFB1+CFG2</code> bundle (<strong>0 YAML, 0 TZDB on device</strong>).
+          </p>
+          <p class="sub" style="margin-top:4px;">
+            <strong>Proven in two builds today:</strong> Bare-metal <strong>Forth Hub (MCU)</strong> (<code>mcu/hub90/</code>, <code>VMCORE_PROFILE_HUB</code>, <code>15.2 KB</code> RV32IMC Flash, <code>21.4 KB</code> SRAM, <code>2,801 B</code> ROM, <strong>14/14 ASan + 11/11 3-way HA</strong>) and self-hosted <strong>Forth Hub (Linux)</strong> (<code>forth-ha/</code>, <code>71 KB</code> ELF, <code>1.8–2.1 MB</code> RSS, live <code>POST /api/rom</code>, <strong>25/100</strong> Split Oracle ASan+UBSan).
+          </p>
+        </div>
+      </div>
+
+      <p class="sub" style="margin-top:-2px;">
+        <a href="../studio/">Try both the Single-Device Greenhouse preset (Forth Rules) and the Full Runtime Bundle (Forth Hub) in Browser WASM Studio &rarr;</a>
       </p>
     </section>
 
@@ -666,6 +692,168 @@
 
       <p class="sub" style="margin-top:-2px;">
         <strong>Grounded in reality:</strong> The autonomous <code>vm_core.c</code> greenhouse ruleset (<code>1,138 B</code> ROM, <code>5,312 B</code> Micro SRAM, <code>&lt;1 ms</code> cold boot) and <code>MargeDualSlot</code> A/B CRC32 + static verifier + watchdog rollback are verified in bare-metal Cortex-M3 QEMU (<code>mcu/greenhouse/</code>, <code>17.1 KB</code> ELF). The ESP32-C3/C6 hybrid firmware (<code>mcu/esp32_greenhouse/</code>) is built and verified via RISC-V RV32IMC cross-compile (<code>22.5 KB</code> portable core: <code>15.1 KB</code> VM + <code>4.0 KB</code> app + <code>3.4 KB</code> HA Discovery), ASan+UBSan host suites, and live Marge HA MQTT Discovery (physical bench flashing is next).
+      </p>
+    </section>
+
+    <!-- INTERACTIVE ILLUSTRATION: FORTH RULES vs FORTH HUB WHILE DISCONNECTED -->
+    <section class="card" id="way2-hub-demo" aria-labelledby="way2-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="way2-heading">Why Build <code>Forth Hub</code>? What It Adds Over <code>Forth Rules</code> While Disconnected</h2>
+          <div class="sub">The simulation above shows <strong>Forth Rules</strong> keeping one fixed-threshold box alive. Click any offline action below to see what <strong>Forth Hub</strong> (<code>21.4 KB</code> MCU / <code>71 KB</code> Linux) can do with <strong>zero internet, zero cloud, and zero Raspberry Pi</strong>.</div>
+        </div>
+        <div class="fault-toolbar">
+          <div class="fault-btns" role="group" aria-label="Try offline Forth Hub capability">
+            <button type="button" class="fbtn active" data-w2="setpoint">1 · Change Setpoint</button>
+            <button type="button" class="fbtn" data-w2="scene">2 · Night Scene</button>
+            <button type="button" class="fbtn" data-w2="dst">3 · DST Wall-Clock</button>
+            <button type="button" class="fbtn" data-w2="script">4 · Mode + Script</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-narration" aria-live="polite">
+        <div id="w2-narr-text"><strong>Live Setpoint Change Offline (<code>input_number.heater_setpoint</code>):</strong> Your phone connects to the outbuilding's local AP and bumps the heater target from <code>45°F</code> to <code>52°F</code>. <strong>Forth Rules</strong> has thresholds hardcoded in ROM and requires a recompile; <strong>Forth Hub</strong> updates its live <code>input_number</code> entity immediately and fires the heater at <code>48°F</code>.</div>
+        <span id="w2-narr-tag" class="sim-phase-tag" style="color:var(--hub);border-color:var(--hub);">OFFLINE CAPABILITY 1 / 4</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- LEFT: FORTH RULES LIMIT -->
+        <div class="sim-pane" id="w2-pane-left" style="border-color:var(--border);">
+          <div class="sim-head">
+            <div>
+              <h3 class="c-forth">Forth Rules (<code>5.2 KB</code> SRAM)</h3>
+              <div class="sub" style="margin:0;font-size:12px;">Single-device leaf — fixed thresholds in ROM</div>
+            </div>
+            <span class="sim-status warn" id="w2-status-left">OUT OF SCOPE</span>
+          </div>
+
+          <div class="sim-svg-wrap">
+            <svg class="sim-svg" viewBox="0 0 440 208" role="img" aria-label="Forth Rules offline boundaries">
+              <rect x="14" y="16" width="412" height="126" rx="7" fill="var(--card)" stroke="var(--border)" stroke-width="1.4"/>
+              <text x="220" y="36" text-anchor="middle" fill="var(--forth)" font-family="var(--mono)" font-size="9.5" font-weight="700">FORTH RULES · SINGLE-BOARD MCU (PROFILE_MICRO)</text>
+
+              <!-- Local Pin Box -->
+              <rect x="28" y="48" width="166" height="80" rx="5" fill="var(--surface)" stroke="var(--border)"/>
+              <text x="111" y="65" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="8.5" font-weight="700">LOCAL WIRED PINS ONLY</text>
+              <text x="111" y="84" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="9.5">temp_in = 48°F</text>
+              <text x="111" y="100" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="8.5" id="w1-rule-txt">fixed rule: temp &lt; 45°F</text>
+              <text x="111" y="117" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="8.5" font-weight="700">✓ Local safety loop OK</text>
+
+              <!-- Blocked Action Box -->
+              <rect x="210" y="48" width="202" height="80" rx="5" fill="var(--surface)" stroke="var(--trig)" stroke-dasharray="4 3" stroke-width="1.3"/>
+              <text x="311" y="66" text-anchor="middle" fill="var(--trig)" font-family="var(--mono)" font-size="8.5" font-weight="700" id="w1-miss-title">NO LIVE input_number</text>
+              <text x="311" y="85" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="8.5" id="w1-miss-l1">Setpoint 45°F is baked in ROM</text>
+              <text x="311" y="100" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="8.5" id="w1-miss-l2">Cannot adjust without recompile</text>
+              <text x="311" y="118" text-anchor="middle" fill="var(--trig)" font-family="var(--mono)" font-size="8.5" font-weight="700" id="w1-miss-foot">Heater stays OFF (48°F ≥ 45°F)</text>
+
+              <!-- Bottom Summary -->
+              <rect x="14" y="152" width="412" height="42" rx="6" fill="var(--card)" stroke="var(--border)"/>
+              <text x="220" y="170" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="8.8" font-weight="700">GREAT FOR: ONE SENSOR + RELAY BOX WITH FIXED RULES</text>
+              <text x="220" y="185" text-anchor="middle" fill="var(--trig)" font-family="var(--mono)" font-size="8.5" id="w1-foot-bot">NO HELPERS · NO MULTI-DEVICE SCENES · NO DST WALL-CLOCK</text>
+            </svg>
+          </div>
+          <div class="sim-log" id="w2-log-left">[FORTH RULES] Fixed local automation keeps running, but offline setpoint change needs a host ROM recompile.</div>
+        </div>
+
+        <!-- RIGHT: FORTH HUB STANDALONE RUNTIME -->
+        <div class="sim-pane" id="w2-pane-right" style="border-color:var(--hub);">
+          <div class="sim-head">
+            <div>
+              <h3 style="color:var(--hub);margin:0;">Forth Hub (<code>21.4 KB</code> MCU / <code>71 KB</code> Linux)</h3>
+              <div class="sub" style="margin:0;font-size:12px;">Standalone off-grid mini-hub — zero Pi, zero YAML, zero TZDB</div>
+            </div>
+            <span class="sim-status ok" id="w2-status-right">HANDLED OFFLINE ✓</span>
+          </div>
+
+          <div class="sim-svg-wrap">
+            <svg class="sim-svg" viewBox="0 0 440 208" role="img" aria-label="Forth Hub standalone offline capabilities">
+              <!-- Center Mini-Hub Box -->
+              <rect x="14" y="16" width="194" height="126" rx="7" fill="var(--card)" stroke="var(--hub)" stroke-width="1.6"/>
+              <text x="111" y="34" text-anchor="middle" fill="var(--hub)" font-family="var(--mono)" font-size="9" font-weight="700">FORTH HUB (MCU Hub90)</text>
+              <text x="111" y="46" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="7.5">21.4 KB SRAM · 2.8 KB MFB1+CFG2</text>
+
+              <!-- Internal State Box 1: Helpers / DST -->
+              <rect x="24" y="54" width="174" height="36" rx="4" fill="var(--surface)" stroke="var(--hub)" stroke-width="1.1" id="w2-box-top"/>
+              <text x="111" y="68" text-anchor="middle" fill="var(--hub)" font-family="var(--mono)" font-size="8" font-weight="700" id="w2-top-k">input_number.heater_setpoint</text>
+              <text x="111" y="83" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="10" font-weight="700" id="w2-top-v">45.0°F → 52.0°F (LIVE)</text>
+
+              <!-- Internal State Box 2: Engine Action -->
+              <rect x="24" y="96" width="174" height="36" rx="4" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.1" id="w2-box-bot"/>
+              <text x="111" y="110" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="8" id="w2-bot-k">FORTH HUB ENGINE (0 YAML)</text>
+              <text x="111" y="125" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="8.8" font-weight="700" id="w2-bot-v">48°F &lt; 52°F → heater.turn_on</text>
+
+              <!-- Fan-out wires to 3 Peer Devices -->
+              <line x1="208" y1="45" x2="254" y2="36" stroke="var(--ok)" stroke-width="1.6" id="w2-wire-1"/>
+              <line x1="208" y1="79" x2="254" y2="79" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3" id="w2-wire-2"/>
+              <line x1="208" y1="113" x2="254" y2="122" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3" id="w2-wire-3"/>
+
+              <!-- Device 1 -->
+              <rect x="254" y="16" width="172" height="36" rx="5" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.4" id="w2-dev1-box"/>
+              <text x="264" y="31" fill="var(--muted)" font-family="var(--mono)" font-size="7.5" id="w2-dev1-name">switch.gh_heater</text>
+              <text x="264" y="45" fill="var(--ok)" font-family="var(--mono)" font-size="9.5" font-weight="700" id="w2-dev1-val">ON (target 52°F)</text>
+
+              <!-- Device 2 -->
+              <rect x="254" y="61" width="172" height="36" rx="5" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2" id="w2-dev2-box"/>
+              <text x="264" y="76" fill="var(--muted)" font-family="var(--mono)" font-size="7.5" id="w2-dev2-name">cover.roof_vents</text>
+              <text x="264" y="90" fill="var(--muted)" font-family="var(--mono)" font-size="9.5" font-weight="700" id="w2-dev2-val">CLOSED</text>
+
+              <!-- Device 3 -->
+              <rect x="254" y="106" width="172" height="36" rx="5" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2" id="w2-dev3-box"/>
+              <text x="264" y="121" fill="var(--muted)" font-family="var(--mono)" font-size="7.5" id="w2-dev3-name">switch.barn_lights</text>
+              <text x="264" y="135" fill="var(--muted)" font-family="var(--mono)" font-size="9.5" font-weight="700" id="w2-dev3-val">OFF</text>
+
+              <!-- Bottom Summary -->
+              <rect x="14" y="152" width="412" height="42" rx="6" fill="var(--card)" stroke="var(--hub)"/>
+              <text x="220" y="170" text-anchor="middle" fill="var(--hub)" font-family="var(--mono)" font-size="8.8" font-weight="700" id="w2-foot-top">NO PI · NO INTERNET · FULL MINI-HUB FOR CABIN / RV / OUTBUILDING</text>
+              <text x="220" y="185" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="8.5" id="w2-foot-bot">64 ENTITIES · SCENES · SCRIPTS · input_* HELPERS · 10-YR CFG2 DST TABLE</text>
+            </svg>
+          </div>
+          <div class="sim-log" id="w2-log-right">[FORTH HUB] input_number.heater_setpoint = 52.0 → automation re-evaluated → switch.gh_heater ON (0 recompile)</div>
+        </div>
+      </div>
+
+      <!-- DISCONNECTED CAPABILITY COMPARISON TABLE -->
+      <div class="table-wrap" style="margin-top:2px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Capability When Wi-Fi / Central Hub Is Down</th>
+              <th>Forth Rules (<code>5.2 KB</code> SRAM)</th>
+              <th>Forth Hub (<code>21.4 KB</code> MCU / <code>71 KB</code> Linux)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Fixed local pin rules</strong> (<code>temp &lt; 45°F &rarr; heater ON</code>)</td>
+              <td class="c-ok"><strong>Yes</strong></td>
+              <td class="c-ok"><strong>Yes</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Live user-adjustable setpoints &amp; modes</strong> (<code>input_number</code>, <code>input_boolean</code>, <code>input_select</code>)</td>
+              <td class="c-muted">No — baked into ROM until recompile</td>
+              <td class="c-ok"><strong>Yes</strong> — live helper entities over local AP/LAN, zero recompile</td>
+            </tr>
+            <tr>
+              <td><strong>Multi-device scenes &amp; reusable scripts</strong> (<code>scenes.yaml</code>, <code>scripts.yaml</code>, <code>variables</code>, <code>repeat</code>)</td>
+              <td class="c-muted">No — single-board leaf node only</td>
+              <td class="c-ok"><strong>Yes</strong> — coordinates up to 64 entities across local devices</td>
+            </tr>
+            <tr>
+              <td><strong>True local wall-clock + Daylight Saving Time schedules</strong> (<code>07:30</code> MDT &harr; MST)</td>
+              <td class="c-muted">No — relative <code>delay</code>/<code>for:</code> timers only</td>
+              <td class="c-ok"><strong>Yes</strong> — <code>CFG2</code> 10-year DST table (<code>276 B</code> in Flash, zero TZDB)</td>
+            </tr>
+            <tr>
+              <td><strong>Direct HA-compatible state &amp; service surface</strong></td>
+              <td class="c-muted">No — custom single-device status JSON</td>
+              <td class="c-ok"><strong>Yes</strong> — full HA entity/service model (and REST/WS on <code>forth-ha</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin-top:-4px;">
+        <strong>Honest engineering takeaway:</strong> If you only have one fixed-threshold relay box, <strong>Forth Rules (<code>5.2 KB</code>)</strong> is all you need. <strong>Forth Hub (<code>21.4 KB</code> MCU / <code>71 KB</code> Linux)</strong> earns its keep when an off-grid cabin, RV, boat, workshop, or multi-device outbuilding needs a complete no-Pi hub with live helpers, scenes, scripts, and DST schedules while completely disconnected. (And on a Raspberry Pi with 512 MB+ RAM, full dynamic <strong>Marge Rust</strong> at <code>14–21 MB</code> RSS remains the pragmatic choice.)
       </p>
     </section>
 
@@ -1361,6 +1549,125 @@
 
       setFault('wifi', true);
       requestAnimationFrame(frame);
+    })();
+
+    (function () {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const btns = Array.from(document.querySelectorAll('[data-w2]'));
+      const CASES = {
+        setpoint: {
+          tag: 'OFFLINE CAPABILITY 1 / 4',
+          narr: '<strong>Live Setpoint Change Offline (<code>input_number.heater_setpoint</code>):</strong> Your phone connects to the outbuilding\'s local AP and bumps the heater target from <code>45°F</code> to <code>52°F</code>. <strong>Forth Rules</strong> has thresholds baked in ROM and needs a recompile; <strong>Forth Hub</strong> updates its live <code>input_number</code> entity immediately and fires the heater at <code>48°F</code>.',
+          w1Rule: 'fixed rule: temp < 45°F',
+          w1Title: 'NO LIVE input_number',
+          w1L1: 'Setpoint 45°F is baked in ROM',
+          w1L2: 'Cannot adjust without recompile',
+          w1Foot: 'Heater stays OFF (48°F ≥ 45°F)',
+          w1Log: '[FORTH RULES] Fixed local safety rule works, but changing the 45°F threshold offline requires recompiling the ROM.',
+          w2TopK: 'input_number.heater_setpoint',
+          w2TopV: '45.0°F → 52.0°F (LIVE)',
+          w2BotK: 'FORTH HUB ENGINE (0 YAML)',
+          w2BotV: '48°F < 52°F → heater.turn_on',
+          devs: [
+            { name: 'switch.gh_heater', val: 'ON (target 52°F)', active: true },
+            { name: 'cover.roof_vents', val: 'CLOSED', active: false },
+            { name: 'switch.barn_lights', val: 'OFF', active: false }
+          ],
+          w2Log: '[FORTH HUB] input_number.heater_setpoint = 52.0 → automation re-evaluated → switch.gh_heater ON (0 recompile).'
+        },
+        scene: {
+          tag: 'OFFLINE CAPABILITY 2 / 4',
+          narr: '<strong>Multi-Device Scene Offline (<code>scene.night_lockdown</code>):</strong> One tap fires a compiled <code>scenes.yaml</code> entry across 3 separate outbuilding devices simultaneously — closing roof vents, killing barn lights, and arming the porch flood — with zero Raspberry Pi and zero internet.',
+          w1Rule: 'leaf node: 1 board only',
+          w1Title: 'NO SCENES / NO PEER HUB',
+          w1L1: 'Knows only its own wired pins',
+          w1L2: 'Cannot fan out scenes.yaml',
+          w1Foot: 'Barn lights & roof vents untouched',
+          w1Log: '[FORTH RULES] Leaf MCU only controls its own local GPIO pins; no scene.turn_on or multi-device state table.',
+          w2TopK: 'scene.turn_on (MFB1 OP_CALL_SUB)',
+          w2TopV: 'scene.night_lockdown',
+          w2BotK: 'MULTI-ENTITY FAN-OUT (64 SLOTS)',
+          w2BotV: '3 peer devices updated atomically',
+          devs: [
+            { name: 'cover.roof_vents', val: 'CLOSED ✓', active: true },
+            { name: 'switch.barn_lights', val: 'OFF ✓', active: true },
+            { name: 'switch.porch_flood', val: 'ON (armed) ✓', active: true }
+          ],
+          w2Log: '[FORTH HUB] scene.night_lockdown → cover.roof_vents=closed, switch.barn_lights=off, switch.porch_flood=on.'
+        },
+        dst: {
+          tag: 'OFFLINE CAPABILITY 3 / 4',
+          narr: '<strong>True Local Wall-Clock + DST Offline (<code>CFG2</code> 10-Year Table):</strong> In July (MDT <code>-6h</code>) vs December (MST <code>-7h</code>), <code>vmcore_tick_utc()</code> looks up the exact UTC offset from <code>276 B</code> in Flash (zero TZDB, zero NTP/cloud hub) and fires the <code>07:30</code> misting &amp; grow-light schedule on the exact local minute.',
+          w1Rule: 'timers: relative delay/for only',
+          w1Title: 'NO WALL-CLOCK / NO DST',
+          w1L1: 'No UTC → local TZ offset table',
+          w1L2: 'Drifts 1 hr across spring/fall DST',
+          w1Foot: 'Needs upstream hub for 07:30 local',
+          w1Log: '[FORTH RULES] Supports millisecond delay:/for: holds only; no offline wall-clock or Daylight Saving Time shift.',
+          w2TopK: 'CFG2 10-YR DST TABLE (276 B FLASH)',
+          w2TopV: 'MDT -21600s ↔ MST -25200s',
+          w2BotK: 'vmcore_tick_utc() · 0 B TZDB',
+          w2BotV: '07:30:00 LOCAL → morning_mist',
+          devs: [
+            { name: 'switch.mist_pump', val: 'ON (07:30 local ✓)', active: true },
+            { name: 'light.grow_bench', val: 'ON (07:30 local ✓)', active: true },
+            { name: 'sensor.tz_offset', val: 'MDT/MST exact ✓', active: true }
+          ],
+          w2Log: '[FORTH HUB] vmcore_tz_offset_sec(America/Denver) = -21600s (MDT) / -25200s (MST) → 07:30 local trigger fired.'
+        },
+        script: {
+          tag: 'OFFLINE CAPABILITY 4 / 4',
+          narr: '<strong>Mode Selection + Reusable Script Offline (<code>input_select</code> &rarr; <code>scripts.yaml</code>):</strong> Flip <code>input_select.season</code> to <code>Seedling</code> from your phone; reusable <code>script.climate_sweep</code> (compiled with <code>variables</code> &amp; <code>OP_CALL_SUB</code>) tunes heater, vent, and mister together while completely off-grid.',
+          w1Rule: 'fixed rules only (no modes)',
+          w1Title: 'NO input_select / SCRIPTS',
+          w1L1: 'No runtime mode helper state',
+          w1L2: 'No multi-device parameterized script',
+          w1Foot: 'Cannot switch Seedling/Winter mode',
+          w1Log: '[FORTH RULES] No input_select helper or multi-device climate script; must edit YAML and flash a new ROM.',
+          w2TopK: 'input_select.season',
+          w2TopV: 'Summer → Seedling (LIVE)',
+          w2BotK: 'OP_CALL_SUB · script.climate_sweep',
+          w2BotV: 'variables + branch → 3 actuators',
+          devs: [
+            { name: 'switch.gh_heater', val: 'ON (seedling 68°F)', active: true },
+            { name: 'switch.mist_pump', val: 'ON (humidity pulse)', active: true },
+            { name: 'cover.roof_vents', val: 'CLOSED (hold heat)', active: true }
+          ],
+          w2Log: '[FORTH HUB] input_select.season=Seedling → OP_CALL_SUB script.climate_sweep → heater ON, mist ON, vents CLOSED.'
+        }
+      };
+
+      function setCase(key) {
+        const c = CASES[key] || CASES.setpoint;
+        btns.forEach(b => b.classList.toggle('active', b.dataset.w2 === key));
+        $('w2-narr-text').innerHTML = c.narr;
+        $('w2-narr-tag').textContent = c.tag;
+        $('w1-rule-txt').textContent = c.w1Rule;
+        $('w1-miss-title').textContent = c.w1Title;
+        $('w1-miss-l1').textContent = c.w1L1;
+        $('w1-miss-l2').textContent = c.w1L2;
+        $('w1-miss-foot').textContent = c.w1Foot;
+        $('w2-log-left').textContent = c.w1Log;
+        $('w2-top-k').textContent = c.w2TopK;
+        $('w2-top-v').textContent = c.w2TopV;
+        $('w2-bot-k').textContent = c.w2BotK;
+        $('w2-bot-v').textContent = c.w2BotV;
+        $('w2-log-right').textContent = c.w2Log;
+        c.devs.forEach((d, i) => {
+          const n = i + 1;
+          $('w2-dev' + n + '-name').textContent = d.name;
+          $('w2-dev' + n + '-val').textContent = d.val;
+          $('w2-dev' + n + '-val').setAttribute('fill', d.active ? 'var(--ok)' : 'var(--muted)');
+          $('w2-dev' + n + '-box').setAttribute('stroke', d.active ? 'var(--ok)' : 'var(--border)');
+          $('w2-wire-' + n).setAttribute('stroke', d.active ? 'var(--ok)' : 'var(--muted)');
+          if (d.active) $('w2-wire-' + n).removeAttribute('stroke-dasharray');
+          else $('w2-wire-' + n).setAttribute('stroke-dasharray', '4 3');
+        });
+      }
+
+      btns.forEach(b => b.addEventListener('click', () => setCase(b.dataset.w2)));
+      setCase('setpoint');
     })();
   </script>
 </body>

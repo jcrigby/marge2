@@ -173,8 +173,8 @@
           <span>·</span>
           <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">github.com/jcrigby/marge2</a>
         </div>
-        <h1>290 MB Python → 21 MB Rust → 2 MB Forth Hub → 15 KB MCU VM</h1>
-        <p class="sub">Four measured tiers — separating fat Config Time (Browser WASM / Rust) from Runtime-Only Forth hubs (<code>forth-ha</code>) and bare-metal MCU rule VMs (<code>vm_core.c</code>) running zero-copy <code>MFB1+CFG2</code> bundles.</p>
+        <h1>290 MB Python → 21 MB Rust → Forth Hub → Forth Rules</h1>
+        <p class="sub">Marge uses Forth in <strong>two distinct editions</strong>: <strong>Forth Rules</strong> (a <code>5.2 KB</code> rules engine inside one MCU device) and <strong>Forth Hub</strong> (an alternative Home Assistant runtime in <code>21.4 KB</code> MCU SRAM or <code>2 MB</code> Linux RSS) fed by Config-Time <code>MFB1+CFG2</code> bundles.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <a href="./house/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rust);border-radius:6px;font-size:12px;font-weight:600;color:var(--rust);background:var(--surface);text-decoration:none;">24-Hour 3-House Replay &rarr;</a>
@@ -186,7 +186,7 @@
     </header>
 
     <nav class="tabs" role="tablist">
-      <button data-act="1" class="tab active" type="button">1 · The 4-Tier Footprint</button>
+      <button data-act="1" class="tab active" type="button">1 · Forth Rules vs Forth Hub</button>
       <button data-act="2" class="tab" type="button">2 · Config Time → MFB1+CFG2</button>
       <button data-act="3" class="tab" type="button">3 · Inside One Motion Event</button>
       <button data-act="4" class="tab" type="button">4 · Verified &amp; Silicon-Ready</button>
@@ -194,11 +194,33 @@
 
     <!-- ACT 1 -->
     <section id="act-1" class="act-panel" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Two Forth Editions: <code>Forth Rules</code> vs. <code>Forth Hub</code></h2>
+            <div class="sub">Both compile Home Assistant config at <strong>Config Time</strong> (Browser WASM / Rust) so <strong>zero YAML and zero TZDB</strong> ever run on the device — but they solve two different jobs.</div>
+          </div>
+          <span class="badge">ONE MFB1+CFG2 FORMAT · TWO EDITIONS</span>
+        </div>
+        <div class="grid-2">
+          <div style="border:1px solid var(--forth);border-radius:8px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:6px;">
+            <div class="stat-top"><span class="c-forth" style="font-weight:700">FORTH RULES · RULES ENGINE ONLY</span><span class="mono c-forth">5.2 KB SRAM · 15.1 KB Flash</span></div>
+            <div style="font-size:14px;font-weight:650;">Drop a tiny rule brain into one smart device</div>
+            <div class="sub" style="margin:0;">Forth runs <strong>only</strong> your triggers, conditions, delays, and actions (<code>~0.5–1.1 KB</code> <code>MFB1</code> ROM). Device I/O, sensors, and relays live outside Forth — e.g., an autonomous Lean-To Greenhouse controller on Cortex-M3 or ESP32-C3/C6 (<code>VMCORE_PROFILE_MICRO</code>) that keeps working even when Wi-Fi or your central hub dies.</div>
+          </div>
+          <div style="border:1px solid var(--hub);border-radius:8px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:6px;">
+            <div class="stat-top"><span class="c-hub" style="font-weight:700">FORTH HUB · ALTERNATIVE HA RUNTIME</span><span class="mono c-hub">21.4 KB MCU · 2 MB Linux</span></div>
+            <div style="font-size:14px;font-weight:650;">Replace Home Assistant's runtime on an MCU (or tiny Linux)</div>
+            <div class="sub" style="margin:0;">Forth runs the <strong>whole hub runtime</strong> — entities, scenes, scripts, <code>input_*</code> helpers, pre-normalized MQTT devices, and 10-year DST wall-clock scheduling from a single <code>MFB1+CFG2</code> bundle. Runs bare-metal on an <strong>MCU</strong> (<code>mcu/hub90/</code>, <code>15.2 KB</code> Flash / <code>21.4 KB</code> SRAM, zero-copy Flash ROM) <em>or</em> self-hosted on tiny <strong>Linux</strong> (<code>forth-ha/</code>, <code>71 KB</code> ELF / <code>1.8–2.1 MB</code> RSS, live <code>POST /api/rom</code>).</div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-4">
         <div class="stat-card">
-          <div class="stat-top"><span class="c-ha" style="font-weight:600">1 · Home Assistant</span><span class="mono">Python 3.14</span></div>
+          <div class="stat-top"><span class="c-ha" style="font-weight:600">1 · Home Assistant</span><span class="mono">Python Oracle</span></div>
           <div class="stat-big tabular">290.1 MB <small class="c-muted">RSS</small></div>
-          <div class="stat-meta tabular">806 MB venv · 3.63 s boot · oracle baseline</div>
+          <div class="stat-meta tabular">806 MB venv · 3.63 s boot · reference</div>
         </div>
         <div class="stat-card">
           <div class="stat-top"><span class="c-rust" style="font-weight:600">2 · Marge (Rust)</span><span class="mono">Full Linux Hub</span></div>
@@ -206,14 +228,14 @@
           <div class="stat-meta tabular">18.7 MB ELF · 14 ms boot · 100/103 suite</div>
         </div>
         <div class="stat-card" style="border-color:var(--hub);">
-          <div class="stat-top"><span class="c-hub" style="font-weight:600">3 · forth-ha</span><span class="mono">Self-Hosted Forth Hub</span></div>
-          <div class="stat-big tabular">1.8–2.1 MB <small class="c-ok">150× smaller</small></div>
-          <div class="stat-meta tabular">71 KB ELF · 24–55 ms boot · 0 YAML / 0 TZDB</div>
+          <div class="stat-top"><span class="c-hub" style="font-weight:600">3 · Forth Hub</span><span class="mono">MCU Hub90 / forth-ha</span></div>
+          <div class="stat-big tabular">21.4 KB <small class="c-ok">MCU SRAM</small></div>
+          <div class="stat-meta tabular">15.2 KB RV32 Flash (or 71 KB / 2 MB Linux)</div>
         </div>
         <div class="stat-card" style="border-color:var(--forth);">
-          <div class="stat-top"><span class="c-forth" style="font-weight:600">4 · vm_core.c</span><span class="mono">Bare-Metal MCU</span></div>
-          <div class="stat-big tabular">5.2–21.4 KB <small class="c-ok">SRAM</small></div>
-          <div class="stat-meta tabular">15.5 KB Flash · &lt;1 ms boot · 0.5–2.8 KB ROM</div>
+          <div class="stat-top"><span class="c-forth" style="font-weight:600">4 · Forth Rules</span><span class="mono">MCU Edge Node</span></div>
+          <div class="stat-big tabular">5.2 KB <small class="c-ok">MCU SRAM</small></div>
+          <div class="stat-meta tabular">15.1 KB RV32 Flash · &lt;1 ms boot · 1.1 KB ROM</div>
         </div>
       </div>
 
