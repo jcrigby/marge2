@@ -1,0 +1,157 @@
+# Declarative split-projection hints for official oracle/scenarios/*.yaml.
+#
+# Kept strictly OUTSIDE oracle/ so the upstream 103-scenario Home Assistant
+# oracle remains 100% untouched. Any scenario NOT listed here is classified
+# mechanically by tools/split-oracle/split_oracle.py:
+#   - No mid-run discovery mutation/delete/bad-payload and no config rewrite/reload
+#     -> automatic `split` (Config Time compiles YAML + static discovery into MFB1+CFG2;
+#        Runtime Only executes MARGE_BUNDLE with 0 YAML files on device).
+#   - Ambiguous/dynamic scenario without a hint -> flagged loudly as NEEDS_HINT.
+#
+# Supported modes:
+#   - config_time_only    : scenario's subject is Config-Time Discovery schema/naming/corpus
+#   - split               : Config Time compiles YAML+devices -> Runtime Only runs MARGE_BUNDLE
+#   - split_with_rom_swap : mid-run config+reload projects to Config-Time recompile + POST /api/rom
+#   - dynamic_out_of_scope: explicitly tests live-broker discovery mutation or live YAML reload quirks
+
+scenarios:
+  # --- Config-Time Discovery Schema, Naming & Corpus Tests ---
+  mqtt_discovery_names:
+    mode: config_time_only
+    reason: Tests 47 MQTT Discovery entity_id/friendly_name/device naming rules (Config-Time normalizer).
+  mqtt_discovery_topic_characters:
+    mode: config_time_only
+    reason: Tests MQTT Discovery topic character validation and rejection (Config-Time parser).
+  mqtt_entity_ids_and_units:
+    mode: config_time_only
+    reason: Tests MQTT Discovery default_entity_id, object_id, and unit derivation (Config-Time normalizer).
+  mqtt_non_ascii_names:
+    mode: config_time_only
+    reason: Tests UTF-8 slugification of non-ASCII MQTT Discovery names (Config-Time normalizer).
+  mqtt_unused_discovery_fields:
+    mode: config_time_only
+    reason: Tests ignoring unsupported/unused MQTT Discovery keys at Config Time.
+  mqtt_zigbee2mqtt_corpus:
+    mode: config_time_only
+    reason: Tests normalizing real Zigbee2MQTT 2.14.4 discovery payloads at Config Time.
+  mqtt_extreme_values:
+    mode: config_time_only
+    reason: Tests extreme numeric/string discovery config bounds at Config Time.
+  gap_non_ascii_names:
+    mode: config_time_only
+    reason: Tests UTF-8 Latin-1 transliteration during Config-Time Discovery slugification.
+
+  # --- Clean Split Scenarios with One Config-Time Validation Step ---
+  mqtt_switch:
+    mode: split
+    expect_rejected_discovery: [discover_no_command_topic]
+    reason: Hoists valid switches to CFG2; verifies missing command_topic is rejected at Config Time.
+
+  # --- Reload-as-ROM-Swap Scenarios (Config Time recompiles -> POST /api/rom) ---
+  input_boolean:
+    mode: split_with_rom_swap
+    reason: Initial helpers + automation compiled into CFG2; reload projects to POST /api/rom.
+  input_number:
+    mode: split_with_rom_swap
+    reason: Initial helpers compiled into CFG2; reload projects to POST /api/rom.
+  input_select:
+    mode: split_with_rom_swap
+    reason: Initial helpers compiled into CFG2; reload projects to POST /api/rom.
+  input_text:
+    mode: split_with_rom_swap
+    reason: Initial helpers compiled into CFG2; reload projects to POST /api/rom.
+  input_datetime:
+    mode: split_with_rom_swap
+    reason: Initial helpers compiled into CFG2; reload projects to POST /api/rom.
+  scene_basic:
+    mode: split_with_rom_swap
+    reason: Scenes + devices compiled into MFB1+CFG2; scene reload projects to POST /api/rom.
+  script_reload:
+    mode: split_with_rom_swap
+    reason: Scripts compiled into MFB1; script.reload projects to POST /api/rom.
+  automation_reload:
+    mode: split_with_rom_swap
+    reason: Automations compiled into MFB1; automation.reload projects to POST /api/rom.
+  automation_time:
+    mode: split_with_rom_swap
+    reason: Time triggers compiled into MFB1; mid-run automation load projects to POST /api/rom.
+  automation_time_reload:
+    mode: split_with_rom_swap
+    reason: Time trigger updates project to Config-Time recompile + POST /api/rom.
+  automation_time_zone:
+    mode: split_with_rom_swap
+    reason: IANA timezone DST transitions pre-compiled into CFG2; automations swapped via POST /api/rom.
+  automation_wait_for_trigger:
+    mode: split_with_rom_swap
+    reason: wait_for_trigger automations compiled into MFB1; reload projects to POST /api/rom.
+  automation_event_data_time_pattern:
+    mode: split_with_rom_swap
+    reason: Mid-run automation config compiled at Config Time and loaded via POST /api/rom.
+  automation_spellings:
+    mode: split_with_rom_swap
+    reason: Alternate HA YAML spellings normalized at Config Time; reload projects to POST /api/rom.
+  restart_config_changed:
+    mode: split_with_rom_swap
+    reason: Config change before restart compiles bundle_v2.mfb for the restarted Runtime-Only target.
+  restart_timers:
+    mode: split_with_rom_swap
+    reason: Automation load before restart projects to POST /api/rom + persisted bundle.
+
+  # --- Dynamic Live-Discovery / Live-YAML-Reload Protocol Scenarios (Out of Scope for Static Runtime) ---
+  mqtt_availability:
+    mode: dynamic_out_of_scope
+    reason: Tests mid-run MQTT Discovery deletion and multi-topic availability_mode rediscovery.
+  mqtt_button:
+    mode: dynamic_out_of_scope
+    reason: Tests mid-run MQTT Discovery re-publication updating button payload_press in place.
+  mqtt_force_update:
+    mode: dynamic_out_of_scope
+    reason: Tests mid-run MQTT Discovery toggling force_update and deleting entities over MQTT.
+  mqtt_rediscovery_color_modes:
+    mode: dynamic_out_of_scope
+    reason: Tests live MQTT rediscovery mutating light color_modes schema in place.
+  mqtt_sensors:
+    mode: dynamic_out_of_scope
+    reason: Tests malformed live MQTT discovery JSON and empty-payload live entity deletion over MQTT.
+  mqtt_zigbee2mqtt:
+    mode: dynamic_out_of_scope
+    reason: Tests live MQTT rediscovery and empty-payload removal of Z2M multi-entity devices.
+  automation_concurrent_runs:
+    mode: dynamic_out_of_scope
+    reason: Deletes and re-discovers MQTT entities over the broker mid-run.
+  automation_delay_reload:
+    mode: dynamic_out_of_scope
+    reason: Tests HA differential YAML reload preserving an untouched automation's active delay.
+  automation_ids:
+    mode: dynamic_out_of_scope
+    reason: Tests live automation.reload ID matching semantics on raw YAML files.
+  automation_reload_empty_file:
+    mode: dynamic_out_of_scope
+    reason: Tests HA live YAML reload behavior when automations.yaml is truncated to empty on disk.
+  automation_state_for:
+    mode: dynamic_out_of_scope
+    reason: Deletes MQTT discovery topics mid-run to test hold cancellation on entity removal.
+  automation_state_for_reload:
+    mode: dynamic_out_of_scope
+    reason: "Tests HA differential YAML reload preserving untouched `for:` hold timers."
+  automation_trigger_on_removal:
+    mode: dynamic_out_of_scope
+    reason: Specifically tests firing state triggers when an MQTT discovery topic is deleted live.
+  automation_trigger_variable:
+    mode: dynamic_out_of_scope
+    reason: Tests live MQTT discovery deletion + dynamic Jinja trigger.* object variables.
+  restart_deleted_entity_id:
+    mode: dynamic_out_of_scope
+    reason: Tests live MQTT entity registry deletion across restarts.
+  restart_killed:
+    mode: dynamic_out_of_scope
+    reason: Re-publishes MQTT discovery across SIGKILL crash recovery.
+  restart_lights_off:
+    mode: dynamic_out_of_scope
+    reason: Re-publishes MQTT light discovery across restarts.
+  restart_mqtt_entities:
+    mode: dynamic_out_of_scope
+    reason: Re-publishes 16 MQTT discovery entities across restarts to test live registry restore.
+  restart_registry_restored:
+    mode: dynamic_out_of_scope
+    reason: Tests live MQTT discovery + deletion + registry restore across restarts.

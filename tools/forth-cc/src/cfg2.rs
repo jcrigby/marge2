@@ -26,7 +26,7 @@ use serde_json::Value;
 pub const MFB_FLAG_CFG2: u32 = 0x0000_0002;
 pub const CFG2_MAGIC: &[u8; 4] = b"CFG2";
 pub const CFG2_HEADER_LEN: usize = 12;
-pub const CFG2_DEVICE_LEN: usize = 36;
+pub const CFG2_DEVICE_LEN: usize = 42;
 pub const CFG2_HELPER_LEN: usize = 28;
 pub const CFG2_DST_LEN: usize = 12;
 
@@ -36,6 +36,7 @@ pub const DEV_FLAG_HAS_AVAIL: u8 = 0x04;
 pub const DEV_FLAG_NUMERIC: u8 = 0x08;
 pub const DEV_FLAG_LIGHT_JSON: u8 = 0x10;
 pub const DEV_FLAG_HAS_SCALE: u8 = 0x20;
+pub const DEV_FLAG_DATE_CLS: u8 = 0x40;
 
 pub const HLP_KIND_BOOLEAN: u8 = 1;
 pub const HLP_KIND_NUMBER: u8 = 2;
@@ -69,6 +70,9 @@ pub struct CompiledDevice {
     pub scale_den: i16,
     pub offset_milli: i32,
     pub qos: u8,
+    pub attrs_json_str: u16,
+    pub state_on_str: u16,
+    pub state_off_str: u16,
 }
 
 #[derive(Clone, Debug)]
@@ -149,6 +153,9 @@ impl CompiledBundle {
             out.extend_from_slice(&d.offset_milli.to_le_bytes());
             out.push(d.qos);
             out.push(0u8);
+            out.extend_from_slice(&d.attrs_json_str.to_le_bytes());
+            out.extend_from_slice(&d.state_on_str.to_le_bytes());
+            out.extend_from_slice(&d.state_off_str.to_le_bytes());
         }
 
         for h in &self.helpers {
@@ -344,6 +351,9 @@ where
                 continue;
             }
         };
+        if norm.get("enabled_by_default").and_then(Value::as_bool) == Some(false) {
+            continue;
+        }
 
         let str_field = |k: &str| -> Option<String> {
             norm.get(k).and_then(Value::as_str).map(str::to_string)
@@ -373,25 +383,65 @@ where
         }
 
         // Exact HA entity_id derivation (default_entity_id > object_id > has_entity_name+name > name > device.name > topic object_id)
+        let slug_or_unknown = |raw: &str| -> String {
+            let s = slugify(raw);
+            if s.is_empty() { "unknown".to_string() } else { s }
+        };
         let base_eid = if let Some(def_eid) = str_field("default_entity_id") {
-            if def_eid.contains('.') {
-                def_eid
+            let def_low = def_eid.to_lowercase();
+            if let Some((d, o)) = def_low.split_once('.') {
+                format!("{d}.{}", slug_or_unknown(o))
             } else {
-                format!("{}.{}", dkey.component, slugify(&def_eid))
+                format!("{}.{}", dkey.component, slug_or_unknown(&def_eid))
             }
         } else if let Some(oid) = str_field("object_id") {
-            format!("{}.{}", dkey.component, slugify(&oid))
+            format!("{}.{}", dkey.component, slug_or_unknown(&oid))
         } else if let Some(n) = &ent_name {
             if has_entity_name && let Some(dn) = &dev_name {
-                format!("{}.{}_{}", dkey.component, slugify(dn), slugify(n))
+                let joined = format!("{dn} {n}");
+                format!("{}.{}", dkey.component, slug_or_unknown(&joined))
             } else {
-                format!("{}.{}", dkey.component, slugify(n))
+                format!("{}.{}", dkey.component, slug_or_unknown(n))
             }
         } else if let Some(dn) = &dev_name {
-            format!("{}.{}", dkey.component, slugify(dn))
+            format!("{}.{}", dkey.component, slug_or_unknown(dn))
         } else {
-            format!("{}.{}", dkey.component, slugify(&dkey.object_id))
+            format!("{}.{}", dkey.component, slug_or_unknown(&dkey.object_id))
         };
+
+        let Some((_, obj_part)) = base_eid.split_once('.') else {
+            warnings.push(format!("device #{}: invalid entity_id `{base_eid}`", idx + 1));
+            continue;
+        };
+        if obj_part.is_empty()
+            || !obj_part
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        {
+            warnings.push(format!("device #{}: invalid entity_id `{base_eid}`", idx + 1));
+            continue;
+        }
+
+        let state_topic = if dom == 10 {
+            str_field("mode_state_topic").or_else(|| str_field("state_topic"))
+        } else {
+            str_field("state_topic")
+        };
+        let cmd_topic = if dom == 10 {
+            str_field("mode_command_topic").or_else(|| str_field("command_topic"))
+        } else {
+            str_field("command_topic")
+        };
+
+        // Enforce HA required topic rules per MQTT domain
+        if matches!(dom, 1 | 2) && state_topic.is_none() {
+            warnings.push(format!("device #{}: `{}` missing required `state_topic`", idx + 1, dkey.component));
+            continue;
+        }
+        if matches!(dom, 3 | 4 | 5 | 6 | 7 | 8) && cmd_topic.is_none() {
+            warnings.push(format!("device #{}: `{}` missing required `command_topic`", idx + 1, dkey.component));
+            continue;
+        }
 
         let mut eid = base_eid.clone();
         if used_eids.contains(&eid) {
@@ -404,17 +454,6 @@ where
             }
         }
         used_eids.insert(eid.clone());
-
-        let state_topic = if dom == 10 {
-            str_field("mode_state_topic").or_else(|| str_field("state_topic"))
-        } else {
-            str_field("state_topic")
-        };
-        let cmd_topic = if dom == 10 {
-            str_field("mode_command_topic").or_else(|| str_field("command_topic"))
-        } else {
-            str_field("command_topic")
-        };
         let avail_topic = str_field("availability_topic").or_else(|| {
             norm.get("availability")
                 .and_then(Value::as_array)
@@ -438,8 +477,12 @@ where
         if avail_topic.is_some() {
             flags |= DEV_FLAG_HAS_AVAIL;
         }
-        if dom == 1 && (str_field("unit_of_measurement").is_some() || str_field("state_class").is_some()) {
+        let state_class = str_field("state_class");
+        if dom == 1 && (str_field("unit_of_measurement").is_some() || state_class.is_some()) {
             flags |= DEV_FLAG_NUMERIC;
+        }
+        if dom == 1 && dev_class.as_deref() == Some("date") {
+            flags |= DEV_FLAG_DATE_CLS;
         }
         if dom == 4 && str_field("schema").as_deref() == Some("json") {
             flags |= DEV_FLAG_LIGHT_JSON;
@@ -457,15 +500,45 @@ where
         } else {
             str_field("payload_off").unwrap_or_else(|| "OFF".to_string())
         };
+        let is_tpl_light = dom == 4 && str_field("schema").as_deref() == Some("template");
+        let state_on = str_field("state_on").unwrap_or_else(|| {
+            if is_tpl_light { "on".to_string() } else { payload_on.clone() }
+        });
+        let state_off = str_field("state_off").unwrap_or_else(|| {
+            if is_tpl_light { "off".to_string() } else { payload_off.clone() }
+        });
         let avail_on = str_field("payload_available").unwrap_or_else(|| "online".to_string());
         let avail_off =
             str_field("payload_not_available").unwrap_or_else(|| "offline".to_string());
 
-        let tpl_path = str_field("value_template")
-            .or_else(|| str_field("state_template"))
-            .and_then(|t| extract_value_template_path(&t));
+        // Extract simple dot path when clean (allowing plain `| float`), otherwise preserve full value_template
+        let raw_tpl = str_field("value_template").or_else(|| str_field("state_template"));
+        let tpl_path = raw_tpl.as_deref().and_then(|t| {
+            let inner = t.trim().strip_prefix("{{").and_then(|s| s.strip_suffix("}}")).map(str::trim);
+            if let Some(inn) = inner
+                && !inn.contains(" if ")
+                && !inn.contains('[')
+                && !inn.contains("==")
+                && !inn.contains("!=")
+            {
+                let mut parts = inn.split('|').map(str::trim);
+                let _head = parts.next();
+                let simple_filters = parts.all(|f| f == "float");
+                if simple_filters
+                    && let Some(p) = extract_value_template_path(t)
+                {
+                    return Some(p);
+                }
+            }
+            Some(t.to_string())
+        });
 
-        let friendly_name = ent_name.or(dev_name);
+        let friendly_name = match (&ent_name, &dev_name) {
+            (Some(n), Some(dn)) if has_entity_name => Some(format!("{dn} {n}")),
+            (Some(n), _) => Some(n.clone()),
+            (None, Some(dn)) => Some(dn.clone()),
+            (None, None) => None,
+        };
         let raw_unit = str_field("unit_of_measurement");
         let target_unit = obj.get("target_unit").and_then(Value::as_str);
         let (scale_num, scale_den, offset_milli, has_scale) = raw_unit
@@ -486,6 +559,97 @@ where
             .map(|q| q.min(1) as u8)
             .unwrap_or(0);
 
+        // Pre-build canonical HA static entity attributes JSON at Config Time!
+        let mut attrs = serde_json::Map::new();
+        if let Some(sc) = &state_class {
+            attrs.insert("state_class".into(), Value::String(sc.clone()));
+        }
+        if let Some(u) = &final_unit {
+            attrs.insert("unit_of_measurement".into(), Value::String(u.clone()));
+        }
+        if let Some(dc) = &dev_class {
+            attrs.insert("device_class".into(), Value::String(dc.clone()));
+        }
+        if let Some(ic) = str_field("icon") {
+            attrs.insert("icon".into(), Value::String(ic));
+        }
+        if is_opt && matches!(dom, 3 | 4 | 5 | 6 | 8 | 9) {
+            attrs.insert("assumed_state".into(), Value::Bool(true));
+        }
+        match dom {
+            4 => {
+                // light
+                let has_bri = norm.get("brightness").and_then(Value::as_bool).unwrap_or(false)
+                    || norm.contains_key("brightness_command_topic");
+                let modes = if has_bri {
+                    vec![Value::String("brightness".into())]
+                } else {
+                    vec![Value::String("onoff".into())]
+                };
+                attrs.insert("supported_color_modes".into(), Value::Array(modes));
+                attrs.insert("color_mode".into(), Value::Null);
+                if has_bri {
+                    attrs.insert("brightness".into(), Value::Null);
+                }
+                let feat: u64 = if is_tpl_light { 40 } else { 0 };
+                attrs.insert("supported_features".into(), Value::Number(feat.into()));
+            }
+            5 => {
+                // number
+                let min_v = norm.get("min").and_then(Value::as_f64).unwrap_or(0.0);
+                let max_v = norm.get("max").and_then(Value::as_f64).unwrap_or(100.0);
+                let step_v = norm.get("step").and_then(Value::as_f64).unwrap_or(1.0);
+                let mode_s = str_field("mode").unwrap_or_else(|| "auto".into());
+                if let Some(n) = serde_json::Number::from_f64(min_v) {
+                    attrs.insert("min".into(), Value::Number(n));
+                }
+                if let Some(n) = serde_json::Number::from_f64(max_v) {
+                    attrs.insert("max".into(), Value::Number(n));
+                }
+                if let Some(n) = serde_json::Number::from_f64(step_v) {
+                    attrs.insert("step".into(), Value::Number(n));
+                }
+                attrs.insert("mode".into(), Value::String(mode_s));
+            }
+            6 => {
+                // select
+                if let Some(opts) = norm.get("options").and_then(Value::as_array) {
+                    attrs.insert("options".into(), Value::Array(opts.clone()));
+                }
+            }
+            8 => {
+                // fan
+                let mut feat: u64 = 48; // TURN_ON(32) | TURN_OFF(16)
+                if norm.contains_key("percentage_command_topic") {
+                    feat |= 1;
+                    attrs.insert("percentage".into(), Value::Null);
+                    let rng = norm.get("speed_range_max").and_then(Value::as_f64).unwrap_or(100.0);
+                    let step = 100.0 / rng.max(1.0);
+                    if let Some(n) = serde_json::Number::from_f64(step) {
+                        attrs.insert("percentage_step".into(), Value::Number(n));
+                    }
+                }
+                attrs.insert("supported_features".into(), Value::Number(feat.into()));
+            }
+            9 => {
+                // cover
+                let mut feat: u64 = 0;
+                if cmd_topic.is_some() {
+                    feat |= 1 | 2 | 8; // OPEN(1) | CLOSE(2) | STOP(8) = 11
+                }
+                if norm.contains_key("set_position_topic") {
+                    feat |= 4;
+                }
+                attrs.insert("is_closed".into(), Value::Null);
+                attrs.insert("supported_features".into(), Value::Number(feat.into()));
+            }
+            _ => {}
+        }
+        if let Some(fnm) = &friendly_name {
+            attrs.insert("friendly_name".into(), Value::String(fnm.clone()));
+        }
+        let attrs_json = Value::Object(attrs).to_string();
+
         let entity_id_str = intern(&eid);
         let state_topic_str = opt_intern(&mut intern, state_topic.as_deref());
         let cmd_topic_str = opt_intern(&mut intern, cmd_topic.as_deref());
@@ -498,6 +662,9 @@ where
         let friendly_name_str = opt_intern(&mut intern, friendly_name.as_deref());
         let unit_str = opt_intern(&mut intern, final_unit.as_deref());
         let dev_class_str = opt_intern(&mut intern, dev_class.as_deref());
+        let attrs_json_str = intern(&attrs_json);
+        let state_on_str = intern(&state_on);
+        let state_off_str = intern(&state_off);
 
         bundle.devices.push(CompiledDevice {
             entity_id_str,
@@ -518,6 +685,9 @@ where
             scale_den,
             offset_milli,
             qos,
+            attrs_json_str,
+            state_on_str,
+            state_off_str,
         });
         bundle.device_eids.push(eid);
     }

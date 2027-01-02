@@ -1195,8 +1195,8 @@ bool vmcore_validate_rom(const uint8_t *rom, uint32_t rom_len) {
             uint8_t  dom   = c[p + 2];
             int16_t  sden  = mc_rd_i16(c + p + 28);
             if (eid_s >= n_strings || dom < 1u || dom > 10u || sden == 0) return false;
-            static const uint8_t str_offs[11] = {4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24};
-            for (uint32_t k = 0; k < 11u; k++) {
+            static const uint8_t str_offs[14] = {4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 36, 38, 40};
+            for (uint32_t k = 0; k < 14u; k++) {
                 uint16_t si = mc_rd_u16(c + p + str_offs[k]);
                 if (si != NO_STR && si >= n_strings) return false;
             }
@@ -1599,6 +1599,9 @@ bool vmcore_get_device(const MargeCore *vm, uint16_t idx, VmCoreDevice *out) {
     out->scale_den     = mc_rd_i16(p + 28);
     out->offset_milli  = mc_rd_i32(p + 30);
     out->qos           = p[34];
+    out->attrs_json    = vmcore_str(vm, mc_rd_u16(p + 36));
+    out->state_on      = vmcore_str(vm, mc_rd_u16(p + 38));
+    out->state_off     = vmcore_str(vm, mc_rd_u16(p + 40));
     return true;
 }
 

@@ -25,7 +25,7 @@
 /* ---- CFG2 optional Config-Time Runtime Bundle trailer ---- */
 #define CFG2_MAGIC       "CFG2"
 #define CFG2_HEADER_LEN  12u
-#define CFG2_DEVICE_LEN  36u
+#define CFG2_DEVICE_LEN  42u
 #define CFG2_HELPER_LEN  28u
 #define CFG2_DST_LEN     12u
 
@@ -35,6 +35,7 @@
 #define CFG2_DEV_FLAG_NUMERIC    0x08u
 #define CFG2_DEV_FLAG_LIGHT_JSON 0x10u
 #define CFG2_DEV_FLAG_HAS_SCALE  0x20u
+#define CFG2_DEV_FLAG_DATE_CLS   0x40u
 
 #define CFG2_HLP_KIND_BOOLEAN    1u
 #define CFG2_HLP_KIND_NUMBER     2u

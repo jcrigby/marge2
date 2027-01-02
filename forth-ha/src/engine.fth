@@ -210,7 +210,8 @@ VARIABLE C2-FIRST
   DUP 2 AND 0<> IF C2-FLG @ DF-RETAIN-CMD OR C2-FLG ! THEN
   DUP 4 AND 0<> IF C2-FLG @ DF-HAS-AVAIL OR C2-FLG ! THEN
   DUP 8 AND 0<> IF C2-FLG @ DF-NUM-SENSOR OR C2-FLG ! THEN
-  16 AND 0<> IF C2-FLG @ DF-LIGHT-JSON OR C2-FLG ! THEN
+  DUP 16 AND 0<> IF C2-FLG @ DF-LIGHT-JSON OR C2-FLG ! THEN
+  64 AND 0<> IF C2-FLG @ DF-DATE-CLS OR C2-FLG ! THEN
   C2-FLG @ DF-HAS-AVAIL AND 0= IF C2-FLG @ DF-IS-AVAIL OR C2-FLG ! THEN
   C2-FLG @ C2-MD @ MD-FLG!
 
@@ -218,47 +219,41 @@ VARIABLE C2-FIRST
   C2-P @ 4 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-STOP! ELSE 2DROP THEN
   C2-P @ 6 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-CTOP! ELSE 2DROP THEN
   C2-P @ 8 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-ATOP! ELSE 2DROP THEN
-  C2-P @ 10 + ROM-U16 ROM-STR DUP 0> IF
-    2DUP C2-MD @ MD-PON! C2-MD @ MD-STON!
-  ELSE 2DROP THEN
-  C2-P @ 12 + ROM-U16 ROM-STR DUP 0> IF
-    2DUP C2-MD @ MD-POFF! C2-MD @ MD-STOFF!
-  ELSE 2DROP THEN
+  C2-P @ 10 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-PON! ELSE 2DROP THEN
+  C2-P @ 12 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-POFF! ELSE 2DROP THEN
+  C2-DOM @ DOM-COVER = IF
+    C2-P @ 10 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-POPEN! ELSE 2DROP THEN
+    C2-P @ 12 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-PCLS! ELSE 2DROP THEN
+    S" STOP" C2-MD @ MD-PSTOP!
+  THEN
+  C2-P @ 38 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-STON! ELSE 2DROP THEN
+  C2-P @ 40 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-STOFF! ELSE 2DROP THEN
   C2-P @ 14 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-PAV! ELSE 2DROP THEN
   C2-P @ 16 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-PNAV! ELSE 2DROP THEN
 
-  \ Pre-extracted value_template JSON path -> direct {{ value_json.<path> }}
+  \ Pre-extracted value_template (bare dot path OR verbatim {{ ... }})
   C2-P @ 18 + ROM-U16 ROM-STR DUP 0> IF
-    SB-TMP3 SB-RESET
-    S" {{ value_json." SB-TMP3 SB-S
-    SB-TMP3 SB-S
-    S"  }}" SB-TMP3 SB-S
-    SB-TMP3 SB-STR C2-MD @ MD-VTPL!
+    2DUP S" {{" PREFIX? IF
+      C2-MD @ MD-VTPL!
+    ELSE
+      SB-TMP3 SB-RESET
+      S" {{ value_json." SB-TMP3 SB-S
+      SB-TMP3 SB-S
+      S"  }}" SB-TMP3 SB-S
+      SB-TMP3 SB-STR C2-MD @ MD-VTPL!
+    THEN
   ELSE 2DROP THEN
 
-  \ Build entity attributes JSON (friendly_name, unit_of_measurement, device_class)
-  SB-TMP2 SB-RESET S" {" SB-TMP2 SB-S  TRUE C2-FIRST !
-  C2-DOM @ DOM-LIGHT = IF
-    C2-ATTR-COMMA
-    S" supported_color_modes" SB-TMP2 SB-JSTR [CHAR] : SB-TMP2 SB-C
-    [CHAR] [ SB-TMP2 SB-C
-    C2-FLG @ DF-LIGHT-JSON AND 0<> IF S" brightness" ELSE S" onoff" THEN SB-TMP2 SB-JSTR
-    [CHAR] ] SB-TMP2 SB-C
+  \ Pre-built canonical HA entity attributes JSON straight from Config Time!
+  C2-P @ 36 + ROM-U16 ROM-STR DUP 0> IF
+    C2-MD @ MD-ATTRS!
+  ELSE
+    2DROP S" {}" C2-MD @ MD-ATTRS!
   THEN
-  C2-P @ 20 + ROM-U16 ROM-STR DUP 0> IF
-    C2-ATTR-COMMA S" friendly_name" 2SWAP SB-TMP2 SB-KV-STR
-  ELSE 2DROP THEN
-  C2-P @ 22 + ROM-U16 ROM-STR DUP 0> IF
-    C2-ATTR-COMMA S" unit_of_measurement" 2SWAP SB-TMP2 SB-KV-STR
-  ELSE 2DROP THEN
-  C2-P @ 24 + ROM-U16 ROM-STR DUP 0> IF
-    C2-ATTR-COMMA S" device_class" 2SWAP SB-TMP2 SB-KV-STR
-  ELSE 2DROP THEN
-  S" }" SB-TMP2 SB-S
-  SB-TMP2 SB-STR C2-MD @ MD-ATTRS!
 
-  \ Seed entity only if not already present (preserves live states across POST /api/rom!)
-  C2-MD @ MD-EID ENT-FIND 0< IF
+  \ Seed entity if not present; on restart, HA restores optimistic switch unknown -> off
+  C2-MD @ MD-EID ENT-FIND DUP 0< IF
+    DROP
     ES-RESET-CTX
     LR-BOOT? @ ES-SILENT !
     C2-MD @ MD-EID ES-ID-L ! ES-ID-A !
@@ -266,6 +261,23 @@ VARIABLE C2-FIRST
     ES-ST-L ! ES-ST-A !
     C2-MD @ MD-ATTRS ES-AT-L ! ES-AT-A !
     ENT-COMMIT DROP DROP DROP
+  ELSE
+    DUP ENT-REST@ IF
+      FALSE OVER ENT-REST!
+      C2-FLG @ DF-OPTIMISTIC AND 0<> C2-DOM @ DOM-SWITCH = AND IF
+        DUP ENT-ST-GET S" unknown" STR= IF
+          DROP
+          ES-RESET-CTX
+          LR-BOOT? @ ES-SILENT !
+          C2-MD @ MD-EID ES-ID-L ! ES-ID-A !
+          S" off" ES-ST-L ! ES-ST-A !
+          C2-MD @ MD-ATTRS ES-AT-L ! ES-AT-A !
+          ENT-COMMIT DROP DROP DROP
+          EXIT
+        THEN
+      THEN
+    THEN
+    DROP
   THEN ;
 
 : C2-LOAD-ONE-HELPER ( ptr -- )
@@ -281,9 +293,11 @@ VARIABLE C2-FIRST
     S" editable" FALSE SB-TMP2 SB-KV-BOOL
   ELSE C2-KIND @ 2 = IF  \ input_number
     C2-HFLG @ 1 AND 0<> IF
-      S" initial" C2-P @ 8 + ROM-U16 ROM-STR SB-TMP2 SB-KV-RAW [CHAR] , SB-TMP2 SB-C
+      S" initial" C2-P @ 8 + ROM-U16 ROM-STR SB-TMP2 SB-KV-RAW
+    ELSE
+      S" initial" S" null" SB-TMP2 SB-KV-RAW
     THEN
-    S" editable" FALSE SB-TMP2 SB-KV-BOOL
+    [CHAR] , SB-TMP2 SB-C S" editable" FALSE SB-TMP2 SB-KV-BOOL
     [CHAR] , SB-TMP2 SB-C S" min" C2-P @ 16 + ROM-I32 TRUE C2-NUM-BUF 63 SYS-F64-FMT C2-NUM-BUF SWAP SB-TMP2 SB-KV-RAW
     [CHAR] , SB-TMP2 SB-C S" max" C2-P @ 20 + ROM-I32 TRUE C2-NUM-BUF 63 SYS-F64-FMT C2-NUM-BUF SWAP SB-TMP2 SB-KV-RAW
     [CHAR] , SB-TMP2 SB-C S" step" C2-P @ 24 + ROM-I32 TRUE C2-NUM-BUF 63 SYS-F64-FMT C2-NUM-BUF SWAP SB-TMP2 SB-KV-RAW
@@ -346,14 +360,14 @@ VARIABLE C2-FIRST
   ENG-ROM C2-OFF @ + 8 + ROM-U16 C2-NZ !
   C2-NZ @ ENG-MAX-DST > IF FALSE EXIT THEN
   \ Verify total CFG2 byte length fits inside ENG-ROM-LEN
-  12 C2-ND @ 36 * + C2-NH @ 28 * + C2-NZ @ 12 * +
+  12 C2-ND @ 42 * + C2-NH @ 28 * + C2-NZ @ 12 * +
   C2-OFF @ + ENG-ROM-LEN @ > IF FALSE EXIT THEN
 
   \ Load pre-normalized MQTT devices
   ENG-ROM C2-OFF @ + 12 +
   C2-ND @ 0 ?DO
     DUP C2-LOAD-ONE-DEV
-    36 +
+    42 +
   LOOP
 
   \ Load pre-validated input_* helpers

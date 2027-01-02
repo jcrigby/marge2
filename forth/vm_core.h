@@ -241,6 +241,9 @@ typedef struct {
     int16_t     scale_den;
     int32_t     offset_milli;
     uint8_t     qos;
+    const char *attrs_json;
+    const char *state_on;
+    const char *state_off;
 } VmCoreDevice;
 
 typedef struct {

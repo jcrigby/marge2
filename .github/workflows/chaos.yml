@@ -58,6 +58,18 @@ jobs:
       - name: Verify Config-Time vs. Runtime-Only Split (3-way live HA 2026.12.2 + Rust + Runtime-Only forth-ha ASan)
         run: |
           MARGE_BIN="$PWD/target/release/marge" uv --directory oracle run python ../tools/chaos/verify_split_oracle.py
+      - name: Verify On-the-Fly Split Oracle (0 NEEDS_HINT across 100 scenarios + 25/25 ASan+UBSan exact golden parity)
+        run: |
+          uv --directory oracle run python ../tools/split-oracle/split_oracle.py --config-only -j 8
+          uv --directory oracle run python ../tools/split-oracle/split_oracle.py -j 4 --require-pass \
+            --forth-bin "$PWD/forth-ha/forth-ha-asan" \
+            automation_calls_automation automation_delay automation_motion_light \
+            gap_button gap_cover gap_date_sensor gap_fan gap_light_template_schema gap_non_ascii_names \
+            mqtt_discovery_topic_characters mqtt_extreme_values mqtt_non_ascii_names \
+            mqtt_number mqtt_select mqtt_sensor_energy_unit mqtt_switch \
+            mqtt_template_comparison mqtt_template_default mqtt_template_indexing mqtt_template_is_defined \
+            mqtt_unused_discovery_fields mqtt_zigbee2mqtt_corpus \
+            restart_delay_pending restart_scripts states_api
       - name: Run 3-Way Differential Chaos Monkey (ASan + UBSan on Forth VM)
         run: |
           SEED_ARG=""

@@ -76,6 +76,10 @@ curl -X POST -H "Authorization: Bearer dev" -H "Content-Type: application/octet-
 MARGE_BIN=$PWD/target/release/marge \
   uv --directory oracle run python ../tools/chaos/verify_split_oracle.py
 
+# Project & grade all 100 official HA scenarios on the fly (zero oracle/ edits, 0 YAML on device!)
+# Scoreboard: 19 SPLIT_PASS + 6 CONFIG_TIME_PASS + 21 CONFIG_OUT_OF_SCOPE + 19 DYNAMIC_OUT_OF_SCOPE + 35 gaps (0 NEEDS_HINT)
+uv --directory oracle run python ../tools/split-oracle/split_oracle.py -j 6 --forth-bin "$PWD/forth-ha/forth-ha"
+
 # Inspect live Forth dictionary/RAM/CFG2 stats over REST
 curl -H "Authorization: Bearer dev" http://127.0.0.1:8124/api/forth/stats
 
@@ -90,4 +94,4 @@ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 MARGE_BIN=$PWD/forth-ha/forth-ha-asa
   automation_delay restart_automations restart_scripts
 ```
 
-See [`docs/architecture-split.md`](../docs/architecture-split.md) for the full Config-Time vs. Runtime-Only partition, `CFG2` binary specification, and real-world precedents.
+See [`docs/architecture-split.md`](../docs/architecture-split.md) for the full Config-Time vs. Runtime-Only partition, `CFG2` binary specification, on-the-fly 100-scenario split scoreboard, and real-world precedents.

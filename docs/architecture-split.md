@@ -30,7 +30,7 @@ Separating rich off-device configuration from a tiny deterministic runtime is no
 | Concern | Config Time (Browser WASM / `marge-forth-cc`) | Runtime Only (`forth/vm_core.c` & `forth-ha`) |
 | --- | --- | --- |
 | `automations.yaml`, `scripts.yaml`, `scenes.yaml` | Full `marge-core` YAML parser, schema validation, slugification, branch/subroutine linking -> `MFB1` bytecode | **Never on device** — executes token-threaded `MFB1` bytecode directly |
-| MQTT Discovery (`~`, `stat_t`, `cmd_t`, `val_tpl`, `avty_t`, `unique_id`, `device`) | Full `marge-core::mqtt::normalise_discovery` -> pre-expanded 36-byte `CFG2` device records | **Never needs schema/abbreviation expansion** — subscribes directly to pre-expanded topics & reads pre-extracted JSON path |
+| MQTT Discovery (`~`, `stat_t`, `cmd_t`, `val_tpl`, `avty_t`, `unique_id`, `device`) | Full `marge-core::mqtt::normalise_discovery` -> pre-expanded 42-byte `CFG2` device records + pre-built static `attrs_json` | **Never needs schema/abbreviation expansion** — subscribes directly to pre-expanded topics, loads static attributes verbatim, & reads pre-extracted JSON path |
 | `input_{boolean,number,select,text,datetime}.yaml` | Full `marge-core::helper::Input*Config::parse` validation -> 28-byte `CFG2` helper records | **Never parses helper YAML** — seeds entities & HA attributes directly from `CFG2` |
 | Timezones & Daylight Saving Time (IANA TZDB) | `marge-core::zone::Zone` pre-computes an exact 10-year UTC-offset transition table (23 entries = **276 B** for `America/Denver`) | **Zero TZDB** — 15-line integer binary/linear lookup (`vmcore_tz_offset_sec` / `ENG-TZ-OFFSET`) |
 | **Wire-Level Runtime JSON** | Extracts static JSON paths (`{{ value_json.temp_c \| float }}` -> `temp_c`) where possible | **Pragmatically kept minimal on device** — devices in the wild publish JSON telemetry payloads (`{"temp_c": 31.5}`) and talk REST/WS JSON, so a tiny zero-`malloc` JSON extractor stays in the runtime |
@@ -59,7 +59,7 @@ The `CFG2` section is a backward-compatible trailer appended right after `MFB1` 
 | Forth Bytecode     : token-threaded MFB1 opcodes (scenes/scripts/conditions/actions)
 +---------------------------------------------------------------+
 | CFG2 Header (12 B) : magic="CFG2", n_devices(u16), n_helpers(u16), n_dst(u16), pad(u16)
-| Device Records     : 36 B each (entity_id, domain, flags, topics, payloads, tpl_path, unit, scale)
+| Device Records     : 42 B each (entity_id, domain, flags, topics, payloads, tpl_path, unit, attrs_json, state_on/off, scale)
 | Helper Records     : 28 B each (entity_id, kind, flags, name, icon, initial, options, min/max/step)
 | DST Table          : 12 B each sorted ascending (utc_epoch_sec: i64, offset_sec: i32)
 +---------------------------------------------------------------+
@@ -75,20 +75,41 @@ Static validation in `vmcore_validate_rom()` (`forth/vm_core.c`) checks every he
 
 Drives **live Home Assistant `2026.12.2`** (raw YAML + MQTT Discovery + Python TZDB), **Marge (Rust)** (raw YAML + MQTT Discovery), and **Runtime-Only `forth-ha-asan`** (`MARGE_BUNDLE=bundle_v1.mfb` with an **empty** config dir — **0 YAML files, 0 MQTT Discovery messages, 0 TZDB**) simultaneously:
 
-- **Bundle v1**: `1,600 B` total (`83 B` Forth bytecode + `472 B` `CFG2` holding 2 MQTT devices with `~`/abbreviations/`value_template`/availability/retain, 4 `input_*` helpers, and 23 `America/Denver` 10-year DST transitions, `crc32=0x5003dff8`).
-- **Cold boot**: HA `2026.12.2` `7.13 s` · Marge (Rust) `0.09 s` · Runtime-Only `forth-ha-asan` **`0.128 s`** (under ASan+UBSan, `0` YAML files).
+- **Bundle v1**: `1,734 B` total (`83 B` Forth bytecode + `484 B` `CFG2` holding 2 MQTT devices with `~`/abbreviations/`value_template`/availability/retain, 4 `input_*` helpers, and 23 `America/Denver` 10-year DST transitions).
+- **Cold boot**: HA `2026.12.2` `2.90–7.13 s` · Marge (Rust) `0.01–0.09 s` · Runtime-Only `forth-ha-asan` **`0.107–0.128 s`** (under ASan+UBSan, `0` YAML files).
 - **Result**: **5/5 exact 3-way parity checkpoints** (states + MQTT commands including recovery from `unavailable` -> `20.5` re-triggering `below: 22` identically across all 3 engines!) + **atomic `POST /api/rom` hot swap**:
   - Corrupt ROM rejected (`HTTP 400`, live states untouched).
-  - Bundle v2 (`1,751 B`) swapped live (`HTTP 200`), preserving `input_number.daily_cycles=1.0` and `sensor.porch_temp=20.5`, and immediately executing the newly added v2 `manual_boost` automation.
+  - Bundle v2 (`1,885 B`) swapped live (`HTTP 200`), preserving `input_number.daily_cycles=1.0` and `sensor.porch_temp=20.5`, and immediately executing the newly added v2 `manual_boost` automation.
   - **0 ASan/UBSan errors.**
 
 ### 2. Bare-Metal MCU Zero-Copy `CFG2` Proof (`mcu/hub90/`)
 
-- **Full Hub90 + `CFG2` bundle** (`2` scenes, `1` script, `7` automations, `10` triggers, `2` pre-normalized devices, `2` helpers, `23` `America/Denver` DST transitions): **`2,669 B` Flash ROM** (`416 B` `CFG2`).
+- **Full Hub90 + `CFG2` bundle** (`2` scenes, `1` script, `7` automations, `10` triggers, `2` pre-normalized devices, `2` helpers, `23` `America/Denver` DST transitions): **`2,801 B` Flash ROM** (`428 B` `CFG2`).
 - **Freestanding `forth/vm_core.c`** (`VMCORE_PROFILE_HUB`, zero `malloc`, zero `libc` I/O, zero TZDB):
-  - **RISC-V RV32IMC Flash**: **`15,481 B`** text, `0 B` data/bss.
+  - **RISC-V RV32IMC Flash**: **`15,556 B`** text, `0 B` data/bss.
   - **SRAM**: **`21,904 B`** `MargeCore` (zero RAM copy of `CFG2` tables — read directly from Flash!).
   - **Self-test**: **14/14 PASS** under ASan+UBSan, including `vmcore_tick_utc()` firing local `07:30:00` in summer MDT (`13:30:00Z`, `-21600 s`) and winter MST (`-25200 s`) with zero TZDB!
+
+### 3. On-the-Fly 100-Scenario Split Oracle (`tools/split-oracle/`)
+
+Instead of tainting `oracle/` or checking in duplicated split copies that drift from upstream, [`tools/split-oracle/split_oracle.py`](../tools/split-oracle/split_oracle.py) projects the **100 unmodified official HA `2026.12.2` scenarios** on the fly using a small declarative [`tools/split-oracle/hints.yaml`](../tools/split-oracle/hints.yaml) (strictly outside `oracle/`):
+
+- **Zero drift by construction**: every `oracle/scenarios/*.yaml` is projected directly into a Config-Time `marge-forth-cc` compile + a strict Runtime-Only `MARGE_BUNDLE` run (**0 YAML files, 0 MQTT Discovery messages on the wire, 0 TZDB**) and diffed straight against the official `oracle/golden/<name>.json` via `oracle.diff.diff`.
+- **Fail-loud classification**: any unambiguous static scenario (`0` duplicate discovery topics, `0` deletes, `0` malformed JSON, `0` reloads, `0` config rewrites) projects automatically; any ambiguous/dynamic scenario **must** be explicitly declared in `hints.yaml` or the runner exits with code `2` (`NEEDS_HINT`), so new upstream scenarios can never be misclassified silently.
+
+#### Full 100-Scenario Split Oracle Scoreboard (`41.6 s`, `0` `NEEDS_HINT`)
+
+| Bucket | Count | Meaning |
+| --- | ---: | --- |
+| **`SPLIT_PASS`** | **19** | **Exact 0-diff parity** against official HA `2026.12.2` golden in strict Runtime-Only `MARGE_BUNDLE` mode (0 YAML, 0 MQTT Discovery on the wire, ASan+UBSan clean) |
+| **`CONFIG_TIME_PASS`** | **6** | **Exact 100% `entity_id` set match** against HA `2026.12.2` golden for Config-Time MQTT Discovery normalization/naming scenarios (`CFG2` binary inspection) |
+| **`CONFIG_OUT_OF_SCOPE`** | **21** | **Loudly rejected at Config Time** by `marge-forth-cc` (e.g., Jinja `{% set %}`/`{% for %}`, non-numeric variables, templated `mqtt.publish`) — never silently approximated |
+| **`DYNAMIC_OUT_OF_SCOPE`** | **19** | Explicitly classified in `hints.yaml` as testing dynamic runtime YAML/Discovery mutation (live rediscovery, mid-run empty-payload deletion, reload edge cases) |
+| **`CONFIG_TIME_GAP`** | **2** | Remaining Config-Time MQTT Discovery naming edge cases (`mqtt_discovery_names`, `mqtt_entity_ids_and_units`) |
+| **`RUNTIME_GAP`** | **33** | Remaining runtime behavior gaps (multi-attribute climate/cover/fan/light schemas, unit conversions, `input_*` edge cases, broker outage reconnect, etc.) |
+| **`NEEDS_HINT`** | **0** | All 100 active official HA scenarios unambiguously accounted for |
+
+All **25 passing scenarios** (`19 SPLIT_PASS` + `6 CONFIG_TIME_PASS`) plus the `0 NEEDS_HINT` classification guard run under **ASan+UBSan** in `.github/workflows/chaos.yml`.
 
 ---
 
@@ -114,6 +135,9 @@ curl -X POST -H "Authorization: Bearer dev" \
 # 4. Run the full 3-way live HA 2026.12.2 + Rust + Runtime-Only forth-ha ASan proof
 MARGE_BIN=$PWD/target/release/marge \
   uv --directory oracle run python ../tools/chaos/verify_split_oracle.py
+
+# 5. Project & grade all 100 unmodified official HA scenarios on the fly (zero oracle/ edits!)
+uv --directory oracle run python ../tools/split-oracle/split_oracle.py -j 6 --forth-bin "$PWD/forth-ha/forth-ha"
 ```
 
 Or open the **[Browser WASM Forth Studio](https://jcrigby.github.io/marge2/studio/)**, edit `automations.yaml`, `devices.json`, `helpers.yaml`, and Timezone directly in your browser, download the `.mfb` bundle, or squirt it straight to `http://127.0.0.1:8124/api/rom`.
