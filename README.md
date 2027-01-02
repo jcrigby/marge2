@@ -12,6 +12,7 @@ sent to devices.
 - [Architecture Explainer](https://jcrigby.github.io/marge2/) — 4-act interactive tour of resource footprints, cold boot race, YAML-to-Forth ROM compilation, and live VM execution
 - [24-Hour 3-House Replay](https://jcrigby.github.io/marge2/house/) — real 18-event recorded smart-home day racing Home Assistant, Marge (Rust), and Marge-Forth side by side with an adaptive fast-forward clock and reaction slow-mo
 - [Browser WASM Forth Studio](https://jcrigby.github.io/marge2/studio/) — edit Home Assistant `automations.yaml` in the browser, compile with real `marge-core` in WebAssembly, simulate sensors, and download `.mfb` ROMs
+- [Future Roadmap & Prior Art](https://jcrigby.github.io/marge2/roadmap/) ([`docs/roadmap.md`](docs/roadmap.md)) — exploratory roadmap for the Forth event engine (autonomous edge devices, fleet-synced bytecode, fail-safe fallbacks) grounded in Open Firmware `FCode`, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and `remote_homeassistant`
 - [About Marge](https://jcrigby.github.io/marge2/about/) — motivation, verification methodology, local CLI quickstart, and repository layout
 
 ### Three Tiers at a Glance
@@ -328,12 +329,12 @@ cp tools/forth-wasm/target/wasm32-unknown-unknown/release/marge_forth_wasm.wasm 
    docs/studio/marge_forth_studio.wasm
 ```
 
-### 3. Live 3-Way Simulation Station & 24-Hour Day Recorder (`tools/sim-station/`)
+### 4. Live 3-Way Simulation Station & 24-Hour Day Recorder (`tools/sim-station/`)
 
 - `./scripts/sim.sh` launches a local browser dashboard (`http://127.0.0.1:8765`) that boots real **Home Assistant (Python)**, **Marge (Rust)**, and **Marge-Forth (C99 VM)** side by side against isolated Mosquitto brokers — streaming boot times, RSS and bare-metal VM RAM, per-step latencies, oracle `MATCH` verdicts, YAML-to-Forth disassembly, and an interactive smart-home sandbox with burst and cold-reboot benchmarks.
 - `uv --directory oracle run python ../tools/sim-station/record_day.py` executes the 18-event 24-hour smart-home script across all three live engines and writes `docs/house/recording.json` for the static GitHub Pages 3-House Replay.
 
-### 4. 3-Way Differential Chaos Monkey (`tools/chaos/`, `.github/workflows/chaos.yml`)
+### 5. 3-Way Differential Chaos Monkey (`tools/chaos/`, `.github/workflows/chaos.yml`)
 
 A seeded PRNG differential fuzzer that drives Home Assistant `2026.12.2`, Marge (Rust), and an **AddressSanitizer + UndefinedBehaviorSanitizer** build of `marge-forth` simultaneously through sensor flap storms, numeric threshold crossings, `delay` / `restart` / `queued` timer torture, availability outages, discovery churn, and adversarial HTTP/MQTT/JSON payloads — checking zero crashes, zero sanitizer errors, and exact 3/3 final-state convergence. Runs nightly in GitHub Actions (and on-demand via `workflow_dispatch`):
 
@@ -343,13 +344,14 @@ uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --as
 uv --directory oracle run python ../tools/chaos/chaos.py --seed 20270101 --runs 1 --ops 100 --asan
 ```
 
-### 5. GitHub Pages Showcase (`docs/`)
+### 6. GitHub Pages Showcase (`docs/`)
 
 Static, zero-external-dependency web apps published directly from `docs/`:
 
 - `docs/index.html` — 4-act interactive Architecture Explainer
 - `docs/house/` — 24-Hour 3-House Smart-Home Replay (`recording.json`)
 - `docs/studio/` — Browser WASM Forth Studio (`marge_forth_studio.wasm`)
+- `docs/roadmap/` & [`docs/roadmap.md`](docs/roadmap.md) — Future Roadmap & Prior Art for the Forth event engine
 - `docs/about/` — About Marge (motivation, methodology, CLI quickstart, repo map)
 
 ## History

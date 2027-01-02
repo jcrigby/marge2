@@ -172,6 +172,7 @@
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <a href="./house/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rust);border-radius:6px;font-size:12px;font-weight:600;color:var(--rust);background:var(--surface);text-decoration:none;">24-Hour 3-House Replay &rarr;</a>
         <a href="./studio/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--forth);border-radius:6px;font-size:12px;font-weight:600;color:var(--forth);background:var(--surface);text-decoration:none;">WASM Forth Studio &rarr;</a>
+        <a href="./roadmap/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--trig);border-radius:6px;font-size:12px;font-weight:600;color:var(--trig);background:var(--surface);text-decoration:none;">Roadmap &rarr;</a>
         <a href="./about/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:600;color:var(--fg);background:var(--card);text-decoration:none;">About</a>
         <button id="btn-autoplay" class="primary" type="button">Auto-Play All 4 Acts</button>
       </div>
@@ -430,7 +431,7 @@
       <button id="btn-next" type="button">Next Act →</button>
     </footer>
 
-    <section aria-label="Interactive Demos and Project Guide" class="grid-3" style="padding-top:6px;">
+    <section aria-label="Interactive Demos and Project Guide" class="grid-2" style="padding-top:6px;">
       <a href="./house/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--rust);">
         <div class="stat-top">
           <span class="c-rust" style="font-weight:600">24-HOUR 3-HOUSE REPLAY</span>
@@ -447,13 +448,21 @@
         <div style="font-size:14px;font-weight:600;">Compile Home Assistant YAML to Forth Live in Your Browser</div>
         <div class="sub" style="margin:0;">Zero-install WebAssembly compiler (real <code>marge-core</code>) + live <code>MFB1</code> Forth VM simulator with virtual sensors, time-travel clock, and <code>.mfb</code> ROM download.</div>
       </a>
+      <a href="./roadmap/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--trig);">
+        <div class="stat-top">
+          <span style="color:var(--trig);font-weight:600">FUTURE ROADMAP &amp; PRIOR ART</span>
+          <span class="mono" style="color:var(--trig);">Explore &rarr;</span>
+        </div>
+        <div style="font-size:14px;font-weight:600;">Where a 4.7 KB Forth Event Engine Can Go Next</div>
+        <div class="sub" style="margin:0;">Autonomous edge devices, fleet-synced bytecode, and fail-safe fallbacks — grounded in Open Firmware <code>FCode</code>, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and <code>remote_homeassistant</code>.</div>
+      </a>
       <a href="./about/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;">
         <div class="stat-top">
           <span class="c-muted" style="font-weight:600">ABOUT MARGE</span>
           <span class="mono c-forth">Read &rarr;</span>
         </div>
         <div style="font-size:14px;font-weight:600;">Architecture, Oracle Proof &amp; Nightly Chaos Monkey</div>
-        <div class="sub" style="margin:0;">Why Marge exists, how 100/103 oracle scenarios + ASan/UBSan 3-way fuzzing work, local CLI commands, repository layout, and the bare-metal roadmap.</div>
+        <div class="sub" style="margin:0;">Why Marge exists, how 100/103 oracle scenarios + ASan/UBSan 3-way fuzzing work, local CLI commands, repository layout, and honest scope.</div>
       </a>
     </section>
   </div>

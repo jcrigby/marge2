@@ -299,6 +299,7 @@
         <a class="nav-pill" href="../">Explainer</a>
         <a class="nav-pill rust" href="../house/">3-House Replay</a>
         <a class="nav-pill forth" href="../studio/">WASM Studio</a>
+        <a class="nav-pill" style="border-color:var(--trig);color:var(--trig);" href="../roadmap/">Roadmap</a>
         <a class="nav-pill active" href="./" aria-current="page">About</a>
         <a class="nav-pill" href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">GitHub &nearr;</a>
       </nav>
@@ -459,7 +460,7 @@
         </div>
       </div>
 
-      <div class="grid-3">
+      <div class="grid-2">
         <a href="../" class="mini-card link-card" style="border-color:var(--border);">
           <div class="mini-top">
             <span class="c-muted">01 &middot; Visual Tour</span>
@@ -485,6 +486,15 @@
           </div>
           <h3>Browser WASM Forth Studio</h3>
           <p class="sub">Edit Home Assistant <code>automations.yaml</code> in the browser, compile via real <code>marge-core</code> in WebAssembly, inspect the <code>MFB1</code> ROM, simulate sensors, and download <code>.mfb</code> binaries.</p>
+        </a>
+
+        <a href="../roadmap/" class="mini-card link-card" style="border-color:var(--trig);">
+          <div class="mini-top">
+            <span class="c-trig">04 &middot; Future Roadmap &amp; Prior Art</span>
+            <span class="c-trig">Explore &rarr;</span>
+          </div>
+          <h3>Where a 4.7 KB Forth Event Engine Goes Next</h3>
+          <p class="sub">Autonomous edge nodes, fleet-synced bytecode, and fail-safe fallbacks — grounded in Open Firmware <code>FCode</code>, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and <code>remote_homeassistant</code>.</p>
         </a>
       </div>
     </section>
@@ -585,9 +595,9 @@ uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --as
             <li>Arbitrary dynamic Python scripts on the Forth target — the Forth VM executes compiled static ROMs.</li>
           </ul>
 
-          <h3 style="margin-top:6px;">Next Frontier: Bare-Metal Silicon</h3>
+          <h3 style="margin-top:6px;">Next Frontier: Bare-Metal Silicon &amp; Roadmap</h3>
           <p class="muted">
-            Because <code>forth/vm.h</code> uses a fixed static arena with zero dynamic allocation and zero OS assumptions, swapping the Linux POSIX socket loop for a lightweight MCU network/MQTT shim lets the exact same <code>MFB1</code> ROM run directly on ESP32, RP2040/RP2350, STM32 Cortex-M, or RISC-V boards.
+            <code>forth/vm_core.c</code> already compiles freestanding (zero <code>malloc</code>, zero <code>libc</code>) to <strong>4,778 B Flash</strong> on ARM Cortex-M3 (<strong>6,691 B</strong> RISC-V RV32IMC) and <strong>4,592 B SRAM</strong>, booting the 7-automation Lean-To Greenhouse in QEMU (<code>10.1 KB</code> total Flash, 4-way 13/13 match). Explore what that footprint unlocks next &mdash; and the prior art behind it &mdash; on the <a href="../roadmap/">Future Roadmap &amp; Prior Art</a> page.
           </p>
         </div>
       </div>
@@ -599,6 +609,7 @@ uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --as
         <a href="../">Explainer</a>
         <a href="../house/">3-House Replay</a>
         <a href="../studio/">WASM Studio</a>
+        <a href="../roadmap/">Roadmap</a>
         <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">Source on GitHub</a>
         <a href="https://github.com/jcrigby/marge2/actions" target="_blank" rel="noopener">CI &amp; Nightly Chaos</a>
       </div>
