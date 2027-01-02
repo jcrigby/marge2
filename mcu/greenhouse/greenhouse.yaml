@@ -1,0 +1,103 @@
+# Lean-To Greenhouse Standalone Controller — Home Assistant automations.yaml
+#
+# Runs identically on:
+#   1. Home Assistant 2026.12.2 (290 MB Python)
+#   2. Marge (14-21 MB Rust)
+#   3. Marge-Forth Linux VM (1 MB RSS / 59 KB ELF)
+#   4. Bare-metal ARM Cortex-M3 / ESP32-C3/C6 MCU (~4.5 KB SRAM, <1 KB Flash ROM)
+#
+# Thermal profile (degrees F):
+#   < 36 F : Freeze emergency alarm ON  (clears > 40 F)
+#   < 45 F : Heater ON (only if door closed; interlocks vent fan OFF)
+#   > 52 F : Heater OFF (7 F hysteresis prevents relay chatter)
+#   > 78 F : Vent fan ON (interlocks heater OFF)
+#   < 72 F : Vent fan OFF (6 F hysteresis)
+#   Door open >= 2 min : Heater safety cutoff
+
+- id: gh_heater_on
+  alias: "Greenhouse Heater On"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      below: 45
+  condition:
+    - condition: state
+      entity_id: binary_sensor.gh_door
+      state: "off"
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_vent_fan
+    - service: switch.turn_on
+      target:
+        entity_id: switch.gh_heater
+
+- id: gh_heater_off
+  alias: "Greenhouse Heater Off"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      above: 52
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_heater
+
+- id: gh_door_cutoff
+  alias: "Greenhouse Door Open Heater Cutoff"
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.gh_door
+      to: "on"
+      for: "00:02:00"
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_heater
+
+- id: gh_vent_on
+  alias: "Greenhouse Vent Fan On"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      above: 78
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_heater
+    - service: switch.turn_on
+      target:
+        entity_id: switch.gh_vent_fan
+
+- id: gh_vent_off
+  alias: "Greenhouse Vent Fan Off"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      below: 72
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_vent_fan
+
+- id: gh_freeze_on
+  alias: "Greenhouse Freeze Alarm On"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      below: 36
+  action:
+    - service: switch.turn_on
+      target:
+        entity_id: switch.gh_freeze_alarm
+
+- id: gh_freeze_off
+  alias: "Greenhouse Freeze Alarm Clear"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      above: 40
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_freeze_alarm

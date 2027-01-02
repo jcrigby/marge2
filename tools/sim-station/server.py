@@ -246,9 +246,10 @@ async def start_forth_target(
     return tgt
 
 
-async def fetch_forth_stats(base_url: str) -> dict | None:
+async def fetch_forth_stats(base_url: str, token: str = "dev") -> dict | None:
     try:
-        async with aiohttp.ClientSession() as s:
+        headers = {"Authorization": f"Bearer {token}"}
+        async with aiohttp.ClientSession(headers=headers) as s:
             async with s.get(f"{base_url}/api/forth/stats", timeout=aiohttp.ClientTimeout(total=2)) as r:
                 if r.status == 200:
                     return await r.json()
@@ -850,6 +851,7 @@ class SandboxManager:
 class SimStationApp:
     def __init__(self) -> None:
         self.race_cache: dict[str, dict] = {}
+        self.race_lock = asyncio.Lock()
         self.sandbox = SandboxManager()
         self.ha_venv_bytes = compute_ha_venv_bytes()
         self.marge_bytes = MARGE_BIN.stat().st_size if MARGE_BIN.exists() else 0
@@ -1064,24 +1066,28 @@ class SimStationApp:
                 results[engine_id] = err_res
                 await send_sse("engine_done", err_res)
             finally:
-                if session is not None:
-                    with contextlib.suppress(Exception):
-                        await session.close()
-                    with contextlib.suppress(Exception):
-                        await session.disconnect_observer()
-                    if session.target is not None:
+                async def _cleanup() -> None:
+                    if session is not None:
                         with contextlib.suppress(Exception):
-                            await session.target.stop()
-                if broker is not None:
-                    with contextlib.suppress(Exception):
-                        await procs.stop(broker)
-                shutil.rmtree(workdir, ignore_errors=True)
+                            await session.close()
+                        with contextlib.suppress(Exception):
+                            await session.disconnect_observer()
+                        if session.target is not None:
+                            with contextlib.suppress(Exception):
+                                await session.target.stop()
+                    if broker is not None:
+                        with contextlib.suppress(Exception):
+                            await procs.stop(broker)
+                    shutil.rmtree(workdir, ignore_errors=True)
+                with contextlib.suppress(Exception):
+                    await asyncio.shield(_cleanup())
 
-        await asyncio.gather(
-            run_engine("forth"),
-            run_engine("marge"),
-            run_engine("ha"),
-        )
+        async with self.race_lock:
+            await asyncio.gather(
+                run_engine("forth"),
+                run_engine("marge"),
+                run_engine("ha"),
+            )
 
         # Merge per-step table
         merged_steps = []

@@ -5,5 +5,10 @@ __pycache__/
 .pytest_cache/
 forth/marge-forth
 forth/marge-forth-asan
+forth/vm_core.o
+mcu/greenhouse/greenhouse.mfb
+mcu/greenhouse/greenhouse.fth
+mcu/greenhouse/greenhouse_rom.h
+mcu/greenhouse/greenhouse_cm3.elf
 tools/chaos/repro/
 

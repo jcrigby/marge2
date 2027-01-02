@@ -161,6 +161,22 @@ impl Compiler {
     }
 
     fn compile_automation(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
+        let trig_mark = self.triggers.len();
+        let code_mark = self.code.len();
+        let listing_mark = self.listing.len();
+        let res = self.compile_automation_inner(auto, entity_id);
+        if res.is_err() {
+            self.triggers.truncate(trig_mark);
+            self.code.truncate(code_mark);
+            self.listing.truncate(listing_mark);
+        }
+        res
+    }
+
+    fn compile_automation_inner(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
+        if !auto.variables.is_empty() {
+            return Err("automation-level variables are not compiled to Forth".into());
+        }
         let auto_idx = u16::try_from(self.autos.len()).map_err(|_| "too many automations")?;
         let id_str = auto.id.as_deref().map(|s| self.strings.intern(s)).unwrap_or(NO_STR);
         let alias_str = self.strings.intern(&auto.alias);
@@ -588,6 +604,11 @@ impl Compiler {
             ));
         }
         if call.domain == "mqtt" && call.service == "publish" {
+            for k in call.data.keys() {
+                if !matches!(k.as_str(), "topic" | "payload" | "qos" | "retain") {
+                    return Err(format!("unsupported mqtt.publish option `{k}` in Forth target"));
+                }
+            }
             let topic = call
                 .data
                 .get("topic")
@@ -612,6 +633,26 @@ impl Compiler {
                 "{indent}S\" {topic}\" S\" {payload}\" {qos} {retain} MQTT-PUB"
             );
             return Ok(());
+        }
+
+        let supported = matches!(
+            (call.domain.as_str(), call.service.as_str()),
+            ("switch", "turn_on" | "turn_off" | "toggle")
+                | ("automation", "turn_on" | "turn_off" | "toggle" | "trigger")
+        );
+        if !supported {
+            return Err(format!(
+                "service `{}.{}` is not supported by the Marge-Forth VM",
+                call.domain, call.service
+            ));
+        }
+        for k in call.data.keys() {
+            if k != "entity_id" {
+                return Err(format!(
+                    "unsupported service data key `{k}` on `{}.{}` in Forth target",
+                    call.domain, call.service
+                ));
+            }
         }
 
         let dom_s = self.strings.intern(&call.domain);
@@ -755,13 +796,14 @@ fn split_top_level<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--fth <out.fth>] [--json]");
+        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--fth <out.fth>] [--json] [--allow-skip]");
         std::process::exit(2);
     }
     let input = PathBuf::from(&args[1]);
     let out_bin = PathBuf::from(&args[2]);
     let mut out_fth: Option<PathBuf> = None;
     let mut as_json = false;
+    let mut allow_skip = false;
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -771,6 +813,10 @@ fn main() {
             }
             "--json" => {
                 as_json = true;
+                i += 1;
+            }
+            "--allow-skip" => {
+                allow_skip = true;
                 i += 1;
             }
             other => {
@@ -836,6 +882,13 @@ fn main() {
         if let Err(e) = compiler.compile_automation(&auto, &eid) {
             compiler.warnings.push(format!("{eid}: compile skipped: {e}"));
         }
+    }
+
+    if !allow_skip && !compiler.warnings.is_empty() {
+        for w in &compiler.warnings {
+            eprintln!("error: {w}");
+        }
+        std::process::exit(1);
     }
 
     let bin = compiler.finish_binary();

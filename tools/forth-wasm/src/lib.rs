@@ -151,7 +151,7 @@ struct CompiledAuto {
     act_pc: u16,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct DiscoveredEntity {
     entity_id: String,
     is_numeric: bool,
@@ -241,6 +241,26 @@ impl Compiler {
     }
 
     fn compile_automation(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
+        let trig_mark = self.triggers.len();
+        let code_mark = self.code.len();
+        let listing_mark = self.listing.len();
+        let entities_snap = self.entities.clone();
+        let events_snap = self.events.clone();
+        let res = self.compile_automation_inner(auto, entity_id);
+        if res.is_err() {
+            self.triggers.truncate(trig_mark);
+            self.code.truncate(code_mark);
+            self.listing.truncate(listing_mark);
+            self.entities = entities_snap;
+            self.events = events_snap;
+        }
+        res
+    }
+
+    fn compile_automation_inner(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
+        if !auto.variables.is_empty() {
+            return Err("automation-level variables are not compiled to Forth".into());
+        }
         let auto_idx = u16::try_from(self.autos.len()).map_err(|_| "too many automations")?;
         let id_str = match auto.id.as_deref() {
             Some(s) => self.strings.intern(s)?,
@@ -718,6 +738,11 @@ impl Compiler {
             ));
         }
         if call.domain == "mqtt" && call.service == "publish" {
+            for k in call.data.keys() {
+                if !matches!(k.as_str(), "topic" | "payload" | "qos" | "retain") {
+                    return Err(format!("unsupported mqtt.publish option `{k}` in Forth target"));
+                }
+            }
             let topic = call
                 .data
                 .get("topic")
@@ -742,6 +767,26 @@ impl Compiler {
                 "{indent}S\" {topic}\" S\" {payload}\" {qos} {retain} MQTT-PUB"
             );
             return Ok(());
+        }
+
+        let supported = matches!(
+            (call.domain.as_str(), call.service.as_str()),
+            ("switch", "turn_on" | "turn_off" | "toggle")
+                | ("automation", "turn_on" | "turn_off" | "toggle" | "trigger")
+        );
+        if !supported {
+            return Err(format!(
+                "service `{}.{}` is not supported by the Marge-Forth VM",
+                call.domain, call.service
+            ));
+        }
+        for k in call.data.keys() {
+            if k != "entity_id" {
+                return Err(format!(
+                    "unsupported service data key `{k}` on `{}.{}` in Forth target",
+                    call.domain, call.service
+                ));
+            }
         }
 
         let dom_s = self.strings.intern(&call.domain)?;

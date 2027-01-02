@@ -22,7 +22,7 @@ Measured live on the same Linux host against private Mosquitto brokers (`automat
 | --- | --- | ---: | ---: | ---: | --- |
 | **Home Assistant `2026.12.2`** | Oracle baseline | 290.1 MB | 806.2 MB venv | 3,630 ms | Full Python reference ecosystem |
 | **Marge (Rust)** | Production-grade headless hub | 14–21 MB | 18.7 MB ELF | 14 ms | `100/103` oracle scenarios · `565/584` real Z2M payloads |
-| **Marge-Forth (C99 VM)** | Experimental prototype | 1.00 MB | 54.5 KB ELF | 7.2 ms | `5/5` showcase + 24h day · `489–1,006 B` `MFB1` ROM · `413 KB` Linux arena (`40.7 KB` active; `2.3–4.4 KB` projected packed MCU SRAM) |
+| **Marge-Forth (C99 VM + Bare-Metal `vm_core`)** | Hardened prototype + QEMU MCU proof | 1.00 MB (Linux) / **4.5 KB SRAM (MCU)** | 59 KB ELF / **10.1 KB CM3 Flash** | 7.2 ms | `5/5` showcase + 24h day + **4-way 13/13 Greenhouse MCU proof** · `489–1,138 B` `MFB1` ROM |
 
 ## Candid Status: What Works Today vs. What Doesn't
 
@@ -30,16 +30,19 @@ Measured live on the same Linux host against private Mosquitto brokers (`automat
 - **What is solid today:** `100/103` pinned `homeassistant==2026.12.2` scenarios match with `0` entries in `oracle/approved-differences.yaml`; `565/584` (96.7%) real Zigbee2MQTT 2.14.4 device discovery payloads are accepted; Miri passes on `x86_64` and `i686`; nightly `oracle-drift` is green; and black-box stress/security probes (auth, body limits, Slowloris, runaway `mode: restart` automation loops, 500 entities + 1 MB MQTT payloads, clean `SIGTERM`) hold cleanly at ~14–21 MB RSS.
 - **What stops it from being a drop-in Home Assistant replacement:**
   - **No UI / Lovelace frontend** (headless YAML + REST/WebSocket API only; HA's frontend and companion app expect additional WS commands like `lovelace/*`, `recorder/*`, and `config/entity_registry/list` that Marge does not serve).
-  - **MQTT-only device layer** — no native ESPHome API, Matter/Thread, HomeKit, ZHA, Hue, `sun`/astro triggers, webhooks, or mobile `notify.*` integrations.
+  - **MQTT-only device layer** — relies on out-of-process MQTT bridges (Zigbee2MQTT, Z-Wave JS UI, Tasmota, ESPHome MQTT, OpenMQTTGateway, `rtl_433`) rather than bundling 2,000+ drivers; no built-in `sun`/astro triggers, webhooks, or mobile `notify.*` yet.
   - **No history / recorder / statistics database** (in-memory current state plus crash-safe atomic `restore_state` JSON only).
   - **Single static bearer token & plain HTTP** — no multi-user RBAC, built-in HTTPS (put a TLS reverse proxy in front), add-ons, or blueprints.
 
-### Marge-Forth (`forth/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Experimental proof-of-concept
-- **What works today:** Compiles a static subset of Home Assistant `automations.yaml` (`state` / `numeric_state` triggers & conditions, `if`/`choose`, `delay`, `repeat`, `switch.*` / `automation.*` / `mqtt.publish`) into compact `MFB1` ROMs (`489–1,006 B`) that execute identically to Home Assistant `2026.12.2` on 5 showcase scenarios, the 18-event 24-hour recording, and the nightly 3-way differential Chaos Monkey.
-- **Important caveats — do NOT expose `forth/marge-forth` to untrusted networks yet:**
-  - **Prototype network layer:** Adversarial fuzzing under ASan/UBSan identified open C network/VM hardening items (HTTP `Content-Length` and WebSocket 64-bit frame length bounds checks, synchronous recursion on self-triggering loops, unauthenticated `/api/forth/*` endpoints, ungated test clock, 32-client Slowloris cap, 64-entity / 64 KB MQTT limits).
-  - **Compiler & runtime subset gaps:** `marge-forth-cc` currently covers a small static subset of YAML (3 MQTT domains: `sensor`, `binary_sensor`, `switch`; no Jinja engine, scripts, scenes, or helpers), has an open rollback bug if an automation fails mid-compile, and currently ignores `for:` hold durations in the C runtime.
-  - **Not yet split for bare-metal MCUs:** The `2.3–4.4 KB` bare-metal number is a projected packed-struct MCU estimate. On Linux today, `sizeof(MargeVm)` is `413 KB` (`40.7 KB` active slots, `632 KB` `.bss`), and the POSIX MQTT/JSON event wrappers still call `malloc`/`free` (even though the inner bytecode execution loop itself does not). Actually flashing onto ESP32/RP2040/Cortex-M requires splitting a packed, zero-`malloc` `vm_core.c` out from the POSIX HTTP/WS/JSON test shim.
+### Marge-Forth (`forth/`, `mcu/greenhouse/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Hardened prototype + Bare-Metal QEMU MCU proof
+- **What works & is proven today:**
+  - Compiles a strict static subset of Home Assistant `automations.yaml` (`state` / `numeric_state` triggers with `for:` holds, conditions, `if`/`choose`, `delay`, `repeat`, `switch.*` / `automation.*` / `mqtt.publish`) into compact `MFB1` ROMs (`489–1,138 B`) — loudly rejecting unsupported domains, extra service `data` keys, and automation-level `variables` (exit `1`).
+  - **Real freestanding bare-metal core (`forth/vm_core.c`)**: zero `malloc`, zero `libc` I/O, zero POSIX; compiles with `-ffreestanding -nostdlib` to **4,778 B Flash** on ARM Cortex-M3 (**6,691 B** on RISC-V RV32IMC for ESP32-C3/C6) with **4,592 B real SRAM (`sizeof(MargeCore)`)**.
+  - **Bootable QEMU Cortex-M3 Lean-To Greenhouse (`mcu/greenhouse/`)**: full bare-metal firmware (`10,316 B` Flash, `4,600 B` SRAM, `1,138 B` ROM / `76 B` bytecode) executing a 24-hour heater/vent/freeze/door-cutoff trace with **4-way 13/13 checkpoint parity** against Home Assistant `2026.12.2`, Marge (Rust), and ASan+UBSan Marge-Forth.
+  - **Adversarial hardening (`tools/chaos/test_forth_hardening.py`)**: strict HTTP `Content-Length` & 64-bit WebSocket length bounds, iterative state-change queue (survives mutual `mode: restart` loops), ROM NUL/size validation, `OP_DEC_JNZ` overflow fix, Bearer auth on `/api/forth/*`, gated test clock, JSON-escaped events, depth-capped JSON parser, Slowloris eviction, and `>64 KB` MQTT frame draining — all passing under ASan + UBSan.
+- **What is still prototype / out of scope for Forth:**
+  - Narrow static YAML subset (3 MQTT domains on the Linux shim: `sensor`, `binary_sensor`, `switch`; no Jinja engine, scripts, scenes, or input helpers; 64-entity static table on Linux shim).
+  - The Linux C HTTP/WS/MQTT shim (`forth/marge_forth.c`) is for trusted local networks and oracle testing — for real hardware deployment, link `forth/vm_core.c` directly to your MCU's GPIO/radio/Wi-Fi stack (e.g. ESP-IDF on ESP32-C3/C6).
 
 ## Status
 
@@ -303,14 +306,25 @@ MARGE_TOKEN=dev MARGE_HTTP_PORT=8125 MARGE_MQTT_HOST=127.0.0.1 MARGE_MQTT_PORT=1
   MARGE_FORTH_IMAGE=image.mfb ./forth/marge-forth
 ```
 
-### 2. Browser WASM Forth Studio (`tools/forth-wasm/` → `docs/studio/`)
+### 2. Bare-Metal MCU Core (`forth/vm_core.c`) & QEMU Lean-To Greenhouse (`mcu/greenhouse/`)
+
+`forth/vm_core.c` + `forth/vm_core.h` is a standalone, `-ffreestanding`, zero-`malloc` C99 engine (**4,592 B SRAM**, **4.7 KB** ARM Cortex-M3 Flash / **6.5 KB** RISC-V RV32IMC Flash). `mcu/greenhouse/` compiles a real 7-automation lean-to greenhouse controller (`greenhouse.yaml`) into a `1,138 B` Flash ROM and boots it on an emulated ARM Cortex-M3 (`10.1 KB` total Flash, `4.5 KB` total SRAM):
+
+```bash
+make -C mcu/greenhouse qemu                                      # Boot bare-metal Cortex-M3 in QEMU
+make -C mcu/greenhouse size-report                               # ARM Cortex-M3 + ESP32-C3/C6 RISC-V sizes
+uv --directory oracle run python ../mcu/greenhouse/verify_4way.py # 4-way HA / Rust / Forth / QEMU parity
+python3 tools/chaos/test_forth_hardening.py                      # ASan + UBSan adversarial exploit suite
+```
+
+### 3. Browser WASM Forth Studio (`tools/forth-wasm/` → `docs/studio/`)
 
 Compiles `marge-core`, the `MFB1` compiler, and a Rust mirror of the `MFB1` VM to a zero-import `wasm32-unknown-unknown` binary (`docs/studio/marge_forth_studio.wasm`, byte-for-byte identical ROM output to `marge-forth-cc`):
 
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo build --release --target wasm32-unknown-unknown --manifest-path tools/forth-wasm/Cargo.toml
-cp tools/forth-wasm/target/wasm32-unknown-unknown/release/marge_forth_studio.wasm \
+cp tools/forth-wasm/target/wasm32-unknown-unknown/release/marge_forth_wasm.wasm \
    docs/studio/marge_forth_studio.wasm
 ```
 

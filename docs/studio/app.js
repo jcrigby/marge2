@@ -21,6 +21,97 @@ const PRESETS = {
         topic: home/hall/log
         payload: "motion_lamp_on"
 `,
+  "greenhouse": `# Lean-To Greenhouse Standalone MCU Controller (4.5 KB SRAM / 1,138 B ROM)
+# Heater < 45F (door closed) / off > 52F | Vent > 78F / off < 72F
+# Door open >= 2m cuts heater | Freeze alarm < 36F / clears > 40F
+- id: gh_heater_on
+  alias: Greenhouse Heater On
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      below: 45
+  condition:
+    - condition: state
+      entity_id: binary_sensor.gh_door
+      state: "off"
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_vent_fan
+    - service: switch.turn_on
+      target:
+        entity_id: switch.gh_heater
+
+- id: gh_heater_off
+  alias: Greenhouse Heater Off
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      above: 52
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_heater
+
+- id: gh_door_cutoff
+  alias: Greenhouse Door Open Heater Cutoff
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.gh_door
+      to: "on"
+      for: "00:02:00"
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_heater
+
+- id: gh_vent_on
+  alias: Greenhouse Vent Fan On
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      above: 78
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_heater
+    - service: switch.turn_on
+      target:
+        entity_id: switch.gh_vent_fan
+
+- id: gh_vent_off
+  alias: Greenhouse Vent Fan Off
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      below: 72
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_vent_fan
+
+- id: gh_freeze_on
+  alias: Greenhouse Freeze Alarm On
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      below: 36
+  action:
+    - service: switch.turn_on
+      target:
+        entity_id: switch.gh_freeze_alarm
+
+- id: gh_freeze_off
+  alias: Greenhouse Freeze Alarm Clear
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.greenhouse_temp
+      above: 40
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.gh_freeze_alarm
+`,
   "overheat-fan": `# Porch Overheat Fan (numeric_state hysteresis thresholds)
 - id: porch_fan_on
   alias: Start porch fan above 30C
@@ -56,20 +147,20 @@ const PRESETS = {
 # Trigger motion ON -> lamp turns ON + Forth task yields for 5m.
 # Re-trigger motion ON before 5m -> previous task cancelled & restarted!
 - id: motion_auto_off
-  alias: Hall light 5-min auto-off
+  alias: Hall lamp 5-min auto-off
   mode: restart
   trigger:
     - platform: state
       entity_id: binary_sensor.hall_motion
       to: "on"
   action:
-    - service: light.turn_on
+    - service: switch.turn_on
       data:
-        entity_id: light.hall_ceiling
+        entity_id: switch.hall_ceiling
     - delay: "00:05:00"
-    - service: light.turn_off
+    - service: switch.turn_off
       data:
-        entity_id: light.hall_ceiling
+        entity_id: switch.hall_ceiling
     - service: mqtt.publish
       data:
         topic: home/hall/timer
@@ -85,12 +176,12 @@ const PRESETS = {
     - choose:
         - conditions:
             - condition: state
-              entity_id: input_boolean.night_mode
+              entity_id: binary_sensor.night_mode
               state: "on"
           sequence:
-            - service: light.turn_on
+            - service: switch.turn_on
               data:
-                entity_id: light.porch_dim
+                entity_id: switch.porch_dim
             - service: mqtt.publish
               data:
                 topic: home/doorbell/mode
@@ -103,9 +194,9 @@ const PRESETS = {
                 data:
                   topic: home/doorbell/chime
                   payload: "ding_dong"
-        - service: light.turn_on
+        - service: switch.turn_on
           data:
-            entity_id: light.entry_bright
+            entity_id: switch.entry_bright
 `,
 };
 

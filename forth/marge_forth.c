@@ -47,8 +47,9 @@ static size_t g_listing_len   = 0;
 static volatile sig_atomic_t g_stop = 0;
 
 /* Virtual / test clock offset in nanoseconds */
-static int64_t  g_clock_offset_ns = 0;
-static uint64_t g_ctx_seq         = 1;
+static int64_t  g_clock_offset_ns    = 0;
+static bool     g_test_clock_enabled = false;
+static uint64_t g_ctx_seq            = 1;
 
 static void on_signal(int sig) {
     (void)sig;
@@ -291,7 +292,10 @@ static const char *j_parse_str(const char *p, char *out, size_t cap) {
     return p + 1;
 }
 
-static const char *j_skip_val(const char *p) {
+#define MAX_JSON_DEPTH 32
+
+static const char *j_skip_val_depth(const char *p, int depth) {
+    if (depth > MAX_JSON_DEPTH) return NULL;
     p = j_ws(p);
     if (*p == '"') {
         p++;
@@ -306,11 +310,11 @@ static const char *j_skip_val(const char *p) {
         if (*p == '}') return p + 1;
         while (*p) {
             if (*p != '"') return NULL;
-            p = j_skip_val(p);
+            p = j_skip_val_depth(p, depth + 1);
             if (!p) return NULL;
             p = j_ws(p);
             if (*p != ':') return NULL;
-            p = j_skip_val(p + 1);
+            p = j_skip_val_depth(p + 1, depth + 1);
             if (!p) return NULL;
             p = j_ws(p);
             if (*p == '}') return p + 1;
@@ -323,7 +327,7 @@ static const char *j_skip_val(const char *p) {
         p = j_ws(p + 1);
         if (*p == ']') return p + 1;
         while (*p) {
-            p = j_skip_val(p);
+            p = j_skip_val_depth(p, depth + 1);
             if (!p) return NULL;
             p = j_ws(p);
             if (*p == ']') return p + 1;
@@ -353,6 +357,10 @@ static const char *j_skip_val(const char *p) {
         return p;
     }
     return NULL;
+}
+
+static const char *j_skip_val(const char *p) {
+    return j_skip_val_depth(p, 0);
 }
 
 static bool j_valid_object(const char *s) {
@@ -911,7 +919,12 @@ static bool load_mfb_image(const char *path) {
         return false;
     }
     size_t n = fread(g_vm.rom, 1, VM_ROM_MAX, fp);
+    int extra = fgetc(fp);
     fclose(fp);
+    if (extra != EOF) {
+        fprintf(stderr, "marge-forth: image %s exceeds VM_ROM_MAX (%u bytes)\n", path, VM_ROM_MAX);
+        return false;
+    }
     if (n < MFB_HEADER_LEN || memcmp(g_vm.rom, MFB_MAGIC, 4) != 0) {
         fprintf(stderr, "marge-forth: invalid MFB1 image %s (%zu bytes)\n", path, n);
         return false;
@@ -935,6 +948,10 @@ static bool load_mfb_image(const char *path) {
         uint16_t slen = rd_u16(g_vm.rom + off);
         off += 2;
         if (off + slen + 1 > n) return false;
+        if (g_vm.rom[off + slen] != 0) {
+            fprintf(stderr, "marge-forth: string #%u missing NUL terminator\n", (unsigned)i);
+            return false;
+        }
         g_vm.strings[i] = (const char *)(g_vm.rom + off);
         g_vm.string_lens[i] = slen;
         off += (size_t)slen + 1;
@@ -956,6 +973,8 @@ static bool load_mfb_image(const char *path) {
         a->cond_pc       = rd_u16(g_vm.rom + off + 10);
         a->act_pc        = rd_u16(g_vm.rom + off + 12);
         a->enabled       = (a->initial_state != 0);
+        if (a->cond_pc != NO_PC && a->cond_pc >= g_vm.code_len) return false;
+        if (g_vm.code_len > 0 && a->act_pc >= g_vm.code_len) return false;
         off += MFB_AUTO_LEN;
     }
     for (uint16_t i = 0; i < g_vm.n_triggers; i++) {
@@ -970,6 +989,7 @@ static bool load_mfb_image(const char *path) {
         t->hold_ms    = rd_u32(g_vm.rom + off + 10);
         t->above      = rd_f64(g_vm.rom + off + 14);
         t->below      = rd_f64(g_vm.rom + off + 22);
+        if (t->auto_idx >= g_vm.n_autos) return false;
         off += MFB_TRIG_LEN;
     }
     if (off + g_vm.code_len > n) return false;
@@ -1174,14 +1194,21 @@ static void vm_run_task(ForthTask *t) {
             case OP_BRANCH: {
                 if (t->pc + 2 > g_vm.code_len) { vm_finish_task(t); return; }
                 int16_t rel = rd_i16(g_vm.code + t->pc);
-                t->pc = (uint16_t)((int32_t)t->pc + 2 + rel);
+                t->pc += 2;
+                int32_t next = (int32_t)t->pc + (int32_t)rel;
+                if (next < 0 || next > (int32_t)g_vm.code_len) { vm_finish_task(t); return; }
+                t->pc = (uint16_t)next;
                 break;
             }
             case OP_0BRANCH: {
                 if (t->pc + 2 > g_vm.code_len) { vm_finish_task(t); return; }
                 int16_t rel = rd_i16(g_vm.code + t->pc);
                 t->pc += 2;
-                if (vm_pop(t) == 0) t->pc = (uint16_t)((int32_t)t->pc + rel);
+                if (vm_pop(t) == 0) {
+                    int32_t next = (int32_t)t->pc + (int32_t)rel;
+                    if (next < 0 || next > (int32_t)g_vm.code_len) { vm_finish_task(t); return; }
+                    t->pc = (uint16_t)next;
+                }
                 break;
             }
             case OP_STATE_EQ: {
@@ -1269,9 +1296,15 @@ static void vm_run_task(ForthTask *t) {
                 if (t->pc + 2 > g_vm.code_len) { vm_finish_task(t); return; }
                 int16_t rel = rd_i16(g_vm.code + t->pc);
                 t->pc += 2;
-                int32_t n = vm_pop(t) - 1;
+                uint32_t u = (uint32_t)vm_pop(t);
+                u -= 1u;
+                int32_t n = (int32_t)u;
                 vm_push(t, n);
-                if (n > 0) t->pc = (uint16_t)((int32_t)t->pc + rel);
+                if (n > 0) {
+                    int32_t next = (int32_t)t->pc + (int32_t)rel;
+                    if (next < 0 || next > (int32_t)g_vm.code_len) { vm_finish_task(t); return; }
+                    t->pc = (uint16_t)next;
+                }
                 break;
             }
             default:
@@ -1280,6 +1313,39 @@ static void vm_run_task(ForthTask *t) {
         }
     }
     if (t->active && !t->sleeping) vm_finish_task(t);
+}
+
+typedef struct {
+    bool     active;
+    uint16_t trig_idx;
+    uint64_t fire_ns;
+    char     ctx_id[CTX_ID_MAX];
+    char     eid[EID_MAX];
+} ForthHold;
+
+static ForthHold g_vm_holds[VM_MAX_TRIGGERS];
+
+static void vm_cancel_hold(uint16_t trig_idx) {
+    for (size_t i = 0; i < VM_MAX_TRIGGERS; i++) {
+        if (g_vm_holds[i].active && g_vm_holds[i].trig_idx == trig_idx) {
+            g_vm_holds[i].active = false;
+        }
+    }
+}
+
+static void vm_schedule_hold(uint16_t trig_idx, uint64_t fire_ns,
+                             const char *ctx_id, const char *eid) {
+    vm_cancel_hold(trig_idx);
+    for (size_t i = 0; i < VM_MAX_TRIGGERS; i++) {
+        if (!g_vm_holds[i].active) {
+            g_vm_holds[i].active = true;
+            g_vm_holds[i].trig_idx = trig_idx;
+            g_vm_holds[i].fire_ns = fire_ns;
+            snprintf(g_vm_holds[i].ctx_id, CTX_ID_MAX, "%s", ctx_id ? ctx_id : "");
+            snprintf(g_vm_holds[i].eid, EID_MAX, "%s", eid ? eid : "");
+            return;
+        }
+    }
 }
 
 static void vm_cancel_auto_tasks(uint16_t aidx) {
@@ -1363,6 +1429,23 @@ static void vm_start_auto_run(uint16_t aidx, const char *parent_ctx,
 
 static void vm_tick_timers(void) {
     uint64_t tnow = now_ns();
+    /* Fire due `for:` hold timers */
+    for (size_t i = 0; i < VM_MAX_TRIGGERS; i++) {
+        if (g_vm_holds[i].active && tnow >= g_vm_holds[i].fire_ns) {
+            ForthHold h = g_vm_holds[i];
+            g_vm_holds[i].active = false;
+            if (h.trig_idx < g_vm.n_triggers) {
+                uint16_t aidx = g_vm.triggers[h.trig_idx].auto_idx;
+                if (aidx < g_vm.n_autos && g_vm.autos[aidx].enabled &&
+                    vm_eval_cond(g_vm.autos[aidx].cond_pc)) {
+                    char src[128];
+                    snprintf(src, sizeof(src), "state of %s", h.eid);
+                    vm_start_auto_run(aidx, h.ctx_id, "", src);
+                }
+            }
+        }
+    }
+    /* Resume sleeping OP_DELAY_MS tasks */
     for (size_t i = 0; i < VM_MAX_TASKS; i++) {
         if (g_vm.tasks[i].active && g_vm.tasks[i].sleeping &&
             tnow >= g_vm.tasks[i].wake_ns) {
@@ -1375,6 +1458,13 @@ static void vm_tick_timers(void) {
 static int vm_next_timeout_ms(void) {
     uint64_t tnow = now_ns();
     int best = 50;
+    for (size_t i = 0; i < VM_MAX_TRIGGERS; i++) {
+        if (g_vm_holds[i].active) {
+            if (g_vm_holds[i].fire_ns <= tnow) return 0;
+            uint64_t diff_ms = (g_vm_holds[i].fire_ns - tnow) / 1000000ULL;
+            if (diff_ms < (uint64_t)best) best = (int)diff_ms;
+        }
+    }
     for (size_t i = 0; i < VM_MAX_TASKS; i++) {
         if (g_vm.tasks[i].active && g_vm.tasks[i].sleeping) {
             if (g_vm.tasks[i].wake_ns <= tnow) return 0;
@@ -1385,14 +1475,31 @@ static int vm_next_timeout_ms(void) {
     return best;
 }
 
-static void vm_on_state_changed(const char *eid, const char *old_state,
-                                const char *new_state, const char *ctx_id) {
-    if (!new_state) return;
+/* Iterative state-change dispatch queue (prevents C call-stack overflow on self-triggering loops) */
+#define VM_STATE_Q_CAP    32
+#define VM_STATE_DISPATCH_BUDGET 64
+
+typedef struct {
+    bool has_old;
+    char eid[EID_MAX];
+    char old_state[STATE_MAX];
+    char new_state[STATE_MAX];
+    char ctx_id[CTX_ID_MAX];
+} PendingStateEvt;
+
+static PendingStateEvt g_state_q[VM_STATE_Q_CAP];
+static size_t g_state_q_head = 0, g_state_q_tail = 0, g_state_q_count = 0;
+static bool   g_state_dispatching = false;
+
+static void vm_dispatch_one_state_evt(const PendingStateEvt *ev) {
+    const char *eid = ev->eid;
+    const char *old_state = ev->has_old ? ev->old_state : NULL;
+    const char *new_state = ev->new_state;
+    const char *ctx_id = ev->ctx_id;
+
     for (uint16_t i = 0; i < g_vm.n_triggers; i++) {
         ForthTrigger *tr = &g_vm.triggers[i];
         if (tr->auto_idx >= g_vm.n_autos) continue;
-        ForthAuto *a = &g_vm.autos[tr->auto_idx];
-        if (!a->enabled) continue;
         if (strcmp(vm_str(tr->target_str), eid) != 0) continue;
 
         bool matched = false;
@@ -1403,14 +1510,17 @@ static void vm_on_state_changed(const char *eid, const char *old_state,
                            (old_state && strcmp(old_state, vm_str(tr->from_str)) == 0);
             bool to_ok   = (tr->to_str == NO_STR) ||
                            (strcmp(new_state, vm_str(tr->to_str)) == 0);
+            if (!to_ok) vm_cancel_hold(i);
             matched = from_ok && to_ok;
         } else if (tr->kind == TRIG_NUMERIC) {
             double nv = 0.0, ov = 0.0;
-            if (!parse_strict_double(new_state, &nv)) continue;
-            bool new_in = true;
-            if ((tr->flags & 1u) && !(nv > tr->above)) new_in = false;
-            if ((tr->flags & 2u) && !(nv < tr->below)) new_in = false;
-            if (!new_in) continue;
+            bool new_in = parse_strict_double(new_state, &nv);
+            if (new_in && (tr->flags & 1u) && !(nv > tr->above)) new_in = false;
+            if (new_in && (tr->flags & 2u) && !(nv < tr->below)) new_in = false;
+            if (!new_in) {
+                vm_cancel_hold(i);
+                continue;
+            }
             bool old_in = false;
             if (old_state && parse_strict_double(old_state, &ov)) {
                 old_in = true;
@@ -1420,12 +1530,48 @@ static void vm_on_state_changed(const char *eid, const char *old_state,
             matched = !old_in;
         }
 
-        if (matched && vm_eval_cond(a->cond_pc)) {
+        if (!matched) continue;
+        ForthAuto *a = &g_vm.autos[tr->auto_idx];
+        if (!a->enabled) continue;
+
+        if (tr->hold_ms > 0) {
+            vm_schedule_hold(i, now_ns() + (uint64_t)tr->hold_ms * 1000000ULL, ctx_id, eid);
+        } else if (vm_eval_cond(a->cond_pc)) {
             char src[128];
             snprintf(src, sizeof(src), "state of %s", eid);
             vm_start_auto_run(tr->auto_idx, ctx_id, "", src);
         }
     }
+}
+
+static void vm_on_state_changed(const char *eid, const char *old_state,
+                                const char *new_state, const char *ctx_id) {
+    if (!new_state) return;
+    if (g_state_q_count < VM_STATE_Q_CAP) {
+        PendingStateEvt *slot = &g_state_q[g_state_q_tail];
+        slot->has_old = (old_state != NULL);
+        snprintf(slot->eid, EID_MAX, "%s", eid ? eid : "");
+        snprintf(slot->old_state, STATE_MAX, "%s", old_state ? old_state : "");
+        snprintf(slot->new_state, STATE_MAX, "%s", new_state);
+        snprintf(slot->ctx_id, CTX_ID_MAX, "%s", ctx_id ? ctx_id : "");
+        g_state_q_tail = (g_state_q_tail + 1) % VM_STATE_Q_CAP;
+        g_state_q_count++;
+    }
+    if (g_state_dispatching) return;
+
+    g_state_dispatching = true;
+    int budget = VM_STATE_DISPATCH_BUDGET;
+    while (g_state_q_count > 0 && budget-- > 0) {
+        PendingStateEvt ev = g_state_q[g_state_q_head];
+        g_state_q_head = (g_state_q_head + 1) % VM_STATE_Q_CAP;
+        g_state_q_count--;
+        vm_dispatch_one_state_evt(&ev);
+    }
+    if (budget <= 0) {
+        /* Break runaway synchronous self-triggering loops safely */
+        g_state_q_head = g_state_q_tail = g_state_q_count = 0;
+    }
+    g_state_dispatching = false;
 }
 
 static void vm_on_event(const char *event_type, const char *ctx_id) {
@@ -2248,9 +2394,19 @@ static void mqtt_on_connected(void) {
     mqtt_publish_msg("homeassistant/status", "online", 6, 0, false);
 }
 
+static size_t g_mqtt_skip_bytes = 0;
+
 static void mqtt_process_rx(void) {
     size_t pos = 0;
-    while (pos + 2 <= g_mqtt_rx_len) {
+    while (pos < g_mqtt_rx_len) {
+        if (g_mqtt_skip_bytes > 0) {
+            size_t avail = g_mqtt_rx_len - pos;
+            size_t drop = avail < g_mqtt_skip_bytes ? avail : g_mqtt_skip_bytes;
+            pos += drop;
+            g_mqtt_skip_bytes -= drop;
+            continue;
+        }
+        if (pos + 2 > g_mqtt_rx_len) break;
         uint8_t hdr = g_mqtt_rx[pos];
         size_t mult = 1, remlen = 0, idx = pos + 1;
         bool complete = false;
@@ -2261,6 +2417,17 @@ static void mqtt_process_rx(void) {
             mult *= 128;
         }
         if (!complete) break;
+        if (remlen > MQTT_BUF_CAP - 5) {
+            /* Packet exceeds static RX buffer; drain & discard cleanly without disconnect loop */
+            size_t have = g_mqtt_rx_len - idx;
+            if (have >= remlen) {
+                pos = idx + remlen;
+            } else {
+                g_mqtt_skip_bytes = remlen - have;
+                pos = g_mqtt_rx_len;
+            }
+            continue;
+        }
         if (idx + remlen > g_mqtt_rx_len) break;
 
         uint8_t ptype = hdr >> 4;
@@ -2302,7 +2469,7 @@ static void mqtt_process_rx(void) {
 
 static void mqtt_handle_read(void) {
     if (g_mqtt_fd < 0) return;
-    if (g_mqtt_rx_len >= MQTT_BUF_CAP) { mqtt_close(); return; }
+    if (g_mqtt_rx_len >= MQTT_BUF_CAP) { mqtt_close(); g_mqtt_skip_bytes = 0; return; }
     ssize_t n = recv(g_mqtt_fd, g_mqtt_rx + g_mqtt_rx_len,
                      MQTT_BUF_CAP - g_mqtt_rx_len, 0);
     if (n > 0) {
@@ -2310,6 +2477,7 @@ static void mqtt_handle_read(void) {
         mqtt_process_rx();
     } else if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) {
         mqtt_close();
+        g_mqtt_skip_bytes = 0;
     }
 }
 
@@ -2332,6 +2500,7 @@ typedef struct {
     int      fd;
     bool     is_ws;
     bool     ws_authed;
+    uint64_t last_active_ms;
     uint8_t *rx;
     size_t   rx_len;
     size_t   rx_cap;
@@ -2557,7 +2726,7 @@ static void ws_handle_json(Client *c, const char *msg) {
 }
 
 static void ws_process_rx(Client *c) {
-    while (c->rx_len >= 2) {
+    while (c->used && c->rx_len >= 2) {
         uint8_t b0 = c->rx[0], b1 = c->rx[1];
         uint8_t opcode = b0 & 0x0F;
         bool masked = (b1 & 0x80) != 0;
@@ -2573,30 +2742,39 @@ static void ws_process_rx(Client *c) {
             for (int i = 0; i < 8; i++) plen = (plen << 8) | c->rx[2 + i];
             off = 10;
         }
+        /* Reject oversized or wrap-around WebSocket frame lengths before allocation */
+        if (plen > CLIENT_RX_CAP) {
+            client_close(c);
+            return;
+        }
         uint8_t mask[4] = {0, 0, 0, 0};
         if (masked) {
             if (c->rx_len < off + 4) return;
             memcpy(mask, c->rx + off, 4);
             off += 4;
         }
-        if (c->rx_len < off + plen) return;
+        if (c->rx_len < off || c->rx_len - off < (size_t)plen) return;
 
-        char *payload = (char *)malloc((size_t)plen + 1);
-        if (payload) {
-            for (size_t i = 0; i < (size_t)plen; i++)
-                payload[i] = (char)(c->rx[off + i] ^ (masked ? mask[i & 3] : 0));
-            payload[plen] = '\0';
-            if (opcode == 0x1) {
-                ws_handle_json(c, payload);
-            } else if (opcode == 0x9) {
-                ws_send_frame(c, 0xA, payload, (size_t)plen); /* PONG */
-            } else if (opcode == 0x8) {
-                ws_send_frame(c, 0x8, "", 0);
-                c->close_after_tx = true;
-            }
-            free(payload);
+        size_t frame_len = (size_t)plen;
+        char *payload = (char *)malloc(frame_len + 1);
+        if (!payload) {
+            client_close(c);
+            return;
         }
-        size_t total = off + (size_t)plen;
+        for (size_t i = 0; i < frame_len; i++)
+            payload[i] = (char)(c->rx[off + i] ^ (masked ? mask[i & 3] : 0));
+        payload[frame_len] = '\0';
+        if (opcode == 0x1) {
+            ws_handle_json(c, payload);
+        } else if (opcode == 0x9) {
+            ws_send_frame(c, 0xA, payload, frame_len); /* PONG */
+        } else if (opcode == 0x8) {
+            ws_send_frame(c, 0x8, "", 0);
+            c->close_after_tx = true;
+        }
+        free(payload);
+        if (!c->used) return;
+        size_t total = off + frame_len;
         memmove(c->rx, c->rx + total, c->rx_len - total);
         c->rx_len -= total;
     }
@@ -2791,16 +2969,6 @@ static void handle_http_request(Client *c, const char *method, const char *path,
         return;
     }
 
-    /* Telemetry endpoints (open for Simulation Station inspection) */
-    if (strcmp(method, "GET") == 0 && strcmp(clean_path, "/api/forth/stats") == 0) {
-        send_forth_stats(c);
-        return;
-    }
-    if (strcmp(method, "GET") == 0 && strcmp(clean_path, "/api/forth/listing") == 0) {
-        http_send(c, 200, "text/plain; charset=utf-8", g_listing_buf, g_listing_len);
-        return;
-    }
-
     /* Bearer token check */
     char auth[192] = "";
     char expected[160];
@@ -2808,6 +2976,16 @@ static void handle_http_request(Client *c, const char *method, const char *path,
     if (!header_value(hdrs, hlen, "Authorization", auth, sizeof(auth)) ||
         strcmp(auth, expected) != 0) {
         http_send(c, 401, "text/plain", "401: Unauthorized", 17);
+        return;
+    }
+
+    /* Authenticated telemetry endpoints */
+    if (strcmp(method, "GET") == 0 && strcmp(clean_path, "/api/forth/stats") == 0) {
+        send_forth_stats(c);
+        return;
+    }
+    if (strcmp(method, "GET") == 0 && strcmp(clean_path, "/api/forth/listing") == 0) {
+        http_send(c, 200, "text/plain; charset=utf-8", g_listing_buf, g_listing_len);
         return;
     }
 
@@ -2959,13 +3137,23 @@ static void handle_http_request(Client *c, const char *method, const char *path,
         ws_broadcast_event(etype, canon_data, "REMOTE", ts, cid, "", "marge_user");
         vm_on_event(etype, cid);
 
-        char resp[320];
-        snprintf(resp, sizeof(resp), "{\"message\":\"Event %.200s fired.\"}", etype);
-        http_send_json(c, 200, resp);
+        char msg[256];
+        snprintf(msg, sizeof(msg), "Event %.200s fired.", etype);
+        StrBuf rsb;
+        sb_init_heap(&rsb, 320);
+        sb_append(&rsb, "{\"message\":");
+        sb_json_str(&rsb, msg);
+        sb_append_char(&rsb, '}');
+        http_send_json(c, 200, rsb.buf);
+        sb_free(&rsb);
         return;
     }
     if (strcmp(method, "POST") == 0 &&
         strcmp(clean_path, "/api/oracle_clock/advance") == 0) {
+        if (!g_test_clock_enabled) {
+            http_send_json(c, 404, "{\"message\":\"404: Not Found\"}");
+            return;
+        }
         double secs = 0.0;
         if (blen > 0 && j_get_double(body, "seconds", &secs) && secs > 0.0) {
             g_clock_offset_ns += (int64_t)(secs * 1e9);
@@ -2979,6 +3167,26 @@ static void handle_http_request(Client *c, const char *method, const char *path,
     }
 
     http_send_json(c, 404, "{\"message\":\"404: Not Found\"}");
+}
+
+static bool parse_strict_content_length(const char *s, size_t *out) {
+    if (!s) return false;
+    while (*s == ' ' || *s == '\t') s++;
+    if (*s < '0' || *s > '9') return false;
+    uint64_t v = 0;
+    while (*s >= '0' && *s <= '9') {
+        uint64_t d = (uint64_t)(*s - '0');
+        if (v > (uint64_t)CLIENT_RX_CAP) {
+            *out = CLIENT_RX_CAP + 1;
+            return true;
+        }
+        v = v * 10u + d;
+        s++;
+    }
+    while (*s == ' ' || *s == '\t') s++;
+    if (*s != '\0') return false;
+    *out = (size_t)v;
+    return true;
 }
 
 static void http_process_rx(Client *c) {
@@ -2996,13 +3204,25 @@ static void http_process_rx(Client *c) {
         size_t hdr_len = (size_t)(end - (char *)c->rx) + 2; /* include last \r\n */
         size_t body_off = hdr_len + 2;
 
-        /* Parse Content-Length */
+        /* Parse Content-Length strictly (no negative, no overflow, bounded) */
         char cl_str[32] = "";
         size_t content_len = 0;
         if (header_value((const char *)c->rx, hdr_len, "Content-Length", cl_str, sizeof(cl_str))) {
-            content_len = (size_t)strtoul(cl_str, NULL, 10);
+            if (!parse_strict_content_length(cl_str, &content_len)) {
+                http_send(c, 400, "text/plain", "400: Bad Request", 16);
+                c->close_after_tx = true;
+                c->rx_len = 0;
+                return;
+            }
+            if (content_len > CLIENT_RX_CAP || body_off > CLIENT_RX_CAP ||
+                content_len > CLIENT_RX_CAP - body_off) {
+                http_send(c, 413, "text/plain", "413: Payload Too Large", 22);
+                c->close_after_tx = true;
+                c->rx_len = 0;
+                return;
+            }
         }
-        if (c->rx_len < body_off + content_len) return;
+        if (c->rx_len < body_off || c->rx_len - body_off < content_len) return;
 
         /* Parse request line */
         char method[16] = "", path[256] = "";
@@ -3012,13 +3232,13 @@ static void http_process_rx(Client *c) {
         }
 
         char *body_copy = (char *)malloc(content_len + 1);
-        if (body_copy) {
-            if (content_len > 0) memcpy(body_copy, c->rx + body_off, content_len);
-            body_copy[content_len] = '\0';
-            handle_http_request(c, method, path, (const char *)c->rx, hdr_len,
-                                body_copy, content_len);
-            free(body_copy);
-        }
+        if (!body_copy) { client_close(c); return; }
+        if (content_len > 0) memcpy(body_copy, c->rx + body_off, content_len);
+        body_copy[content_len] = '\0';
+        handle_http_request(c, method, path, (const char *)c->rx, hdr_len,
+                            body_copy, content_len);
+        free(body_copy);
+        if (!c->used) return;
 
         size_t total = body_off + content_len;
         memmove(c->rx, c->rx + total, c->rx_len - total);
@@ -3034,6 +3254,7 @@ static void client_handle_read(Client *c) {
         if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) client_close(c);
         return;
     }
+    c->last_active_ms = mono_ms();
     if (c->rx_len + (size_t)n > c->rx_cap) {
         size_t ncap = c->rx_cap ? c->rx_cap * 2 : 8192;
         while (ncap < c->rx_len + (size_t)n) ncap *= 2;
@@ -3070,9 +3291,14 @@ static void parse_env(void) {
         snprintf(g_image_path, sizeof(g_image_path), "%s", v);
     if ((v = getenv("MARGE_FORTH_LISTING")) && v[0])
         snprintf(g_listing_path, sizeof(g_listing_path), "%s", v);
-    if ((v = getenv("MARGE_TEST_CLOCK")) && strncmp(v, "advanceable+", 12) == 0) {
-        double off_s = strtod(v + 12, NULL);
-        g_clock_offset_ns = (int64_t)(off_s * 1e9);
+    if ((v = getenv("MARGE_TEST_CLOCK")) && v[0]) {
+        if (strcmp(v, "advanceable") == 0) {
+            g_test_clock_enabled = true;
+        } else if (strncmp(v, "advanceable+", 12) == 0) {
+            g_test_clock_enabled = true;
+            double off_s = strtod(v + 12, NULL);
+            g_clock_offset_ns = (int64_t)(off_s * 1e9);
+        }
     }
 }
 
@@ -3127,8 +3353,17 @@ int main(void) {
         mqtt_try_connect();
         vm_tick_timers();
 
+        /* Evict idle non-WebSocket HTTP sockets (defeats Slowloris lockout) */
+        uint64_t now_m = mono_ms();
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            if (g_clients[i].used && !g_clients[i].is_ws &&
+                now_m - g_clients[i].last_active_ms > 5000ULL) {
+                client_close(&g_clients[i]);
+            }
+        }
+
         /* MQTT keepalive ping every 25s */
-        if (g_mqtt_connected && mono_ms() - g_mqtt_last_tx_ms > 25000ULL) {
+        if (g_mqtt_connected && now_m - g_mqtt_last_tx_ms > 25000ULL) {
             mqtt_send_packet(0xC0, NULL, 0); /* PINGREQ */
         }
 
@@ -3175,10 +3410,23 @@ int main(void) {
                         for (int i = 0; i < MAX_CLIENTS; i++) {
                             if (!g_clients[i].used) { slot = i; break; }
                         }
+                        if (slot < 0) {
+                            /* Evict oldest non-WebSocket HTTP client to prevent slot exhaustion */
+                            uint64_t oldest = UINT64_MAX;
+                            for (int i = 0; i < MAX_CLIENTS; i++) {
+                                if (g_clients[i].used && !g_clients[i].is_ws &&
+                                    g_clients[i].last_active_ms < oldest) {
+                                    oldest = g_clients[i].last_active_ms;
+                                    slot = i;
+                                }
+                            }
+                            if (slot >= 0) client_close(&g_clients[slot]);
+                        }
                         if (slot < 0) { close(cfd); break; }
                         memset(&g_clients[slot], 0, sizeof(Client));
                         g_clients[slot].used = true;
                         g_clients[slot].fd = cfd;
+                        g_clients[slot].last_active_ms = mono_ms();
                     }
                 }
             } else if (map[k] == -2) {

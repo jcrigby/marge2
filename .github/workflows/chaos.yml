@@ -24,14 +24,19 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto
+      - run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto gcc-arm-none-eabi binutils-arm-none-eabi qemu-system-arm
       - run: scripts/ci-allow-mosquitto.sh
       - uses: astral-sh/setup-uv@v6
       - uses: Swatinem/rust-cache@v2
-      - name: Build Marge and Forth host compiler
+      - name: Build Marge, Forth host compiler, and ASan Forth VM
         run: |
           cargo build --release -p marge
           cargo build --release --manifest-path tools/forth-cc/Cargo.toml
+          make -C forth asan
+      - name: Run Forth ASan/UBSan adversarial exploit regression suite
+        run: python3 tools/chaos/test_forth_hardening.py
+      - name: Build & boot Bare-Metal ARM Cortex-M3 Lean-To Greenhouse in QEMU
+        run: make -C mcu/greenhouse qemu
       - name: Run 3-Way Differential Chaos Monkey (ASan + UBSan on Forth VM)
         run: |
           SEED_ARG=""
