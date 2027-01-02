@@ -679,7 +679,8 @@ async def run_one(name: str, hints: dict, forth_bin: Path, config_only: bool) ->
     if mode == "dynamic_out_of_scope":
         return {"name": name, "status": "DYNAMIC_OUT_OF_SCOPE", "detail": reason}
 
-    work = Path(tempfile.mkdtemp(prefix=f"split-oracle-{name}-"))
+    work = Path(tempfile.mkdtemp(prefix=f"oracle-split-{name}-"))
+    work.chmod(0o755)
     try:
         if mode == "config_time_only":
             return await evaluate_config_time_only(name, sc, golden, work)
