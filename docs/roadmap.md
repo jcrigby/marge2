@@ -79,3 +79,19 @@ Compiling high-level rules into a tiny stack-based bytecode ROM — and running 
 - **Battery & solar "smart-wake" nodes:** Wake an MCU from µA deep sleep in <1 ms, run 25–50 VM ops in microseconds, toggle a latching relay or decide whether a threshold/rate-of-change warrants waking a LoRa/cellular/Wi-Fi radio, and immediately return to sleep.
 - **Optional ~2 KB field-service Forth REPL:** Classic Forth superpower — plug in over WebSerial or BLE from a phone in the field to inspect live entity states, dry-run a rule, or test a relay without a JTAG probe or compiler.
 - **Sandboxed customer/installer rules for commercial hardware:** Drop `vm_core.c` into inverters, irrigation manifolds, RV/marine power panels, or HVAC controllers to give end-users safe, deterministic, zero-`malloc` custom automation rules without embedding Lua/JS/Python.
+
+---
+
+## Future Note: Non-MQTT Radio Stacks (Z-Wave & Matter)
+
+Deferred for now while MQTT + `MFB1+CFG2` + bare-metal MCU runtimes mature, with three architectural guardrails recorded for later:
+
+1. **Keep `forth/vm_core.c` strictly transport-agnostic.** Never embed Z-Wave or Matter protocol state machines, commissioning flows, or crypto inside `vm_core.c` (`15.5 KB` Flash, `5.3–21.9 KB` SRAM). Instead, extend `CFG2` device records with a transport tag (`MQTT | GPIO | MATTER_ENDPOINT | ZWAVE_ENDPOINT`) so the host/MCU glue layer translates wire frames into `(entity_id, state)` and maps VM service actions back out.
+2. **Linux hubs (`marge` Rust / `forth-ha`) use the sidecar pattern (like Home Assistant Core itself):**
+   - **Z-Wave:** `zwave-js-ui` already publishes Home Assistant MQTT Discovery. First step when revisited: collect a real `zwave-js-ui` discovery payload corpus (mirroring our `565/584` Zigbee2MQTT corpus) and grade Marge against it.
+   - **Matter:** Either connect to `python-matter-server` over WebSocket / a thin Matter↔MQTT bridge, or evaluate a native Rust sidecar (`rs-matter`) to stay Python-free.
+3. **Bare-metal MCUs (`forth/vm_core.c`) target Matter End-Device + Embedded Forth Brain — not full radio controllers:**
+   - Full Z-Wave S2 Controllers (Curve25519 + AES-CCM + 1,500-device config DB) and full Matter Fabric Controllers (CA certs, CASE sessions, BLE commissioning) belong on a Linux hub or dedicated gateway, not a `$2` MCU.
+   - On an **ESP32-C6** (4–8 MB Flash, 512 KB SRAM, Wi-Fi + Thread 802.15.4 + BLE), pairing `esp-matter` as a **Matter End-Device** with `forth/vm_core.c` (`15.5 KB` Flash, `5.3 KB` SRAM) as the local rule brain gives native Apple Home / Google Home / Alexa / HA pairing with zero MQTT broker *and* autonomous offline fail-safe control.
+   - Commissioning, interviewing, and endpoint/command-class discovery remain strictly **Config Time**; Runtime only sees compiled static bindings in `CFG2`.
+
