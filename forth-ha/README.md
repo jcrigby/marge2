@@ -61,14 +61,25 @@ make -C forth-ha all asan test-kernel
 # Build the MFB1 automation/script compiler (used by src/engine.fth when YAML exists)
 cargo build --release --manifest-path tools/forth-cc/Cargo.toml
 
-# Run forth-ha by hand against a local MQTT broker
-MARGE_TOKEN=dev MARGE_HTTP_PORT=8124 MARGE_MQTT_HOST=127.0.0.1 MARGE_MQTT_PORT=1883 \
-  ./forth-ha/forth-ha
+# Run forth-ha in strict Runtime-Only mode (ZERO YAML files, ZERO TZDB on device!)
+./tools/forth-cc/target/release/marge-forth-cc automations.yaml hub.mfb \
+  --scripts scripts.yaml --scenes scenes.yaml \
+  --devices devices.json --helpers ./helpers --tz America/Denver \
+  --emit-script-entries
+MARGE_TOKEN=dev MARGE_HTTP_PORT=8124 MARGE_BUNDLE=./hub.mfb ./forth-ha/forth-ha
 
-# Inspect live Forth dictionary/RAM stats over REST
+# Hot-swap a new Config-Time bundle live without restarting (preserves entity states!)
+curl -X POST -H "Authorization: Bearer dev" -H "Content-Type: application/octet-stream" \
+  --data-binary @hub_v2.mfb http://127.0.0.1:8124/api/rom
+
+# Run 3-way Config-Time vs. Runtime-Only parity proof (HA 2026.12.2 + Rust + forth-ha ASan)
+MARGE_BIN=$PWD/target/release/marge \
+  uv --directory oracle run python ../tools/chaos/verify_split_oracle.py
+
+# Inspect live Forth dictionary/RAM/CFG2 stats over REST
 curl -H "Authorization: Bearer dev" http://127.0.0.1:8124/api/forth/stats
 
-# Grade against the unmodified official Home Assistant 2026.12.2 oracle
+# Grade dynamic mode against the unmodified official Home Assistant 2026.12.2 oracle
 MARGE_BIN=$PWD/forth-ha/forth-ha uv --directory oracle run oracle verify -j 8
 
 # Run live official oracle scenarios under AddressSanitizer + UBSan
@@ -78,3 +89,5 @@ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 MARGE_BIN=$PWD/forth-ha/forth-ha-asa
   gap_climate gap_light_template_schema automation_motion_light \
   automation_delay restart_automations restart_scripts
 ```
+
+See [`docs/architecture-split.md`](../docs/architecture-split.md) for the full Config-Time vs. Runtime-Only partition, `CFG2` binary specification, and real-world precedents.

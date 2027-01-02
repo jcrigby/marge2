@@ -148,9 +148,21 @@ int main(void) {
     /* 13. Dual-slot OTA static verifier + CRC32 + rollback preserving states */
     uint8_t bad[HUB90_ROM_LEN];
     memcpy(bad, HUB90_ROM, HUB90_ROM_LEN);
-    bad[HUB90_ROM_LEN - 1] = 0xFE; /* illegal opcode */
+    /* Corrupt a bytecode byte (right before CFG2 trailer) */
+    uint32_t cfg2_off = (uint32_t)bad[20] | ((uint32_t)bad[21] << 8)
+                      | ((uint32_t)bad[22] << 16) | ((uint32_t)bad[23] << 24);
+    if (cfg2_off > 0 && cfg2_off < HUB90_ROM_LEN) {
+        bad[cfg2_off - 1] = 0xFE; /* illegal opcode */
+    }
     if (vmcore_slots_stage(&slots, bad, HUB90_ROM_LEN, 0)) {
         fprintf(stderr, "  [FAIL] 13.bad_opcode was not rejected\n");
+        g_fails++;
+    }
+    /* Corrupt CFG2 magic */
+    memcpy(bad, HUB90_ROM, HUB90_ROM_LEN);
+    bad[cfg2_off] = 'X';
+    if (vmcore_slots_stage(&slots, bad, HUB90_ROM_LEN, 0)) {
+        fprintf(stderr, "  [FAIL] 13.bad_cfg2_magic was not rejected\n");
         g_fails++;
     }
     if (!vmcore_slots_stage(&slots, HUB90_ROM, HUB90_ROM_LEN, vmcore_crc32(HUB90_ROM, HUB90_ROM_LEN)) ||
@@ -161,8 +173,50 @@ int main(void) {
     }
     check_eq("13.preserved_after_rollback", vmcore_get_state(&vm, "input_number.heartbeat_ticks"), "2.0");
 
+    /* 14. Zero-copy CFG2 Runtime Bundle: pre-normalized devices, helpers & 10-yr DST */
+    if (vm.n_devices != 2 || vm.n_helpers != 2 || vm.n_dst < 20) {
+        fprintf(stderr, "  [FAIL] 14.cfg2 counts dev=%u hlp=%u dst=%u\n",
+                vm.n_devices, vm.n_helpers, vm.n_dst);
+        g_fails++;
+    }
+    VmCoreDevice dev;
+    if (!vmcore_get_device(&vm, 0, &dev)) {
+        fprintf(stderr, "  [FAIL] 14.get_device(0) failed\n");
+        g_fails++;
+    } else {
+        check_eq("14.dev0.eid", dev.entity_id, "sensor.room_c");
+        check_eq("14.dev0.stat_t", dev.state_topic, "home/living/telemetry");
+        check_eq("14.dev0.avail_t", dev.avail_topic, "home/living/status");
+        check_eq("14.dev0.tpl", dev.tpl_path, "temp_c");
+        check_eq("14.dev0.unit", dev.unit, "\xc2\xb0""C");
+    }
+    if (!vmcore_get_device(&vm, 1, &dev)) {
+        fprintf(stderr, "  [FAIL] 14.get_device(1) failed\n");
+        g_fails++;
+    } else {
+        check_eq("14.dev1.eid", dev.entity_id, "switch.living_lamp");
+        check_eq("14.dev1.cmd_t", dev.cmd_topic, "home/living/lamp/set");
+        if ((dev.flags & CFG2_DEV_FLAG_RETAIN_CMD) == 0) {
+            fprintf(stderr, "  [FAIL] 14.dev1.retain flag missing\n");
+            g_fails++;
+        }
+    }
+    /* America/Denver: 2026-01-15T14:30:00Z = 07:30:00 MST (-25200s); 2026-07-15T13:30:00Z = 07:30:00 MDT (-21600s) */
+    int32_t off_mst = vmcore_tz_offset_sec(&vm, 1768487400LL);
+    int32_t off_mdt = vmcore_tz_offset_sec(&vm, 1784122200LL);
+    if (off_mst != -25200 || off_mdt != -21600) {
+        fprintf(stderr, "  [FAIL] 14.dst offsets mst=%d mdt=%d\n", off_mst, off_mdt);
+        g_fails++;
+    }
+    /* Verify vmcore_tick_utc fires local 07:30:00 in MDT (13:30:00Z) with zero TZDB! */
+    vmcore_set_state(&vm, "light.kitchen", "off", t += 100);
+    vmcore_tick_utc(&vm, t += 100, 1784122200LL); /* Wed 2026-07-15 13:30:00Z -> 07:30:00 MDT */
+    check_eq("14.utc_mdt_trigger", vmcore_get_state(&vm, "light.kitchen"), "on");
+
     if (g_fails == 0) {
-        printf("  RESULT           : PASS (13/13 Hub90 bare-metal suites, 0 ASan/UBSan errors)\n");
+        printf("  CFG2 Bundle      : %u devices, %u helpers, %u DST entries (zero TZDB)\n",
+               vm.n_devices, vm.n_helpers, vm.n_dst);
+        printf("  RESULT           : PASS (14/14 Hub90 + CFG2 bare-metal suites, 0 ASan/UBSan errors)\n");
         printf("============================================================\n");
         return 0;
     }

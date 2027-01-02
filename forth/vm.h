@@ -20,6 +20,31 @@
 #define MFB_TRIG_LEN     30u
 #define MFB_TRIG_LEN_EXT 32u
 #define MFB_FLAG_TRIG_ID 0x00000001u
+#define MFB_FLAG_CFG2    0x00000002u
+
+/* ---- CFG2 optional Config-Time Runtime Bundle trailer ---- */
+#define CFG2_MAGIC       "CFG2"
+#define CFG2_HEADER_LEN  12u
+#define CFG2_DEVICE_LEN  36u
+#define CFG2_HELPER_LEN  28u
+#define CFG2_DST_LEN     12u
+
+#define CFG2_DEV_FLAG_OPTIMISTIC 0x01u
+#define CFG2_DEV_FLAG_RETAIN_CMD 0x02u
+#define CFG2_DEV_FLAG_HAS_AVAIL  0x04u
+#define CFG2_DEV_FLAG_NUMERIC    0x08u
+#define CFG2_DEV_FLAG_LIGHT_JSON 0x10u
+#define CFG2_DEV_FLAG_HAS_SCALE  0x20u
+
+#define CFG2_HLP_KIND_BOOLEAN    1u
+#define CFG2_HLP_KIND_NUMBER     2u
+#define CFG2_HLP_KIND_SELECT     3u
+#define CFG2_HLP_KIND_TEXT       4u
+#define CFG2_HLP_KIND_DATETIME   5u
+
+#define CFG2_HLP_FLAG_HAS_INIT   0x01u
+#define CFG2_HLP_FLAG_HAS_DATE   0x02u
+#define CFG2_HLP_FLAG_HAS_TIME   0x04u
 
 #define NO_STR  0xFFFFu
 #define NO_PC   0xFFFFu

@@ -55,6 +55,9 @@ jobs:
             states_api mqtt_sensors mqtt_switch mqtt_select mqtt_number \
             gap_climate gap_light_template_schema input_boolean input_number \
             automation_motion_light automation_delay restart_automations restart_scripts
+      - name: Verify Config-Time vs. Runtime-Only Split (3-way live HA 2026.12.2 + Rust + Runtime-Only forth-ha ASan)
+        run: |
+          MARGE_BIN="$PWD/target/release/marge" uv --directory oracle run python ../tools/chaos/verify_split_oracle.py
       - name: Run 3-Way Differential Chaos Monkey (ASan + UBSan on Forth VM)
         run: |
           SEED_ARG=""

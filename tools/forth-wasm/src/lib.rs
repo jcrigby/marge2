@@ -20,6 +20,9 @@ use marge_core::mqtt::slugify;
 use marge_core::yaml::{self, Document};
 use serde_json::{Value, json};
 
+#[path = "../../forth-cc/src/cfg2.rs"]
+mod cfg2;
+
 // ---- MFB1 format constants (matching forth/vm.h & tools/forth-cc/src/main.rs) ----
 const MFB_MAGIC: &[u8; 4] = b"MFB1";
 const MFB_HEADER_LEN: usize = 24;
@@ -200,6 +203,7 @@ struct Compiler {
     warnings: Vec<String>,
     entities: BTreeMap<String, DiscoveredEntity>,
     events: BTreeSet<String>,
+    bundle: cfg2::CompiledBundle,
 }
 
 impl Compiler {
@@ -214,6 +218,7 @@ impl Compiler {
             warnings: Vec::new(),
             entities: BTreeMap::new(),
             events: BTreeSet::new(),
+            bundle: cfg2::CompiledBundle::default(),
         }
     }
 
@@ -1340,7 +1345,21 @@ impl Compiler {
     fn finish_binary(&self) -> Result<(Vec<u8>, usize), String> {
         let str_bytes = self.strings.encode()?;
         let has_trig_ids = self.triggers.iter().any(|t| t.trig_id_str != NO_STR);
-        let flags = if has_trig_ids { MFB_FLAG_TRIG_ID } else { 0u32 };
+        let has_cfg2 = !self.bundle.is_empty();
+        let mut flags = if has_trig_ids { MFB_FLAG_TRIG_ID } else { 0u32 };
+        if has_cfg2 {
+            flags |= cfg2::MFB_FLAG_CFG2;
+        }
+        let trig_entry_len = if has_trig_ids { MFB_TRIG_LEN_EXT } else { MFB_TRIG_LEN };
+        let cfg2_off: u32 = if has_cfg2 {
+            (MFB_HEADER_LEN
+                + str_bytes.len()
+                + self.autos.len() * MFB_AUTO_LEN
+                + self.triggers.len() * trig_entry_len
+                + self.code.len()) as u32
+        } else {
+            0
+        };
 
         let mut out = Vec::new();
         out.extend_from_slice(MFB_MAGIC);
@@ -1350,7 +1369,7 @@ impl Compiler {
         out.extend_from_slice(&(self.code.len() as u16).to_le_bytes());
         out.extend_from_slice(&(str_bytes.len() as u32).to_le_bytes());
         out.extend_from_slice(&flags.to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes()); // reserved
+        out.extend_from_slice(&cfg2_off.to_le_bytes());
 
         out.extend_from_slice(&str_bytes);
 
@@ -1381,6 +1400,9 @@ impl Compiler {
         }
 
         out.extend_from_slice(&self.code);
+        if has_cfg2 {
+            out.extend_from_slice(&self.bundle.encode());
+        }
         Ok((out, str_bytes.len()))
     }
 
@@ -3978,6 +4000,7 @@ fn compile_yaml_str(text: &str) -> (i32, Value) {
     let entities_json = compiler.build_discovered_entities_json();
     let events_json: Vec<String> = compiler.events.iter().cloned().collect();
 
+    let crc = cfg2::crc32(&bin);
     (
         0,
         json!({
@@ -3990,8 +4013,209 @@ fn compile_yaml_str(text: &str) -> (i32, Value) {
             "autos_bytes": autos_bytes,
             "triggers_bytes": triggers_bytes,
             "code_bytes": compiler.code.len(),
+            "cfg2_bytes": 0,
+            "crc32": format!("{crc:08x}"),
             "automations": compiler.autos.len(),
             "triggers": compiler.triggers.len(),
+            "devices": 0,
+            "helpers": 0,
+            "dst_entries": 0,
+            "strings": compiler.strings.items.len(),
+            "string_table": compiler.strings.items,
+            "listing": compiler.listing,
+            "warnings": compiler.warnings,
+            "entities": entities_json,
+            "events": events_json,
+        }),
+    )
+}
+
+fn compile_bundle_json(req_text: &str) -> (i32, Value) {
+    let req: Value = match serde_json::from_str(req_text) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                1,
+                json!({ "error": format!("bundle JSON parse error: {e}"), "warnings": [] }),
+            );
+        }
+    };
+    let auto_yaml = req.get("automations_yaml").and_then(Value::as_str).unwrap_or("");
+    let devices_json = req.get("devices_json").and_then(Value::as_str).unwrap_or("");
+    let ib_yaml = req.get("input_boolean_yaml").and_then(Value::as_str).unwrap_or("");
+    let in_yaml = req.get("input_number_yaml").and_then(Value::as_str).unwrap_or("");
+    let is_yaml = req.get("input_select_yaml").and_then(Value::as_str).unwrap_or("");
+    let it_yaml = req.get("input_text_yaml").and_then(Value::as_str).unwrap_or("");
+    let idt_yaml = req.get("input_datetime_yaml").and_then(Value::as_str).unwrap_or("");
+    let tz_name = req.get("tz").and_then(Value::as_str).unwrap_or("");
+
+    let config_input_bytes = auto_yaml.len()
+        + devices_json.len()
+        + ib_yaml.len()
+        + in_yaml.len()
+        + is_yaml.len()
+        + it_yaml.len()
+        + idt_yaml.len()
+        + tz_name.len();
+
+    let entries = match yaml::read(auto_yaml) {
+        Ok(Document::List(a)) => a,
+        Ok(Document::Empty) => Vec::new(),
+        Ok(Document::Other) => {
+            return (
+                1,
+                json!({
+                    "error": "Expected a YAML list of automations (starting with `- alias: ...`)",
+                    "warnings": [],
+                }),
+            );
+        }
+        Err(e) => {
+            return (
+                1,
+                json!({ "error": format!("YAML parse error: {e}"), "warnings": [] }),
+            );
+        }
+    };
+
+    let mut compiler = Compiler::new();
+    let _ = writeln!(compiler.listing, "\\ Marge-Forth Config-Time Runtime Bundle (MFB1+CFG2)");
+    let _ = writeln!(compiler.listing, "\\ Compiled in browser via real marge-core WASM\n");
+
+    let mut used_ids: HashSet<String> = HashSet::new();
+    for (idx, entry) in entries.iter().enumerate() {
+        let auto = match entry.as_ref().map_err(String::clone).and_then(Automation::parse) {
+            Ok(a) => a,
+            Err(e) => {
+                compiler.warnings.push(format!("Automation #{}: {e}", idx + 1));
+                continue;
+            }
+        };
+        let base_slug = {
+            let s = slugify(&auto.alias);
+            if s.is_empty() { "unnamed".to_string() } else { s }
+        };
+        let mut eid = format!("automation.{base_slug}");
+        if used_ids.contains(&eid) {
+            for n in 2.. {
+                let cand = format!("automation.{base_slug}_{n}");
+                if !used_ids.contains(&cand) {
+                    eid = cand;
+                    break;
+                }
+            }
+        }
+        used_ids.insert(eid.clone());
+        if let Err(e) = compiler.compile_automation(&auto, &eid) {
+            compiler.warnings.push(format!("{eid}: {e}"));
+        }
+    }
+
+    // Compile Config-Time CFG2 devices, helpers, and 10-year DST table
+    if !devices_json.trim().is_empty() {
+        let strings = &mut compiler.strings;
+        let bundle = &mut compiler.bundle;
+        let warnings = &mut compiler.warnings;
+        if let Err(e) = cfg2::compile_devices_json(
+            devices_json,
+            bundle,
+            |s| strings.intern(s).unwrap_or(NO_STR),
+            warnings,
+        ) {
+            return (1, json!({ "error": e, "warnings": compiler.warnings }));
+        }
+    }
+    {
+        fn opt(s: &str) -> Option<&str> {
+            if s.trim().is_empty() { None } else { Some(s) }
+        }
+        let strings = &mut compiler.strings;
+        let bundle = &mut compiler.bundle;
+        let warnings = &mut compiler.warnings;
+        if let Err(e) = cfg2::compile_helpers_yaml(
+            opt(ib_yaml),
+            opt(in_yaml),
+            opt(is_yaml),
+            opt(it_yaml),
+            opt(idt_yaml),
+            bundle,
+            |s| strings.intern(s).unwrap_or(NO_STR),
+            warnings,
+        ) {
+            return (1, json!({ "error": e, "warnings": compiler.warnings }));
+        }
+    }
+    if !tz_name.trim().is_empty()
+        && let Err(e) = cfg2::compile_dst_table(tz_name, &mut compiler.bundle)
+    {
+        return (1, json!({ "error": e, "warnings": compiler.warnings }));
+    }
+
+    // Register compiled devices & helpers in simulator entity list
+    let dev_eids: Vec<String> = compiler.bundle.device_eids.clone();
+    for eid in &dev_eids {
+        compiler.note_entity(eid, "device");
+    }
+    let hlp_eids: Vec<String> = compiler.bundle.helper_eids.clone();
+    for eid in &hlp_eids {
+        compiler.note_entity(eid, "helper");
+    }
+
+    let (bin, str_pool_bytes) = match compiler.finish_binary() {
+        Ok(res) => res,
+        Err(e) => {
+            return (1, json!({ "error": e, "warnings": compiler.warnings }));
+        }
+    };
+    let crc = cfg2::crc32(&bin);
+    let cfg2_bytes = compiler.bundle.encoded_len();
+    let autos_bytes = compiler.autos.len() * MFB_AUTO_LEN;
+    let has_trig_ids = compiler.triggers.iter().any(|t| t.trig_id_str != NO_STR);
+    let trig_entry_len = if has_trig_ids { MFB_TRIG_LEN_EXT } else { MFB_TRIG_LEN };
+    let triggers_bytes = compiler.triggers.len() * trig_entry_len;
+
+    compiler.bundle.write_listing(&mut compiler.listing);
+    let _ = writeln!(
+        compiler.listing,
+        "\\ === Summary: {} automations, {} triggers, {} devices, {} helpers, {} DST entries, {} B code, {} B strings, {} B CFG2, {} B total ROM (crc32=0x{:08x}) ===",
+        compiler.autos.len(),
+        compiler.triggers.len(),
+        compiler.bundle.devices.len(),
+        compiler.bundle.helpers.len(),
+        compiler.bundle.dst.len(),
+        compiler.code.len(),
+        str_pool_bytes,
+        cfg2_bytes,
+        bin.len(),
+        crc
+    );
+
+    let entities_json = compiler.build_discovered_entities_json();
+    let events_json: Vec<String> = compiler.events.iter().cloned().collect();
+
+    (
+        0,
+        json!({
+            "error": Value::Null,
+            "rom_b64": encode_base64(&bin),
+            "rom_hex": encode_hex(&bin),
+            "rom_total_bytes": bin.len(),
+            "config_input_bytes": config_input_bytes,
+            "header_bytes": MFB_HEADER_LEN,
+            "string_pool_bytes": str_pool_bytes,
+            "autos_bytes": autos_bytes,
+            "triggers_bytes": triggers_bytes,
+            "code_bytes": compiler.code.len(),
+            "cfg2_bytes": cfg2_bytes,
+            "crc32": format!("{crc:08x}"),
+            "automations": compiler.autos.len(),
+            "triggers": compiler.triggers.len(),
+            "devices": compiler.bundle.devices.len(),
+            "helpers": compiler.bundle.helpers.len(),
+            "dst_entries": compiler.bundle.dst.len(),
+            "tz": compiler.bundle.tz_name,
+            "device_eids": dev_eids,
+            "helper_eids": hlp_eids,
             "strings": compiler.strings.items.len(),
             "string_table": compiler.strings.items,
             "listing": compiler.listing,
@@ -4062,6 +4286,22 @@ pub extern "C" fn wasm_compile_yaml(ptr: *const u8, len: usize) -> i32 {
             }
         };
         let (code, payload) = compile_yaml_str(text);
+        set_result_json(state, &payload);
+        code
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wasm_compile_bundle(ptr: *const u8, len: usize) -> i32 {
+    with_state(|state| {
+        let text = match unsafe { read_utf8(ptr, len) } {
+            Ok(s) => s,
+            Err(e) => {
+                set_result_json(state, &json!({ "error": e, "warnings": [] }));
+                return 1;
+            }
+        };
+        let (code, payload) = compile_bundle_json(text);
         set_result_json(state, &payload);
         code
     })

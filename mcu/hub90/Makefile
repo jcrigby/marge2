@@ -6,8 +6,8 @@ RISCV_SZ := riscv64-unknown-elf-size
 
 all: test size-rv32
 
-hub90.mfb hub90.fth: automations.yaml scripts.yaml scenes.yaml $(FORTH_CC)
-	$(FORTH_CC) automations.yaml hub90.mfb --scripts scripts.yaml --scenes scenes.yaml --fth hub90.fth
+hub90.mfb hub90.fth: automations.yaml scripts.yaml scenes.yaml devices.json helpers/input_boolean.yaml $(FORTH_CC)
+	$(FORTH_CC) automations.yaml hub90.mfb --scripts scripts.yaml --scenes scenes.yaml --devices devices.json --helpers helpers --tz America/Denver --fth hub90.fth
 
 hub90_rom.h: hub90.mfb
 	python3 -c 'd=open("hub90.mfb","rb").read(); print(f"#ifndef HUB90_ROM_H\n#define HUB90_ROM_H\n#include <stdint.h>\n#define HUB90_ROM_LEN {len(d)}u\nstatic const uint8_t HUB90_ROM[{len(d)}] = {{\n  " + ", ".join(f"0x{b:02x}" for b in d) + "\n};\n#endif")' > hub90_rom.h

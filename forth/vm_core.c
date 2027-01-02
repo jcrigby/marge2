@@ -50,6 +50,12 @@ static int32_t mc_rd_i32(const uint8_t *p) {
     return (int32_t)mc_rd_u32(p);
 }
 
+static int64_t mc_rd_i64(const uint8_t *p) {
+    uint64_t lo = (uint64_t)mc_rd_u32(p);
+    uint64_t hi = (uint64_t)mc_rd_u32(p + 4);
+    return (int64_t)(lo | (hi << 32));
+}
+
 static double mc_rd_f64(const uint8_t *p) {
     union {
         uint8_t b[8];
@@ -1166,7 +1172,53 @@ bool vmcore_validate_rom(const uint8_t *rom, uint32_t rom_len) {
     }
 
     if (off + (uint32_t)code_len > rom_len) return false;
-    return mc_verify_bytecode(rom + off, code_len, n_strings);
+    if (!mc_verify_bytecode(rom + off, code_len, n_strings)) return false;
+    off += (uint32_t)code_len;
+
+    if (hdr_flags & MFB_FLAG_CFG2) {
+        uint32_t cfg2_off = mc_rd_u32(rom + 20);
+        if (cfg2_off != off || cfg2_off + CFG2_HEADER_LEN > rom_len) return false;
+        const uint8_t *c = rom + cfg2_off;
+        if (c[0] != 'C' || c[1] != 'F' || c[2] != 'G' || c[3] != '2') return false;
+        uint16_t n_dev = mc_rd_u16(c + 4);
+        uint16_t n_hlp = mc_rd_u16(c + 6);
+        uint16_t n_dst = mc_rd_u16(c + 8);
+        uint64_t need = (uint64_t)CFG2_HEADER_LEN
+                      + (uint64_t)n_dev * CFG2_DEVICE_LEN
+                      + (uint64_t)n_hlp * CFG2_HELPER_LEN
+                      + (uint64_t)n_dst * CFG2_DST_LEN;
+        if (need > (uint64_t)(rom_len - cfg2_off)) return false;
+
+        uint32_t p = CFG2_HEADER_LEN;
+        for (uint16_t i = 0; i < n_dev; i++, p += CFG2_DEVICE_LEN) {
+            uint16_t eid_s = mc_rd_u16(c + p + 0);
+            uint8_t  dom   = c[p + 2];
+            int16_t  sden  = mc_rd_i16(c + p + 28);
+            if (eid_s >= n_strings || dom < 1u || dom > 10u || sden == 0) return false;
+            static const uint8_t str_offs[11] = {4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24};
+            for (uint32_t k = 0; k < 11u; k++) {
+                uint16_t si = mc_rd_u16(c + p + str_offs[k]);
+                if (si != NO_STR && si >= n_strings) return false;
+            }
+        }
+        for (uint16_t i = 0; i < n_hlp; i++, p += CFG2_HELPER_LEN) {
+            uint16_t eid_s = mc_rd_u16(c + p + 0);
+            uint8_t  kind  = c[p + 2];
+            if (eid_s >= n_strings || kind < 1u || kind > 5u) return false;
+            static const uint8_t h_offs[6] = {4, 6, 8, 10, 12, 14};
+            for (uint32_t k = 0; k < 6u; k++) {
+                uint16_t si = mc_rd_u16(c + p + h_offs[k]);
+                if (si != NO_STR && si >= n_strings) return false;
+            }
+        }
+        int64_t prev_ts = 0;
+        for (uint16_t i = 0; i < n_dst; i++, p += CFG2_DST_LEN) {
+            int64_t ts = mc_rd_i64(c + p + 0);
+            if (i > 0 && ts <= prev_ts) return false;
+            prev_ts = ts;
+        }
+    }
+    return true;
 }
 
 /* ---- Public API ---- */
@@ -1235,6 +1287,21 @@ bool vmcore_init(MargeCore *vm,
     vm->n_triggers = n_triggers;
     vm->code       = rom + off;
     vm->code_len   = code_len;
+
+    if (hdr_flags & MFB_FLAG_CFG2) {
+        uint32_t cfg2_off = mc_rd_u32(rom + 20);
+        vm->cfg2      = rom + cfg2_off;
+        vm->n_devices = mc_rd_u16(vm->cfg2 + 4);
+        vm->n_helpers = mc_rd_u16(vm->cfg2 + 6);
+        vm->n_dst     = mc_rd_u16(vm->cfg2 + 8);
+        /* Seed initial states for compiled CFG2 input_* helpers */
+        for (uint16_t i = 0; i < vm->n_helpers; i++) {
+            VmCoreHelper h;
+            if (vmcore_get_helper(vm, i, &h) && h.entity_id[0]) {
+                mc_write_entity_state(vm, h.entity_id, h.initial);
+            }
+        }
+    }
     return true;
 }
 
@@ -1509,4 +1576,82 @@ uint32_t vmcore_next_wake_ms(const MargeCore *vm, uint64_t now_ms) {
         }
     }
     return best;
+}
+
+bool vmcore_get_device(const MargeCore *vm, uint16_t idx, VmCoreDevice *out) {
+    if (!vm || !out || !vm->cfg2 || idx >= vm->n_devices) return false;
+    const uint8_t *p = vm->cfg2 + CFG2_HEADER_LEN + (uint32_t)idx * CFG2_DEVICE_LEN;
+    out->entity_id     = vmcore_str(vm, mc_rd_u16(p + 0));
+    out->domain        = p[2];
+    out->flags         = p[3];
+    out->state_topic   = vmcore_str(vm, mc_rd_u16(p + 4));
+    out->cmd_topic     = vmcore_str(vm, mc_rd_u16(p + 6));
+    out->avail_topic   = vmcore_str(vm, mc_rd_u16(p + 8));
+    out->payload_on    = vmcore_str(vm, mc_rd_u16(p + 10));
+    out->payload_off   = vmcore_str(vm, mc_rd_u16(p + 12));
+    out->avail_on      = vmcore_str(vm, mc_rd_u16(p + 14));
+    out->avail_off     = vmcore_str(vm, mc_rd_u16(p + 16));
+    out->tpl_path      = vmcore_str(vm, mc_rd_u16(p + 18));
+    out->friendly_name = vmcore_str(vm, mc_rd_u16(p + 20));
+    out->unit          = vmcore_str(vm, mc_rd_u16(p + 22));
+    out->dev_class     = vmcore_str(vm, mc_rd_u16(p + 24));
+    out->scale_num     = mc_rd_i16(p + 26);
+    out->scale_den     = mc_rd_i16(p + 28);
+    out->offset_milli  = mc_rd_i32(p + 30);
+    out->qos           = p[34];
+    return true;
+}
+
+bool vmcore_get_helper(const MargeCore *vm, uint16_t idx, VmCoreHelper *out) {
+    if (!vm || !out || !vm->cfg2 || idx >= vm->n_helpers) return false;
+    uint32_t base = CFG2_HEADER_LEN + (uint32_t)vm->n_devices * CFG2_DEVICE_LEN;
+    const uint8_t *p = vm->cfg2 + base + (uint32_t)idx * CFG2_HELPER_LEN;
+    out->entity_id     = vmcore_str(vm, mc_rd_u16(p + 0));
+    out->kind          = p[2];
+    out->flags         = p[3];
+    out->friendly_name = vmcore_str(vm, mc_rd_u16(p + 4));
+    out->icon          = vmcore_str(vm, mc_rd_u16(p + 6));
+    out->initial       = vmcore_str(vm, mc_rd_u16(p + 8));
+    out->options_json  = vmcore_str(vm, mc_rd_u16(p + 10));
+    out->unit          = vmcore_str(vm, mc_rd_u16(p + 12));
+    out->mode          = vmcore_str(vm, mc_rd_u16(p + 14));
+    out->min_milli     = mc_rd_i32(p + 16);
+    out->max_milli     = mc_rd_i32(p + 20);
+    out->step_milli    = mc_rd_i32(p + 24);
+    return true;
+}
+
+int32_t vmcore_tz_offset_sec(const MargeCore *vm, int64_t utc_epoch_sec) {
+    if (!vm || !vm->cfg2 || vm->n_dst == 0) return 0;
+    uint32_t base = CFG2_HEADER_LEN
+                  + (uint32_t)vm->n_devices * CFG2_DEVICE_LEN
+                  + (uint32_t)vm->n_helpers * CFG2_HELPER_LEN;
+    const uint8_t *tbl = vm->cfg2 + base;
+    /* Find last entry with entry.utc_epoch_sec <= utc_epoch_sec */
+    int32_t off = mc_rd_i32(tbl + 8);
+    for (uint16_t i = 0; i < vm->n_dst; i++) {
+        const uint8_t *e = tbl + (uint32_t)i * CFG2_DST_LEN;
+        int64_t ts = mc_rd_i64(e + 0);
+        if (utc_epoch_sec >= ts) {
+            off = mc_rd_i32(e + 8);
+        } else {
+            break;
+        }
+    }
+    return off;
+}
+
+void vmcore_tick_utc(MargeCore *vm, uint64_t now_ms, int64_t utc_epoch_sec) {
+    if (!vm) return;
+    int64_t local_sec = utc_epoch_sec + (int64_t)vmcore_tz_offset_sec(vm, utc_epoch_sec);
+    int64_t rem = local_sec % 86400;
+    if (rem < 0) rem += 86400;
+    int64_t days = (local_sec - rem) / 86400;
+    /* 1970-01-01 was Thursday (ISO weekday_idx = 3 where 0=Mon..6=Sun) */
+    int64_t wday = (days + 3) % 7;
+    if (wday < 0) wday += 7;
+    uint8_t hh = (uint8_t)(rem / 3600);
+    uint8_t mm = (uint8_t)((rem % 3600) / 60);
+    uint8_t ss = (uint8_t)(rem % 60);
+    vmcore_tick_wall(vm, now_ms, hh, mm, ss, (uint8_t)wday);
 }

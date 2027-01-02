@@ -19,6 +19,8 @@ use marge_core::script::Script;
 use marge_core::yaml::{self, Document, MappingDocument};
 use serde_json::{Value, json};
 
+mod cfg2;
+
 // Token-threaded Forth VM opcodes (1 byte each, matching forth/vm.h).
 const OP_EXIT: u8 = 0x00;
 const OP_LIT_I32: u8 = 0x01; // + i32 LE
@@ -138,6 +140,7 @@ struct Compiler {
     listing: String,
     warnings: Vec<String>,
     emit_script_entries: bool,
+    bundle: cfg2::CompiledBundle,
 }
 
 impl Compiler {
@@ -155,6 +158,7 @@ impl Compiler {
             listing: String::new(),
             warnings: Vec::new(),
             emit_script_entries: false,
+            bundle: cfg2::CompiledBundle::default(),
         }
     }
 
@@ -1429,7 +1433,21 @@ impl Compiler {
     fn finish_binary(&self) -> Vec<u8> {
         let str_bytes = self.strings.encode();
         let has_trig_ids = self.triggers.iter().any(|t| t.trig_id_str != NO_STR);
-        let flags = if has_trig_ids { MFB_FLAG_TRIG_ID } else { 0u32 };
+        let has_cfg2 = !self.bundle.is_empty();
+        let mut flags = if has_trig_ids { MFB_FLAG_TRIG_ID } else { 0u32 };
+        if has_cfg2 {
+            flags |= cfg2::MFB_FLAG_CFG2;
+        }
+
+        let trig_entry_len = if has_trig_ids { 32 } else { 30 };
+        let cfg2_off: u32 = if has_cfg2 {
+            (24 + str_bytes.len()
+                + self.autos.len() * 14
+                + self.triggers.len() * trig_entry_len
+                + self.code.len()) as u32
+        } else {
+            0
+        };
 
         let mut out = Vec::new();
         // Header (24 bytes)
@@ -1440,7 +1458,7 @@ impl Compiler {
         out.extend_from_slice(&(self.code.len() as u16).to_le_bytes());
         out.extend_from_slice(&(str_bytes.len() as u32).to_le_bytes());
         out.extend_from_slice(&flags.to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes()); // reserved
+        out.extend_from_slice(&cfg2_off.to_le_bytes()); // offset of CFG2 trailer (0 if absent)
 
         // String pool
         out.extend_from_slice(&str_bytes);
@@ -1475,6 +1493,12 @@ impl Compiler {
 
         // Token-threaded Forth bytecode
         out.extend_from_slice(&self.code);
+
+        // Optional Config-Time Runtime Bundle (CFG2) trailer
+        if has_cfg2 {
+            debug_assert_eq!(out.len(), cfg2_off as usize);
+            out.extend_from_slice(&self.bundle.encode());
+        }
         out
     }
 }
@@ -1745,13 +1769,16 @@ fn split_top_level<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--scripts <scripts.yaml>] [--scenes <scenes.yaml>] [--fth <out.fth>] [--json] [--allow-skip]");
+        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--scripts <scripts.yaml>] [--scenes <scenes.yaml>] [--devices <devices.json>] [--helpers <dir>] [--tz <IANA_tz>] [--fth <out.fth>] [--json] [--allow-skip]");
         std::process::exit(2);
     }
     let input = PathBuf::from(&args[1]);
     let out_bin = PathBuf::from(&args[2]);
     let mut scripts_path: Option<PathBuf> = None;
     let mut scenes_path: Option<PathBuf> = None;
+    let mut devices_path: Option<PathBuf> = None;
+    let mut helpers_dir: Option<PathBuf> = None;
+    let mut tz_name: Option<String> = None;
     let mut out_fth: Option<PathBuf> = None;
     let mut as_json = false;
     let mut allow_skip = false;
@@ -1765,6 +1792,18 @@ fn main() {
             }
             "--scenes" if i + 1 < args.len() => {
                 scenes_path = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
+            "--devices" if i + 1 < args.len() => {
+                devices_path = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
+            "--helpers" if i + 1 < args.len() => {
+                helpers_dir = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
+            "--tz" if i + 1 < args.len() => {
+                tz_name = Some(args[i + 1].clone());
                 i += 2;
             }
             "--fth" if i + 1 < args.len() => {
@@ -1937,6 +1976,62 @@ fn main() {
         compiler.warnings.push(e);
     }
 
+    // Config-Time CFG2 bundle: MQTT devices, input_* helpers, pre-computed 10-year DST table
+    if let Some(dp) = &devices_path {
+        if dp.exists() || !allow_skip {
+            let dtext = fs::read_to_string(dp).unwrap_or_else(|e| {
+                eprintln!("cannot read {}: {e}", dp.display());
+                std::process::exit(1);
+            });
+            let strings = &mut compiler.strings;
+            let bundle = &mut compiler.bundle;
+            let warnings = &mut compiler.warnings;
+            if let Err(e) = cfg2::compile_devices_json(&dtext, bundle, |s| strings.intern(s), warnings) {
+                eprintln!("{}: {e}", dp.display());
+                std::process::exit(1);
+            }
+        }
+    }
+
+    if let Some(hdir) = &helpers_dir {
+        let read_opt = |name: &str| -> Option<String> {
+            let p = hdir.join(name);
+            if p.exists() {
+                fs::read_to_string(&p).ok()
+            } else {
+                None
+            }
+        };
+        let ib = read_opt("input_boolean.yaml");
+        let inum = read_opt("input_number.yaml");
+        let isel = read_opt("input_select.yaml");
+        let itxt = read_opt("input_text.yaml");
+        let idt = read_opt("input_datetime.yaml");
+        let strings = &mut compiler.strings;
+        let bundle = &mut compiler.bundle;
+        let warnings = &mut compiler.warnings;
+        if let Err(e) = cfg2::compile_helpers_yaml(
+            ib.as_deref(),
+            inum.as_deref(),
+            isel.as_deref(),
+            itxt.as_deref(),
+            idt.as_deref(),
+            bundle,
+            |s| strings.intern(s),
+            warnings,
+        ) {
+            eprintln!("helpers dir {}: {e}", hdir.display());
+            std::process::exit(1);
+        }
+    }
+
+    if let Some(tz) = &tz_name {
+        if let Err(e) = cfg2::compile_dst_table(tz, &mut compiler.bundle) {
+            eprintln!("--tz {tz}: {e}");
+            std::process::exit(1);
+        }
+    }
+
     if !allow_skip && !compiler.warnings.is_empty() {
         for w in &compiler.warnings {
             eprintln!("error: {w}");
@@ -1945,22 +2040,30 @@ fn main() {
     }
 
     let bin = compiler.finish_binary();
+    let crc = cfg2::crc32(&bin);
     if let Err(e) = fs::write(&out_bin, &bin) {
         eprintln!("cannot write {}: {e}", out_bin.display());
         std::process::exit(1);
     }
 
     let str_pool_bytes = compiler.strings.encode().len();
+    let cfg2_bytes = compiler.bundle.encoded_len();
+    compiler.bundle.write_listing(&mut compiler.listing);
     let _ = writeln!(
         compiler.listing,
-        "\\ === Summary: {} scenes, {} scripts, {} automations, {} triggers, {} bytecode bytes, {} string pool bytes, {} total ROM bytes ===",
+        "\\ === Summary: {} scenes, {} scripts, {} automations, {} triggers, {} devices, {} helpers, {} DST entries, {} bytecode bytes, {} string pool bytes, {} CFG2 bytes, {} total ROM bytes (crc32=0x{:08x}) ===",
         compiler.scene_pcs.len(),
         compiler.script_pcs.len(),
         compiler.autos.len(),
         compiler.triggers.len(),
+        compiler.bundle.devices.len(),
+        compiler.bundle.helpers.len(),
+        compiler.bundle.dst.len(),
         compiler.code.len(),
         str_pool_bytes,
-        bin.len()
+        cfg2_bytes,
+        bin.len(),
+        crc
     );
     if let Some(fth_path) = &out_fth
         && let Err(e) = fs::write(fth_path, &compiler.listing)
@@ -1977,23 +2080,34 @@ fn main() {
                 "scripts": compiler.script_pcs.len(),
                 "automations": compiler.autos.len(),
                 "triggers": compiler.triggers.len(),
+                "devices": compiler.bundle.devices.len(),
+                "helpers": compiler.bundle.helpers.len(),
+                "dst_entries": compiler.bundle.dst.len(),
+                "tz": compiler.bundle.tz_name,
                 "strings": compiler.strings.items.len(),
                 "code_bytes": compiler.code.len(),
                 "string_pool_bytes": str_pool_bytes,
+                "cfg2_bytes": cfg2_bytes,
                 "rom_total_bytes": bin.len(),
+                "crc32": format!("{crc:08x}"),
                 "warnings": compiler.warnings,
             })
         );
     } else {
         println!(
-            "compiled {} scenes, {} scripts, {} automations ({} triggers) -> {} bytes bytecode, {} bytes strings, {} bytes total ROM",
+            "compiled {} scenes, {} scripts, {} automations ({} triggers), {} devices, {} helpers, {} DST -> {} bytes bytecode, {} bytes strings, {} bytes CFG2, {} bytes total ROM (crc32=0x{:08x})",
             compiler.scene_pcs.len(),
             compiler.script_pcs.len(),
             compiler.autos.len(),
             compiler.triggers.len(),
+            compiler.bundle.devices.len(),
+            compiler.bundle.helpers.len(),
+            compiler.bundle.dst.len(),
             compiler.code.len(),
             str_pool_bytes,
-            bin.len()
+            cfg2_bytes,
+            bin.len(),
+            crc
         );
         for w in &compiler.warnings {
             eprintln!("warning: {w}");

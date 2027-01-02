@@ -1,6 +1,44 @@
 // Marge Browser WASM Studio — Pure ES6 JS, zero CDN dependencies, zero innerHTML.
 
 const PRESETS = {
+  "split-smart-home": `# Config-Time vs. Runtime-Only Split Demo
+# Compiled in the browser (WASM) into ONE MFB1+CFG2 binary bundle:
+#   - devices.json (MQTT ~ base topics, abbreviations, JSON paths)
+#   - helpers.yaml (input_boolean, input_number, input_select)
+#   - America/Denver 10-year DST offset table (zero TZDB on device!)
+- id: porch_heat_alert
+  alias: Porch temp high turns on lamp and logs mode
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.porch_temp
+      above: 28
+  condition:
+    - condition: state
+      entity_id: input_boolean.auto_cooling
+      state: "on"
+  action:
+    - service: switch.turn_on
+      target:
+        entity_id: switch.porch_fan
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.climate_mode
+      data:
+        option: cooling
+
+- id: morning_wake_denver
+  alias: 07:30 Local (America/Denver DST) Morning Fan Off
+  trigger:
+    - platform: time
+      at: "07:30:00"
+  action:
+    - service: switch.turn_off
+      target:
+        entity_id: switch.porch_fan
+    - service: input_number.increment
+      target:
+        entity_id: input_number.daily_cycles
+`,
   "motion-lamp": `# Motion Sensor -> Hall Lamp (guarded by darkness sensor)
 - id: motion_hall_lamp
   alias: Motion turns on hall lamp
@@ -264,11 +302,151 @@ function allocAndWrite(bytes) {
   return ptr;
 }
 
+const BUNDLE_EXTRAS = {
+  "split-smart-home": {
+    tz: "America/Denver",
+    devices: JSON.stringify(
+      [
+        {
+          topic: "homeassistant/sensor/porch_temp/config",
+          payload: {
+            "~": "home/porch",
+            name: "Porch Temp",
+            stat_t: "~/telemetry",
+            val_tpl: "{{ value_json.temp_c | float }}",
+            avty_t: "~/status",
+            unit_of_meas: "°C",
+            dev_cla: "temperature",
+          },
+        },
+        {
+          topic: "homeassistant/switch/porch_fan/config",
+          payload: {
+            "~": "home/porch/fan",
+            name: "Porch Fan",
+            stat_t: "~/state",
+            cmd_t: "~/set",
+            pl_on: "ON",
+            pl_off: "OFF",
+            ret: true,
+          },
+        },
+      ],
+      null,
+      2
+    ),
+    helpers: `input_boolean:
+  auto_cooling:
+    name: Auto Cooling
+    initial: true
+
+input_number:
+  daily_cycles:
+    name: Daily Cycles
+    min: 0
+    max: 100
+    initial: 0
+    step: 1
+
+input_select:
+  climate_mode:
+    name: Climate Mode
+    options:
+      - idle
+      - cooling
+      - heating
+    initial: idle
+`,
+  },
+  greenhouse: {
+    tz: "America/Denver",
+    devices: JSON.stringify(
+      [
+        {
+          topic: "homeassistant/sensor/greenhouse_temp/config",
+          payload: {
+            "~": "greenhouse/gh1",
+            name: "Greenhouse Temp",
+            stat_t: "~/temp",
+            unit_of_meas: "°F",
+            dev_cla: "temperature",
+          },
+        },
+        {
+          topic: "homeassistant/switch/gh_heater/config",
+          payload: {
+            "~": "greenhouse/gh1/heater",
+            name: "GH Heater",
+            stat_t: "~/state",
+            cmd_t: "~/set",
+          },
+        },
+      ],
+      null,
+      2
+    ),
+    helpers: "",
+  },
+};
+
+const configState = {
+  activeTab: "automations",
+  automations: "",
+  devices: "",
+  helpers: "",
+  tz: "",
+};
+
+function splitHelpersYaml(text) {
+  const out = {
+    input_boolean: [],
+    input_number: [],
+    input_select: [],
+    input_text: [],
+    input_datetime: [],
+  };
+  let cur = null;
+  for (const line of (text || "").split("\n")) {
+    const m = line.match(/^(input_(?:boolean|number|select|text|datetime))\s*:\s*$/);
+    if (m) {
+      cur = m[1];
+      continue;
+    }
+    if (cur) {
+      if (line.startsWith("  ")) {
+        out[cur].push(line.slice(2));
+      } else if (line.trim() === "" || line.trim().startsWith("#")) {
+        out[cur].push(line);
+      } else {
+        cur = null;
+      }
+    }
+  }
+  return {
+    input_boolean_yaml: out.input_boolean.join("\n"),
+    input_number_yaml: out.input_number.join("\n"),
+    input_select_yaml: out.input_select.join("\n"),
+    input_text_yaml: out.input_text.join("\n"),
+    input_datetime_yaml: out.input_datetime.join("\n"),
+  };
+}
+
 function wasmCompileYaml(yamlText) {
   const bytes = encoder.encode(yamlText);
   const ptr = allocAndWrite(bytes);
   try {
     const rc = wasm.wasm_compile_yaml(ptr, bytes.length);
+    return { rc, data: readResultJson() };
+  } finally {
+    wasm.wasm_free(ptr, bytes.length);
+  }
+}
+
+function wasmCompileBundle(reqObj) {
+  const bytes = encoder.encode(JSON.stringify(reqObj));
+  const ptr = allocAndWrite(bytes);
+  try {
+    const rc = wasm.wasm_compile_bundle(ptr, bytes.length);
     return { rc, data: readResultJson() };
   } finally {
     wasm.wasm_free(ptr, bytes.length);
@@ -347,11 +525,17 @@ function formatDurationShort(ms) {
 // ---- UI Elements ----
 const dom = {
   presetSelect: document.getElementById("preset-select"),
+  tzSelect: document.getElementById("tz-select"),
+  cfgTabs: document.querySelectorAll(".cfg-tab"),
   compileBadge: document.getElementById("compile-badge"),
   btnDownload: document.getElementById("btn-download-mfb"),
   btnResetPreset: document.getElementById("btn-reset-preset"),
   btnCopyFth: document.getElementById("btn-copy-fth"),
   btnResetVm: document.getElementById("btn-reset-vm"),
+  btnPushRom: document.getElementById("btn-push-rom"),
+  pushUrl: document.getElementById("push-url"),
+  pushToken: document.getElementById("push-token"),
+  pushStatus: document.getElementById("push-status"),
   compileMs: document.getElementById("compile-ms"),
   editorGutter: document.getElementById("editor-gutter"),
   yamlEditor: document.getElementById("yaml-editor"),
@@ -359,9 +543,14 @@ const dom = {
   compileWarnings: document.getElementById("compile-warnings"),
   statAutos: document.getElementById("stat-autos"),
   statTriggers: document.getElementById("stat-triggers"),
+  statDevices: document.getElementById("stat-devices"),
+  statHelpers: document.getElementById("stat-helpers"),
+  statDst: document.getElementById("stat-dst"),
   statStrings: document.getElementById("stat-strings"),
   statCodeBytes: document.getElementById("stat-code-bytes"),
   romTotalPill: document.getElementById("rom-total-pill"),
+  romCrcPill: document.getElementById("rom-crc-pill"),
+  romRatioLabel: document.getElementById("rom-ratio-label"),
   romBar: document.getElementById("rom-bar"),
   romLegend: document.getElementById("rom-legend"),
   fthLinesCount: document.getElementById("fth-lines-count"),
@@ -397,6 +586,17 @@ function renderRomAnatomy(compiled) {
 
   const total = compiled.rom_total_bytes || 1;
   dom.romTotalPill.textContent = `${compiled.rom_total_bytes} B`;
+  if (dom.romCrcPill && compiled.crc32) {
+    dom.romCrcPill.textContent = `crc32: 0x${compiled.crc32}`;
+  }
+  if (dom.romRatioLabel) {
+    const inBytes = compiled.config_input_bytes || 0;
+    if (inBytes > 0) {
+      dom.romRatioLabel.textContent = `Config ${inBytes} B -> Runtime ${compiled.rom_total_bytes} B (0 YAML on device)`;
+    } else {
+      dom.romRatioLabel.textContent = "Header · Strings · Autos · Triggers · Code · CFG2";
+    }
+  }
 
   const segments = [
     { key: "hdr", label: "Header", bytes: compiled.header_bytes, cls: "seg-hdr" },
@@ -404,18 +604,20 @@ function renderRomAnatomy(compiled) {
     { key: "auto", label: "Autos", bytes: compiled.autos_bytes, cls: "seg-auto" },
     { key: "trig", label: "Triggers", bytes: compiled.triggers_bytes, cls: "seg-trig" },
     { key: "code", label: "Bytecode", bytes: compiled.code_bytes, cls: "seg-code" },
+    { key: "cfg2", label: "CFG2", bytes: compiled.cfg2_bytes || 0, cls: "seg-cfg2" },
   ];
 
   for (const seg of segments) {
     if (seg.bytes <= 0) continue;
     const pct = (seg.bytes / total) * 100;
-    const barSeg = el("div", `rom-seg ${seg.cls}`, pct >= 12 ? `${seg.bytes}B` : "");
+    const barSeg = el("div", `rom-seg ${seg.cls}`, pct >= 11 ? `${seg.bytes}B` : "");
     barSeg.style.width = `${pct.toFixed(2)}%`;
     barSeg.title = `${seg.label}: ${seg.bytes} bytes (${pct.toFixed(1)}%)`;
     dom.romBar.appendChild(barSeg);
   }
 
   for (const seg of segments) {
+    if (seg.key === "cfg2" && seg.bytes <= 0) continue;
     const item = el("span", "rom-legend-item");
     item.appendChild(el("span", `swatch ${seg.cls}`));
     item.appendChild(document.createTextNode(`${seg.label} ${seg.bytes}B`));
@@ -429,7 +631,7 @@ function renderForthListing(listing) {
   dom.fthLinesCount.textContent = `${lines.length} lines`;
 
   const opWords = new Set([
-    "STATE=", "NUM-IN-RANGE?", "SVC-CALL", "MQTT-PUB", "MS-DELAY",
+    "STATE=", "NUM-IN-RANGE?", "SVC-CALL", "SVC-CALL-ARG", "MQTT-PUB", "MS-DELAY",
     "ASSERT-COND", "AND", "OR", "0=", "IF", "ELSE", "THEN", "BEGIN", "UNTIL", "DROP",
   ]);
 
@@ -488,13 +690,15 @@ function renderHexDump(romBytes, compiled) {
   const offAuto = offStr + compiled.string_pool_bytes;
   const offTrig = offAuto + compiled.autos_bytes;
   const offCode = offTrig + compiled.triggers_bytes;
+  const offCfg2 = offCode + compiled.code_bytes;
 
   function byteClass(pos) {
     if (pos < offStr) return "hex-b-hdr";
     if (pos < offAuto) return "hex-b-str";
     if (pos < offTrig) return "hex-b-auto";
     if (pos < offCode) return "hex-b-trig";
-    return "hex-b-code";
+    if (pos < offCfg2) return "hex-b-code";
+    return "hex-b-cfg2";
   }
 
   for (let rowOff = 0; rowOff < romBytes.length; rowOff += 16) {
@@ -776,10 +980,52 @@ function seedAndLoadVm(romBytes, compiled) {
   renderVmSnapshot(snap);
 }
 
+function syncActiveTabToState() {
+  configState[configState.activeTab] = dom.yamlEditor.value;
+}
+
+function setActiveTab(tab) {
+  syncActiveTabToState();
+  configState.activeTab = tab;
+  dom.cfgTabs.forEach((btn) => {
+    const isAct = btn.getAttribute("data-tab") === tab;
+    btn.classList.toggle("active", isAct);
+    btn.setAttribute("aria-selected", isAct ? "true" : "false");
+  });
+  dom.yamlEditor.value = configState[tab] || "";
+  updateGutter();
+}
+
+function loadPreset(key) {
+  if (!PRESETS[key]) return;
+  const extra = BUNDLE_EXTRAS[key] || { devices: "", helpers: "", tz: "" };
+  configState.automations = PRESETS[key];
+  configState.devices = extra.devices || "";
+  configState.helpers = extra.helpers || "";
+  configState.tz = extra.tz || "";
+  if (dom.tzSelect) dom.tzSelect.value = configState.tz;
+  dom.yamlEditor.value = configState[configState.activeTab] || "";
+  updateGutter();
+}
+
 function runCompile() {
   if (!wasm) return;
+  syncActiveTabToState();
   const t0 = performance.now();
-  const { rc, data } = wasmCompileYaml(dom.yamlEditor.value);
+  const useBundle = typeof wasm.wasm_compile_bundle === "function";
+  let res;
+  if (useBundle) {
+    const hSplit = splitHelpersYaml(configState.helpers);
+    res = wasmCompileBundle({
+      automations_yaml: configState.automations,
+      devices_json: configState.devices,
+      tz: configState.tz,
+      ...hSplit,
+    });
+  } else {
+    res = wasmCompileYaml(configState.automations);
+  }
+  const { rc, data } = res;
   const dt = performance.now() - t0;
   dom.compileMs.textContent = `${dt.toFixed(1)} ms`;
 
@@ -790,27 +1036,33 @@ function runCompile() {
     dom.compileError.classList.remove("hidden");
     dom.compileWarnings.classList.add("hidden");
     dom.btnDownload.disabled = true;
+    if (dom.btnPushRom) dom.btnPushRom.disabled = true;
     return;
   }
 
   dom.compileError.classList.add("hidden");
+  const label = data.cfg2_bytes > 0 ? "MFB1+CFG2" : "MFB1";
   if (data.warnings && data.warnings.length > 0) {
     dom.compileWarnings.textContent = `Warnings:\n${data.warnings.map((w) => `- ${w}`).join("\n")}`;
     dom.compileWarnings.classList.remove("hidden");
     dom.compileBadge.className = "status-badge warn tabular";
-    dom.compileBadge.textContent = `WASM WARN · ${data.rom_total_bytes} B ROM`;
+    dom.compileBadge.textContent = `WASM WARN · ${data.rom_total_bytes} B ${label}`;
   } else {
     dom.compileWarnings.classList.add("hidden");
     dom.compileBadge.className = "status-badge ok tabular";
-    dom.compileBadge.textContent = `WASM OK · ${data.rom_total_bytes} B ROM`;
+    dom.compileBadge.textContent = `WASM OK · ${data.rom_total_bytes} B ${label}`;
   }
 
   lastCompile = data;
   lastRomBytes = decodeBase64ToBytes(data.rom_b64);
   dom.btnDownload.disabled = false;
+  if (dom.btnPushRom) dom.btnPushRom.disabled = false;
 
   dom.statAutos.textContent = String(data.automations);
   dom.statTriggers.textContent = String(data.triggers);
+  if (dom.statDevices) dom.statDevices.textContent = String(data.devices || 0);
+  if (dom.statHelpers) dom.statHelpers.textContent = String(data.helpers || 0);
+  if (dom.statDst) dom.statDst.textContent = String(data.dst_entries || 0);
   dom.statStrings.textContent = String(data.strings);
   dom.statCodeBytes.textContent = `${data.code_bytes} B`;
 
@@ -832,16 +1084,43 @@ function downloadMfbRom() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `marge-${dom.presetSelect.value || "automations"}.mfb`;
+  a.download = `marge-${dom.presetSelect.value || "bundle"}.mfb`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ---- Push .mfb Bundle Directly to Live Runtime-Only Device (POST /api/rom) ----
+async function pushMfbToDevice() {
+  if (!lastRomBytes || !dom.pushUrl) return;
+  const url = dom.pushUrl.value.trim();
+  const tok = dom.pushToken ? dom.pushToken.value.trim() : "";
+  if (!url) return;
+  if (dom.pushStatus) dom.pushStatus.textContent = "Pushing...";
+  try {
+    const headers = { "Content-Type": "application/octet-stream" };
+    if (tok) headers.Authorization = `Bearer ${tok}`;
+    const resp = await fetch(url, { method: "POST", headers, body: lastRomBytes });
+    const body = await resp.json().catch(() => ({}));
+    if (resp.ok && body.ok) {
+      if (dom.pushStatus) {
+        dom.pushStatus.textContent = `Swapped! ${body.rom_bytes} B (${body.devices} devs, ${body.helpers} helpers, ${body.dst_entries} DST)`;
+      }
+    } else {
+      if (dom.pushStatus) {
+        dom.pushStatus.textContent = `HTTP ${resp.status}: ${body.error || body.message || "rejected"}`;
+      }
+    }
+  } catch (err) {
+    if (dom.pushStatus) dom.pushStatus.textContent = `Push failed: ${err.message}`;
+  }
+}
+
 // ---- Event Wiring ----
 function bindEvents() {
   dom.yamlEditor.addEventListener("input", () => {
+    syncActiveTabToState();
     updateGutter();
     scheduleCompile();
   });
@@ -850,7 +1129,20 @@ function bindEvents() {
     dom.editorGutter.scrollTop = dom.yamlEditor.scrollTop;
   });
 
-  // Insert 2 spaces on Tab inside the YAML editor
+  dom.cfgTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setActiveTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  if (dom.tzSelect) {
+    dom.tzSelect.addEventListener("change", () => {
+      configState.tz = dom.tzSelect.value;
+      runCompile();
+    });
+  }
+
+  // Insert 2 spaces on Tab inside the editor
   dom.yamlEditor.addEventListener("keydown", (e) => {
     if (e.key === "Tab") {
       e.preventDefault();
@@ -859,30 +1151,24 @@ function bindEvents() {
       const val = dom.yamlEditor.value;
       dom.yamlEditor.value = `${val.slice(0, start)}  ${val.slice(end)}`;
       dom.yamlEditor.selectionStart = dom.yamlEditor.selectionEnd = start + 2;
+      syncActiveTabToState();
       updateGutter();
       scheduleCompile();
     }
   });
 
   dom.presetSelect.addEventListener("change", () => {
-    const key = dom.presetSelect.value;
-    if (PRESETS[key]) {
-      dom.yamlEditor.value = PRESETS[key];
-      updateGutter();
-      runCompile();
-    }
+    loadPreset(dom.presetSelect.value);
+    runCompile();
   });
 
   dom.btnResetPreset.addEventListener("click", () => {
-    const key = dom.presetSelect.value;
-    if (PRESETS[key]) {
-      dom.yamlEditor.value = PRESETS[key];
-      updateGutter();
-      runCompile();
-    }
+    loadPreset(dom.presetSelect.value);
+    runCompile();
   });
 
   dom.btnDownload.addEventListener("click", downloadMfbRom);
+  if (dom.btnPushRom) dom.btnPushRom.addEventListener("click", pushMfbToDevice);
 
   dom.btnCopyFth.addEventListener("click", async () => {
     if (!lastCompile || !lastCompile.listing) return;
@@ -919,8 +1205,8 @@ function bindEvents() {
 // ---- Boot ----
 async function main() {
   bindEvents();
-  dom.yamlEditor.value = PRESETS["motion-lamp"];
-  updateGutter();
+  dom.presetSelect.value = "split-smart-home";
+  loadPreset("split-smart-home");
 
   try {
     await initWasm();

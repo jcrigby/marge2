@@ -894,3 +894,90 @@ button.primary:hover:not(:disabled) {
 .tr-op { font-weight: 700; }
 .tr-detail { word-break: break-word; }
 .tr-stack { color: var(--muted); white-space: nowrap; }
+
+/* ---- Config-Time Bundle Tabs & Push-to-Device Bar ---- */
+.cfg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.cfg-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.cfg-tab.active {
+  background: var(--card);
+  border-color: var(--forth);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.tz-picker {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tz-picker select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.seg-cfg2, .hex-b-cfg2 {
+  background: #a371f7;
+  color: #ffffff;
+}
+.hex-b-cfg2 {
+  background: transparent;
+  color: #a371f7;
+}
+
+.push-device-details {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.push-device-details summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.push-device-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+.push-device-body input {
+  flex: 1 1 160px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+}

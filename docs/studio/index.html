@@ -30,6 +30,7 @@
         <label class="preset-label" for="preset-select">
           <span>Preset</span>
           <select id="preset-select" aria-label="Automation YAML Preset">
+            <option value="split-smart-home">Config-Time Split Bundle (Devices + Helpers + DST)</option>
             <option value="motion-lamp">Motion Sensor -&gt; Hall Lamp</option>
             <option value="greenhouse">Lean-To Greenhouse (MCU Heater/Vent)</option>
             <option value="overheat-fan">Porch Overheat Fan</option>
@@ -41,24 +42,42 @@
         <span id="compile-badge" class="status-badge loading tabular">LOADING WASM...</span>
 
         <button id="btn-download-mfb" class="primary" type="button" disabled>
-          Download .mfb ROM
+          Download .mfb Bundle
         </button>
       </div>
     </header>
 
     <main class="bench-grid">
-      <!-- PANEL 1: Home Assistant automations.yaml Editor -->
-      <section class="panel" aria-label="Home Assistant YAML Editor">
+      <!-- PANEL 1: Config-Time Source Editor (Automations + Devices + Helpers + TZ) -->
+      <section class="panel" aria-label="Config-Time Source Editor">
         <div class="panel-head">
           <div class="panel-title-row">
             <span class="panel-idx">01</span>
-            <h2>automations.yaml</h2>
-            <span class="tag tag-rust">marge-core</span>
+            <h2>Config-Time Inputs</h2>
+            <span class="tag tag-rust">marge-core WASM</span>
           </div>
           <div class="panel-actions">
             <span id="compile-ms" class="mono muted tabular">-- ms</span>
-            <button id="btn-reset-preset" type="button" title="Restore selected preset YAML">Reset</button>
+            <button id="btn-reset-preset" type="button" title="Restore selected preset">Reset</button>
           </div>
+        </div>
+
+        <div class="cfg-tabs mono" role="tablist" aria-label="Config-Time Input Files">
+          <button type="button" class="cfg-tab active" data-tab="automations" role="tab" aria-selected="true">automations.yaml</button>
+          <button type="button" class="cfg-tab" data-tab="devices" role="tab" aria-selected="false">devices.json</button>
+          <button type="button" class="cfg-tab" data-tab="helpers" role="tab" aria-selected="false">helpers.yaml</button>
+          <label class="tz-picker" title="Pre-compiled into a 10-year DST table (~264 B) so the device needs zero TZDB">
+            <span>TZ</span>
+            <select id="tz-select" aria-label="Time Zone for 10-year DST table">
+              <option value="">None (UTC)</option>
+              <option value="America/Denver">America/Denver</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="America/Los_Angeles">America/Los_Angeles</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="Europe/Berlin">Europe/Berlin</option>
+              <option value="Asia/Tokyo">Asia/Tokyo</option>
+            </select>
+          </label>
         </div>
 
         <div class="editor-wrap">
@@ -70,7 +89,7 @@
             autocomplete="off"
             autocorrect="off"
             autocapitalize="off"
-            aria-label="Home Assistant automations.yaml source"
+            aria-label="Config-time YAML or JSON source"
           ></textarea>
         </div>
 
@@ -80,32 +99,48 @@
         <div class="panel-foot mono tabular">
           <span>Autos: <strong id="stat-autos">0</strong></span>
           <span>Triggers: <strong id="stat-triggers">0</strong></span>
+          <span>Devs: <strong id="stat-devices">0</strong></span>
+          <span>Helpers: <strong id="stat-helpers">0</strong></span>
+          <span>DST: <strong id="stat-dst">0</strong></span>
           <span>Strings: <strong id="stat-strings">0</strong></span>
-          <span>Bytecode: <strong id="stat-code-bytes">0 B</strong></span>
+          <span>Code: <strong id="stat-code-bytes">0 B</strong></span>
         </div>
       </section>
 
-      <!-- PANEL 2: Compiled Forth .fth + MFB1 ROM Anatomy -->
-      <section class="panel" aria-label="Compiled Forth Listing and MFB1 ROM Anatomy">
+      <!-- PANEL 2: Compiled Forth .fth + MFB1+CFG2 ROM Anatomy -->
+      <section class="panel" aria-label="Compiled Forth Listing and MFB1+CFG2 ROM Anatomy">
         <div class="panel-head">
           <div class="panel-title-row">
             <span class="panel-idx">02</span>
-            <h2>Forth .fth &amp; MFB1 ROM</h2>
+            <h2>Runtime Bundle (MFB1+CFG2)</h2>
             <span id="rom-total-pill" class="tag tag-forth tabular">0 B</span>
           </div>
           <div class="panel-actions">
+            <span id="rom-crc-pill" class="mono muted tabular" title="IEEE 802.3 CRC32">crc32: --------</span>
             <button id="btn-copy-fth" type="button">Copy .fth</button>
           </div>
         </div>
 
         <div class="rom-anatomy">
           <div class="section-label-row">
-            <span class="section-label">MFB1 Binary Layout</span>
-            <span id="rom-ratio-label" class="mono muted tabular">Header · Strings · Autos · Triggers · Code</span>
+            <span class="section-label">Config-Time &rarr; Runtime-Only Binary Layout</span>
+            <span id="rom-ratio-label" class="mono muted tabular">Header · Strings · Autos · Triggers · Code · CFG2</span>
           </div>
-          <div id="rom-bar" class="rom-bar tabular" role="img" aria-label="MFB1 ROM byte breakdown"></div>
+          <div id="rom-bar" class="rom-bar tabular" role="img" aria-label="MFB1+CFG2 ROM byte breakdown"></div>
           <div id="rom-legend" class="rom-legend mono tabular"></div>
         </div>
+
+        <details class="push-device-details">
+          <summary class="mono">
+            <span>Squirt Bundle to Live Device (<code>POST /api/rom</code>)</span>
+            <span id="push-status" class="muted">Zero YAML on device</span>
+          </summary>
+          <div class="push-device-body">
+            <input id="push-url" type="url" class="mono" value="http://127.0.0.1:8124/api/rom" aria-label="Device /api/rom URL" />
+            <input id="push-token" type="password" class="mono" value="dev" placeholder="Bearer token" aria-label="Bearer token" />
+            <button id="btn-push-rom" type="button" class="primary" disabled>Push .mfb</button>
+          </div>
+        </details>
 
         <div class="fth-box">
           <div class="sub-head mono">
@@ -117,7 +152,7 @@
 
         <details id="hexdump-details" class="hexdump-details">
           <summary class="mono">
-            <span>Raw MFB1 Binary Hex Dump</span>
+            <span>Raw MFB1+CFG2 Binary Hex Dump</span>
             <span id="hexdump-size" class="muted tabular">0 bytes</span>
           </summary>
           <div id="hexdump-body" class="hexdump-body mono tabular"></div>

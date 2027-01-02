@@ -210,10 +210,53 @@ typedef struct {
     MargeCoreHooks hooks;
     void          *user_ctx;
 
+    const uint8_t *cfg2;         /* Points to Flash-resident CFG2 trailer (NULL if absent) */
+    uint16_t       n_devices;
+    uint16_t       n_helpers;
+    uint16_t       n_dst;
+    uint16_t       _cfg2_pad;
+
     uint32_t       last_wall_sec; /* Deduplicates wall-clock triggers within same second */
     uint32_t       vm_ops_executed;
     uint32_t       runs_started;
 } MargeCore;
+
+/* Unpacked zero-copy views over Flash-resident CFG2 device/helper records. */
+typedef struct {
+    const char *entity_id;
+    uint8_t     domain;       /* 1..10 */
+    uint8_t     flags;        /* CFG2_DEV_FLAG_* */
+    const char *state_topic;
+    const char *cmd_topic;
+    const char *avail_topic;
+    const char *payload_on;
+    const char *payload_off;
+    const char *avail_on;
+    const char *avail_off;
+    const char *tpl_path;
+    const char *friendly_name;
+    const char *unit;
+    const char *dev_class;
+    int16_t     scale_num;
+    int16_t     scale_den;
+    int32_t     offset_milli;
+    uint8_t     qos;
+} VmCoreDevice;
+
+typedef struct {
+    const char *entity_id;
+    uint8_t     kind;         /* CFG2_HLP_KIND_* */
+    uint8_t     flags;        /* CFG2_HLP_FLAG_* */
+    const char *friendly_name;
+    const char *icon;
+    const char *initial;
+    const char *options_json;
+    const char *unit;
+    const char *mode;
+    int32_t     min_milli;
+    int32_t     max_milli;
+    int32_t     step_milli;
+} VmCoreHelper;
 
 /* ---- Dual-Slot A/B Failsafe ROM Manager (Phase 2) ---- */
 
@@ -299,5 +342,15 @@ uint32_t vmcore_next_wake_ms(const MargeCore *vm, uint64_t now_ms);
 
 /* Lookup string pool entry by index (returns "" if out of range / NO_STR). */
 const char *vmcore_str(const MargeCore *vm, uint16_t idx);
+
+/* Zero-copy CFG2 Runtime Bundle accessors (reads straight from Flash). */
+bool vmcore_get_device(const MargeCore *vm, uint16_t idx, VmCoreDevice *out);
+bool vmcore_get_helper(const MargeCore *vm, uint16_t idx, VmCoreHelper *out);
+
+/* Pre-computed 10-year DST UTC offset lookup (seconds east of UTC; 0 if no DST table). */
+int32_t vmcore_tz_offset_sec(const MargeCore *vm, int64_t utc_epoch_sec);
+
+/* Convert UTC epoch seconds -> local wall time via CFG2 DST table and run wall triggers. */
+void vmcore_tick_utc(MargeCore *vm, uint64_t now_ms, int64_t utc_epoch_sec);
 
 #endif /* MARGE_FORTH_VM_CORE_H */

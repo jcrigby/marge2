@@ -1,0 +1,26 @@
+[
+  {
+    "topic": "homeassistant/sensor/room_c/config",
+    "payload": {
+      "~": "home/living",
+      "name": "Room C",
+      "stat_t": "~/telemetry",
+      "val_tpl": "{{ value_json.temp_c | float }}",
+      "avty_t": "~/status",
+      "unit_of_meas": "°C",
+      "dev_cla": "temperature"
+    }
+  },
+  {
+    "topic": "homeassistant/switch/living_lamp/config",
+    "payload": {
+      "~": "home/living/lamp",
+      "name": "Living Lamp",
+      "stat_t": "~/state",
+      "cmd_t": "~/set",
+      "pl_on": "ON",
+      "pl_off": "OFF",
+      "ret": true
+    }
+  }
+]

@@ -1,0 +1,6 @@
+guest_mode:
+  name: Guest Mode
+  initial: false
+night_lock:
+  name: Night Lock
+  initial: false

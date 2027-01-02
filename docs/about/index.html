@@ -485,7 +485,7 @@
             <span class="c-forth">Open &rarr;</span>
           </div>
           <h3>Browser WASM Forth Studio</h3>
-          <p class="sub">Edit Home Assistant <code>automations.yaml</code> in the browser, compile via real <code>marge-core</code> in WebAssembly, inspect the <code>MFB1</code> ROM, simulate sensors, and download <code>.mfb</code> binaries.</p>
+          <p class="sub">Edit Home Assistant <code>automations.yaml</code>, <code>devices.json</code>, <code>helpers.yaml</code>, and Timezone in the browser, compile via real <code>marge-core</code> in WebAssembly into a unified <code>MFB1+CFG2</code> bundle, simulate live, download <code>.mfb</code>, or push via <code>POST /api/rom</code>.</p>
         </a>
 
         <a href="../roadmap/" class="mini-card link-card" style="border-color:var(--trig);">
@@ -595,9 +595,9 @@ uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --as
             <li>Arbitrary dynamic Python scripts on the Forth target — the Forth VM executes compiled static ROMs.</li>
           </ul>
 
-          <h3 style="margin-top:6px;">Next Frontier: Bare-Metal Silicon &amp; Roadmap</h3>
+          <h3 style="margin-top:6px;">Config-Time vs. Runtime-Only Architecture</h3>
           <p class="muted">
-            <code>forth/vm_core.c</code> already compiles freestanding (zero <code>malloc</code>, zero <code>libc</code>) to <strong>4,778 B Flash</strong> on ARM Cortex-M3 (<strong>6,691 B</strong> RISC-V RV32IMC) and <strong>4,592 B SRAM</strong>, booting the 7-automation Lean-To Greenhouse in QEMU (<code>10.1 KB</code> total Flash, 4-way 13/13 match). Explore what that footprint unlocks next &mdash; and the prior art behind it &mdash; on the <a href="../roadmap/">Future Roadmap &amp; Prior Art</a> page.
+            Like KNX/ETS, industrial PLCs, QMK/Vial, and Linux eBPF, Marge's tiny Forth targets separate fat <strong>Config Time</strong> (Browser WASM / host Rust compiling YAML, MQTT Discovery abbreviations, <code>input_*</code> helpers, and 10-year IANA DST tables into one CRC32-verified <code>MFB1+CFG2</code> bundle) from a tiny <strong>Runtime Only</strong> device (<code>forth/vm_core.c</code> in <strong>15.5 KB</strong> RV32IMC Flash / <strong>5.1–21.4 KB</strong> SRAM, or <code>forth-ha</code> in <strong>1.8–2.1 MB</strong> RSS with atomic <code>POST /api/rom</code> hot swaps and zero YAML or TZDB on the device). Read <a href="https://github.com/jcrigby/marge2/blob/main/docs/architecture-split.md" target="_blank" rel="noopener"><code>docs/architecture-split.md</code></a> or explore the <a href="../roadmap/">Future Roadmap &amp; Prior Art</a> page.
           </p>
         </div>
       </div>

@@ -141,9 +141,240 @@ VARIABLE SAE-UA  VARIABLE SAE-UL
 : ENG-SYNC-AUTO-ENT ( aidx silent? -- )
   0 0 0 0 0 0 ENG-SYNC-AUTO-ENT-FULL ;
 
-\ ---- Load MFB1 ROM from ENG-ROM[0..len) ----
+\ ---- CFG2 Config-Time Runtime Bundle state (zero YAML/Jinja/TZDB on device) ----
+ENG-ROM-CAP BUFFER: ENG-ROM-BAK
+VARIABLE ENG-ROM-BAK-LEN  0 ENG-ROM-BAK-LEN !
+VARIABLE ENG-N-DEVS       0 ENG-N-DEVS !
+VARIABLE ENG-N-HLPS       0 ENG-N-HLPS !
+VARIABLE ENG-N-DST        0 ENG-N-DST !
+VARIABLE ENG-RUNTIME-ONLY FALSE ENG-RUNTIME-ONLY !
+
+64 CONSTANT ENG-MAX-DST
+CREATE ENG-DST-TS  ENG-MAX-DST CELLS ALLOT
+CREATE ENG-DST-OFF ENG-MAX-DST CELLS ALLOT
+
+VARIABLE TZO-SEC  VARIABLE TZO-RES
+: ENG-TZ-OFFSET ( utc-sec -- offset-sec )
+  TZO-SEC !
+  ENG-N-DST @ 0<= IF 0 EXIT THEN
+  ENG-DST-OFF @ TZO-RES !
+  ENG-N-DST @ 0 ?DO
+    TZO-SEC @ ENG-DST-TS I CELLS + @ >= IF
+      ENG-DST-OFF I CELLS + @ TZO-RES !
+    THEN
+  LOOP
+  TZO-RES @ ;
+
+VARIABLE WH-LSEC  VARIABLE WH-REM  VARIABLE WH-DAYS  VARIABLE WH-WD
+: ENG-WALL-HMS ( ns -- hh mm ss wd )
+  ENG-N-DST @ 0<= IF SYS-WALL-HMS EXIT THEN
+  1000000000 / DUP ENG-TZ-OFFSET + WH-LSEC !
+  WH-LSEC @ 86400 MOD DUP 0< IF 86400 + THEN WH-REM !
+  WH-LSEC @ WH-REM @ - 86400 / WH-DAYS !
+  WH-DAYS @ 3 + 7 MOD DUP 0< IF 7 + THEN WH-WD !
+  WH-REM @ 3600 /
+  WH-REM @ 3600 MOD 60 /
+  WH-REM @ 60 MOD
+  WH-WD @ ;
+
+\ ---- Load CFG2 trailer (pre-normalized devices, helpers, 10-yr DST table) ----
 VARIABLE LR-OFF  VARIABLE LR-FLG  VARIABLE LR-TLEN  VARIABLE LR-SB  VARIABLE LR-PTR
 VARIABLE LR-BOOT?  TRUE LR-BOOT? !
+VARIABLE C2-OFF  VARIABLE C2-P  VARIABLE C2-ND  VARIABLE C2-NH  VARIABLE C2-NZ
+VARIABLE C2-MD   VARIABLE C2-FLG VARIABLE C2-DOM VARIABLE C2-KIND VARIABLE C2-HFLG
+VARIABLE C2-FIRST
+64 BUFFER: C2-NUM-BUF
+
+: C2-ATTR-COMMA ( -- )
+  C2-FIRST @ IF FALSE C2-FIRST ! ELSE [CHAR] , SB-TMP2 SB-C THEN ;
+
+: C2-LOAD-ONE-DEV ( ptr -- )
+  C2-P !
+  C2-P @ 0 + ROM-U16 ROM-STR DUP 0<= IF 2DROP EXIT THEN
+  2DUP MD-FIND-EID DUP 0< IF
+    DROP MD-ALLOC DUP 0< IF DROP 2DROP EXIT THEN
+  THEN
+  C2-MD !
+  \ Clear descriptor fields cleanly and set identity
+  C2-MD @ MD-BASE MD-STRIDE ERASE
+  TRUE C2-MD @ MD-USED!
+  C2-MD @ MD-EID!
+  C2-P @ 2 + C@ C2-DOM !
+  C2-DOM @ C2-MD @ MD-DOM!
+  C2-P @ 34 + C@ C2-MD @ MD-QOS!
+
+  \ Map CFG2 device flags -> MD flags
+  0 C2-FLG !
+  C2-P @ 3 + C@
+  DUP 1 AND 0<> IF C2-FLG @ DF-OPTIMISTIC OR C2-FLG ! THEN
+  DUP 2 AND 0<> IF C2-FLG @ DF-RETAIN-CMD OR C2-FLG ! THEN
+  DUP 4 AND 0<> IF C2-FLG @ DF-HAS-AVAIL OR C2-FLG ! THEN
+  DUP 8 AND 0<> IF C2-FLG @ DF-NUM-SENSOR OR C2-FLG ! THEN
+  16 AND 0<> IF C2-FLG @ DF-LIGHT-JSON OR C2-FLG ! THEN
+  C2-FLG @ DF-HAS-AVAIL AND 0= IF C2-FLG @ DF-IS-AVAIL OR C2-FLG ! THEN
+  C2-FLG @ C2-MD @ MD-FLG!
+
+  \ Pre-expanded topics & payloads (zero ~ expansion or abbreviation lookup!)
+  C2-P @ 4 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-STOP! ELSE 2DROP THEN
+  C2-P @ 6 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-CTOP! ELSE 2DROP THEN
+  C2-P @ 8 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-ATOP! ELSE 2DROP THEN
+  C2-P @ 10 + ROM-U16 ROM-STR DUP 0> IF
+    2DUP C2-MD @ MD-PON! C2-MD @ MD-STON!
+  ELSE 2DROP THEN
+  C2-P @ 12 + ROM-U16 ROM-STR DUP 0> IF
+    2DUP C2-MD @ MD-POFF! C2-MD @ MD-STOFF!
+  ELSE 2DROP THEN
+  C2-P @ 14 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-PAV! ELSE 2DROP THEN
+  C2-P @ 16 + ROM-U16 ROM-STR DUP 0> IF C2-MD @ MD-PNAV! ELSE 2DROP THEN
+
+  \ Pre-extracted value_template JSON path -> direct {{ value_json.<path> }}
+  C2-P @ 18 + ROM-U16 ROM-STR DUP 0> IF
+    SB-TMP3 SB-RESET
+    S" {{ value_json." SB-TMP3 SB-S
+    SB-TMP3 SB-S
+    S"  }}" SB-TMP3 SB-S
+    SB-TMP3 SB-STR C2-MD @ MD-VTPL!
+  ELSE 2DROP THEN
+
+  \ Build entity attributes JSON (friendly_name, unit_of_measurement, device_class)
+  SB-TMP2 SB-RESET S" {" SB-TMP2 SB-S  TRUE C2-FIRST !
+  C2-DOM @ DOM-LIGHT = IF
+    C2-ATTR-COMMA
+    S" supported_color_modes" SB-TMP2 SB-JSTR [CHAR] : SB-TMP2 SB-C
+    [CHAR] [ SB-TMP2 SB-C
+    C2-FLG @ DF-LIGHT-JSON AND 0<> IF S" brightness" ELSE S" onoff" THEN SB-TMP2 SB-JSTR
+    [CHAR] ] SB-TMP2 SB-C
+  THEN
+  C2-P @ 20 + ROM-U16 ROM-STR DUP 0> IF
+    C2-ATTR-COMMA S" friendly_name" 2SWAP SB-TMP2 SB-KV-STR
+  ELSE 2DROP THEN
+  C2-P @ 22 + ROM-U16 ROM-STR DUP 0> IF
+    C2-ATTR-COMMA S" unit_of_measurement" 2SWAP SB-TMP2 SB-KV-STR
+  ELSE 2DROP THEN
+  C2-P @ 24 + ROM-U16 ROM-STR DUP 0> IF
+    C2-ATTR-COMMA S" device_class" 2SWAP SB-TMP2 SB-KV-STR
+  ELSE 2DROP THEN
+  S" }" SB-TMP2 SB-S
+  SB-TMP2 SB-STR C2-MD @ MD-ATTRS!
+
+  \ Seed entity only if not already present (preserves live states across POST /api/rom!)
+  C2-MD @ MD-EID ENT-FIND 0< IF
+    ES-RESET-CTX
+    LR-BOOT? @ ES-SILENT !
+    C2-MD @ MD-EID ES-ID-L ! ES-ID-A !
+    C2-FLG @ DF-HAS-AVAIL AND 0<> IF S" unavailable" ELSE S" unknown" THEN
+    ES-ST-L ! ES-ST-A !
+    C2-MD @ MD-ATTRS ES-AT-L ! ES-AT-A !
+    ENT-COMMIT DROP DROP DROP
+  THEN ;
+
+: C2-LOAD-ONE-HELPER ( ptr -- )
+  C2-P !
+  C2-P @ 0 + ROM-U16 ROM-STR DUP 0<= IF 2DROP EXIT THEN
+  SB-TMP1 SB-RESET SB-TMP1 SB-S
+  C2-P @ 2 + C@ C2-KIND !
+  C2-P @ 3 + C@ C2-HFLG !
+
+  \ Build HA-compatible attributes JSON per helper kind
+  SB-TMP2 SB-RESET S" {" SB-TMP2 SB-S
+  C2-KIND @ 1 = IF  \ input_boolean
+    S" editable" FALSE SB-TMP2 SB-KV-BOOL
+  ELSE C2-KIND @ 2 = IF  \ input_number
+    C2-HFLG @ 1 AND 0<> IF
+      S" initial" C2-P @ 8 + ROM-U16 ROM-STR SB-TMP2 SB-KV-RAW [CHAR] , SB-TMP2 SB-C
+    THEN
+    S" editable" FALSE SB-TMP2 SB-KV-BOOL
+    [CHAR] , SB-TMP2 SB-C S" min" C2-P @ 16 + ROM-I32 TRUE C2-NUM-BUF 63 SYS-F64-FMT C2-NUM-BUF SWAP SB-TMP2 SB-KV-RAW
+    [CHAR] , SB-TMP2 SB-C S" max" C2-P @ 20 + ROM-I32 TRUE C2-NUM-BUF 63 SYS-F64-FMT C2-NUM-BUF SWAP SB-TMP2 SB-KV-RAW
+    [CHAR] , SB-TMP2 SB-C S" step" C2-P @ 24 + ROM-I32 TRUE C2-NUM-BUF 63 SYS-F64-FMT C2-NUM-BUF SWAP SB-TMP2 SB-KV-RAW
+    C2-P @ 14 + ROM-U16 ROM-STR DUP 0> IF
+      [CHAR] , SB-TMP2 SB-C S" mode" 2SWAP SB-TMP2 SB-KV-STR
+    ELSE 2DROP THEN
+    C2-P @ 12 + ROM-U16 ROM-STR DUP 0> IF
+      [CHAR] , SB-TMP2 SB-C S" unit_of_measurement" 2SWAP SB-TMP2 SB-KV-STR
+    ELSE 2DROP THEN
+  ELSE C2-KIND @ 3 = IF  \ input_select
+    S" options" C2-P @ 10 + ROM-U16 ROM-STR DUP 0<= IF 2DROP S" []" THEN SB-TMP2 SB-KV-RAW
+    [CHAR] , SB-TMP2 SB-C S" editable" FALSE SB-TMP2 SB-KV-BOOL
+  ELSE C2-KIND @ 4 = IF  \ input_text
+    S" editable" FALSE SB-TMP2 SB-KV-BOOL
+    [CHAR] , SB-TMP2 SB-C S" min" C2-P @ 16 + ROM-I32 1000 / SB-TMP2 SB-KV-INT
+    [CHAR] , SB-TMP2 SB-C S" max" C2-P @ 20 + ROM-I32 1000 / SB-TMP2 SB-KV-INT
+    [CHAR] , SB-TMP2 SB-C S" pattern" S" null" SB-TMP2 SB-KV-RAW
+    [CHAR] , SB-TMP2 SB-C S" mode" C2-P @ 14 + ROM-U16 ROM-STR DUP 0<= IF 2DROP S" text" THEN SB-TMP2 SB-KV-STR
+  ELSE  \ input_datetime (5)
+    S" has_date" C2-HFLG @ 2 AND 0<> SB-TMP2 SB-KV-BOOL
+    [CHAR] , SB-TMP2 SB-C S" has_time" C2-HFLG @ 4 AND 0<> SB-TMP2 SB-KV-BOOL
+    [CHAR] , SB-TMP2 SB-C S" editable" FALSE SB-TMP2 SB-KV-BOOL
+  THEN THEN THEN THEN
+
+  C2-P @ 6 + ROM-U16 ROM-STR DUP 0> IF
+    [CHAR] , SB-TMP2 SB-C S" icon" 2SWAP SB-TMP2 SB-KV-STR
+  ELSE 2DROP THEN
+  C2-P @ 4 + ROM-U16 ROM-STR DUP 0> IF
+    [CHAR] , SB-TMP2 SB-C S" friendly_name" 2SWAP SB-TMP2 SB-KV-STR
+  ELSE 2DROP THEN
+  S" }" SB-TMP2 SB-S
+
+  \ Preserve live state if entity already exists (e.g. during POST /api/rom hot swap!)
+  SB-TMP1 SB-STR ENT-FIND DUP 0>= IF
+    ENT-ST-GET SCRATCH-C SWAP 255 MIN DUP C2-FLG ! CMOVE
+    ES-RESET-CTX
+    LR-BOOT? @ ES-SILENT !
+    SB-TMP1 SB-STR ES-ID-L ! ES-ID-A !
+    SCRATCH-C C2-FLG @ ES-ST-L ! ES-ST-A !
+    SB-TMP2 SB-STR ES-AT-L ! ES-AT-A !
+    ENT-COMMIT DROP DROP DROP
+    EXIT
+  THEN DROP
+  ES-RESET-CTX
+  LR-BOOT? @ ES-SILENT !
+  SB-TMP1 SB-STR ES-ID-L ! ES-ID-A !
+  C2-P @ 8 + ROM-U16 ROM-STR ES-ST-L ! ES-ST-A !
+  SB-TMP2 SB-STR ES-AT-L ! ES-AT-A !
+  ENT-COMMIT DROP DROP DROP ;
+
+: ENG-LOAD-CFG2 ( expected-off -- ok )
+  C2-OFF !
+  0 ENG-N-DEVS !  0 ENG-N-HLPS !  0 ENG-N-DST !
+  LR-FLG @ 2 AND 0= IF TRUE EXIT THEN
+  ENG-ROM 20 + ROM-U32 DUP C2-OFF @ <> IF DROP FALSE EXIT THEN DROP
+  C2-OFF @ 12 + ENG-ROM-LEN @ > IF FALSE EXIT THEN
+  ENG-ROM C2-OFF @ + 4 S" CFG2" STR= 0= IF FALSE EXIT THEN
+  ENG-ROM C2-OFF @ + 4 + ROM-U16 C2-ND !
+  ENG-ROM C2-OFF @ + 6 + ROM-U16 C2-NH !
+  ENG-ROM C2-OFF @ + 8 + ROM-U16 C2-NZ !
+  C2-NZ @ ENG-MAX-DST > IF FALSE EXIT THEN
+  \ Verify total CFG2 byte length fits inside ENG-ROM-LEN
+  12 C2-ND @ 36 * + C2-NH @ 28 * + C2-NZ @ 12 * +
+  C2-OFF @ + ENG-ROM-LEN @ > IF FALSE EXIT THEN
+
+  \ Load pre-normalized MQTT devices
+  ENG-ROM C2-OFF @ + 12 +
+  C2-ND @ 0 ?DO
+    DUP C2-LOAD-ONE-DEV
+    36 +
+  LOOP
+
+  \ Load pre-validated input_* helpers
+  C2-NH @ 0 ?DO
+    DUP C2-LOAD-ONE-HELPER
+    28 +
+  LOOP
+
+  \ Load pre-computed 10-year DST transition table
+  C2-NZ @ 0 ?DO
+    DUP @       ENG-DST-TS  I CELLS + !
+    DUP 8 + ROM-I32 ENG-DST-OFF I CELLS + !
+    12 +
+  LOOP
+  DROP
+  C2-ND @ ENG-N-DEVS !
+  C2-NH @ ENG-N-HLPS !
+  C2-NZ @ ENG-N-DST !
+  TRUE ;
+
+\ ---- Load MFB1 (+ optional CFG2) ROM from ENG-ROM[0..len) ----
 : ENG-LOAD-ROM ( len -- ok )
   DUP 24 < OVER ENG-ROM-CAP > OR IF DROP FALSE EXIT THEN
   ENG-ROM-LEN !
@@ -207,7 +438,12 @@ VARIABLE LR-BOOT?  TRUE LR-BOOT? !
     LR-TLEN @ LR-OFF +!
   LOOP
 
+  LR-OFF @ ENG-CODE-LEN @ + ENG-ROM-LEN @ > IF FALSE EXIT THEN
   ENG-ROM LR-OFF @ + ENG-CODE-ADDR !
+
+  \ Parse optional CFG2 Config-Time Runtime Bundle trailer (devices, helpers, DST)
+  LR-OFF @ ENG-CODE-LEN @ + ENG-LOAD-CFG2 0= IF FALSE EXIT THEN
+
   \ Register automation & script entities (preserving restored last_triggered & on/off state)
   ENG-N-AUTOS @ 0 ?DO
     I EA-BASE 16 + @ ROM-STR S" automation." PREFIX?
@@ -233,6 +469,32 @@ VARIABLE LR-BOOT?  TRUE LR-BOOT? !
     THEN
   LOOP
   TRUE ;
+
+\ Atomic hot-reload for POST /api/rom: backs up active ROM and rolls back if invalid
+VARIABLE SW-A  VARIABLE SW-L
+: ENG-SWAP-ROM ( addr len -- ok )
+  SW-L ! SW-A !
+  SW-L @ 24 < SW-L @ ENG-ROM-CAP > OR IF FALSE EXIT THEN
+  SW-A @ 4 S" MFB1" STR= 0= IF FALSE EXIT THEN
+  \ Backup currently active ROM
+  ENG-ROM-LEN @ ENG-ROM-BAK-LEN !
+  ENG-ROM-BAK-LEN @ 0> IF
+    ENG-ROM ENG-ROM-BAK ENG-ROM-BAK-LEN @ CMOVE
+  THEN
+  \ Stage and validate new ROM (preserving live entity states!)
+  SW-A @ ENG-ROM SW-L @ CMOVE
+  FALSE LR-BOOT? !
+  SW-L @ ENG-LOAD-ROM IF
+    -1 ENG-LAST-WALL-SEC !
+    DISC-ON-MQTT-CONNECTED
+    TRUE EXIT
+  THEN
+  \ Rollback on invalid bundle
+  ENG-ROM-BAK-LEN @ 0> IF
+    ENG-ROM-BAK ENG-ROM ENG-ROM-BAK-LEN @ CMOVE
+    ENG-ROM-BAK-LEN @ ENG-LOAD-ROM DROP
+  THEN
+  FALSE ;
 
 \ ---- Compile config dir YAML to MFB1 ROM using marge-forth-cc if present ----
 512 BUFFER: ENG-CMD-BUF
@@ -887,7 +1149,7 @@ VARIABLE ET-SEC-OF-DAY  VARIABLE HT-TIDX  VARIABLE HT-TID
   ET-NOW @ 1000000000 /
   DUP ENG-LAST-WALL-SEC @ = IF DROP EXIT THEN
   ENG-LAST-WALL-SEC !
-  ET-NOW @ SYS-WALL-HMS ET-WD ! ET-SS ! ET-MM ! ET-HH !
+  ET-NOW @ ENG-WALL-HMS ET-WD ! ET-SS ! ET-MM ! ET-HH !
   ET-HH @ 3600 * ET-MM @ 60 * + ET-SS @ + ET-SEC-OF-DAY !
   ENG-N-TRIGS @ 0 ?DO
     I ET-BASE 8 + @
