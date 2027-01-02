@@ -6,6 +6,7 @@
 > - **90% Standalone HA-in-Forth MCU Hub (`mcu/hub90/` & `tools/chaos/verify_hub90_oracle.py`)**: **11/11 PASS** 3-way exact match against live Home Assistant `2026.12.2`, Marge (Rust), and ASan+UBSan Marge-Forth (2 scenes, 1 variable+math script, 5 automations -> `338 B` bytecode / `1,658 B` ROM), plus **13/13 PASS** bare-metal `VMCORE_PROFILE_HUB` ASan+UBSan suites including `time:`/`time_pattern:` wall-clock triggers.
 > - **Phase 1 live 3-way HA oracle (`tools/chaos/verify_phase1_oracle.py`)**: **13/13 PASS** across Home Assistant `2026.12.2`, Marge (Rust), and ASan+UBSan Marge-Forth.
 > - **ESP32-C3 / ESP32-C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)**: ESP-IDF reference project linking `forth/vm_core.c` directly (**20.6 KB** total RISC-V RV32IMC Flash for VM + dual-slot OTA + sensor safety watchdog + HA MQTT Discovery), **7/7** ASan+UBSan host suites PASS, and **6/6** emitted HA MQTT Discovery entities verified against live Marge (Rust).
+> - **Self-Hosted Forth HA Hub (`forth-ha/`)**: Minimal **71 KB** zero-`malloc` C99 Forth kernel (`kernel.c`) hosting **5,764 LOC of genuine Forth** (`src/*.fth`, `1,236` words, `2.01 MiB` static arena) implementing JSON, entity store + registry persistence, MQTT 3.1.1, 10-domain Discovery + Jinja `value_template`, services/`input_*`/`scene.apply`, MFB1 engine, HTTP/1.1 REST, and RFC 6455 WebSocket — **`29/103` exact passes** (`0` crashes, **1.8–2.1 MB** peak RSS, **24–55 ms** boot, **13/13** live oracle scenarios PASS under ASan+UBSan) against the unmodified official Home Assistant `2026.12.2` oracle.
 
 ---
 

@@ -1,0 +1,146 @@
+\ forth-ha/src/main.fth — Genuine Self-Hosted Forth Home Assistant Hub Entrypoint
+\ Boots the full Forth HA hub: loads all modules, reads MARGE_* env config,
+\ restores state persistence, loads YAML helpers/scenes + MFB1 automation ROM,
+\ starts HTTP/1.1 + WS server and MQTT 3.1.1 client, and runs the SYS-POLL event loop.
+
+INCLUDE src/prelude.fth
+INCLUDE src/json.fth
+INCLUDE src/entities.fth
+INCLUDE src/mqtt.fth
+INCLUDE src/discovery.fth
+INCLUDE src/services.fth
+INCLUDE src/engine.fth
+INCLUDE src/http_ws.fth
+
+\ ---- Configuration Buffers ----
+128 BUFFER: CFG-HTTP-HOST   VARIABLE CFG-HTTP-HOST-L
+VARIABLE CFG-HTTP-PORT      8123 CFG-HTTP-PORT !
+256 BUFFER: CFG-DIR         VARIABLE CFG-DIR-L
+256 BUFFER: CFG-STO-DIR     VARIABLE CFG-STO-DIR-L
+300 BUFFER: CFG-STATE-FILE  VARIABLE CFG-STATE-FILE-L
+300 BUFFER: CFG-REG-FILE    VARIABLE CFG-REG-FILE-L
+
+\ Env readers using explicit variables
+VARIABLE EOD-DST  VARIABLE EOD-CAP  VARIABLE EOD-DA  VARIABLE EOD-DL
+: LOAD-ENV-STR ( name nl def dl dst cap -- len )
+  EOD-CAP ! EOD-DST ! EOD-DL ! EOD-DA !
+  EOD-DST @ EOD-CAP @ SYS-GETENV DUP 0>= IF EXIT THEN
+  DROP
+  EOD-DL @ EOD-CAP @ MIN DUP >R EOD-DA @ EOD-DST @ ROT CMOVE R> ;
+
+: LOAD-ENV-INT ( name nl def -- val )
+  >R SCRATCH-C 64 SYS-GETENV DUP 0> IF
+    SCRATCH-C SWAP PARSE-NUM IF R> DROP EXIT THEN
+    DROP
+  ELSE DROP THEN R> ;
+
+: READ-CONFIG ( -- )
+  S" MARGE_HTTP_HOST" S" 127.0.0.1" CFG-HTTP-HOST 127 LOAD-ENV-STR CFG-HTTP-HOST-L !
+  S" MARGE_HTTP_PORT" 8123 LOAD-ENV-INT CFG-HTTP-PORT !
+  S" MARGE_MQTT_HOST" S" 127.0.0.1" MQTT-HOST-BUF 127 LOAD-ENV-STR MQTT-HOST-LEN !
+  S" MARGE_MQTT_PORT" 1883 LOAD-ENV-INT MQTT-PORT !
+  S" MARGE_TOKEN" S" " CFG-TOKEN 127 LOAD-ENV-STR CFG-TOKEN-L !
+  S" MARGE_TIME_ZONE" S" UTC" CFG-TZ 63 LOAD-ENV-STR CFG-TZ-L !
+  S" MARGE_CONFIG_DIR" S" ." CFG-DIR 255 LOAD-ENV-STR CFG-DIR-L !
+  \ Storage dir defaults to <config_dir>/.storage
+  S" MARGE_STORAGE_DIR" SCRATCH-A 255 SYS-GETENV DUP 0> IF
+    DUP CFG-STO-DIR-L ! SCRATCH-A CFG-STO-DIR ROT CMOVE
+  ELSE DROP
+    SB-TMP4 SB-RESET CFG-DIR CFG-DIR-L @ SB-TMP4 SB-S S" /.storage" SB-TMP4 SB-S
+    SB-TMP4 SB-STR 255 MIN DUP CFG-STO-DIR-L ! CFG-STO-DIR SWAP CMOVE
+  THEN
+  \ Ensure storage directory exists
+  SB-TMP4 SB-RESET S" mkdir -p " SB-TMP4 SB-S CFG-STO-DIR CFG-STO-DIR-L @ SB-TMP4 SB-S
+  SB-TMP4 SB-STR SYS-EXEC DROP
+  \ Build state & registry persistence file paths
+  SB-TMP4 SB-RESET CFG-STO-DIR CFG-STO-DIR-L @ SB-TMP4 SB-S S" /forth_states.dat" SB-TMP4 SB-S
+  SB-TMP4 SB-STR 299 MIN DUP CFG-STATE-FILE-L ! CFG-STATE-FILE SWAP CMOVE
+  SB-TMP4 SB-RESET CFG-STO-DIR CFG-STO-DIR-L @ SB-TMP4 SB-S S" /forth_registry.dat" SB-TMP4 SB-S
+  SB-TMP4 SB-STR 299 MIN DUP CFG-REG-FILE-L ! CFG-REG-FILE SWAP CMOVE ;
+
+\ ---- Poll Arrays (listen_fd + mqtt_fd + up to 16 client fds = 18 slots) ----
+CREATE POLL-FDS  32 CELLS ALLOT
+CREATE POLL-REVS 32 CELLS ALLOT
+CREATE POLL-MAP  32 CELLS ALLOT   \ -1=listen, -2=mqtt, >=0=conn_idx
+VARIABLE POLL-CNT
+
+: POLL-ADD ( fd tag -- )
+  OVER 0< IF 2DROP EXIT THEN
+  POLL-CNT @ DUP 32 >= IF DROP 2DROP EXIT THEN
+  DUP >R CELLS POLL-MAP + !
+  R@ CELLS POLL-FDS + !
+  R> 1+ POLL-CNT ! ;
+
+: WIRE-HOOKS ( -- )
+  ['] WS-BROADCAST-EVENT      HOOK-WS-BROADCAST !
+  ['] ENG-ON-STATE-CHANGE     HOOK-ENGINE-STATE !
+  ['] SVC-RECORD-IDX          HOOK-SVC-RECORD-IDX !
+  ['] DISC-ON-MQTT-MSG        HOOK-MQTT-MSG !
+  ['] DISC-ON-MQTT-CONNECTED  HOOK-MQTT-CONNECTED !
+  ['] DISC-ON-MQTT-DISCONNECTED HOOK-MQTT-DISCONNECTED !
+  ['] ENG-SVC-AUTO            HOOK-SVC-AUTO-CALL !
+  ['] ENG-SVC-SCRIPT          HOOK-SVC-SCRIPT-CALL !
+  ['] ENG-SVC-RELOAD          HOOK-SVC-RELOAD ! ;
+
+: MAIN-LOOP ( -- )
+  BEGIN SYS-STOP? 0= WHILE
+    MQTT-TICK
+    ENG-TICK
+    \ Debounced entity registry save (~6s after MQTT discovery)
+    REG-DIRTY @ IF
+      REG-SAVE-TICKS @ 1- DUP REG-SAVE-TICKS ! 0<= IF
+        FALSE REG-DIRTY !
+        CFG-REG-FILE CFG-REG-FILE-L @ DISC-SAVE-REGISTRY DROP
+      THEN
+    THEN
+    0 POLL-CNT !
+    HTTP-LISTEN-FD @ -1 POLL-ADD
+    MQTT-FD @        -2 POLL-ADD
+    MAX-CONNS 0 DO
+      I CONN-TYPE@ CT-FREE <> IF
+        I CONN-FD@ I POLL-ADD
+      THEN
+    LOOP
+    POLL-FDS POLL-REVS POLL-CNT @ 5 SYS-POLL
+    0> IF
+      POLL-CNT @ 0 ?DO
+        POLL-REVS I CELLS + @ 0<> IF
+          POLL-MAP I CELLS + @
+          DUP -1 = IF DROP CONN-ACCEPT-NEW ELSE
+          DUP -2 = IF DROP MQTT-ON-READABLE ELSE
+          CONN-ON-READABLE THEN THEN
+        THEN
+      LOOP
+    THEN
+  REPEAT ;
+
+: BOOT-HUB ( -- )
+  CONN-INIT-ALL
+  WIRE-HOOKS
+  READ-CONFIG
+  \ Restore persisted states & entity registry before loading YAML defaults
+  CFG-STATE-FILE CFG-STATE-FILE-L @ ENT-LOAD-FILE DROP
+  CFG-REG-FILE CFG-REG-FILE-L @ REG-LOAD-FILE DROP
+  \ Load input_*.yaml helpers & scenes.yaml
+  CFG-DIR CFG-DIR-L @ LOAD-ALL-HELPERS
+  \ Compile & load automations.yaml / scripts.yaml via MFB1 ROM
+  CFG-DIR CFG-DIR-L @ CFG-STO-DIR CFG-STO-DIR-L @ ENG-COMPILE-AND-LOAD
+  \ Bind HTTP/WS listener
+  CFG-HTTP-HOST CFG-HTTP-HOST-L @ CFG-HTTP-PORT @ SYS-TCP-LISTEN
+  DUP 0< IF
+    DROP S" forth-ha: failed to bind HTTP port" LOG-LINE
+    1 SYS-EXIT
+  THEN
+  HTTP-LISTEN-FD !
+  \ Initiate MQTT connection immediately
+  MQTT-ENSURE-CONN
+  \ Run event loop until SIGTERM/SIGINT
+  MAIN-LOOP
+  \ Persist state & entity registry cleanly on shutdown
+  CFG-STATE-FILE CFG-STATE-FILE-L @ ENT-SAVE-FILE DROP
+  CFG-REG-FILE CFG-REG-FILE-L @ DISC-SAVE-REGISTRY DROP
+  MQTT-DROP-CONN
+  HTTP-LISTEN-FD @ SYS-CLOSE
+  0 SYS-EXIT ;
+
+BOOT-HUB

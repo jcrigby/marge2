@@ -47,6 +47,14 @@ jobs:
         run: |
           make -C mcu/hub90
           MARGE_BIN="$PWD/target/release/marge" uv --directory oracle run python ../tools/chaos/verify_hub90_oracle.py
+      - name: Build & verify Self-Hosted Forth HA Hub (forth-ha ASan+UBSan against official HA 2026.12.2 oracle)
+        run: |
+          make -C forth-ha all asan test-kernel
+          ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 MARGE_BIN="$PWD/forth-ha/forth-ha-asan" \
+            uv --directory oracle run oracle verify -j 4 \
+            states_api mqtt_sensors mqtt_switch mqtt_select mqtt_number \
+            gap_climate gap_light_template_schema input_boolean input_number \
+            automation_motion_light automation_delay restart_automations restart_scripts
       - name: Run 3-Way Differential Chaos Monkey (ASan + UBSan on Forth VM)
         run: |
           SEED_ARG=""

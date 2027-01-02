@@ -19,3 +19,5 @@ mcu/hub90/hub90.fth
 mcu/hub90/hub90_rom.h
 mcu/hub90/test_hub90
 mcu/hub90/*.o
+forth-ha/forth-ha
+forth-ha/forth-ha-asan

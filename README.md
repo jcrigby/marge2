@@ -15,15 +15,16 @@ sent to devices.
 - [Future Roadmap & Prior Art](https://jcrigby.github.io/marge2/roadmap/) ([`docs/roadmap.md`](docs/roadmap.md)) — exploratory roadmap for the Forth event engine (autonomous edge devices, fleet-synced bytecode, fail-safe fallbacks) grounded in Open Firmware `FCode`, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and `remote_homeassistant`
 - [About Marge](https://jcrigby.github.io/marge2/about/) — motivation, verification methodology, local CLI quickstart, and repository layout
 
-### Three Tiers at a Glance
+### Engines at a Glance
 
-Measured live on the same Linux host against private Mosquitto brokers (`automation_motion_light` and the 24-hour smart-home recording, verified at 0 diffs against `homeassistant==2026.12.2`):
+Measured live on the same Linux host against private Mosquitto brokers (verified against pinned `homeassistant==2026.12.2`):
 
 | Engine | Status | Linux RSS | Disk / Binary | Cold Boot | Measured Scope & Static Detail |
 | --- | --- | ---: | ---: | ---: | --- |
-| **Home Assistant `2026.12.2`** | Oracle baseline | 290.1 MB | 806.2 MB venv | 3,630 ms | Full Python reference ecosystem |
-| **Marge (Rust)** | Production-grade headless hub | 14–21 MB | 18.7 MB ELF | 14 ms | `100/103` oracle scenarios · `565/584` real Z2M payloads |
-| **Marge-Forth (C99 VM + Bare-Metal `vm_core`)** | Hardened prototype + QEMU MCU proof | 1.00 MB (Linux) / **4.5 KB SRAM (MCU)** | 59 KB ELF / **10.1 KB CM3 Flash** | 7.2 ms | `5/5` showcase + 24h day + **4-way 13/13 Greenhouse MCU proof** · `489–1,138 B` `MFB1` ROM |
+| **Home Assistant `2026.12.2`** | Oracle baseline | 235–319 MB | 806.2 MB venv | 2,800–11,400 ms | Full Python reference ecosystem |
+| **Marge (Rust)** | Production-grade headless hub | 14–21 MB | 18.7 MB ELF | 14 ms | `100/103` official oracle scenarios · `565/584` real Z2M payloads |
+| **`forth-ha` (Self-Hosted Forth Hub)** | Genuine Forth hub experiment | **1.8–2.1 MB** | **71 KB ELF** + `5.8k` LOC `.fth` | **24–55 ms** | **`29/103`** official oracle scenarios (`0` crashes, `13/13` ASan smoke) · `1,236` Forth words, `2.01 MiB` static arena |
+| **Marge-Forth (`forth/vm_core.c`)** | Hardened MCU rule engine + QEMU/ESP32 proof | 1.00 MB (Linux) / **5.1–21.4 KB SRAM (MCU)** | 59 KB ELF / **10.1–13.6 KB Flash** | 7.2 ms | 24h day + **4-way 13/13 Greenhouse MCU** + **11/11 Hub90 3-way HA parity** · `489–2,046 B` `MFB1` ROM |
 
 ## Candid Status: What Works Today vs. What Doesn't
 
@@ -35,16 +36,19 @@ Measured live on the same Linux host against private Mosquitto brokers (`automat
   - **No history / recorder / statistics database** (in-memory current state plus crash-safe atomic `restore_state` JSON only).
   - **Single static bearer token & plain HTTP** — no multi-user RBAC, built-in HTTPS (put a TLS reverse proxy in front), add-ons, or blueprints.
 
-### Marge-Forth (`forth/`, `mcu/greenhouse/`, `mcu/esp32_greenhouse/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Hardened VM + Dual-Slot OTA + Bare-Metal QEMU & ESP32-C3/C6 Hybrid Proof
+### `forth-ha` ([`forth-ha/README.md`](forth-ha/README.md)) — Genuine Self-Hosted Forth Home Assistant Hub
+- **What works & is proven today:** A **71 KB** zero-`malloc` C99 cell-threaded Forth engine (`forth-ha/kernel.c`, 1,689 LOC) hosting **5,764 LOC of real Forth** (`forth-ha/src/*.fth`, 1,236 words, 30,838 code cells) implementing JSON parsing, entity storage + debounced registry/state persistence, MQTT 3.1.1, 10-domain HA Discovery + Forth Jinja `value_template`, service routing + `input_*` helpers + `scene.apply`, MFB1 automation/script execution, HTTP/1.1 REST, and RFC 6455 WebSocket. Graded directly against the **unmodified official Home Assistant `2026.12.2` oracle**: **`29/103` exact passes** (`0` crashes across all 103 scenarios, **1.8–2.1 MB** peak RSS, **24–55 ms** boot, **13/13** live oracle scenarios verified under **ASan + UBSan**).
+- **What is not implemented yet:** Full Jinja2 (`{% set %}`/`{% for %}`), full multi-topic light color/RGB/CT and `availability_mode: all/any/latest`, complex YAML automation features (`event_data`, `variables`, `repeat`, DST rules), and full Z2M edge cases (the remaining 71 scenarios).
+
+### Marge-Forth (`forth/`, `mcu/greenhouse/`, `mcu/hub90/`, `mcu/esp32_greenhouse/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Hardened MCU Rule VM + Dual-Slot OTA + Bare-Metal Proof
 - **What works & is proven today:**
-  - Compiles Home Assistant `automations.yaml` + optional `--scripts scripts.yaml` (`state`/`numeric_state` triggers with `for:` holds, conditions, fixed-point Jinja math like `°C → °F` and two-sensor differentials with `unavailable` fallback defaults, nested HA `scripts:` via `OP_CALL_SUB`/`OP_RET`, `if`/`choose`, `delay`, `repeat`, `switch.*`/`automation.*`/`mqtt.publish`) into compact `MFB1` ROMs (`489–1,138 B`) — loudly rejecting unsupported domains, extra service `data` keys, and variables (exit `1`).
-  - **Real freestanding bare-metal core (`forth/vm_core.c`)**: zero `malloc`, zero `libc` I/O, zero POSIX (**4,720 B real SRAM**, **10.3 KB** RISC-V RV32IMC Flash) — includes tableless IEEE CRC32, eBPF-style static bytecode verifier (`vmcore_validate_rom`), and `MargeDualSlot` A/B watchdog rollback preserving live entity states.
-  - **Bootable QEMU Cortex-M3 Lean-To Greenhouse (`mcu/greenhouse/`)**: **15.0 KB** full Flash binary executing the 24-hour greenhouse trace (**4-way 13/13 parity** vs HA `2026.12.2`, Marge Rust, and ASan Forth) plus **4/4** bare-metal dual-slot CRC32/verifier/watchdog rollback self-tests.
-  - **Phase 1 live 3-way HA oracle (`tools/chaos/verify_phase1_oracle.py`)**: **13/13 PASS** across HA `2026.12.2`, Marge Rust, and ASan+UBSan Marge-Forth for nested `scripts.yaml`, `°C → °F` math, two-sensor differentials, `unavailable` defaults, and `binary_sensor.upstream_connected` offline fallback.
-  - **ESP32-C3/C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)**: ESP-IDF project linking `forth/vm_core.c` directly (**17.7 KB** RISC-V portable core), built-in ~3 KB mobile phone UI + `POST /api/rom`, `unavailable` & stale-sensor heater safety cutoffs, and optional HA MQTT Discovery resync (**7/7** ASan host suites + **6/6** HA discovery entities verified live in Marge).
+  - Compiles Home Assistant `automations.yaml` + optional `--scripts scripts.yaml` + `--scenes scenes.yaml` (`state`/`numeric_state`/`time`/`time_pattern` triggers with `for:` holds, conditions, fixed-point Jinja math, `variables`, `repeat`, `wait_for_trigger`, nested HA `scripts:`/`scenes:` via `OP_CALL_SUB`/`OP_RET`, `if`/`choose`, `delay`, `switch.*`/`input_*`/`automation.*`/`mqtt.publish`) into compact `MFB1` ROMs (`489–2,046 B`).
+  - **Real freestanding bare-metal core (`forth/vm_core.c`)**: zero `malloc`, zero `libc` I/O, zero POSIX (**5,264 B** Micro SRAM / **21,888 B** Hub90 SRAM, **10.1–13.6 KB** RISC-V RV32IMC Flash) — includes tableless IEEE CRC32, eBPF-style static bytecode verifier (`vmcore_validate_rom`), and `MargeDualSlot` A/B watchdog rollback preserving live entity states.
+  - **Bootable QEMU Cortex-M3 Lean-To Greenhouse (`mcu/greenhouse/`)**: **16.8 KB** full Flash binary executing the 24-hour greenhouse trace (**4-way 13/13 parity** vs HA `2026.12.2`, Marge Rust, and ASan Forth) plus **4/4** bare-metal dual-slot CRC32/verifier/watchdog rollback self-tests.
+  - **Phase 1 & Hub90 live 3-way HA oracles (`tools/chaos/verify_phase1_oracle.py`, `verify_hub90_oracle.py`)**: **13/13 PASS** (Phase 1) and **11/11 PASS** (Hub90) across HA `2026.12.2`, Marge Rust, and ASan+UBSan Marge-Forth, plus **13/13 PASS** bare-metal `VMCORE_PROFILE_HUB` ASan/UBSan suites.
+  - **ESP32-C3/C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)**: ESP-IDF project linking `forth/vm_core.c` directly (**20.6 KB** RISC-V portable core), built-in ~3 KB mobile phone UI + `POST /api/rom`, `unavailable` & stale-sensor heater safety cutoffs, and optional HA MQTT Discovery resync (**7/7** ASan host suites + **6/6** HA discovery entities verified live in Marge).
   - **Adversarial hardening (`tools/chaos/test_forth_hardening.py`)**: strict HTTP/WebSocket bounds, iterative event queue, ROM NUL/size validation, `OP_DEC_JNZ` overflow fix, Bearer auth, gated test clock, JSON-escaped events, depth-capped JSON parser, Slowloris eviction, and `>64 KB` MQTT draining — all passing under ASan + UBSan.
 - **What is still prototype / next:**
-  - Narrow static YAML subset compared to Rust Marge (3 MQTT domains on the Linux shim; no full arbitrary Jinja runtime, scenes, or input helpers).
   - Physical ESP32-C3/C6 bench bring-up with DS18B20/SHT31 hardware (host ASan, RISC-V cross-compile, and live Marge Discovery are verified in CI; physical Wi-Fi/NVS soak testing requires a board on the desk).
 
 ## Status

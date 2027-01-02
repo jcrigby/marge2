@@ -137,6 +137,7 @@ struct Compiler {
     locals: HashMap<String, u8>,
     listing: String,
     warnings: Vec<String>,
+    emit_script_entries: bool,
 }
 
 impl Compiler {
@@ -153,6 +154,7 @@ impl Compiler {
             locals: HashMap::new(),
             listing: String::new(),
             warnings: Vec::new(),
+            emit_script_entries: false,
         }
     }
 
@@ -393,6 +395,29 @@ impl Compiler {
         self.emit_u8(OP_RET);
         let _ = writeln!(self.listing, ";  \\ RET\n");
         self.script_pcs.insert(script.object_id.clone(), start_pc);
+        if self.emit_script_entries {
+            let id_str = self.strings.intern(&script.object_id);
+            let alias_str = self.strings.intern(&script.alias);
+            let eid_str = self.strings.intern(&format!("script.{}", script.object_id));
+            let mode = match script.mode.as_str() {
+                "single" => 0,
+                "restart" => 1,
+                "queued" => 2,
+                "parallel" => 3,
+                _ => 0,
+            };
+            let max_runs = u16::try_from(script.max.min(u16::MAX as u32)).unwrap_or(10);
+            self.autos.push(CompiledAuto {
+                id_str,
+                alias_str,
+                entity_id_str: eid_str,
+                mode,
+                initial_state: 0,
+                max_runs,
+                cond_pc: NO_PC,
+                act_pc: start_pc,
+            });
+        }
         Ok(())
     }
 
@@ -446,7 +471,11 @@ impl Compiler {
             "parallel" => 3,
             other => return Err(format!("unsupported mode `{other}`")),
         };
-        let initial_state = u8::from(auto.initial_state.unwrap_or(true));
+        let initial_state = match auto.initial_state {
+            Some(true) => 3,
+            Some(false) => 0,
+            None => 1,
+        };
         let max_runs = u16::try_from(auto.max.min(u16::MAX as u32)).unwrap_or(10);
 
         let _ = writeln!(
@@ -1726,6 +1755,7 @@ fn main() {
     let mut out_fth: Option<PathBuf> = None;
     let mut as_json = false;
     let mut allow_skip = false;
+    let mut emit_script_entries = false;
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -1747,6 +1777,10 @@ fn main() {
             }
             "--allow-skip" => {
                 allow_skip = true;
+                i += 1;
+            }
+            "--emit-script-entries" => {
+                emit_script_entries = true;
                 i += 1;
             }
             other => {
@@ -1779,6 +1813,7 @@ fn main() {
     };
 
     let mut compiler = Compiler::new();
+    compiler.emit_script_entries = emit_script_entries;
     let _ = writeln!(
         compiler.listing,
         "\\ Marge-Forth compiled automation image (MFB1)"
@@ -1787,47 +1822,49 @@ fn main() {
 
     // Compile optional scenes.yaml into Forth colon words (: scene.<slug> ... ;)
     if let Some(scp) = &scenes_path {
-        let sctext = fs::read_to_string(scp).unwrap_or_else(|e| {
-            eprintln!("cannot read {}: {e}", scp.display());
-            std::process::exit(1);
-        });
-        let scentries = match yaml::read(&sctext) {
-            Ok(Document::List(a)) => a,
-            Ok(Document::Empty) => Vec::new(),
-            Ok(Document::Other) => {
-                eprintln!("{}: expected a YAML list of scenes", scp.display());
+        if scp.exists() || !allow_skip {
+            let sctext = fs::read_to_string(scp).unwrap_or_else(|e| {
+                eprintln!("cannot read {}: {e}", scp.display());
                 std::process::exit(1);
-            }
-            Err(e) => {
-                eprintln!("{}: YAML parse error: {e}", scp.display());
-                std::process::exit(1);
-            }
-        };
-        let mut used_scenes: HashSet<String> = HashSet::new();
-        for (idx, entry) in scentries.iter().enumerate() {
-            match entry.as_ref().map_err(String::clone).and_then(parse_scene) {
-                Ok(scene) => {
-                    let base_slug = {
-                        let s = slugify(&scene.name);
-                        if s.is_empty() { "unnamed".to_string() } else { s }
-                    };
-                    let mut slug = base_slug.clone();
-                    if used_scenes.contains(&slug) {
-                        for n in 2.. {
-                            let cand = format!("{base_slug}_{n}");
-                            if !used_scenes.contains(&cand) {
-                                slug = cand;
-                                break;
-                            }
-                        }
-                    }
-                    used_scenes.insert(slug.clone());
-                    if let Err(e) = compiler.compile_scene(&scene, &slug) {
-                        compiler.warnings.push(format!("scene.{slug}: compile skipped: {e}"));
-                    }
+            });
+            let scentries = match yaml::read(&sctext) {
+                Ok(Document::List(a)) => a,
+                Ok(Document::Empty) => Vec::new(),
+                Ok(Document::Other) => {
+                    eprintln!("{}: expected a YAML list of scenes", scp.display());
+                    std::process::exit(1);
                 }
                 Err(e) => {
-                    compiler.warnings.push(format!("scene #{}: parse skipped: {e}", idx + 1));
+                    eprintln!("{}: YAML parse error: {e}", scp.display());
+                    std::process::exit(1);
+                }
+            };
+            let mut used_scenes: HashSet<String> = HashSet::new();
+            for (idx, entry) in scentries.iter().enumerate() {
+                match entry.as_ref().map_err(String::clone).and_then(parse_scene) {
+                    Ok(scene) => {
+                        let base_slug = {
+                            let s = slugify(&scene.name);
+                            if s.is_empty() { "unnamed".to_string() } else { s }
+                        };
+                        let mut slug = base_slug.clone();
+                        if used_scenes.contains(&slug) {
+                            for n in 2.. {
+                                let cand = format!("{base_slug}_{n}");
+                                if !used_scenes.contains(&cand) {
+                                    slug = cand;
+                                    break;
+                                }
+                            }
+                        }
+                        used_scenes.insert(slug.clone());
+                        if let Err(e) = compiler.compile_scene(&scene, &slug) {
+                            compiler.warnings.push(format!("scene.{slug}: compile skipped: {e}"));
+                        }
+                    }
+                    Err(e) => {
+                        compiler.warnings.push(format!("scene #{}: parse skipped: {e}", idx + 1));
+                    }
                 }
             }
         }
@@ -1835,31 +1872,33 @@ fn main() {
 
     // Compile optional scripts.yaml into Forth colon words (: script.<name> ... ;)
     if let Some(sp) = &scripts_path {
-        let stext = fs::read_to_string(sp).unwrap_or_else(|e| {
-            eprintln!("cannot read {}: {e}", sp.display());
-            std::process::exit(1);
-        });
-        let sentries = match yaml::read_mapping(&stext) {
-            Ok(MappingDocument::Mapping(m)) => m,
-            Ok(MappingDocument::Empty) => Vec::new(),
-            Ok(MappingDocument::Other) => {
-                eprintln!("{}: expected a YAML mapping of scripts", sp.display());
+        if sp.exists() || !allow_skip {
+            let stext = fs::read_to_string(sp).unwrap_or_else(|e| {
+                eprintln!("cannot read {}: {e}", sp.display());
                 std::process::exit(1);
-            }
-            Err(e) => {
-                eprintln!("{}: YAML parse error: {e}", sp.display());
-                std::process::exit(1);
-            }
-        };
-        for (key, val) in sentries {
-            match val.and_then(|v| Script::parse(&key, &v)) {
-                Ok(script) => {
-                    if let Err(e) = compiler.compile_script(&script) {
-                        compiler.warnings.push(format!("script.{key}: compile skipped: {e}"));
-                    }
+            });
+            let sentries = match yaml::read_mapping(&stext) {
+                Ok(MappingDocument::Mapping(m)) => m,
+                Ok(MappingDocument::Empty) => Vec::new(),
+                Ok(MappingDocument::Other) => {
+                    eprintln!("{}: expected a YAML mapping of scripts", sp.display());
+                    std::process::exit(1);
                 }
                 Err(e) => {
-                    compiler.warnings.push(format!("script.{key}: parse skipped: {e}"));
+                    eprintln!("{}: YAML parse error: {e}", sp.display());
+                    std::process::exit(1);
+                }
+            };
+            for (key, val) in sentries {
+                match val.and_then(|v| Script::parse(&key, &v)) {
+                    Ok(script) => {
+                        if let Err(e) = compiler.compile_script(&script) {
+                            compiler.warnings.push(format!("script.{key}: compile skipped: {e}"));
+                        }
+                    }
+                    Err(e) => {
+                        compiler.warnings.push(format!("script.{key}: parse skipped: {e}"));
+                    }
                 }
             }
         }
