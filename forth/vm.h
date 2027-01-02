@@ -14,10 +14,12 @@
 #include <stdbool.h>
 
 /* ---- MFB1 binary image format (emitted by tools/forth-cc) ---- */
-#define MFB_MAGIC       "MFB1"
-#define MFB_HEADER_LEN  24u
-#define MFB_AUTO_LEN    14u
-#define MFB_TRIG_LEN    30u
+#define MFB_MAGIC        "MFB1"
+#define MFB_HEADER_LEN   24u
+#define MFB_AUTO_LEN     14u
+#define MFB_TRIG_LEN     30u
+#define MFB_TRIG_LEN_EXT 32u
+#define MFB_FLAG_TRIG_ID 0x00000001u
 
 #define NO_STR  0xFFFFu
 #define NO_PC   0xFFFFu
@@ -41,9 +43,13 @@ enum {
     OP_ASSERT_COND   = 0x15, /* pops flag; if 0 -> abort task */
     OP_DEC_JNZ       = 0x16, /* + i16 LE relative jump */
     OP_SVC_CALL_ONE  = 0x17, /* + u16 domain_str, u16 service_str, u16 eid_str (scalar) */
-    OP_CALL_SUB      = 0x18, /* + u16 target_pc LE: push return pc, jump to Forth word / HA script */
+    OP_CALL_SUB      = 0x18, /* + u16 target_pc LE: push return pc, jump to Forth word / HA script or scene */
     OP_RET           = 0x19, /* pop return pc from return stack (or exit task if rstack empty) */
-    /* Fixed-point milli-unit (x1000) stack math & sensor transform opcodes */
+    OP_TRIG_ID_EQ    = 0x1A, /* + u16 expected_id_str: push 1 if active trigger.id matches */
+    OP_SVC_CALL_ARG  = 0x1B, /* + u16 dom, u16 svc, u16 eid, u16 arg_str (option/value/mode) */
+    OP_SVC_CALL_NUM  = 0x1C, /* + u16 dom, u16 svc, u16 eid: pop milli value, format, call svc */
+    OP_WAIT_STATE    = 0x1D, /* + u16 eid_str, u16 to_str, u32 timeout_ms, u8 continue_on_timeout */
+    /* Fixed-point milli-unit (x1000) stack math, sensor transforms & task-local variables */
     OP_ADD           = 0x20, /* a b -- a+b */
     OP_SUB           = 0x21, /* a b -- a-b */
     OP_MUL_FP        = 0x22, /* a b -- (a*b)/1000 (int64 intermediate) */
@@ -57,6 +63,9 @@ enum {
     OP_CMP_EQ        = 0x2A, /* a b -- (a == b) */
     OP_GET_NUM_DEF   = 0x2B, /* + u16 eid_str, i32 default_milli: push entity numeric * 1000 */
     OP_SET_NUM       = 0x2C, /* + u16 eid_str: pop milli value, format decimal, update entity */
+    OP_LOAD_VAR      = 0x2D, /* + u8 slot: -- locals[slot] */
+    OP_STORE_VAR     = 0x2E, /* + u8 slot: val -- (locals[slot] = val) */
+    OP_MOD_FP        = 0x2F, /* a b -- a % b (div-by-0 aborts cleanly) */
 };
 
 /* Automation run modes */
@@ -69,9 +78,11 @@ enum {
 
 /* Trigger kinds */
 enum {
-    TRIG_STATE   = 0,
-    TRIG_EVENT   = 1,
-    TRIG_NUMERIC = 2,
+    TRIG_STATE        = 0,
+    TRIG_EVENT        = 1,
+    TRIG_NUMERIC      = 2,
+    TRIG_TIME         = 3, /* flags = weekday mask (Mon=bit0..Sun=bit6), hold_ms = sec of day */
+    TRIG_TIME_PATTERN = 4, /* hold_ms = (sec<<16)|(min<<8)|hr (0xFF=any, 0x80|step=/step) */
 };
 
 /* MQTT component kinds */
@@ -92,6 +103,7 @@ enum {
 #define VM_MAX_TASKS        32u
 #define VM_DSTACK_SIZE      32u
 #define VM_RSTACK_SIZE      16u
+#define VM_MAX_LOCALS        8u
 #define VM_MAX_QUEUED       16u
 
 #define EID_MAX             96u
@@ -117,18 +129,20 @@ typedef struct {
     uint16_t queued_runs;
     char     last_triggered[TS_STR_MAX]; /* empty = null */
     char     queued_parent[VM_MAX_QUEUED][CTX_ID_MAX];
+    uint16_t queued_trig_id[VM_MAX_QUEUED];
 } ForthAuto;
 
 typedef struct {
     uint16_t auto_idx;
     uint8_t  kind;
-    uint8_t  flags; /* numeric: bit0=above, bit1=below */
+    uint8_t  flags; /* numeric: bit0=above, bit1=below; time: weekday bitmask */
     uint16_t target_str;
     uint16_t from_str;
     uint16_t to_str;
     uint32_t hold_ms;
     double   above;
     double   below;
+    uint16_t trig_id_str;
 } ForthTrigger;
 
 typedef struct {
@@ -183,13 +197,19 @@ typedef struct {
 typedef struct {
     bool     active;
     bool     sleeping;
+    bool     waiting;
+    bool     wait_continue;
     bool     had_delay;
     uint16_t auto_idx;
     uint16_t pc;
+    uint16_t trig_id_str;
+    uint16_t wait_eid_str;
+    uint16_t wait_to_str;
     int32_t  dstack[VM_DSTACK_SIZE];
     int32_t  sp;
     uint16_t rstack[VM_RSTACK_SIZE];
     uint8_t  rsp;
+    int32_t  locals[VM_MAX_LOCALS];
     uint64_t wake_ns;
     char     run_ctx_id[CTX_ID_MAX];
     char     run_parent_id[CTX_ID_MAX];

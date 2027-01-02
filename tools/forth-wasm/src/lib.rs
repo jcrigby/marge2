@@ -11,9 +11,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::slice;
 
+use chrono::Timelike;
 use marge_core::automation::{
-    Action, Automation, Condition, NumericStateSpec, RepeatKind, ServiceAction, Step, Threshold,
-    Trigger,
+    Action, Automation, Condition, NumericStateSpec, PatternField, RepeatKind, ServiceAction, Step,
+    Threshold, Trigger, Variables,
 };
 use marge_core::mqtt::slugify;
 use marge_core::yaml::{self, Document};
@@ -24,6 +25,8 @@ const MFB_MAGIC: &[u8; 4] = b"MFB1";
 const MFB_HEADER_LEN: usize = 24;
 const MFB_AUTO_LEN: usize = 14;
 const MFB_TRIG_LEN: usize = 30;
+const MFB_TRIG_LEN_EXT: usize = 32;
+const MFB_FLAG_TRIG_ID: u32 = 0x0000_0001;
 
 const OP_EXIT: u8 = 0x00;
 const OP_LIT_I32: u8 = 0x01;
@@ -44,6 +47,10 @@ const OP_DEC_JNZ: u8 = 0x16;
 const OP_SVC_CALL_ONE: u8 = 0x17;
 const OP_CALL_SUB: u8 = 0x18;
 const OP_RET: u8 = 0x19;
+const OP_TRIG_ID_EQ: u8 = 0x1A;
+const OP_SVC_CALL_ARG: u8 = 0x1B;
+const OP_SVC_CALL_NUM: u8 = 0x1C;
+const OP_WAIT_STATE: u8 = 0x1D;
 const OP_ADD: u8 = 0x20;
 const OP_SUB: u8 = 0x21;
 const OP_MUL_FP: u8 = 0x22;
@@ -56,8 +63,10 @@ const OP_CMP_GE: u8 = 0x28;
 const OP_CMP_LE: u8 = 0x29;
 const OP_CMP_EQ: u8 = 0x2A;
 const OP_GET_NUM_DEF: u8 = 0x2B;
-#[allow(dead_code)]
 const OP_SET_NUM: u8 = 0x2C;
+const OP_LOAD_VAR: u8 = 0x2D;
+const OP_STORE_VAR: u8 = 0x2E;
+const OP_MOD_FP: u8 = 0x2F;
 
 const MODE_SINGLE: u8 = 0;
 const MODE_RESTART: u8 = 1;
@@ -67,12 +76,15 @@ const MODE_PARALLEL: u8 = 3;
 const TRIG_STATE: u8 = 0;
 const TRIG_EVENT: u8 = 1;
 const TRIG_NUMERIC: u8 = 2;
+const TRIG_TIME: u8 = 3;
+const TRIG_TIME_PATTERN: u8 = 4;
 
 const NO_STR: u16 = 0xFFFF;
 const NO_PC: u16 = 0xFFFF;
 
 const VM_DSTACK_SIZE: usize = 32;
 const VM_RSTACK_SIZE: usize = 16;
+const VM_MAX_LOCALS: usize = 8;
 const VM_MAX_TASKS: usize = 32;
 const VM_MAX_QUEUED: usize = 16;
 const MAX_TRACE_ENTRIES: usize = 250;
@@ -155,6 +167,7 @@ struct CompiledTrigger {
     hold_ms: u32,
     above: f64,
     below: f64,
+    trig_id_str: u16,
 }
 
 struct CompiledAuto {
@@ -182,6 +195,7 @@ struct Compiler {
     code: Vec<u8>,
     autos: Vec<CompiledAuto>,
     triggers: Vec<CompiledTrigger>,
+    locals: HashMap<String, u8>,
     listing: String,
     warnings: Vec<String>,
     entities: BTreeMap<String, DiscoveredEntity>,
@@ -195,6 +209,7 @@ impl Compiler {
             code: Vec::new(),
             autos: Vec::new(),
             triggers: Vec::new(),
+            locals: HashMap::new(),
             listing: String::new(),
             warnings: Vec::new(),
             entities: BTreeMap::new(),
@@ -257,12 +272,71 @@ impl Compiler {
         Ok(())
     }
 
+    fn alloc_local(&mut self, name: &str) -> Result<u8, String> {
+        if let Some(&slot) = self.locals.get(name) {
+            return Ok(slot);
+        }
+        let next = self.locals.len();
+        if next >= VM_MAX_LOCALS {
+            return Err(format!("exceeded max {VM_MAX_LOCALS} local variables at `{name}`"));
+        }
+        self.locals.insert(name.to_string(), next as u8);
+        Ok(next as u8)
+    }
+
+    fn compile_variables(&mut self, vars: &Variables, indent: &str) -> Result<(), String> {
+        for (name, val) in vars {
+            let slot = self.alloc_local(name)?;
+            match val {
+                Value::Number(n) => {
+                    let f = n.as_f64().ok_or_else(|| format!("non-finite variable `{name}`"))?;
+                    let m = f64_to_milli(f)?;
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(m);
+                    let _ = writeln!(self.listing, "{indent}{m}  \\ {name} = {f}");
+                }
+                Value::Bool(b) => {
+                    let m = if *b { 1000 } else { 0 };
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(m);
+                    let _ = writeln!(self.listing, "{indent}{m}  \\ {name} = {b}");
+                }
+                Value::String(s) => {
+                    let trimmed = s.trim();
+                    if let Some(inner) = trimmed
+                        .strip_prefix("{{")
+                        .and_then(|x| x.strip_suffix("}}"))
+                        .map(str::trim)
+                    {
+                        self.compile_num_expr(inner, indent)?;
+                    } else if let Ok(f) = trimmed.parse::<f64>()
+                        && f.is_finite()
+                    {
+                        let m = f64_to_milli(f)?;
+                        self.emit_u8(OP_LIT_I32);
+                        self.emit_i32(m);
+                    } else {
+                        return Err(format!(
+                            "variable `{name}` non-numeric value `{s}` not compiled to Forth"
+                        ));
+                    }
+                }
+                _ => return Err(format!("variable `{name}` unsupported value type in Forth")),
+            }
+            self.emit_u8(OP_STORE_VAR);
+            self.emit_u8(slot);
+            let _ = writeln!(self.listing, "{indent}TO var[{slot}]  \\ {name}");
+        }
+        Ok(())
+    }
+
     fn compile_automation(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
         let trig_mark = self.triggers.len();
         let code_mark = self.code.len();
         let listing_mark = self.listing.len();
         let entities_snap = self.entities.clone();
         let events_snap = self.events.clone();
+        self.locals.clear();
         let res = self.compile_automation_inner(auto, entity_id);
         if res.is_err() {
             self.triggers.truncate(trig_mark);
@@ -275,9 +349,6 @@ impl Compiler {
     }
 
     fn compile_automation_inner(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
-        if !auto.variables.is_empty() {
-            return Err("automation-level variables are not compiled to Forth".into());
-        }
         let auto_idx = u16::try_from(self.autos.len()).map_err(|_| "too many automations")?;
         let id_str = match auto.id.as_deref() {
             Some(s) => self.strings.intern(s)?,
@@ -305,7 +376,11 @@ impl Compiler {
             auto.alias, auto.mode
         );
 
-        for trig in &auto.triggers {
+        for (ti, trig) in auto.triggers.iter().enumerate() {
+            let trig_id_str = match auto.names.get(ti).and_then(|n| n.id.as_deref()) {
+                Some(s) => self.strings.intern(s)?,
+                None => NO_STR,
+            };
             match trig {
                 Trigger::State { entity_ids, from, to, attribute, hold } => {
                     if attribute.is_some() {
@@ -356,6 +431,7 @@ impl Compiler {
                                     hold_ms,
                                     above: f64::NAN,
                                     below: f64::NAN,
+                                    trig_id_str,
                                 });
                                 let _ = writeln!(
                                     self.listing,
@@ -385,6 +461,7 @@ impl Compiler {
                             hold_ms: 0,
                             above: f64::NAN,
                             below: f64::NAN,
+                            trig_id_str,
                         });
                         let _ = writeln!(self.listing, "\\   TRIGGER event {et}");
                     }
@@ -415,6 +492,7 @@ impl Compiler {
                             hold_ms,
                             above,
                             below,
+                            trig_id_str,
                         });
                         let _ = writeln!(
                             self.listing,
@@ -422,7 +500,62 @@ impl Compiler {
                         );
                     }
                 }
-                _ => return Err("time/time_pattern triggers are not yet compiled to Forth".into()),
+                Trigger::Time { at } => {
+                    for tod in at {
+                        let t = tod.time();
+                        let sec_of_day = t.num_seconds_from_midnight();
+                        let mut mask = 0u8;
+                        for (di, &on) in tod.days().iter().enumerate() {
+                            if on {
+                                mask |= 1u8 << di;
+                            }
+                        }
+                        self.triggers.push(CompiledTrigger {
+                            auto_idx,
+                            kind: TRIG_TIME,
+                            flags: mask,
+                            target_str: NO_STR,
+                            from_str: NO_STR,
+                            to_str: NO_STR,
+                            hold_ms: sec_of_day,
+                            above: f64::NAN,
+                            below: f64::NAN,
+                            trig_id_str,
+                        });
+                        let _ = writeln!(
+                            self.listing,
+                            "\\   TRIGGER time {:02}:{:02}:{:02} days=0x{mask:02x}",
+                            t.hour(),
+                            t.minute(),
+                            t.second()
+                        );
+                    }
+                }
+                Trigger::TimePattern(tp) => {
+                    let enc = |pf: PatternField| -> u8 {
+                        match pf {
+                            PatternField::Any => 0xFF,
+                            PatternField::Step(n) => 0x80 | (n.min(127) as u8),
+                            PatternField::Exact(x) => x.min(59) as u8,
+                        }
+                    };
+                    let packed = (enc(tp.hours) as u32)
+                        | ((enc(tp.minutes) as u32) << 8)
+                        | ((enc(tp.seconds) as u32) << 16);
+                    self.triggers.push(CompiledTrigger {
+                        auto_idx,
+                        kind: TRIG_TIME_PATTERN,
+                        flags: 0,
+                        target_str: NO_STR,
+                        from_str: NO_STR,
+                        to_str: NO_STR,
+                        hold_ms: packed,
+                        above: f64::NAN,
+                        below: f64::NAN,
+                        trig_id_str,
+                    });
+                    let _ = writeln!(self.listing, "\\   TRIGGER time_pattern packed=0x{packed:06x}");
+                }
             }
         }
 
@@ -431,6 +564,9 @@ impl Compiler {
         } else {
             let start = self.pc()?;
             let _ = writeln!(self.listing, ": auto_{auto_idx}_cond  ( -- flag )  \\ @0x{start:04x}");
+            if !auto.variables.is_empty() {
+                self.compile_variables(&auto.variables, "  ")?;
+            }
             self.compile_conditions(&auto.conditions, "  ")?;
             self.emit_u8(OP_EXIT);
             let end = self.pc()?;
@@ -440,6 +576,9 @@ impl Compiler {
 
         let act_pc = self.pc()?;
         let _ = writeln!(self.listing, ": auto_{auto_idx}_act   ( -- )       \\ @0x{act_pc:04x}");
+        if !auto.variables.is_empty() {
+            self.compile_variables(&auto.variables, "  ")?;
+        }
         self.compile_steps(&auto.actions, "  ")?;
         self.emit_u8(OP_EXIT);
         let end = self.pc()?;
@@ -570,8 +709,24 @@ impl Compiler {
                 Ok(())
             }
             Condition::Template(src) => self.compile_template_condition(src, indent),
-            Condition::Trigger { .. } => {
-                Err("trigger condition is not yet compiled to Forth".into())
+            Condition::Trigger { ids } => {
+                if ids.is_empty() {
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(0);
+                    let _ = writeln!(self.listing, "{indent}0");
+                    return Ok(());
+                }
+                for (i, id) in ids.iter().enumerate() {
+                    let id_s = self.strings.intern(id)?;
+                    self.emit_u8(OP_TRIG_ID_EQ);
+                    self.emit_u16(id_s);
+                    let _ = writeln!(self.listing, "{indent}S\" {id}\" TRIG-ID=");
+                    if i > 0 {
+                        self.emit_u8(OP_OR);
+                        let _ = writeln!(self.listing, "{indent}OR");
+                    }
+                }
+                Ok(())
             }
         }
     }
@@ -640,6 +795,15 @@ impl Compiler {
         if let Some((lhs, rhs)) = split_top_level(expr, "==") {
             let lhs = lhs.trim();
             let rhs = rhs.trim();
+            if lhs == "trigger.id"
+                && let Some(tid) = unquote(rhs)
+            {
+                let tid_s = self.strings.intern(tid)?;
+                self.emit_u8(OP_TRIG_ID_EQ);
+                self.emit_u16(tid_s);
+                let _ = writeln!(self.listing, "{indent}S\" {tid}\" TRIG-ID=");
+                return Ok(());
+            }
             if let Some(inner) = lhs.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
                 && let (Some(eid), Some(st)) = (unquote(inner.trim()), unquote(rhs))
             {
@@ -709,9 +873,12 @@ impl Compiler {
             if op == '*' {
                 self.emit_u8(OP_MUL_FP);
                 let _ = writeln!(self.listing, "{indent}*FP");
-            } else {
+            } else if op == '/' {
                 self.emit_u8(OP_DIV_FP);
                 let _ = writeln!(self.listing, "{indent}/FP");
+            } else {
+                self.emit_u8(OP_MOD_FP);
+                let _ = writeln!(self.listing, "{indent}MOD");
             }
             return Ok(());
         }
@@ -751,6 +918,17 @@ impl Compiler {
             self.emit_u16(eid_s);
             self.emit_i32(def_milli);
             let _ = writeln!(self.listing, "{indent}S\" {eid}\" {def_milli} GET-NUM");
+            return Ok(());
+        }
+        let var_ident = expr
+            .split('|')
+            .next()
+            .map(str::trim)
+            .unwrap_or(expr);
+        if let Some(&slot) = self.locals.get(var_ident) {
+            self.emit_u8(OP_LOAD_VAR);
+            self.emit_u8(slot);
+            let _ = writeln!(self.listing, "{indent}var[{slot}] @  \\ {var_ident}");
             return Ok(());
         }
         if let Ok(v) = expr.parse::<f64>()
@@ -849,21 +1027,121 @@ impl Compiler {
                     let _ = writeln!(self.listing, "{indent}1- DUP 0> UNTIL DROP");
                     Ok(())
                 }
-                _ => Err("only static numeric repeat.count is compiled to Forth so far".into()),
+                RepeatKind::Count(Value::String(tmpl)) => {
+                    let trimmed = tmpl.trim();
+                    let inner = trimmed
+                        .strip_prefix("{{")
+                        .and_then(|s| s.strip_suffix("}}"))
+                        .map(str::trim)
+                        .unwrap_or(trimmed);
+                    // Convert fixed-point milli count -> integer count by dividing by 1_000_000 (1000.0 in FP)
+                    self.compile_num_expr(inner, indent)?;
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(1_000_000);
+                    self.emit_u8(OP_DIV_FP);
+                    // Skip loop if count <= 0: DUP 0 > 0BRANCH(end)
+                    self.emit_u8(OP_DUP);
+                    self.emit_u8(OP_LIT_I32);
+                    self.emit_i32(0);
+                    self.emit_u8(OP_CMP_GT);
+                    let skip_loop = self.emit_branch_placeholder(OP_0BRANCH);
+                    let loop_start = self.code.len();
+                    let _ = writeln!(self.listing, "{indent}BEGIN  \\ repeat dynamic count");
+                    let inner_indent = format!("{indent}  ");
+                    self.compile_steps(&rep.sequence, &inner_indent)?;
+                    self.emit_u8(OP_DEC_JNZ);
+                    let base = (self.code.len() + 2) as isize;
+                    let rel = i16::try_from(loop_start as isize - base)
+                        .map_err(|_| "loop jump overflow")?;
+                    self.emit_i16(rel);
+                    self.patch_branch(skip_loop)?;
+                    self.emit_u8(OP_DROP);
+                    let _ = writeln!(self.listing, "{indent}1- DUP 0> UNTIL DROP");
+                    Ok(())
+                }
+                RepeatKind::While(conds) => {
+                    let loop_start = self.code.len();
+                    let _ = writeln!(self.listing, "{indent}BEGIN  \\ repeat while");
+                    self.compile_conditions(conds, indent)?;
+                    let exit_jump = self.emit_branch_placeholder(OP_0BRANCH);
+                    let _ = writeln!(self.listing, "{indent}WHILE");
+                    let inner_indent = format!("{indent}  ");
+                    self.compile_steps(&rep.sequence, &inner_indent)?;
+                    self.emit_u8(OP_BRANCH);
+                    let base = (self.code.len() + 2) as isize;
+                    let rel = i16::try_from(loop_start as isize - base)
+                        .map_err(|_| "while jump overflow")?;
+                    self.emit_i16(rel);
+                    self.patch_branch(exit_jump)?;
+                    let _ = writeln!(self.listing, "{indent}REPEAT");
+                    Ok(())
+                }
+                RepeatKind::Until(conds) => {
+                    let loop_start = self.code.len();
+                    let _ = writeln!(self.listing, "{indent}BEGIN  \\ repeat until");
+                    let inner_indent = format!("{indent}  ");
+                    self.compile_steps(&rep.sequence, &inner_indent)?;
+                    self.compile_conditions(conds, indent)?;
+                    self.emit_u8(OP_0BRANCH);
+                    let base = (self.code.len() + 2) as isize;
+                    let rel = i16::try_from(loop_start as isize - base)
+                        .map_err(|_| "until jump overflow")?;
+                    self.emit_i16(rel);
+                    let _ = writeln!(self.listing, "{indent}UNTIL");
+                    Ok(())
+                }
+                _ => Err("repeat.for_each is not compiled to Forth".into()),
             },
-            Action::WaitForTrigger(_) => Err("wait_for_trigger is not yet compiled to Forth".into()),
-            Action::Variables(_) => Err("variables action is not yet compiled to Forth".into()),
+            Action::WaitForTrigger(wait) => {
+                if wait.triggers.len() != 1 {
+                    return Err("wait_for_trigger with multiple triggers is not compiled to Forth".into());
+                }
+                match &wait.triggers[0] {
+                    Trigger::State { entity_ids, from, to, attribute, hold } => {
+                        if entity_ids.len() != 1 || from.is_some() || attribute.is_some() || hold.is_some() {
+                            return Err("wait_for_trigger requires single state entity without from/attribute/for".into());
+                        }
+                        let eid = &entity_ids[0];
+                        let eid_s = self.strings.intern(eid)?;
+                        let to_str = match to {
+                            Some(v) if v.len() == 1 => {
+                                self.note_entity(eid, "trigger").states.insert(v[0].clone());
+                                self.strings.intern(&v[0])?
+                            }
+                            None => {
+                                self.note_entity(eid, "trigger");
+                                NO_STR
+                            }
+                            _ => return Err("wait_for_trigger with multiple `to` states not compiled to Forth".into()),
+                        };
+                        let tmo_ms = wait
+                            .timeout
+                            .map(|d| d.as_millis().min(u32::MAX as u128) as u32)
+                            .unwrap_or(0);
+                        let cont = u8::from(wait.continue_on_timeout);
+                        self.emit_u8(OP_WAIT_STATE);
+                        self.emit_u16(eid_s);
+                        self.emit_u16(to_str);
+                        self.emit_u32(tmo_ms);
+                        self.emit_u8(cont);
+                        let _ = writeln!(
+                            self.listing,
+                            "{indent}S\" {eid}\" {tmo_ms} {cont} WAIT-STATE"
+                        );
+                        Ok(())
+                    }
+                    _ => Err("wait_for_trigger currently compiles state triggers only in Forth".into()),
+                }
+            }
+            Action::Variables(vars) => self.compile_variables(vars, indent),
         }
     }
 
     fn compile_call(&mut self, call: &ServiceAction, indent: &str) -> Result<(), String> {
-        if call.templated {
-            return Err(format!(
-                "templated call `{}.{}` is not statically compilable to Forth",
-                call.domain, call.service
-            ));
-        }
         if call.domain == "mqtt" && call.service == "publish" {
+            if call.templated {
+                return Err("templated mqtt.publish is not statically compilable to Forth".into());
+            }
             for k in call.data.keys() {
                 if !matches!(k.as_str(), "topic" | "payload" | "qos" | "retain") {
                     return Err(format!("unsupported mqtt.publish option `{k}` in Forth target"));
@@ -895,9 +1173,115 @@ impl Compiler {
             return Ok(());
         }
 
+        // Parameterized helper services: input_number.set_value, input_select.select_option, input_text.set_value
+        if (call.domain == "input_number" && call.service == "set_value")
+            || (call.domain == "input_select" && call.service == "select_option")
+            || (call.domain == "input_text" && call.service == "set_value")
+        {
+            let arg_key = if call.domain == "input_select" { "option" } else { "value" };
+            for k in call.data.keys() {
+                if k != "entity_id" && k != arg_key {
+                    return Err(format!(
+                        "unsupported key `{k}` on `{}.{}` in Forth target",
+                        call.domain, call.service
+                    ));
+                }
+            }
+            let val = call
+                .data
+                .get(arg_key)
+                .ok_or_else(|| format!("{}.{} missing `{arg_key}`", call.domain, call.service))?;
+            let (_, eids) = extract_eids(call.data.get("entity_id"));
+            let dom_s = self.strings.intern(&call.domain)?;
+            let svc_s = self.strings.intern(&call.service)?;
+
+            // Check if value is a numeric Jinja template (`{{ ... }}`) for input_number.set_value
+            if call.domain == "input_number"
+                && let Value::String(s) = val
+                && let Some(inner) = s
+                    .trim()
+                    .strip_prefix("{{")
+                    .and_then(|x| x.strip_suffix("}}"))
+                    .map(str::trim)
+            {
+                for eid in eids {
+                    let eid_s = if eid.is_empty() {
+                        NO_STR
+                    } else {
+                        self.note_entity(&eid, "action").is_numeric = true;
+                        self.strings.intern(&eid)?
+                    };
+                    self.compile_num_expr(inner, indent)?;
+                    self.emit_u8(OP_SVC_CALL_NUM);
+                    self.emit_u16(dom_s);
+                    self.emit_u16(svc_s);
+                    self.emit_u16(eid_s);
+                    let _ = writeln!(
+                        self.listing,
+                        "{indent}S\" input_number.set_value\" S\" {eid}\" SVC-CALL-NUM"
+                    );
+                }
+                return Ok(());
+            }
+            if call.templated {
+                return Err(format!(
+                    "templated call `{}.{}` is not statically compilable to Forth",
+                    call.domain, call.service
+                ));
+            }
+            let arg_str = match val {
+                Value::String(s) => s.clone(),
+                Value::Number(n) => n.to_string(),
+                Value::Bool(b) => {
+                    if *b {
+                        "true".to_string()
+                    } else {
+                        "false".to_string()
+                    }
+                }
+                _ => return Err(format!("{}.{}: non-scalar `{arg_key}`", call.domain, call.service)),
+            };
+            let arg_s = self.strings.intern(&arg_str)?;
+            for eid in eids {
+                let eid_s = if eid.is_empty() {
+                    NO_STR
+                } else {
+                    let ent = self.note_entity(&eid, "action");
+                    if call.domain == "input_number" {
+                        ent.is_numeric = true;
+                    } else {
+                        ent.states.insert(arg_str.clone());
+                    }
+                    self.strings.intern(&eid)?
+                };
+                self.emit_u8(OP_SVC_CALL_ARG);
+                self.emit_u16(dom_s);
+                self.emit_u16(svc_s);
+                self.emit_u16(eid_s);
+                self.emit_u16(arg_s);
+                let _ = writeln!(
+                    self.listing,
+                    "{indent}S\" {}.{}\" S\" {eid}\" S\" {arg_str}\" SVC-CALL-ARG",
+                    call.domain, call.service
+                );
+            }
+            return Ok(());
+        }
+
+        if call.templated {
+            return Err(format!(
+                "templated call `{}.{}` is not statically compilable to Forth",
+                call.domain, call.service
+            ));
+        }
+
         let supported = matches!(
             (call.domain.as_str(), call.service.as_str()),
-            ("switch", "turn_on" | "turn_off" | "toggle")
+            ("switch" | "light" | "fan" | "siren" | "input_boolean", "turn_on" | "turn_off" | "toggle")
+                | ("cover", "open_cover" | "close_cover" | "stop_cover")
+                | ("valve", "open_valve" | "close_valve" | "stop_valve")
+                | ("lock", "lock" | "unlock")
+                | ("input_number", "increment" | "decrement")
                 | ("automation", "turn_on" | "turn_off" | "toggle" | "trigger")
         );
         if !supported {
@@ -917,27 +1301,26 @@ impl Compiler {
 
         let dom_s = self.strings.intern(&call.domain)?;
         let svc_s = self.strings.intern(&call.service)?;
-        let (is_array, eids): (bool, Vec<String>) = match call.data.get("entity_id") {
-            Some(Value::String(s)) => (
-                false,
-                s.split(',').map(|x| x.trim().to_lowercase()).collect(),
-            ),
-            Some(Value::Array(arr)) => (
-                true,
-                arr.iter()
-                    .filter_map(Value::as_str)
-                    .map(|s| s.to_lowercase())
-                    .collect(),
-            ),
-            _ => (false, vec![String::new()]),
-        };
+        let (is_array, eids) = extract_eids(call.data.get("entity_id"));
         let op = if is_array { OP_SVC_CALL } else { OP_SVC_CALL_ONE };
         for eid in eids {
             let eid_s = if eid.is_empty() {
                 NO_STR
             } else {
                 if !eid.starts_with("automation.") && eid != "all" {
-                    self.note_entity(&eid, "action");
+                    let ent = self.note_entity(&eid, "action");
+                    match call.domain.as_str() {
+                        "input_number" => ent.is_numeric = true,
+                        "cover" | "valve" => {
+                            ent.states.insert("closed".into());
+                            ent.states.insert("open".into());
+                        }
+                        "lock" => {
+                            ent.states.insert("locked".into());
+                            ent.states.insert("unlocked".into());
+                        }
+                        _ => {}
+                    }
                 }
                 self.strings.intern(&eid)?
             };
@@ -956,6 +1339,9 @@ impl Compiler {
 
     fn finish_binary(&self) -> Result<(Vec<u8>, usize), String> {
         let str_bytes = self.strings.encode()?;
+        let has_trig_ids = self.triggers.iter().any(|t| t.trig_id_str != NO_STR);
+        let flags = if has_trig_ids { MFB_FLAG_TRIG_ID } else { 0u32 };
+
         let mut out = Vec::new();
         out.extend_from_slice(MFB_MAGIC);
         out.extend_from_slice(&(self.strings.items.len() as u16).to_le_bytes());
@@ -963,7 +1349,7 @@ impl Compiler {
         out.extend_from_slice(&(self.triggers.len() as u16).to_le_bytes());
         out.extend_from_slice(&(self.code.len() as u16).to_le_bytes());
         out.extend_from_slice(&(str_bytes.len() as u32).to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes()); // flags
+        out.extend_from_slice(&flags.to_le_bytes());
         out.extend_from_slice(&0u32.to_le_bytes()); // reserved
 
         out.extend_from_slice(&str_bytes);
@@ -989,6 +1375,9 @@ impl Compiler {
             out.extend_from_slice(&t.hold_ms.to_le_bytes());
             out.extend_from_slice(&t.above.to_le_bytes());
             out.extend_from_slice(&t.below.to_le_bytes());
+            if has_trig_ids {
+                out.extend_from_slice(&t.trig_id_str.to_le_bytes());
+            }
         }
 
         out.extend_from_slice(&self.code);
@@ -1001,7 +1390,7 @@ impl Compiler {
             let domain = ent.entity_id.split('.').next().unwrap_or("sensor");
             let is_toggle_domain = matches!(
                 domain,
-                "binary_sensor" | "switch" | "light" | "fan" | "input_boolean"
+                "binary_sensor" | "switch" | "light" | "fan" | "siren" | "input_boolean"
             );
             let kind = if ent.is_numeric {
                 "numeric"
@@ -1072,12 +1461,55 @@ impl Compiler {
     }
 }
 
+fn extract_eids(val: Option<&Value>) -> (bool, Vec<String>) {
+    match val {
+        Some(Value::String(s)) => (false, s.split(',').map(|x| x.trim().to_lowercase()).collect()),
+        Some(Value::Array(arr)) => (
+            true,
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(|s| s.to_lowercase())
+                .collect(),
+        ),
+        _ => (false, vec![String::new()]),
+    }
+}
+
 fn format_num(v: f64) -> String {
     if (v - v.round()).abs() < 1e-9 {
         format!("{}", v.round() as i64)
     } else {
         format!("{v:.1}")
     }
+}
+
+fn format_milli(milli: i32, force_dot_zero: bool) -> String {
+    let mut out = String::new();
+    let mag: u32 = if milli < 0 {
+        out.push('-');
+        (-(i64::from(milli))) as u32
+    } else {
+        milli as u32
+    };
+    let whole = mag / 1000;
+    let frac = mag % 1000;
+    let _ = write!(out, "{whole}");
+    if frac != 0 {
+        out.push('.');
+        let d0 = (b'0' + (frac / 100) as u8) as char;
+        let d1 = (b'0' + ((frac / 10) % 10) as u8) as char;
+        let d2 = (b'0' + (frac % 10) as u8) as char;
+        out.push(d0);
+        if d2 != '0' {
+            out.push(d1);
+            out.push(d2);
+        } else if d1 != '0' {
+            out.push(d1);
+        }
+    } else if force_dot_zero {
+        out.push_str(".0");
+    }
+    out
 }
 
 fn compile_numeric_bounds(spec: &NumericStateSpec) -> Result<(u8, f64, f64), String> {
@@ -1218,7 +1650,7 @@ fn rsplit_top_level_add_sub(s: &str) -> Option<(&str, char, &str)> {
                 let prev = s[..i].trim_end().as_bytes().last().copied();
                 let is_unary = match prev {
                     None => true,
-                    Some(c) => matches!(c, b'+' | b'-' | b'*' | b'/' | b'(' | b',' | b'|'),
+                    Some(c) => matches!(c, b'+' | b'-' | b'*' | b'/' | b'%' | b'(' | b',' | b'|'),
                 };
                 if !is_unary {
                     last = Some((i, b as char));
@@ -1246,7 +1678,7 @@ fn rsplit_top_level_mul_div(s: &str) -> Option<(&str, char, &str)> {
             b'\'' | b'"' => quote = Some(b),
             b'(' => depth += 1,
             b')' => depth -= 1,
-            b'*' | b'/' if depth == 0 => {
+            b'*' | b'/' | b'%' if depth == 0 => {
                 last = Some((i, b as char));
             }
             _ => {}
@@ -1354,6 +1786,7 @@ struct VmAuto {
     enabled: bool,
     current_runs: u16,
     queued_runs: u16,
+    queued_trig_ids: Vec<u16>,
     last_triggered_ms: Option<u64>,
     trigger_count: u32,
 }
@@ -1369,6 +1802,7 @@ struct VmTrigger {
     hold_ms: u32,
     above: f64,
     below: f64,
+    trig_id_str: u16,
 }
 
 #[derive(Clone)]
@@ -1376,12 +1810,18 @@ struct VmTask {
     id: u32,
     active: bool,
     sleeping: bool,
+    waiting: bool,
+    wait_continue: bool,
     auto_idx: u16,
     pc: u16,
+    trig_id_str: u16,
+    wait_eid_str: u16,
+    wait_to_str: u16,
     dstack: [i32; VM_DSTACK_SIZE],
     sp: usize,
     rstack: [u16; VM_RSTACK_SIZE],
     rsp: usize,
+    locals: [i32; VM_MAX_LOCALS],
     wake_ms: u64,
     delay_total_ms: u32,
 }
@@ -1392,12 +1832,18 @@ impl Default for VmTask {
             id: 0,
             active: false,
             sleeping: false,
+            waiting: false,
+            wait_continue: false,
             auto_idx: 0,
             pc: 0,
+            trig_id_str: NO_STR,
+            wait_eid_str: NO_STR,
+            wait_to_str: NO_STR,
             dstack: [0; VM_DSTACK_SIZE],
             sp: 0,
             rstack: [0; VM_RSTACK_SIZE],
             rsp: 0,
+            locals: [0; VM_MAX_LOCALS],
             wake_ms: 0,
             delay_total_ms: 0,
         }
@@ -1408,6 +1854,7 @@ impl Default for VmTask {
 struct HoldTimer {
     trig_idx: usize,
     auto_idx: u16,
+    trig_id_str: u16,
     entity_id: String,
     fire_at_ms: u64,
     hold_ms: u32,
@@ -1521,6 +1968,9 @@ impl ForthVm {
         let n_triggers = rd_u16(bytes, 8) as usize;
         let code_len = rd_u16(bytes, 10) as usize;
         let str_pool_bytes = rd_u32(bytes, 12) as usize;
+        let hdr_flags = rd_u32(bytes, 16);
+        let has_trig_ids = (hdr_flags & MFB_FLAG_TRIG_ID) != 0;
+        let trig_len = if has_trig_ids { MFB_TRIG_LEN_EXT } else { MFB_TRIG_LEN };
 
         let mut off = MFB_HEADER_LEN;
         let mut strings = Vec::with_capacity(n_strings);
@@ -1559,6 +2009,7 @@ impl ForthVm {
                 enabled: initial_state != 0,
                 current_runs: 0,
                 queued_runs: 0,
+                queued_trig_ids: Vec::new(),
                 last_triggered_ms: None,
                 trigger_count: 0,
             });
@@ -1567,9 +2018,10 @@ impl ForthVm {
 
         let mut triggers = Vec::with_capacity(n_triggers);
         for _ in 0..n_triggers {
-            if off + MFB_TRIG_LEN > bytes.len() {
+            if off + trig_len > bytes.len() {
                 return Err("truncated trigger table in MFB1".into());
             }
+            let trig_id_str = if has_trig_ids { rd_u16(bytes, off + 30) } else { NO_STR };
             triggers.push(VmTrigger {
                 auto_idx: rd_u16(bytes, off),
                 kind: bytes[off + 2],
@@ -1580,8 +2032,9 @@ impl ForthVm {
                 hold_ms: rd_u32(bytes, off + 10),
                 above: rd_f64(bytes, off + 14),
                 below: rd_f64(bytes, off + 22),
+                trig_id_str,
             });
-            off += MFB_TRIG_LEN;
+            off += trig_len;
         }
 
         if off + code_len > bytes.len() {
@@ -1647,6 +2100,34 @@ impl ForthVm {
     }
 
     fn on_state_changed(&mut self, eid: &str, old_state: Option<&str>, new_state: &str) {
+        // 0. Wake any task suspended in OP_WAIT_STATE whose trigger matched.
+        for idx in 0..self.tasks.len() {
+            if !self.tasks[idx].active || !self.tasks[idx].waiting {
+                continue;
+            }
+            if self.vm_str(self.tasks[idx].wait_eid_str) != eid {
+                continue;
+            }
+            let to_s = self.tasks[idx].wait_to_str;
+            if to_s != NO_STR && new_state != self.vm_str(to_s) {
+                continue;
+            }
+            let aidx = self.tasks[idx].auto_idx;
+            let pc = self.tasks[idx].pc;
+            self.tasks[idx].waiting = false;
+            self.tasks[idx].wake_ms = 0;
+            let st = self.task_stack_vec(idx);
+            self.push_trace(
+                "delay",
+                Some(aidx),
+                Some(pc),
+                "WAIT-WAKE",
+                format!("{eid} -> {new_state}; resuming task @ 0x{pc:04x}"),
+                &st,
+            );
+            self.run_task(idx);
+        }
+
         // Cancel any pending hold timer for this entity if its condition no longer holds.
         let mut kept_timers = Vec::with_capacity(self.hold_timers.len());
         let old_timers = std::mem::take(&mut self.hold_timers);
@@ -1680,6 +2161,9 @@ impl ForthVm {
             let tr = self.triggers[ti].clone();
             let aidx = tr.auto_idx as usize;
             if aidx >= self.autos.len() || !self.autos[aidx].enabled {
+                continue;
+            }
+            if tr.kind != TRIG_STATE && tr.kind != TRIG_NUMERIC {
                 continue;
             }
             if self.vm_str(tr.target_str) != eid {
@@ -1737,6 +2221,7 @@ impl ForthVm {
                 self.hold_timers.push(HoldTimer {
                     trig_idx: ti,
                     auto_idx: tr.auto_idx,
+                    trig_id_str: tr.trig_id_str,
                     entity_id: eid.to_string(),
                     fire_at_ms,
                     hold_ms: tr.hold_ms,
@@ -1752,7 +2237,11 @@ impl ForthVm {
                 continue;
             }
 
-            self.fire_matched_trigger(tr.auto_idx, &format!("state of {eid} -> {new_state}"));
+            self.fire_matched_trigger(
+                tr.auto_idx,
+                tr.trig_id_str,
+                &format!("state of {eid} -> {new_state}"),
+            );
         }
     }
 
@@ -1792,11 +2281,11 @@ impl ForthVm {
             if self.vm_str(tr.target_str) != ev {
                 continue;
             }
-            self.fire_matched_trigger(tr.auto_idx, &format!("event '{ev}'"));
+            self.fire_matched_trigger(tr.auto_idx, tr.trig_id_str, &format!("event '{ev}'"));
         }
     }
 
-    fn fire_matched_trigger(&mut self, auto_idx: u16, reason: &str) {
+    fn fire_matched_trigger(&mut self, auto_idx: u16, trig_id_str: u16, reason: &str) {
         let aidx = auto_idx as usize;
         if aidx >= self.autos.len() {
             return;
@@ -1811,8 +2300,8 @@ impl ForthVm {
             format!("#{auto_idx} \"{alias}\" matched ({reason})"),
             &[],
         );
-        if self.eval_cond(auto_idx, cond_pc) {
-            self.start_auto_run(auto_idx);
+        if self.eval_cond(auto_idx, cond_pc, trig_id_str) {
+            self.start_auto_run(auto_idx, trig_id_str);
         } else {
             self.push_trace(
                 "mode",
@@ -1825,12 +2314,15 @@ impl ForthVm {
         }
     }
 
-    fn eval_cond(&mut self, auto_idx: u16, start_pc: u16) -> bool {
+    fn eval_cond(&mut self, auto_idx: u16, start_pc: u16, trig_id_str: u16) -> bool {
         if start_pc == NO_PC || (start_pc as usize) >= self.code.len() {
             return true;
         }
         let mut dstack = [0i32; VM_DSTACK_SIZE];
         let mut sp = 0usize;
+        let mut rstack = [0u16; VM_RSTACK_SIZE];
+        let mut rsp = 0usize;
+        let mut locals = [0i32; VM_MAX_LOCALS];
         let mut pc = start_pc as usize;
         let mut guard = 4096usize;
 
@@ -1853,6 +2345,27 @@ impl ForthVm {
                         &dstack[..sp],
                     );
                     return res != 0;
+                }
+                OP_CALL_SUB => {
+                    if pc + 2 > self.code.len() || rsp >= VM_RSTACK_SIZE {
+                        return false;
+                    }
+                    let target = rd_u16(&self.code, pc);
+                    pc += 2;
+                    if (target as usize) >= self.code.len() {
+                        return false;
+                    }
+                    rstack[rsp] = pc as u16;
+                    rsp += 1;
+                    pc = target as usize;
+                }
+                OP_RET => {
+                    if rsp > 0 {
+                        rsp -= 1;
+                        pc = rstack[rsp] as usize;
+                    } else {
+                        return pop_stack(&mut dstack, &mut sp) != 0;
+                    }
                 }
                 OP_LIT_I32 => {
                     if pc + 4 > self.code.len() {
@@ -2002,8 +2515,34 @@ impl ForthVm {
                         &dstack[..sp],
                     );
                 }
-                OP_ADD | OP_SUB | OP_MUL_FP | OP_DIV_FP | OP_MIN | OP_MAX | OP_CMP_GT
-                | OP_CMP_LT | OP_CMP_GE | OP_CMP_LE | OP_CMP_EQ => {
+                OP_TRIG_ID_EQ => {
+                    if pc + 2 > self.code.len() {
+                        return false;
+                    }
+                    let exp_s = rd_u16(&self.code, pc);
+                    pc += 2;
+                    let eq = trig_id_str != NO_STR
+                        && exp_s != NO_STR
+                        && (trig_id_str == exp_s
+                            || self.vm_str(trig_id_str) == self.vm_str(exp_s));
+                    push_stack(&mut dstack, &mut sp, i32::from(eq), &mut self.stack_high_water);
+                    let exp = self.vm_str(exp_s).to_string();
+                    let cur = if trig_id_str == NO_STR {
+                        "<none>".to_string()
+                    } else {
+                        self.vm_str(trig_id_str).to_string()
+                    };
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "TRIG-ID=",
+                        format!("trigger.id ({cur}) == \"{exp}\" -> {}", i32::from(eq)),
+                        &dstack[..sp],
+                    );
+                }
+                OP_ADD | OP_SUB | OP_MUL_FP | OP_DIV_FP | OP_MOD_FP | OP_MIN | OP_MAX
+                | OP_CMP_GT | OP_CMP_LT | OP_CMP_GE | OP_CMP_LE | OP_CMP_EQ => {
                     let b = pop_stack(&mut dstack, &mut sp);
                     let a = pop_stack(&mut dstack, &mut sp);
                     let (name, res) = match op {
@@ -2019,6 +2558,12 @@ impl ForthVm {
                                 return false;
                             }
                             ("/FP", ((i64::from(a) * 1000) / i64::from(b)) as i32)
+                        }
+                        OP_MOD_FP => {
+                            if b == 0 {
+                                return false;
+                            }
+                            ("MOD", (i64::from(a) % i64::from(b)) as i32)
                         }
                         OP_MIN => ("MIN", a.min(b)),
                         OP_MAX => ("MAX", a.max(b)),
@@ -2062,6 +2607,46 @@ impl ForthVm {
                         &dstack[..sp],
                     );
                 }
+                OP_LOAD_VAR => {
+                    if pc + 1 > self.code.len() {
+                        return false;
+                    }
+                    let slot = self.code[pc] as usize;
+                    pc += 1;
+                    if slot >= VM_MAX_LOCALS {
+                        return false;
+                    }
+                    let v = locals[slot];
+                    push_stack(&mut dstack, &mut sp, v, &mut self.stack_high_water);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "VAR@",
+                        format!("var[{slot}] -> {v}"),
+                        &dstack[..sp],
+                    );
+                }
+                OP_STORE_VAR => {
+                    if pc + 1 > self.code.len() {
+                        return false;
+                    }
+                    let slot = self.code[pc] as usize;
+                    pc += 1;
+                    if slot >= VM_MAX_LOCALS {
+                        return false;
+                    }
+                    let v = pop_stack(&mut dstack, &mut sp);
+                    locals[slot] = v;
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "TO-VAR",
+                        format!("var[{slot}] = {v}"),
+                        &dstack[..sp],
+                    );
+                }
                 _ => return false,
             }
         }
@@ -2073,15 +2658,17 @@ impl ForthVm {
             if task.active && task.auto_idx == auto_idx {
                 task.active = false;
                 task.sleeping = false;
+                task.waiting = false;
             }
         }
         if let Some(a) = self.autos.get_mut(auto_idx as usize) {
             a.current_runs = 0;
             a.queued_runs = 0;
+            a.queued_trig_ids.clear();
         }
     }
 
-    fn start_auto_run(&mut self, auto_idx: u16) {
+    fn start_auto_run(&mut self, auto_idx: u16, trig_id_str: u16) {
         let aidx = auto_idx as usize;
         if aidx >= self.autos.len() {
             return;
@@ -2116,6 +2703,7 @@ impl ForthVm {
         if mode == MODE_QUEUED && current_runs >= 1 {
             if queued_runs < max_runs && (queued_runs as usize) < VM_MAX_QUEUED {
                 self.autos[aidx].queued_runs += 1;
+                self.autos[aidx].queued_trig_ids.push(trig_id_str);
                 let q = self.autos[aidx].queued_runs;
                 self.push_trace(
                     "mode",
@@ -2151,12 +2739,18 @@ impl ForthVm {
             id: task_id,
             active: true,
             sleeping: false,
+            waiting: false,
+            wait_continue: false,
             auto_idx,
             pc: act_pc,
+            trig_id_str,
+            wait_eid_str: NO_STR,
+            wait_to_str: NO_STR,
             dstack: [0; VM_DSTACK_SIZE],
             sp: 0,
             rstack: [0; VM_RSTACK_SIZE],
             rsp: 0,
+            locals: [0; VM_MAX_LOCALS],
             wake_ms: 0,
             delay_total_ms: 0,
         };
@@ -2172,6 +2766,7 @@ impl ForthVm {
         let auto_idx = self.tasks[slot_idx].auto_idx;
         self.tasks[slot_idx].active = false;
         self.tasks[slot_idx].sleeping = false;
+        self.tasks[slot_idx].waiting = false;
         let aidx = auto_idx as usize;
         if aidx < self.autos.len() {
             if self.autos[aidx].current_runs > 0 {
@@ -2182,7 +2777,12 @@ impl ForthVm {
                 && self.autos[aidx].current_runs == 0
             {
                 self.autos[aidx].queued_runs -= 1;
-                self.start_auto_run(auto_idx);
+                let next_tid = if self.autos[aidx].queued_trig_ids.is_empty() {
+                    NO_STR
+                } else {
+                    self.autos[aidx].queued_trig_ids.remove(0)
+                };
+                self.start_auto_run(auto_idx, next_tid);
             }
         }
     }
@@ -2191,6 +2791,7 @@ impl ForthVm {
         let mut guard = 8192usize;
         while self.tasks[slot_idx].active
             && !self.tasks[slot_idx].sleeping
+            && !self.tasks[slot_idx].waiting
             && guard > 0
             && (self.tasks[slot_idx].pc as usize) < self.code.len()
         {
@@ -2357,6 +2958,34 @@ impl ForthVm {
                         &st,
                     );
                 }
+                OP_TRIG_ID_EQ => {
+                    if pc + 2 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let exp_s = rd_u16(&self.code, pc);
+                    self.tasks[slot_idx].pc = (pc + 2) as u16;
+                    let tid = self.tasks[slot_idx].trig_id_str;
+                    let eq = tid != NO_STR
+                        && exp_s != NO_STR
+                        && (tid == exp_s || self.vm_str(tid) == self.vm_str(exp_s));
+                    self.task_push(slot_idx, i32::from(eq));
+                    let exp = self.vm_str(exp_s).to_string();
+                    let cur = if tid == NO_STR {
+                        "<none>".to_string()
+                    } else {
+                        self.vm_str(tid).to_string()
+                    };
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "TRIG-ID=",
+                        format!("trigger.id ({cur}) == \"{exp}\" -> {}", i32::from(eq)),
+                        &st,
+                    );
+                }
                 OP_SVC_CALL | OP_SVC_CALL_ONE => {
                     if pc + 6 > self.code.len() {
                         self.finish_task(slot_idx);
@@ -2386,7 +3015,111 @@ impl ForthVm {
                         },
                         &st,
                     );
-                    self.execute_service(&domain, &service, &eid);
+                    self.execute_service(&domain, &service, &eid, None);
+                }
+                OP_SVC_CALL_ARG => {
+                    if pc + 8 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let ds = rd_u16(&self.code, pc);
+                    let ss = rd_u16(&self.code, pc + 2);
+                    let es = rd_u16(&self.code, pc + 4);
+                    let arg_s = rd_u16(&self.code, pc + 6);
+                    self.tasks[slot_idx].pc = (pc + 8) as u16;
+                    let domain = self.vm_str(ds).to_string();
+                    let service = self.vm_str(ss).to_string();
+                    let eid = if es == NO_STR {
+                        String::new()
+                    } else {
+                        self.vm_str(es).to_string()
+                    };
+                    let arg = if arg_s == NO_STR {
+                        None
+                    } else {
+                        Some(self.vm_str(arg_s).to_string())
+                    };
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "service",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "SVC-CALL-ARG",
+                        format!(
+                            "{domain}.{service}({eid}, \"{}\")",
+                            arg.as_deref().unwrap_or("")
+                        ),
+                        &st,
+                    );
+                    self.execute_service(&domain, &service, &eid, arg.as_deref());
+                }
+                OP_SVC_CALL_NUM => {
+                    if pc + 6 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let ds = rd_u16(&self.code, pc);
+                    let ss = rd_u16(&self.code, pc + 2);
+                    let es = rd_u16(&self.code, pc + 4);
+                    self.tasks[slot_idx].pc = (pc + 6) as u16;
+                    let val = self.task_pop(slot_idx);
+                    let domain = self.vm_str(ds).to_string();
+                    let service = self.vm_str(ss).to_string();
+                    let eid = if es == NO_STR {
+                        String::new()
+                    } else {
+                        self.vm_str(es).to_string()
+                    };
+                    let arg_str = format_milli(val, false);
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "service",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "SVC-CALL-NUM",
+                        format!("{domain}.{service}({eid}, {arg_str})"),
+                        &st,
+                    );
+                    self.execute_service(&domain, &service, &eid, Some(&arg_str));
+                }
+                OP_WAIT_STATE => {
+                    if pc + 9 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let es = rd_u16(&self.code, pc);
+                    let to_s = rd_u16(&self.code, pc + 2);
+                    let tmo_ms = rd_u32(&self.code, pc + 4);
+                    let cont = self.code[pc + 8] != 0;
+                    self.tasks[slot_idx].pc = (pc + 9) as u16;
+                    self.tasks[slot_idx].waiting = true;
+                    self.tasks[slot_idx].wait_eid_str = es;
+                    self.tasks[slot_idx].wait_to_str = to_s;
+                    self.tasks[slot_idx].wait_continue = cont;
+                    self.tasks[slot_idx].wake_ms = if tmo_ms > 0 {
+                        self.now_ms.saturating_add(tmo_ms as u64)
+                    } else {
+                        0
+                    };
+                    self.tasks[slot_idx].delay_total_ms = tmo_ms;
+                    let eid = self.vm_str(es).to_string();
+                    let to_desc = if to_s == NO_STR {
+                        "*".to_string()
+                    } else {
+                        self.vm_str(to_s).to_string()
+                    };
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "delay",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "WAIT-STATE",
+                        format!(
+                            "Wait for {eid} -> \"{to_desc}\" (timeout={tmo_ms}ms, continue={cont})"
+                        ),
+                        &st,
+                    );
+                    return;
                 }
                 OP_MQTT_PUB => {
                     if pc + 6 > self.code.len() {
@@ -2459,7 +3192,7 @@ impl ForthVm {
                     }
                     let rel = rd_i16(&self.code, pc) as isize;
                     let after = pc + 2;
-                    let n = self.task_pop(slot_idx) - 1;
+                    let n = self.task_pop(slot_idx).wrapping_sub(1);
                     self.task_push(slot_idx, n);
                     let next_pc = if n > 0 {
                         (after as isize + rel) as u16
@@ -2526,8 +3259,8 @@ impl ForthVm {
                         return;
                     }
                 }
-                OP_ADD | OP_SUB | OP_MUL_FP | OP_DIV_FP | OP_MIN | OP_MAX | OP_CMP_GT
-                | OP_CMP_LT | OP_CMP_GE | OP_CMP_LE | OP_CMP_EQ => {
+                OP_ADD | OP_SUB | OP_MUL_FP | OP_DIV_FP | OP_MOD_FP | OP_MIN | OP_MAX
+                | OP_CMP_GT | OP_CMP_LT | OP_CMP_GE | OP_CMP_LE | OP_CMP_EQ => {
                     let b = self.task_pop(slot_idx);
                     let a = self.task_pop(slot_idx);
                     let (name, res) = match op {
@@ -2544,6 +3277,13 @@ impl ForthVm {
                                 return;
                             }
                             ("/FP", ((i64::from(a) * 1000) / i64::from(b)) as i32)
+                        }
+                        OP_MOD_FP => {
+                            if b == 0 {
+                                self.finish_task(slot_idx);
+                                return;
+                            }
+                            ("MOD", (i64::from(a) % i64::from(b)) as i32)
                         }
                         OP_MIN => ("MIN", a.min(b)),
                         OP_MAX => ("MAX", a.max(b)),
@@ -2590,18 +3330,90 @@ impl ForthVm {
                         &st,
                     );
                 }
+                OP_SET_NUM => {
+                    if pc + 2 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let es = rd_u16(&self.code, pc);
+                    self.tasks[slot_idx].pc = (pc + 2) as u16;
+                    let val = self.task_pop(slot_idx);
+                    let eid = self.vm_str(es).to_string();
+                    let formatted = format_milli(val, false);
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "SET-NUM",
+                        format!("{eid} = {formatted}"),
+                        &st,
+                    );
+                    if !eid.is_empty() {
+                        self.set_state(&eid, &formatted, true);
+                    }
+                }
+                OP_LOAD_VAR => {
+                    if pc + 1 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let slot = self.code[pc] as usize;
+                    self.tasks[slot_idx].pc = (pc + 1) as u16;
+                    if slot >= VM_MAX_LOCALS {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let v = self.tasks[slot_idx].locals[slot];
+                    self.task_push(slot_idx, v);
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "VAR@",
+                        format!("var[{slot}] -> {v}"),
+                        &st,
+                    );
+                }
+                OP_STORE_VAR => {
+                    if pc + 1 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let slot = self.code[pc] as usize;
+                    self.tasks[slot_idx].pc = (pc + 1) as u16;
+                    if slot >= VM_MAX_LOCALS {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let v = self.task_pop(slot_idx);
+                    self.tasks[slot_idx].locals[slot] = v;
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "TO-VAR",
+                        format!("var[{slot}] = {v}"),
+                        &st,
+                    );
+                }
                 _ => {
                     self.finish_task(slot_idx);
                     return;
                 }
             }
         }
-        if self.tasks[slot_idx].active && !self.tasks[slot_idx].sleeping {
+        if self.tasks[slot_idx].active
+            && !self.tasks[slot_idx].sleeping
+            && !self.tasks[slot_idx].waiting
+        {
             self.finish_task(slot_idx);
         }
     }
 
-    fn execute_service(&mut self, domain: &str, service: &str, eid: &str) {
+    fn execute_service(&mut self, domain: &str, service: &str, eid: &str, arg: Option<&str>) {
         if domain == "automation" {
             let target_all = eid == "all";
             for aidx in 0..self.autos.len() {
@@ -2628,7 +3440,7 @@ impl ForthVm {
                         self.entities.insert(aeid, if next { "on" } else { "off" }.into());
                     }
                     "trigger" => {
-                        self.start_auto_run(aidx as u16);
+                        self.start_auto_run(aidx as u16, NO_STR);
                     }
                     _ => {}
                 }
@@ -2639,35 +3451,91 @@ impl ForthVm {
         if eid.is_empty() {
             return;
         }
-        if matches!(
-            domain,
-            "switch" | "light" | "fan" | "input_boolean" | "homeassistant"
-        ) {
-            let next_state = match service {
-                "turn_on" => Some("on"),
-                "turn_off" => Some("off"),
-                "toggle" => {
-                    let is_on = self.entities.get(eid).map(String::as_str) == Some("on");
-                    Some(if is_on { "off" } else { "on" })
+        match domain {
+            "switch" | "light" | "fan" | "siren" | "input_boolean" | "homeassistant" => {
+                let next_state = match service {
+                    "turn_on" => Some("on"),
+                    "turn_off" => Some("off"),
+                    "toggle" => {
+                        let is_on = self.entities.get(eid).map(String::as_str) == Some("on");
+                        Some(if is_on { "off" } else { "on" })
+                    }
+                    _ => None,
+                };
+                if let Some(st) = next_state {
+                    self.set_state(eid, st, true);
                 }
-                _ => None,
-            };
-            if let Some(st) = next_state {
-                self.set_state(eid, st, true);
             }
+            "cover" | "valve" => {
+                let next_state = match service {
+                    "open_cover" | "open_valve" => Some("open"),
+                    "close_cover" | "close_valve" => Some("closed"),
+                    "stop_cover" | "stop_valve" => Some("stopped"),
+                    _ => None,
+                };
+                if let Some(st) = next_state {
+                    self.set_state(eid, st, true);
+                }
+            }
+            "lock" => {
+                let next_state = match service {
+                    "lock" => Some("locked"),
+                    "unlock" => Some("unlocked"),
+                    _ => None,
+                };
+                if let Some(st) = next_state {
+                    self.set_state(eid, st, true);
+                }
+            }
+            "input_number" => {
+                let cur_m = self
+                    .entities
+                    .get(eid)
+                    .and_then(|s| parse_milli_str(s))
+                    .unwrap_or(0);
+                let next_m = match service {
+                    "set_value" => arg.and_then(parse_milli_str),
+                    "increment" => Some(cur_m.saturating_add(1000)),
+                    "decrement" => Some(cur_m.saturating_sub(1000)),
+                    _ => None,
+                };
+                if let Some(m) = next_m {
+                    let formatted = format_milli(m, true);
+                    self.set_state(eid, &formatted, true);
+                }
+            }
+            "input_select" => {
+                if service == "select_option"
+                    && let Some(opt) = arg
+                {
+                    self.set_state(eid, opt, true);
+                }
+            }
+            "input_text" => {
+                if service == "set_value"
+                    && let Some(val) = arg
+                {
+                    self.set_state(eid, val, true);
+                }
+            }
+            _ => {}
         }
     }
 
     fn advance_ms(&mut self, delta_ms: u32) {
         let target_ms = self.now_ms.saturating_add(delta_ms as u64);
-        // Step through scheduled wakeups in chronological order so chained delays/restarts fire at exact timestamps.
+        // Step through scheduled wakeups in chronological order so chained delays/restarts/waits fire at exact timestamps.
         let mut guard = 256usize;
         while guard > 0 {
             guard -= 1;
             let next_task_wake = self
                 .tasks
                 .iter()
-                .filter(|t| t.active && t.sleeping && t.wake_ms <= target_ms)
+                .filter(|t| {
+                    t.active
+                        && (t.sleeping || (t.waiting && t.wake_ms > 0))
+                        && t.wake_ms <= target_ms
+                })
                 .map(|t| t.wake_ms)
                 .min();
             let next_hold_wake = self
@@ -2703,16 +3571,17 @@ impl ForthVm {
             for h in due_holds {
                 self.fire_matched_trigger(
                     h.auto_idx,
+                    h.trig_id_str,
                     &format!("{} held for {}ms", h.entity_id, h.hold_ms),
                 );
             }
 
-            // Wake any sleeping Forth tasks due at this timestamp.
+            // Wake any sleeping Forth tasks & handle OP_WAIT_STATE timeouts due at this timestamp.
             for idx in 0..self.tasks.len() {
-                if self.tasks[idx].active
-                    && self.tasks[idx].sleeping
-                    && self.tasks[idx].wake_ms <= self.now_ms
-                {
+                if !self.tasks[idx].active {
+                    continue;
+                }
+                if self.tasks[idx].sleeping && self.tasks[idx].wake_ms <= self.now_ms {
                     let aidx = self.tasks[idx].auto_idx;
                     let pc = self.tasks[idx].pc;
                     self.tasks[idx].sleeping = false;
@@ -2726,6 +3595,37 @@ impl ForthVm {
                         &st,
                     );
                     self.run_task(idx);
+                } else if self.tasks[idx].waiting
+                    && self.tasks[idx].wake_ms > 0
+                    && self.tasks[idx].wake_ms <= self.now_ms
+                {
+                    let aidx = self.tasks[idx].auto_idx;
+                    let pc = self.tasks[idx].pc;
+                    let cont = self.tasks[idx].wait_continue;
+                    self.tasks[idx].waiting = false;
+                    self.tasks[idx].wake_ms = 0;
+                    let st = self.task_stack_vec(idx);
+                    if cont {
+                        self.push_trace(
+                            "delay",
+                            Some(aidx),
+                            Some(pc),
+                            "WAIT-TIMEOUT",
+                            format!("Timeout expired (continue_on_timeout=true); resuming @ 0x{pc:04x}"),
+                            &st,
+                        );
+                        self.run_task(idx);
+                    } else {
+                        self.push_trace(
+                            "delay",
+                            Some(aidx),
+                            Some(pc),
+                            "WAIT-TIMEOUT",
+                            "Timeout expired (continue_on_timeout=false); aborting task",
+                            &st,
+                        );
+                        self.finish_task(idx);
+                    }
                 }
             }
         }
@@ -2789,6 +3689,7 @@ impl ForthVm {
                     "alias": alias,
                     "pc": t.pc,
                     "sleeping": t.sleeping,
+                    "waiting": t.waiting,
                     "wake_ms": t.wake_ms,
                     "remaining_ms": remaining_ms,
                     "delay_total_ms": t.delay_total_ms,
@@ -3061,7 +3962,9 @@ fn compile_yaml_str(text: &str) -> (i32, Value) {
     };
 
     let autos_bytes = compiler.autos.len() * MFB_AUTO_LEN;
-    let triggers_bytes = compiler.triggers.len() * MFB_TRIG_LEN;
+    let has_trig_ids = compiler.triggers.iter().any(|t| t.trig_id_str != NO_STR);
+    let trig_entry_len = if has_trig_ids { MFB_TRIG_LEN_EXT } else { MFB_TRIG_LEN };
+    let triggers_bytes = compiler.triggers.len() * trig_entry_len;
     let _ = writeln!(
         compiler.listing,
         "\\ === Summary: {} automations, {} triggers, {} bytecode bytes, {} string pool bytes, {} total ROM bytes ===",

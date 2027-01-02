@@ -43,6 +43,10 @@ jobs:
         run: |
           make -C mcu/esp32_greenhouse
           MARGE_BIN="$PWD/target/release/marge" uv --directory oracle run python ../mcu/esp32_greenhouse/host_test/verify_discovery_marge.py
+      - name: Verify 90% Standalone HA-in-Forth MCU Hub (3-way live HA 2026.12.2 + VMCORE_PROFILE_HUB ASan/RV32IMC)
+        run: |
+          make -C mcu/hub90
+          MARGE_BIN="$PWD/target/release/marge" uv --directory oracle run python ../tools/chaos/verify_hub90_oracle.py
       - name: Run 3-Way Differential Chaos Monkey (ASan + UBSan on Forth VM)
         run: |
           SEED_ARG=""

@@ -14,3 +14,8 @@ tools/chaos/repro/
 mcu/esp32_greenhouse/host_test/test_esp32_app
 mcu/esp32_greenhouse/build/
 mcu/esp32_greenhouse/*.o
+mcu/hub90/hub90.mfb
+mcu/hub90/hub90.fth
+mcu/hub90/hub90_rom.h
+mcu/hub90/test_hub90
+mcu/hub90/*.o

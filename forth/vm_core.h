@@ -18,7 +18,40 @@
 #include <stdbool.h>
 #include "vm.h"
 
-/* Tunable static SRAM bounds (defaults fit comfortably in <5 KB SRAM). */
+/*
+ * Tunable static SRAM bounds:
+ *   - Default (Micro profile): fits in ~5 KB SRAM for tiny Cortex-M0/M3 nodes.
+ *   - VMCORE_PROFILE_HUB:      128 entities, 64 autos, 128 triggers, 16 tasks,
+ *                              8 KB A/B ROM slots (~24 KB SRAM, zero malloc)
+ *                              for a standalone ESP32-C3/C6 whole-home hub.
+ */
+#ifdef VMCORE_PROFILE_HUB
+#ifndef VMCORE_MAX_ENTITIES
+#define VMCORE_MAX_ENTITIES   128u
+#endif
+#ifndef VMCORE_MAX_STRINGS
+#define VMCORE_MAX_STRINGS    384u
+#endif
+#ifndef VMCORE_MAX_AUTOS
+#define VMCORE_MAX_AUTOS      64u
+#endif
+#ifndef VMCORE_MAX_TRIGGERS
+#define VMCORE_MAX_TRIGGERS   128u
+#endif
+#ifndef VMCORE_MAX_TASKS
+#define VMCORE_MAX_TASKS      16u
+#endif
+#ifndef VMCORE_MAX_HOLDS
+#define VMCORE_MAX_HOLDS      32u
+#endif
+#ifndef VMCORE_EVT_QUEUE
+#define VMCORE_EVT_QUEUE      32u
+#endif
+#ifndef VMCORE_SLOT_MAX
+#define VMCORE_SLOT_MAX       8192u
+#endif
+#endif
+
 #ifndef VMCORE_MAX_ENTITIES
 #define VMCORE_MAX_ENTITIES   16u
 #endif
@@ -43,6 +76,9 @@
 #ifndef VMCORE_RSTACK_DEPTH
 #define VMCORE_RSTACK_DEPTH   8u
 #endif
+#ifndef VMCORE_MAX_LOCALS
+#define VMCORE_MAX_LOCALS     8u
+#endif
 #ifndef VMCORE_EID_MAX
 #define VMCORE_EID_MAX        40u
 #endif
@@ -64,6 +100,11 @@ typedef struct {
                             const char *domain,
                             const char *service,
                             const char *entity_id);
+    void (*on_service_call_arg)(void *user_ctx,
+                                const char *domain,
+                                const char *service,
+                                const char *entity_id,
+                                const char *arg);
     void (*on_mqtt_publish)(void *user_ctx,
                             const char *topic,
                             const char *payload,
@@ -94,6 +135,7 @@ typedef struct {
     uint8_t  current_runs;
     uint8_t  queued_runs;
     uint8_t  _pad;
+    uint16_t queued_trig_id;
 } VmCoreAuto;
 
 typedef struct {
@@ -106,18 +148,25 @@ typedef struct {
     uint32_t hold_ms;
     double   above;
     double   below;
+    uint16_t trig_id_str;
 } VmCoreTrigger;
 
 typedef struct {
     uint8_t  active;
     uint8_t  sleeping;
+    uint8_t  waiting;
+    uint8_t  wait_continue;
     uint16_t auto_idx;
     uint16_t pc;
+    uint16_t trig_id_str;
+    uint16_t wait_eid_str;
+    uint16_t wait_to_str;
     uint8_t  sp;
     uint8_t  rsp;
     uint64_t wake_ms;
     int32_t  dstack[VMCORE_DSTACK_DEPTH];
     uint16_t rstack[VMCORE_RSTACK_DEPTH];
+    int32_t  locals[VMCORE_MAX_LOCALS];
 } VmCoreTask;
 
 typedef struct {
@@ -161,6 +210,7 @@ typedef struct {
     MargeCoreHooks hooks;
     void          *user_ctx;
 
+    uint32_t       last_wall_sec; /* Deduplicates wall-clock triggers within same second */
     uint32_t       vm_ops_executed;
     uint32_t       runs_started;
 } MargeCore;
@@ -237,10 +287,14 @@ bool vmcore_set_state(MargeCore *vm, const char *eid, const char *new_state, uin
 /* Fire a named event trigger (for TRIG_EVENT). */
 void vmcore_fire_event(MargeCore *vm, const char *event_type, uint64_t now_ms);
 
-/* Advance hold timers (`for:`) and sleeping `OP_DELAY_MS` tasks to `now_ms`. */
+/* Advance hold timers (`for:`), sleeping delays, and `wait_for_trigger` timeouts to `now_ms`. */
 void vmcore_tick(MargeCore *vm, uint64_t now_ms);
 
-/* Milliseconds until next scheduled hold/delay timer (or UINT32_MAX if none). */
+/* Fire `time:` and `time_pattern:` triggers for local wall time (weekday_idx: 0=Mon..6=Sun). */
+void vmcore_tick_wall(MargeCore *vm, uint64_t now_ms,
+                      uint8_t hh, uint8_t mm, uint8_t ss, uint8_t weekday_idx);
+
+/* Milliseconds until next scheduled hold/delay/wait timer (or UINT32_MAX if none). */
 uint32_t vmcore_next_wake_ms(const MargeCore *vm, uint64_t now_ms);
 
 /* Lookup string pool entry by index (returns "" if out of range / NO_STR). */

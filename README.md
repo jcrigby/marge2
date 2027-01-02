@@ -293,34 +293,38 @@ To explore how small an automation runtime gets when YAML parsing and compilatio
 
 ### 1. Host Compiler (`tools/forth-cc/`) & C99 Token-Threaded VM (`forth/`)
 
-`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml` (and optional `--scripts scripts.yaml` compiled as Forth colon definitions with `CALL`/`RET`, plus fixed-point milli-unit Jinja math/comparisons) and emit a compact `MFB1` binary ROM (header + string pool + automation/trigger tables + bytecode) plus a human-readable `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside an experimental zero-dependency C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~60 KB stripped binary, ~1.0 MB Linux RSS, 413 KB static Linux arena / 40.7 KB active slots):
+`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml`, `--scripts scripts.yaml`, and `--scenes scenes.yaml` (compiling scripts and scenes as Forth colon definitions with `CALL`/`RET`, plus `trigger.id`, `choose`, `if`/`else`, `repeat` `count`/`while`/`until`, `variables`, fixed-point milli-unit math, cooperative `wait_for_trigger`, wall-clock `time`/`time_pattern`, and native `input_boolean`/`input_number`/`input_select`/`input_text`/actuator services) into a compact `MFB1` binary ROM plus `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside a zero-dependency C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~63 KB stripped binary, ~1.0 MB Linux RSS):
 
 ```bash
 # Build the host compiler and stripped C99 VM (plus ASan/UBSan test build)
 cargo build --release --manifest-path tools/forth-cc/Cargo.toml
 make -C forth && make -C forth asan
 
-# Compile automations.yaml (+ optional scripts.yaml) to a static MFB1 ROM + Forth listing
+# Compile automations.yaml (+ optional scripts.yaml & scenes.yaml) to a static MFB1 ROM + Forth listing
 ./tools/forth-cc/target/release/marge-forth-cc \
-  automations.yaml image.mfb --scripts scripts.yaml --fth image.fth
+  automations.yaml image.mfb --scripts scripts.yaml --scenes scenes.yaml --fth image.fth
 
 # Run Marge-Forth against a local MQTT broker (prototype — local/trusted networks only)
 MARGE_TOKEN=dev MARGE_HTTP_PORT=8125 MARGE_MQTT_HOST=127.0.0.1 MARGE_MQTT_PORT=1883 \
   MARGE_FORTH_IMAGE=image.mfb ./forth/marge-forth
 
-# 3-way differential verification of HA scripts + fixed-point math (HA 2026.12.2 / Rust / Forth ASan)
+# 3-way differential verification vs live HA 2026.12.2 + Marge (Rust) + ASan Forth
 uv --directory oracle run python ../tools/chaos/verify_phase1_oracle.py
+uv --directory oracle run python ../tools/chaos/verify_hub90_oracle.py
 ```
 
-### 2. Bare-Metal MCU Core (`forth/vm_core.c`), Dual-Slot OTA (`mcu/greenhouse/`) & ESP32-C3/C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)
+### 2. Bare-Metal MCU Core (`forth/vm_core.c`), Hub90 Profile (`mcu/hub90/`), QEMU Greenhouse (`mcu/greenhouse/`) & ESP32-C3/C6 (`mcu/esp32_greenhouse/`)
 
-`forth/vm_core.c` + `forth/vm_core.h` is a standalone, `-ffreestanding`, zero-`malloc` C99 engine (**4,720 B** `MargeCore` SRAM on ARM Cortex-M3, **10.5 KB** RISC-V RV32IMC Flash) with tableless IEEE CRC32, eBPF-style static bytecode verification, and `MargeDualSlot` A/B atomic watchdog rollback. `mcu/greenhouse/` boots a 7-automation lean-to greenhouse controller (`1,138 B` ROM) + 4 dual-slot OTA/rollback tests on an emulated ARM Cortex-M3 (**15.0 KB** total Flash ELF). `mcu/esp32_greenhouse/` wraps the exact same `vm_core.c` in an ESP-IDF hybrid controller (SoftAP/STA Wi-Fi, 3 KB phone UI + `POST /api/rom` dual-slot OTA, sensor `unavailable`/5-minute silent-freeze cutoffs, `binary_sensor.upstream_connected`, and optional HA MQTT Discovery + reconnect resync; **17.7 KB** portable RV32IMC Flash):
+`forth/vm_core.c` + `forth/vm_core.h` is a standalone, `-ffreestanding`, zero-`malloc` C99 engine with tableless IEEE CRC32, eBPF-style static bytecode verification, `MargeDualSlot` A/B atomic watchdog rollback, and two compile-time SRAM profiles:
+- **Micro profile (default, `mcu/greenhouse/`)**: **5,264 B** `MargeCore` SRAM on Cortex-M3 (**16.8 KB** total Cortex-M3 QEMU ELF; `13/13` greenhouse + `4/4` dual-slot OTA PASS).
+- **Hub90 profile (`-DVMCORE_PROFILE_HUB`, `mcu/hub90/`)**: **21,888 B** (`21.4 KB`) `MargeCore` SRAM for **128 entities, 64 automations, 128 triggers, 16 concurrent tasks, 8 KB dual-slot ROMs**, and **13.3 KB** RISC-V RV32IMC Flash (`13/13` ASan+UBSan bare-metal Hub90 suites + `11/11` live 3-way HA `2026.12.2` match).
+- **ESP32-C3/C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)**: ESP-IDF reference controller with SoftAP/STA Wi-Fi, 3 KB phone UI + `POST /api/rom` dual-slot OTA, sensor `unavailable`/5-minute silent-freeze cutoffs, `binary_sensor.upstream_connected`, and optional HA MQTT Discovery + reconnect resync (**20.6 KB** portable RV32IMC Flash).
 
 ```bash
 make -C mcu/greenhouse qemu                                      # Boot bare-metal Cortex-M3 + dual-slot OTA in QEMU
-make -C mcu/greenhouse size-report                               # ARM Cortex-M3 + ESP32-C3/C6 RISC-V sizes
-uv --directory oracle run python ../mcu/greenhouse/verify_4way.py # 4-way HA / Rust / Forth / QEMU parity
+make -C mcu/hub90                                                # Hub90 (VMCORE_PROFILE_HUB) ASan+UBSan + RV32IMC size
 make -C mcu/esp32_greenhouse                                     # ASan+UBSan ESP32-C3/C6 hybrid host suite + RV32IMC size
+uv --directory oracle run python ../mcu/greenhouse/verify_4way.py # 4-way HA / Rust / Forth / QEMU parity
 uv --directory oracle run python ../mcu/esp32_greenhouse/host_test/verify_discovery_marge.py # Live Marge HA Discovery
 python3 tools/chaos/test_forth_hardening.py                      # ASan + UBSan adversarial exploit suite
 ```

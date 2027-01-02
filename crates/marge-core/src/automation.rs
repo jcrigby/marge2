@@ -264,6 +264,14 @@ impl TimeOfDay {
     pub fn on_day(&self, now: DateTime<Utc>, zone: &Zone) -> bool {
         self.days[zone.shown(now).weekday().num_days_from_monday() as usize]
     }
+
+    pub fn time(&self) -> NaiveTime {
+        self.time
+    }
+
+    pub fn days(&self) -> [bool; 7] {
+        self.days
+    }
 }
 
 /// What a `state` or `numeric_state` trigger with `for:` waits on after a

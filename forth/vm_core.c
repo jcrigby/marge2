@@ -130,7 +130,7 @@ static bool mc_parse_milli(const char *s, int32_t *out) {
     return true;
 }
 
-static void mc_format_milli(int32_t milli, char *out, size_t cap) {
+static void mc_format_milli_ex(int32_t milli, char *out, size_t cap, bool force_dot_zero) {
     if (cap == 0) return;
     size_t pos = 0;
     uint32_t mag;
@@ -162,8 +162,15 @@ static void mc_format_milli(int32_t milli, char *out, size_t cap) {
         int flen = 3;
         while (flen > 1 && f[flen - 1] == '0') flen--;
         for (int i = 0; i < flen && pos + 1 < cap; i++) out[pos++] = f[i];
+    } else if (force_dot_zero && pos + 2 < cap) {
+        out[pos++] = '.';
+        out[pos++] = '0';
     }
     out[pos] = '\0';
+}
+
+static void mc_format_milli(int32_t milli, char *out, size_t cap) {
+    mc_format_milli_ex(milli, out, cap, false);
 }
 
 /* ---- Entity table ---- */
@@ -257,6 +264,12 @@ static int mc_exec_math_op(MargeCore *vm, VmCoreTask *t, uint8_t op) {
             mc_push(t, (int32_t)res);
             return 1;
         }
+        case OP_MOD_FP: {
+            int64_t b = (int64_t)mc_pop(t), a = (int64_t)mc_pop(t);
+            if (b == 0) return -1;
+            mc_push(t, (int32_t)(a % b));
+            return 1;
+        }
         case OP_MIN: {
             int32_t b = mc_pop(t), a = mc_pop(t);
             mc_push(t, a < b ? a : b);
@@ -303,16 +316,43 @@ static int mc_exec_math_op(MargeCore *vm, VmCoreTask *t, uint8_t op) {
             mc_push(t, val);
             return 1;
         }
+        case OP_LOAD_VAR: {
+            if (t->pc + 1 > vm->code_len) return -1;
+            uint8_t slot = vm->code[t->pc++];
+            if (slot >= VMCORE_MAX_LOCALS) return -1;
+            mc_push(t, t->locals[slot]);
+            return 1;
+        }
+        case OP_STORE_VAR: {
+            if (t->pc + 1 > vm->code_len) return -1;
+            uint8_t slot = vm->code[t->pc++];
+            if (slot >= VMCORE_MAX_LOCALS) return -1;
+            t->locals[slot] = mc_pop(t);
+            return 1;
+        }
+        case OP_TRIG_ID_EQ: {
+            if (t->pc + 2 > vm->code_len) return -1;
+            uint16_t exp_s = mc_rd_u16(vm->code + t->pc);
+            t->pc += 2;
+            bool eq = false;
+            if (t->trig_id_str != NO_STR && exp_s != NO_STR) {
+                eq = (t->trig_id_str == exp_s) ||
+                     (mc_strcmp(vmcore_str(vm, t->trig_id_str), vmcore_str(vm, exp_s)) == 0);
+            }
+            mc_push(t, eq ? 1 : 0);
+            return 1;
+        }
         default:
             return 0;
     }
 }
 
-static bool mc_eval_cond(MargeCore *vm, uint16_t cond_pc) {
+static bool mc_eval_cond(MargeCore *vm, uint16_t cond_pc, uint16_t trig_id_str) {
     if (cond_pc == NO_PC) return true;
     VmCoreTask t;
     mc_memzero(&t, sizeof(t));
     t.pc = cond_pc;
+    t.trig_id_str = trig_id_str;
     int guard = 4096;
     while (guard-- > 0 && t.pc < vm->code_len) {
         uint8_t op = vm->code[t.pc++];
@@ -413,52 +453,104 @@ static bool mc_eval_cond(MargeCore *vm, uint16_t cond_pc) {
     return false;
 }
 
-static void mc_start_auto_run(MargeCore *vm, uint16_t aidx, uint64_t now_ms);
+static void mc_start_auto_run(MargeCore *vm, uint16_t aidx, uint16_t trig_id_str, uint64_t now_ms);
 static void mc_enqueue_state_evt(MargeCore *vm, const char *eid,
                                  const char *old_state, const char *new_state);
 
+static void mc_write_entity_state(MargeCore *vm, const char *eid, const char *nxt) {
+    if (!eid || !eid[0] || !nxt) return;
+    VmCoreEntity *e = mc_upsert_entity(vm, eid);
+    if (!e) return;
+    char prev[VMCORE_STATE_MAX];
+    bool had = (e->state[0] != '\0');
+    mc_strcopy(prev, sizeof(prev), e->state);
+    if (!had || mc_strcmp(prev, nxt) != 0) {
+        mc_strcopy(e->state, VMCORE_STATE_MAX, nxt);
+        mc_enqueue_state_evt(vm, eid, had ? prev : NULL, e->state);
+    }
+}
+
 static void mc_apply_builtin_service(MargeCore *vm, const char *domain,
                                      const char *service, const char *eid,
-                                     uint64_t now_ms) {
-    (void)now_ms;
-    if (mc_strcmp(domain, "switch") == 0 && eid && eid[0]) {
-        const char *cur = vmcore_get_state(vm, eid);
-        const char *nxt = NULL;
-        if (mc_strcmp(service, "turn_on") == 0) nxt = "on";
-        else if (mc_strcmp(service, "turn_off") == 0) nxt = "off";
-        else if (mc_strcmp(service, "toggle") == 0) nxt = (cur && mc_strcmp(cur, "on") == 0) ? "off" : "on";
-        if (nxt) {
-            VmCoreEntity *e = mc_upsert_entity(vm, eid);
-            if (e) {
-                char prev[VMCORE_STATE_MAX];
-                bool had = (e->state[0] != '\0');
-                mc_strcopy(prev, sizeof(prev), e->state);
-                if (!had || mc_strcmp(prev, nxt) != 0) {
-                    mc_strcopy(e->state, VMCORE_STATE_MAX, nxt);
-                    mc_enqueue_state_evt(vm, eid, had ? prev : NULL, e->state);
-                }
+                                     const char *arg, uint64_t now_ms) {
+    if (eid && eid[0]) {
+        bool is_toggle_domain =
+            (mc_strcmp(domain, "switch") == 0) ||
+            (mc_strcmp(domain, "light") == 0) ||
+            (mc_strcmp(domain, "fan") == 0) ||
+            (mc_strcmp(domain, "siren") == 0) ||
+            (mc_strcmp(domain, "input_boolean") == 0);
+        if (is_toggle_domain) {
+            const char *cur = vmcore_get_state(vm, eid);
+            const char *nxt = NULL;
+            if (mc_strcmp(service, "turn_on") == 0) nxt = "on";
+            else if (mc_strcmp(service, "turn_off") == 0) nxt = "off";
+            else if (mc_strcmp(service, "toggle") == 0) nxt = (cur && mc_strcmp(cur, "on") == 0) ? "off" : "on";
+            if (nxt) mc_write_entity_state(vm, eid, nxt);
+        } else if (mc_strcmp(domain, "cover") == 0 || mc_strcmp(domain, "valve") == 0) {
+            if (mc_strcmp(service, "open_cover") == 0 || mc_strcmp(service, "open_valve") == 0)
+                mc_write_entity_state(vm, eid, "open");
+            else if (mc_strcmp(service, "close_cover") == 0 || mc_strcmp(service, "close_valve") == 0)
+                mc_write_entity_state(vm, eid, "closed");
+            else if (mc_strcmp(service, "stop_cover") == 0 || mc_strcmp(service, "stop_valve") == 0)
+                mc_write_entity_state(vm, eid, "stopped");
+        } else if (mc_strcmp(domain, "lock") == 0) {
+            if (mc_strcmp(service, "lock") == 0) mc_write_entity_state(vm, eid, "locked");
+            else if (mc_strcmp(service, "unlock") == 0) mc_write_entity_state(vm, eid, "unlocked");
+        } else if (mc_strcmp(domain, "input_number") == 0) {
+            int32_t cur_m = 0;
+            const char *cur = vmcore_get_state(vm, eid);
+            if (cur) (void)mc_parse_milli(cur, &cur_m);
+            bool update = false;
+            int32_t next_m = cur_m;
+            if (mc_strcmp(service, "set_value") == 0 && arg && mc_parse_milli(arg, &next_m)) {
+                update = true;
+            } else if (mc_strcmp(service, "increment") == 0) {
+                next_m = cur_m + 1000;
+                update = true;
+            } else if (mc_strcmp(service, "decrement") == 0) {
+                next_m = cur_m - 1000;
+                update = true;
             }
-        }
-    } else if (mc_strcmp(domain, "automation") == 0 && eid && eid[0]) {
-        for (uint16_t i = 0; i < vm->n_autos; i++) {
-            const char *aeid = vmcore_str(vm, vm->autos[i].entity_id_str);
-            if (mc_strcmp(aeid, eid) != 0) continue;
-            if (mc_strcmp(service, "turn_off") == 0) {
-                vm->autos[i].enabled = 0;
-                VmCoreEntity *e = mc_upsert_entity(vm, aeid);
-                if (e) mc_strcopy(e->state, VMCORE_STATE_MAX, "off");
-            } else if (mc_strcmp(service, "turn_on") == 0) {
-                vm->autos[i].enabled = 1;
-                VmCoreEntity *e = mc_upsert_entity(vm, aeid);
-                if (e) mc_strcopy(e->state, VMCORE_STATE_MAX, "on");
-            } else if (mc_strcmp(service, "toggle") == 0) {
-                vm->autos[i].enabled = vm->autos[i].enabled ? 0 : 1;
-                VmCoreEntity *e = mc_upsert_entity(vm, aeid);
-                if (e) mc_strcopy(e->state, VMCORE_STATE_MAX, vm->autos[i].enabled ? "on" : "off");
+            if (update) {
+                char buf[VMCORE_STATE_MAX];
+                mc_format_milli_ex(next_m, buf, sizeof(buf), true);
+                mc_write_entity_state(vm, eid, buf);
+            }
+        } else if (mc_strcmp(domain, "input_select") == 0) {
+            if (mc_strcmp(service, "select_option") == 0 && arg) {
+                mc_write_entity_state(vm, eid, arg);
+            }
+        } else if (mc_strcmp(domain, "input_text") == 0) {
+            if (mc_strcmp(service, "set_value") == 0 && arg) {
+                mc_write_entity_state(vm, eid, arg);
+            }
+        } else if (mc_strcmp(domain, "automation") == 0) {
+            for (uint16_t i = 0; i < vm->n_autos; i++) {
+                const char *aeid = vmcore_str(vm, vm->autos[i].entity_id_str);
+                if (mc_strcmp(aeid, eid) != 0) continue;
+                if (mc_strcmp(service, "turn_off") == 0) {
+                    vm->autos[i].enabled = 0;
+                    VmCoreEntity *e = mc_upsert_entity(vm, aeid);
+                    if (e) mc_strcopy(e->state, VMCORE_STATE_MAX, "off");
+                } else if (mc_strcmp(service, "turn_on") == 0) {
+                    vm->autos[i].enabled = 1;
+                    VmCoreEntity *e = mc_upsert_entity(vm, aeid);
+                    if (e) mc_strcopy(e->state, VMCORE_STATE_MAX, "on");
+                } else if (mc_strcmp(service, "toggle") == 0) {
+                    vm->autos[i].enabled = vm->autos[i].enabled ? 0 : 1;
+                    VmCoreEntity *e = mc_upsert_entity(vm, aeid);
+                    if (e) mc_strcopy(e->state, VMCORE_STATE_MAX, vm->autos[i].enabled ? "on" : "off");
+                } else if (mc_strcmp(service, "trigger") == 0) {
+                    mc_start_auto_run(vm, i, NO_STR, now_ms);
+                }
             }
         }
     }
 
+    if (vm->hooks.on_service_call_arg) {
+        vm->hooks.on_service_call_arg(vm->user_ctx, domain, service, eid ? eid : "", arg ? arg : "");
+    }
     if (vm->hooks.on_service_call) {
         vm->hooks.on_service_call(vm->user_ctx, domain, service, eid ? eid : "");
     }
@@ -468,12 +560,13 @@ static void mc_finish_task(MargeCore *vm, VmCoreTask *t, uint64_t now_ms) {
     uint16_t aidx = t->auto_idx;
     t->active = 0;
     t->sleeping = 0;
+    t->waiting = 0;
     if (aidx < vm->n_autos) {
         VmCoreAuto *a = &vm->autos[aidx];
         if (a->current_runs > 0) a->current_runs--;
         if (a->mode == MODE_QUEUED && a->current_runs == 0 && a->queued_runs > 0) {
             a->queued_runs--;
-            mc_start_auto_run(vm, aidx, now_ms);
+            mc_start_auto_run(vm, aidx, a->queued_trig_id, now_ms);
         }
     }
 }
@@ -586,8 +679,49 @@ static void mc_run_task(MargeCore *vm, VmCoreTask *t, uint64_t now_ms) {
                 t->pc += 6;
                 mc_apply_builtin_service(vm, vmcore_str(vm, dom_s),
                                          vmcore_str(vm, svc_s),
-                                         vmcore_str(vm, eid_s), now_ms);
+                                         vmcore_str(vm, eid_s), NULL, now_ms);
                 break;
+            }
+            case OP_SVC_CALL_ARG: {
+                if (t->pc + 8 > vm->code_len) { mc_finish_task(vm, t, now_ms); return; }
+                uint16_t dom_s = mc_rd_u16(vm->code + t->pc);
+                uint16_t svc_s = mc_rd_u16(vm->code + t->pc + 2);
+                uint16_t eid_s = mc_rd_u16(vm->code + t->pc + 4);
+                uint16_t arg_s = mc_rd_u16(vm->code + t->pc + 6);
+                t->pc += 8;
+                mc_apply_builtin_service(vm, vmcore_str(vm, dom_s),
+                                         vmcore_str(vm, svc_s),
+                                         vmcore_str(vm, eid_s),
+                                         vmcore_str(vm, arg_s), now_ms);
+                break;
+            }
+            case OP_SVC_CALL_NUM: {
+                if (t->pc + 6 > vm->code_len) { mc_finish_task(vm, t, now_ms); return; }
+                uint16_t dom_s = mc_rd_u16(vm->code + t->pc);
+                uint16_t svc_s = mc_rd_u16(vm->code + t->pc + 2);
+                uint16_t eid_s = mc_rd_u16(vm->code + t->pc + 4);
+                t->pc += 6;
+                int32_t val = mc_pop(t);
+                char buf[VMCORE_STATE_MAX];
+                mc_format_milli(val, buf, sizeof(buf));
+                mc_apply_builtin_service(vm, vmcore_str(vm, dom_s),
+                                         vmcore_str(vm, svc_s),
+                                         vmcore_str(vm, eid_s), buf, now_ms);
+                break;
+            }
+            case OP_WAIT_STATE: {
+                if (t->pc + 9 > vm->code_len) { mc_finish_task(vm, t, now_ms); return; }
+                uint16_t eid_s = mc_rd_u16(vm->code + t->pc);
+                uint16_t to_s  = mc_rd_u16(vm->code + t->pc + 2);
+                uint32_t tmo   = mc_rd_u32(vm->code + t->pc + 4);
+                uint8_t  cont  = vm->code[t->pc + 8];
+                t->pc += 9;
+                t->waiting = 1;
+                t->wait_eid_str = eid_s;
+                t->wait_to_str = to_s;
+                t->wait_continue = cont ? 1 : 0;
+                t->wake_ms = (tmo > 0) ? (now_ms + (uint64_t)tmo) : 0;
+                return;
             }
             case OP_MQTT_PUB: {
                 if (t->pc + 6 > vm->code_len) { mc_finish_task(vm, t, now_ms); return; }
@@ -646,16 +780,7 @@ static void mc_run_task(MargeCore *vm, VmCoreTask *t, uint64_t now_ms) {
                 if (eid && eid[0]) {
                     char buf[VMCORE_STATE_MAX];
                     mc_format_milli(val, buf, sizeof(buf));
-                    VmCoreEntity *e = mc_upsert_entity(vm, eid);
-                    if (e) {
-                        char prev[VMCORE_STATE_MAX];
-                        bool had = (e->state[0] != '\0');
-                        mc_strcopy(prev, sizeof(prev), e->state);
-                        if (!had || mc_strcmp(prev, buf) != 0) {
-                            mc_strcopy(e->state, VMCORE_STATE_MAX, buf);
-                            mc_enqueue_state_evt(vm, eid, had ? prev : NULL, e->state);
-                        }
-                    }
+                    mc_write_entity_state(vm, eid, buf);
                 }
                 break;
             }
@@ -669,7 +794,7 @@ static void mc_run_task(MargeCore *vm, VmCoreTask *t, uint64_t now_ms) {
             }
         }
     }
-    if (t->active && !t->sleeping) mc_finish_task(vm, t, now_ms);
+    if (t->active && !t->sleeping && !t->waiting) mc_finish_task(vm, t, now_ms);
 }
 
 static void mc_cancel_auto_tasks(MargeCore *vm, uint16_t aidx) {
@@ -677,13 +802,14 @@ static void mc_cancel_auto_tasks(MargeCore *vm, uint16_t aidx) {
         if (vm->tasks[i].active && vm->tasks[i].auto_idx == aidx) {
             vm->tasks[i].active = 0;
             vm->tasks[i].sleeping = 0;
+            vm->tasks[i].waiting = 0;
         }
     }
     vm->autos[aidx].current_runs = 0;
     vm->autos[aidx].queued_runs = 0;
 }
 
-static void mc_start_auto_run(MargeCore *vm, uint16_t aidx, uint64_t now_ms) {
+static void mc_start_auto_run(MargeCore *vm, uint16_t aidx, uint16_t trig_id_str, uint64_t now_ms) {
     if (aidx >= vm->n_autos) return;
     VmCoreAuto *a = &vm->autos[aidx];
     if (!a->enabled) return;
@@ -693,7 +819,10 @@ static void mc_start_auto_run(MargeCore *vm, uint16_t aidx, uint64_t now_ms) {
         mc_cancel_auto_tasks(vm, aidx);
     }
     if (a->mode == MODE_QUEUED && a->current_runs >= 1) {
-        if (a->queued_runs < a->max_runs && a->queued_runs < 250) a->queued_runs++;
+        if (a->queued_runs < a->max_runs && a->queued_runs < 250) {
+            a->queued_runs++;
+            a->queued_trig_id = trig_id_str;
+        }
         return;
     }
     if (a->mode == MODE_PARALLEL && a->current_runs >= a->max_runs) return;
@@ -708,6 +837,7 @@ static void mc_start_auto_run(MargeCore *vm, uint16_t aidx, uint64_t now_ms) {
     slot->active = 1;
     slot->auto_idx = aidx;
     slot->pc = a->act_pc;
+    slot->trig_id_str = trig_id_str;
     a->current_runs++;
     vm->runs_started++;
 
@@ -759,16 +889,33 @@ static void mc_enqueue_state_evt(MargeCore *vm, const char *eid,
 static void mc_process_one_state_evt(MargeCore *vm, const VmCoreStateEvt *ev, uint64_t now_ms) {
     const char *old_s = ev->has_old ? ev->old_state : NULL;
     const char *new_s = ev->new_state;
+    bool state_changed = (!old_s || mc_strcmp(old_s, new_s) != 0);
+
+    /* 0. Wake any task suspended in OP_WAIT_STATE whose trigger matched */
+    if (state_changed) {
+        for (uint32_t i = 0; i < VMCORE_MAX_TASKS; i++) {
+            VmCoreTask *t = &vm->tasks[i];
+            if (!t->active || !t->waiting) continue;
+            if (mc_strcmp(vmcore_str(vm, t->wait_eid_str), ev->eid) != 0) continue;
+            if (t->wait_to_str != NO_STR &&
+                mc_strcmp(new_s, vmcore_str(vm, t->wait_to_str)) != 0) {
+                continue;
+            }
+            t->waiting = 0;
+            t->wake_ms = 0;
+            mc_run_task(vm, t, now_ms);
+        }
+    }
 
     for (uint16_t i = 0; i < vm->n_triggers; i++) {
         const VmCoreTrigger *tr = &vm->triggers[i];
         if (tr->auto_idx >= vm->n_autos) continue;
+        if (tr->kind != TRIG_STATE && tr->kind != TRIG_NUMERIC) continue;
         if (mc_strcmp(vmcore_str(vm, tr->target_str), ev->eid) != 0) continue;
 
         bool matched = false;
         if (tr->kind == TRIG_STATE) {
-            bool changed = (!old_s || mc_strcmp(old_s, new_s) != 0);
-            if (!changed) continue;
+            if (!state_changed) continue;
             bool to_ok = (tr->to_str == NO_STR) ||
                          (mc_strcmp(new_s, vmcore_str(vm, tr->to_str)) == 0);
             bool from_ok = (tr->from_str == NO_STR) ||
@@ -791,8 +938,8 @@ static void mc_process_one_state_evt(MargeCore *vm, const VmCoreStateEvt *ev, ui
 
         if (tr->hold_ms > 0) {
             mc_schedule_hold(vm, i, now_ms + (uint64_t)tr->hold_ms);
-        } else if (mc_eval_cond(vm, vm->autos[tr->auto_idx].cond_pc)) {
-            mc_start_auto_run(vm, tr->auto_idx, now_ms);
+        } else if (mc_eval_cond(vm, vm->autos[tr->auto_idx].cond_pc, tr->trig_id_str)) {
+            mc_start_auto_run(vm, tr->auto_idx, tr->trig_id_str, now_ms);
         }
     }
 }
@@ -846,6 +993,7 @@ static bool mc_verify_bytecode(const uint8_t *code, uint16_t code_len, uint16_t 
             case OP_SUB:
             case OP_MUL_FP:
             case OP_DIV_FP:
+            case OP_MOD_FP:
             case OP_MIN:
             case OP_MAX:
             case OP_CMP_GT:
@@ -853,6 +1001,12 @@ static bool mc_verify_bytecode(const uint8_t *code, uint16_t code_len, uint16_t 
             case OP_CMP_GE:
             case OP_CMP_LE:
             case OP_CMP_EQ:
+                break;
+            case OP_LOAD_VAR:
+            case OP_STORE_VAR:
+                if (pc + 1u > (uint32_t)code_len) return false;
+                if (code[pc] >= VMCORE_MAX_LOCALS) return false;
+                pc += 1u;
                 break;
             case OP_LIT_I32:
             case OP_DELAY_MS:
@@ -876,6 +1030,13 @@ static bool mc_verify_bytecode(const uint8_t *code, uint16_t code_len, uint16_t 
                 if (target >= code_len) return false;
                 break;
             }
+            case OP_TRIG_ID_EQ: {
+                if (pc + 2u > (uint32_t)code_len) return false;
+                uint16_t s1 = mc_rd_u16(code + pc);
+                if (s1 != NO_STR && s1 >= n_strings) return false;
+                pc += 2u;
+                break;
+            }
             case OP_STATE_EQ: {
                 if (pc + 4u > (uint32_t)code_len) return false;
                 uint16_t s1 = mc_rd_u16(code + pc);
@@ -892,7 +1053,8 @@ static bool mc_verify_bytecode(const uint8_t *code, uint16_t code_len, uint16_t 
                 break;
             }
             case OP_SVC_CALL:
-            case OP_SVC_CALL_ONE: {
+            case OP_SVC_CALL_ONE:
+            case OP_SVC_CALL_NUM: {
                 if (pc + 6u > (uint32_t)code_len) return false;
                 uint16_t dom = mc_rd_u16(code + pc);
                 uint16_t svc = mc_rd_u16(code + pc + 2);
@@ -900,6 +1062,27 @@ static bool mc_verify_bytecode(const uint8_t *code, uint16_t code_len, uint16_t 
                 if (dom >= n_strings || svc >= n_strings) return false;
                 if (eid != NO_STR && eid >= n_strings) return false;
                 pc += 6u;
+                break;
+            }
+            case OP_SVC_CALL_ARG: {
+                if (pc + 8u > (uint32_t)code_len) return false;
+                uint16_t dom = mc_rd_u16(code + pc);
+                uint16_t svc = mc_rd_u16(code + pc + 2);
+                uint16_t eid = mc_rd_u16(code + pc + 4);
+                uint16_t arg = mc_rd_u16(code + pc + 6);
+                if (dom >= n_strings || svc >= n_strings) return false;
+                if (eid != NO_STR && eid >= n_strings) return false;
+                if (arg != NO_STR && arg >= n_strings) return false;
+                pc += 8u;
+                break;
+            }
+            case OP_WAIT_STATE: {
+                if (pc + 9u > (uint32_t)code_len) return false;
+                uint16_t eid = mc_rd_u16(code + pc);
+                uint16_t to  = mc_rd_u16(code + pc + 2);
+                if (eid >= n_strings) return false;
+                if (to != NO_STR && to >= n_strings) return false;
+                pc += 9u;
                 break;
             }
             case OP_MQTT_PUB: {
@@ -940,6 +1123,8 @@ bool vmcore_validate_rom(const uint8_t *rom, uint32_t rom_len) {
     uint16_t n_triggers = mc_rd_u16(rom + 8);
     uint16_t code_len   = mc_rd_u16(rom + 10);
     uint32_t str_bytes  = mc_rd_u32(rom + 12);
+    uint32_t hdr_flags  = mc_rd_u32(rom + 16);
+    uint32_t trig_len   = (hdr_flags & MFB_FLAG_TRIG_ID) ? MFB_TRIG_LEN_EXT : MFB_TRIG_LEN;
 
     if (n_strings > VMCORE_MAX_STRINGS ||
         n_autos > VMCORE_MAX_AUTOS ||
@@ -968,10 +1153,16 @@ bool vmcore_validate_rom(const uint8_t *rom, uint32_t rom_len) {
     }
 
     for (uint16_t i = 0; i < n_triggers; i++) {
-        if (off + MFB_TRIG_LEN > rom_len) return false;
+        if (off + trig_len > rom_len) return false;
         uint16_t aidx = mc_rd_u16(rom + off + 0);
-        if (aidx >= n_autos) return false;
-        off += MFB_TRIG_LEN;
+        uint8_t  kind = rom[off + 2];
+        if (aidx >= n_autos || kind > TRIG_TIME_PATTERN) return false;
+        if (kind == TRIG_TIME && mc_rd_u32(rom + off + 10) >= 86400u) return false;
+        if (hdr_flags & MFB_FLAG_TRIG_ID) {
+            uint16_t tid = mc_rd_u16(rom + off + 30);
+            if (tid != NO_STR && tid >= n_strings) return false;
+        }
+        off += trig_len;
     }
 
     if (off + (uint32_t)code_len > rom_len) return false;
@@ -989,11 +1180,14 @@ bool vmcore_init(MargeCore *vm,
     mc_memzero(vm, sizeof(*vm));
     if (hooks) vm->hooks = *hooks;
     vm->user_ctx = user_ctx;
+    vm->last_wall_sec = 0xFFFFFFFFu;
 
     uint16_t n_strings  = mc_rd_u16(rom + 4);
     uint16_t n_autos    = mc_rd_u16(rom + 6);
     uint16_t n_triggers = mc_rd_u16(rom + 8);
     uint16_t code_len   = mc_rd_u16(rom + 10);
+    uint32_t hdr_flags  = mc_rd_u32(rom + 16);
+    uint32_t trig_len   = (hdr_flags & MFB_FLAG_TRIG_ID) ? MFB_TRIG_LEN_EXT : MFB_TRIG_LEN;
 
     uint32_t off = MFB_HEADER_LEN;
     for (uint16_t i = 0; i < n_strings; i++) {
@@ -1015,21 +1209,23 @@ bool vmcore_init(MargeCore *vm,
         a->cond_pc       = mc_rd_u16(rom + off + 10);
         a->act_pc        = mc_rd_u16(rom + off + 12);
         a->enabled       = (a->initial_state != 0) ? 1 : 0;
+        a->queued_trig_id = NO_STR;
         off += MFB_AUTO_LEN;
     }
 
     for (uint16_t i = 0; i < n_triggers; i++) {
         VmCoreTrigger *t = &vm->triggers[i];
-        t->auto_idx   = mc_rd_u16(rom + off + 0);
-        t->kind       = rom[off + 2];
-        t->flags      = rom[off + 3];
-        t->target_str = mc_rd_u16(rom + off + 4);
-        t->from_str   = mc_rd_u16(rom + off + 6);
-        t->to_str     = mc_rd_u16(rom + off + 8);
-        t->hold_ms    = mc_rd_u32(rom + off + 10);
-        t->above      = mc_rd_f64(rom + off + 14);
-        t->below      = mc_rd_f64(rom + off + 22);
-        off += MFB_TRIG_LEN;
+        t->auto_idx    = mc_rd_u16(rom + off + 0);
+        t->kind        = rom[off + 2];
+        t->flags       = rom[off + 3];
+        t->target_str  = mc_rd_u16(rom + off + 4);
+        t->from_str    = mc_rd_u16(rom + off + 6);
+        t->to_str      = mc_rd_u16(rom + off + 8);
+        t->hold_ms     = mc_rd_u32(rom + off + 10);
+        t->above       = mc_rd_f64(rom + off + 14);
+        t->below       = mc_rd_f64(rom + off + 22);
+        t->trig_id_str = (hdr_flags & MFB_FLAG_TRIG_ID) ? mc_rd_u16(rom + off + 30) : NO_STR;
+        off += trig_len;
     }
 
     vm->rom        = rom;
@@ -1210,8 +1406,8 @@ void vmcore_fire_event(MargeCore *vm, const char *event_type, uint64_t now_ms) {
         if (tr->kind != TRIG_EVENT || tr->auto_idx >= vm->n_autos) continue;
         if (!vm->autos[tr->auto_idx].enabled) continue;
         if (mc_strcmp(vmcore_str(vm, tr->target_str), event_type) != 0) continue;
-        if (mc_eval_cond(vm, vm->autos[tr->auto_idx].cond_pc)) {
-            mc_start_auto_run(vm, tr->auto_idx, now_ms);
+        if (mc_eval_cond(vm, vm->autos[tr->auto_idx].cond_pc, tr->trig_id_str)) {
+            mc_start_auto_run(vm, tr->auto_idx, tr->trig_id_str, now_ms);
         }
     }
     mc_drain_events(vm, now_ms);
@@ -1225,19 +1421,70 @@ void vmcore_tick(MargeCore *vm, uint64_t now_ms) {
             uint16_t tidx = vm->holds[i].trig_idx;
             vm->holds[i].active = 0;
             if (tidx < vm->n_triggers) {
-                uint16_t aidx = vm->triggers[tidx].auto_idx;
+                const VmCoreTrigger *tr = &vm->triggers[tidx];
+                uint16_t aidx = tr->auto_idx;
                 if (aidx < vm->n_autos && vm->autos[aidx].enabled &&
-                    mc_eval_cond(vm, vm->autos[aidx].cond_pc)) {
-                    mc_start_auto_run(vm, aidx, now_ms);
+                    mc_eval_cond(vm, vm->autos[aidx].cond_pc, tr->trig_id_str)) {
+                    mc_start_auto_run(vm, aidx, tr->trig_id_str, now_ms);
                 }
             }
         }
     }
-    /* 2. Resume sleeping OP_DELAY_MS tasks */
+    /* 2. Resume sleeping OP_DELAY_MS tasks & handle OP_WAIT_STATE timeouts */
     for (uint32_t i = 0; i < VMCORE_MAX_TASKS; i++) {
-        if (vm->tasks[i].active && vm->tasks[i].sleeping && now_ms >= vm->tasks[i].wake_ms) {
-            vm->tasks[i].sleeping = 0;
-            mc_run_task(vm, &vm->tasks[i], now_ms);
+        VmCoreTask *t = &vm->tasks[i];
+        if (!t->active) continue;
+        if (t->sleeping && now_ms >= t->wake_ms) {
+            t->sleeping = 0;
+            mc_run_task(vm, t, now_ms);
+        } else if (t->waiting && t->wake_ms > 0 && now_ms >= t->wake_ms) {
+            t->waiting = 0;
+            t->wake_ms = 0;
+            if (t->wait_continue) {
+                mc_run_task(vm, t, now_ms);
+            } else {
+                mc_finish_task(vm, t, now_ms);
+            }
+        }
+    }
+    mc_drain_events(vm, now_ms);
+}
+
+static bool mc_pat_field_matches(uint8_t enc, uint8_t val) {
+    if (enc == 0xFFu) return true;
+    if (enc & 0x80u) {
+        uint8_t step = (uint8_t)(enc & 0x7Fu);
+        return (step > 0) && ((val % step) == 0);
+    }
+    return val == enc;
+}
+
+void vmcore_tick_wall(MargeCore *vm, uint64_t now_ms,
+                      uint8_t hh, uint8_t mm, uint8_t ss, uint8_t weekday_idx) {
+    if (!vm || hh > 23u || mm > 59u || ss > 59u || weekday_idx > 6u) return;
+    uint32_t sec_of_day = (uint32_t)hh * 3600u + (uint32_t)mm * 60u + (uint32_t)ss;
+    uint32_t wall_key = ((uint32_t)weekday_idx << 17) | sec_of_day;
+    if (wall_key == vm->last_wall_sec) return;
+    vm->last_wall_sec = wall_key;
+
+    uint8_t day_bit = (uint8_t)(1u << weekday_idx);
+    for (uint16_t i = 0; i < vm->n_triggers; i++) {
+        const VmCoreTrigger *tr = &vm->triggers[i];
+        if (tr->auto_idx >= vm->n_autos) continue;
+        if (!vm->autos[tr->auto_idx].enabled) continue;
+        bool matched = false;
+        if (tr->kind == TRIG_TIME) {
+            matched = (tr->hold_ms == sec_of_day) && ((tr->flags & day_bit) != 0);
+        } else if (tr->kind == TRIG_TIME_PATTERN) {
+            uint8_t h_pat = (uint8_t)(tr->hold_ms & 0xFFu);
+            uint8_t m_pat = (uint8_t)((tr->hold_ms >> 8) & 0xFFu);
+            uint8_t s_pat = (uint8_t)((tr->hold_ms >> 16) & 0xFFu);
+            matched = mc_pat_field_matches(h_pat, hh) &&
+                      mc_pat_field_matches(m_pat, mm) &&
+                      mc_pat_field_matches(s_pat, ss);
+        }
+        if (matched && mc_eval_cond(vm, vm->autos[tr->auto_idx].cond_pc, tr->trig_id_str)) {
+            mc_start_auto_run(vm, tr->auto_idx, tr->trig_id_str, now_ms);
         }
     }
     mc_drain_events(vm, now_ms);
@@ -1254,7 +1501,8 @@ uint32_t vmcore_next_wake_ms(const MargeCore *vm, uint64_t now_ms) {
         }
     }
     for (uint32_t i = 0; i < VMCORE_MAX_TASKS; i++) {
-        if (vm->tasks[i].active && vm->tasks[i].sleeping) {
+        if (vm->tasks[i].active &&
+            (vm->tasks[i].sleeping || (vm->tasks[i].waiting && vm->tasks[i].wake_ms > 0))) {
             if (vm->tasks[i].wake_ms <= now_ms) return 0;
             uint64_t d = vm->tasks[i].wake_ms - now_ms;
             if (d < best) best = (uint32_t)d;

@@ -9,6 +9,7 @@ description = "WebAssembly compiler (marge-core -> MFB1 Forth ROM) and MFB1 toke
 crate-type = ["cdylib"]
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 marge-core = { path = "../../crates/marge-core" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 

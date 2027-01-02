@@ -935,6 +935,8 @@ static bool load_mfb_image(const char *path) {
     g_vm.n_triggers      = rd_u16(g_vm.rom + 8);
     g_vm.code_len        = rd_u16(g_vm.rom + 10);
     g_vm.str_pool_bytes  = rd_u32(g_vm.rom + 12);
+    uint32_t hdr_flags   = rd_u32(g_vm.rom + 16);
+    size_t trig_len      = (hdr_flags & MFB_FLAG_TRIG_ID) ? MFB_TRIG_LEN_EXT : MFB_TRIG_LEN;
 
     if (g_vm.n_strings > VM_MAX_STRINGS || g_vm.n_autos > VM_MAX_AUTOS ||
         g_vm.n_triggers > VM_MAX_TRIGGERS) {
@@ -978,19 +980,20 @@ static bool load_mfb_image(const char *path) {
         off += MFB_AUTO_LEN;
     }
     for (uint16_t i = 0; i < g_vm.n_triggers; i++) {
-        if (off + MFB_TRIG_LEN > n) return false;
+        if (off + trig_len > n) return false;
         ForthTrigger *t = &g_vm.triggers[i];
-        t->auto_idx   = rd_u16(g_vm.rom + off + 0);
-        t->kind       = g_vm.rom[off + 2];
-        t->flags      = g_vm.rom[off + 3];
-        t->target_str = rd_u16(g_vm.rom + off + 4);
-        t->from_str   = rd_u16(g_vm.rom + off + 6);
-        t->to_str     = rd_u16(g_vm.rom + off + 8);
-        t->hold_ms    = rd_u32(g_vm.rom + off + 10);
-        t->above      = rd_f64(g_vm.rom + off + 14);
-        t->below      = rd_f64(g_vm.rom + off + 22);
+        t->auto_idx    = rd_u16(g_vm.rom + off + 0);
+        t->kind        = g_vm.rom[off + 2];
+        t->flags       = g_vm.rom[off + 3];
+        t->target_str  = rd_u16(g_vm.rom + off + 4);
+        t->from_str    = rd_u16(g_vm.rom + off + 6);
+        t->to_str      = rd_u16(g_vm.rom + off + 8);
+        t->hold_ms     = rd_u32(g_vm.rom + off + 10);
+        t->above       = rd_f64(g_vm.rom + off + 14);
+        t->below       = rd_f64(g_vm.rom + off + 22);
+        t->trig_id_str = (hdr_flags & MFB_FLAG_TRIG_ID) ? rd_u16(g_vm.rom + off + 30) : NO_STR;
         if (t->auto_idx >= g_vm.n_autos) return false;
-        off += MFB_TRIG_LEN;
+        off += trig_len;
     }
     if (off + g_vm.code_len > n) return false;
     g_vm.code = g_vm.rom + off;
@@ -1048,13 +1051,13 @@ static bool parse_milli_i32(const char *s, int32_t *out) {
     return true;
 }
 
-static void format_milli_i32(int32_t milli, char *out, size_t cap) {
+static void format_milli_i32_ex(int32_t milli, char *out, size_t cap, bool force_dot_zero) {
     if (cap == 0) return;
     int64_t mag = milli < 0 ? -(int64_t)milli : (int64_t)milli;
     uint32_t whole = (uint32_t)(mag / 1000);
     uint32_t frac = (uint32_t)(mag % 1000);
     if (frac == 0) {
-        snprintf(out, cap, "%s%u", milli < 0 ? "-" : "", whole);
+        snprintf(out, cap, "%s%u%s", milli < 0 ? "-" : "", whole, force_dot_zero ? ".0" : "");
     } else {
         char f[4];
         snprintf(f, sizeof(f), "%03u", frac);
@@ -1063,6 +1066,10 @@ static void format_milli_i32(int32_t milli, char *out, size_t cap) {
         f[flen] = '\0';
         snprintf(out, cap, "%s%u.%s", milli < 0 ? "-" : "", whole, f);
     }
+}
+
+static void format_milli_i32(int32_t milli, char *out, size_t cap) {
+    format_milli_i32_ex(milli, out, cap, false);
 }
 
 static int vm_exec_math_op(ForthTask *t, uint8_t op) {
@@ -1088,6 +1095,12 @@ static int vm_exec_math_op(ForthTask *t, uint8_t op) {
             int64_t b = (int64_t)vm_pop(t), a = (int64_t)vm_pop(t);
             if (b == 0) return -1;
             vm_push(t, (int32_t)((a * 1000) / b));
+            return 1;
+        }
+        case OP_MOD_FP: {
+            int64_t b = (int64_t)vm_pop(t), a = (int64_t)vm_pop(t);
+            if (b == 0) return -1;
+            vm_push(t, (int32_t)(a % b));
             return 1;
         }
         case OP_MIN: {
@@ -1136,17 +1149,44 @@ static int vm_exec_math_op(ForthTask *t, uint8_t op) {
             vm_push(t, val);
             return 1;
         }
+        case OP_LOAD_VAR: {
+            if (t->pc + 1 > g_vm.code_len) return -1;
+            uint8_t slot = g_vm.code[t->pc++];
+            if (slot >= VM_MAX_LOCALS) return -1;
+            vm_push(t, t->locals[slot]);
+            return 1;
+        }
+        case OP_STORE_VAR: {
+            if (t->pc + 1 > g_vm.code_len) return -1;
+            uint8_t slot = g_vm.code[t->pc++];
+            if (slot >= VM_MAX_LOCALS) return -1;
+            t->locals[slot] = vm_pop(t);
+            return 1;
+        }
+        case OP_TRIG_ID_EQ: {
+            if (t->pc + 2 > g_vm.code_len) return -1;
+            uint16_t exp_s = rd_u16(g_vm.code + t->pc);
+            t->pc += 2;
+            bool eq = false;
+            if (t->trig_id_str != NO_STR && exp_s != NO_STR) {
+                eq = (t->trig_id_str == exp_s) ||
+                     (strcmp(vm_str(t->trig_id_str), vm_str(exp_s)) == 0);
+            }
+            vm_push(t, eq ? 1 : 0);
+            return 1;
+        }
         default:
             return 0;
     }
 }
 
 /* Evaluate a Forth condition word at cond_pc synchronously. Returns true if TOS != 0. */
-static bool vm_eval_cond(uint16_t pc) {
+static bool vm_eval_cond(uint16_t pc, uint16_t trig_id_str) {
     if (pc == NO_PC || pc >= g_vm.code_len) return true;
     ForthTask tmp;
     memset(&tmp, 0, sizeof(tmp));
     tmp.pc = pc;
+    tmp.trig_id_str = trig_id_str;
 
     int guard = 4096;
     while (guard-- > 0 && tmp.pc < g_vm.code_len) {
@@ -1247,7 +1287,8 @@ static bool vm_eval_cond(uint16_t pc) {
     return false;
 }
 
-static void vm_start_auto_run(uint16_t aidx, const char *parent_ctx,
+static void vm_start_auto_run(uint16_t aidx, uint16_t trig_id_str,
+                              const char *parent_ctx,
                               const char *user_ctx, const char *source);
 
 static void vm_finish_task(ForthTask *t) {
@@ -1259,6 +1300,7 @@ static void vm_finish_task(ForthTask *t) {
     strcpy(run_user, t->run_user_id);
     t->active = false;
     t->sleeping = false;
+    t->waiting = false;
     if (aidx < g_vm.n_autos) {
         ForthAuto *a = &g_vm.autos[aidx];
         if (a->current_runs > 0) a->current_runs--;
@@ -1269,18 +1311,45 @@ static void vm_finish_task(ForthTask *t) {
         }
         if (a->mode == MODE_QUEUED && a->queued_runs > 0 && a->current_runs == 0) {
             char next_parent[CTX_ID_MAX];
+            uint16_t next_tid = a->queued_trig_id[0];
             snprintf(next_parent, sizeof(next_parent), "%s", a->queued_parent[0]);
-            for (uint16_t q = 1; q < a->queued_runs; q++)
+            for (uint16_t q = 1; q < a->queued_runs; q++) {
                 memcpy(a->queued_parent[q - 1], a->queued_parent[q], CTX_ID_MAX);
+                a->queued_trig_id[q - 1] = a->queued_trig_id[q];
+            }
             a->queued_runs--;
-            vm_start_auto_run(aidx, next_parent, "", "queued");
+            vm_start_auto_run(aidx, next_tid, next_parent, "", "queued");
         }
     }
 }
 
+static void vm_call_service_with_arg(ForthTask *t, const char *dom, const char *svc,
+                                     const char *eid, const char *arg) {
+    char body[512];
+    StrBuf bsb;
+    sb_init_fixed(&bsb, body, sizeof(body));
+    sb_append_char(&bsb, '{');
+    bool need_comma = false;
+    if (eid && eid[0]) {
+        sb_append(&bsb, "\"entity_id\":");
+        sb_json_str(&bsb, eid);
+        need_comma = true;
+    }
+    if (arg) {
+        const char *key = (strcmp(dom, "input_select") == 0) ? "option" : "value";
+        if (need_comma) sb_append_char(&bsb, ',');
+        sb_json_str(&bsb, key);
+        sb_append_char(&bsb, ':');
+        sb_json_str(&bsb, arg);
+    }
+    sb_append_char(&bsb, '}');
+    call_service(dom, svc, body, t->run_ctx_id,
+                 t->run_parent_id, t->run_user_id, NULL, NULL, 0);
+}
+
 static void vm_run_task(ForthTask *t) {
     int guard = 8192;
-    while (t->active && !t->sleeping && guard-- > 0 && t->pc < g_vm.code_len) {
+    while (t->active && !t->sleeping && !t->waiting && guard-- > 0 && t->pc < g_vm.code_len) {
         uint8_t op = g_vm.code[t->pc++];
         g_vm.ops_executed++;
         switch (op) {
@@ -1405,6 +1474,45 @@ static void vm_run_task(ForthTask *t) {
                              t->run_parent_id, t->run_user_id, NULL, NULL, 0);
                 break;
             }
+            case OP_SVC_CALL_ARG: {
+                if (t->pc + 8 > g_vm.code_len) { vm_finish_task(t); return; }
+                uint16_t ds = rd_u16(g_vm.code + t->pc);
+                uint16_t ss = rd_u16(g_vm.code + t->pc + 2);
+                uint16_t es = rd_u16(g_vm.code + t->pc + 4);
+                uint16_t as = rd_u16(g_vm.code + t->pc + 6);
+                t->pc += 8;
+                vm_call_service_with_arg(t, vm_str(ds), vm_str(ss),
+                                         es == NO_STR ? "" : vm_str(es), vm_str(as));
+                break;
+            }
+            case OP_SVC_CALL_NUM: {
+                if (t->pc + 6 > g_vm.code_len) { vm_finish_task(t); return; }
+                uint16_t ds = rd_u16(g_vm.code + t->pc);
+                uint16_t ss = rd_u16(g_vm.code + t->pc + 2);
+                uint16_t es = rd_u16(g_vm.code + t->pc + 4);
+                t->pc += 6;
+                int32_t val = vm_pop(t);
+                char nbuf[64];
+                format_milli_i32(val, nbuf, sizeof(nbuf));
+                vm_call_service_with_arg(t, vm_str(ds), vm_str(ss),
+                                         es == NO_STR ? "" : vm_str(es), nbuf);
+                break;
+            }
+            case OP_WAIT_STATE: {
+                if (t->pc + 9 > g_vm.code_len) { vm_finish_task(t); return; }
+                uint16_t es  = rd_u16(g_vm.code + t->pc);
+                uint16_t ts  = rd_u16(g_vm.code + t->pc + 2);
+                uint32_t tmo = rd_u32(g_vm.code + t->pc + 4);
+                bool cont    = g_vm.code[t->pc + 8] != 0;
+                t->pc += 9;
+                t->waiting = true;
+                t->had_delay = true;
+                t->wait_eid_str = es;
+                t->wait_to_str = ts;
+                t->wait_continue = cont;
+                t->wake_ns = (tmo > 0) ? (now_ns() + (uint64_t)tmo * 1000000ULL) : 0;
+                return;
+            }
             case OP_MQTT_PUB: {
                 if (t->pc + 6 > g_vm.code_len) { vm_finish_task(t); return; }
                 uint16_t ts_idx = rd_u16(g_vm.code + t->pc);
@@ -1474,7 +1582,7 @@ static void vm_run_task(ForthTask *t) {
             }
         }
     }
-    if (t->active && !t->sleeping) vm_finish_task(t);
+    if (t->active && !t->sleeping && !t->waiting) vm_finish_task(t);
 }
 
 typedef struct {
@@ -1515,13 +1623,15 @@ static void vm_cancel_auto_tasks(uint16_t aidx) {
         if (g_vm.tasks[i].active && g_vm.tasks[i].auto_idx == aidx) {
             g_vm.tasks[i].active = false;
             g_vm.tasks[i].sleeping = false;
+            g_vm.tasks[i].waiting = false;
         }
     }
     g_vm.autos[aidx].current_runs = 0;
     g_vm.autos[aidx].queued_runs = 0;
 }
 
-static void vm_start_auto_run(uint16_t aidx, const char *parent_ctx,
+static void vm_start_auto_run(uint16_t aidx, uint16_t trig_id_str,
+                              const char *parent_ctx,
                               const char *user_ctx, const char *source) {
     if (aidx >= g_vm.n_autos) return;
     ForthAuto *a = &g_vm.autos[aidx];
@@ -1532,6 +1642,7 @@ static void vm_start_auto_run(uint16_t aidx, const char *parent_ctx,
     }
     if (a->mode == MODE_QUEUED && a->current_runs >= 1) {
         if (a->queued_runs < a->max_runs && a->queued_runs < VM_MAX_QUEUED) {
+            a->queued_trig_id[a->queued_runs] = trig_id_str;
             snprintf(a->queued_parent[a->queued_runs++], CTX_ID_MAX, "%s",
                      parent_ctx ? parent_ctx : "");
         }
@@ -1549,6 +1660,7 @@ static void vm_start_auto_run(uint16_t aidx, const char *parent_ctx,
     slot->active = true;
     slot->auto_idx = aidx;
     slot->pc = a->act_pc;
+    slot->trig_id_str = trig_id_str;
     gen_ctx_id(slot->run_ctx_id);
     snprintf(slot->run_parent_id, CTX_ID_MAX, "%s", parent_ctx ? parent_ctx : "");
     snprintf(slot->run_user_id, CTX_ID_MAX, "%s", user_ctx ? user_ctx : "");
@@ -1585,7 +1697,7 @@ static void vm_start_auto_run(uint16_t aidx, const char *parent_ctx,
     /* Update automation entity (current=1, last_triggered=ts) */
     sync_auto_entity(aidx, slot->run_ctx_id, slot->run_parent_id, slot->run_user_id);
 
-    /* Execute Forth bytecode synchronously until OP_EXIT or OP_DELAY_MS */
+    /* Execute Forth bytecode synchronously until OP_EXIT, OP_DELAY_MS, or OP_WAIT_STATE */
     vm_run_task(slot);
 }
 
@@ -1597,22 +1709,32 @@ static void vm_tick_timers(void) {
             ForthHold h = g_vm_holds[i];
             g_vm_holds[i].active = false;
             if (h.trig_idx < g_vm.n_triggers) {
-                uint16_t aidx = g_vm.triggers[h.trig_idx].auto_idx;
+                ForthTrigger *tr = &g_vm.triggers[h.trig_idx];
+                uint16_t aidx = tr->auto_idx;
                 if (aidx < g_vm.n_autos && g_vm.autos[aidx].enabled &&
-                    vm_eval_cond(g_vm.autos[aidx].cond_pc)) {
+                    vm_eval_cond(g_vm.autos[aidx].cond_pc, tr->trig_id_str)) {
                     char src[128];
                     snprintf(src, sizeof(src), "state of %s", h.eid);
-                    vm_start_auto_run(aidx, h.ctx_id, "", src);
+                    vm_start_auto_run(aidx, tr->trig_id_str, h.ctx_id, "", src);
                 }
             }
         }
     }
-    /* Resume sleeping OP_DELAY_MS tasks */
+    /* Resume sleeping OP_DELAY_MS tasks & handle OP_WAIT_STATE timeouts */
     for (size_t i = 0; i < VM_MAX_TASKS; i++) {
-        if (g_vm.tasks[i].active && g_vm.tasks[i].sleeping &&
-            tnow >= g_vm.tasks[i].wake_ns) {
-            g_vm.tasks[i].sleeping = false;
-            vm_run_task(&g_vm.tasks[i]);
+        ForthTask *t = &g_vm.tasks[i];
+        if (!t->active) continue;
+        if (t->sleeping && tnow >= t->wake_ns) {
+            t->sleeping = false;
+            vm_run_task(t);
+        } else if (t->waiting && t->wake_ns > 0 && tnow >= t->wake_ns) {
+            t->waiting = false;
+            t->wake_ns = 0;
+            if (t->wait_continue) {
+                vm_run_task(t);
+            } else {
+                vm_finish_task(t);
+            }
         }
     }
 }
@@ -1628,7 +1750,8 @@ static int vm_next_timeout_ms(void) {
         }
     }
     for (size_t i = 0; i < VM_MAX_TASKS; i++) {
-        if (g_vm.tasks[i].active && g_vm.tasks[i].sleeping) {
+        if (g_vm.tasks[i].active &&
+            (g_vm.tasks[i].sleeping || (g_vm.tasks[i].waiting && g_vm.tasks[i].wake_ns > 0))) {
             if (g_vm.tasks[i].wake_ns <= tnow) return 0;
             uint64_t diff_ms = (g_vm.tasks[i].wake_ns - tnow) / 1000000ULL;
             if (diff_ms < (uint64_t)best) best = (int)diff_ms;
@@ -1658,15 +1781,30 @@ static void vm_dispatch_one_state_evt(const PendingStateEvt *ev) {
     const char *old_state = ev->has_old ? ev->old_state : NULL;
     const char *new_state = ev->new_state;
     const char *ctx_id = ev->ctx_id;
+    bool state_changed = (!old_state || strcmp(old_state, new_state) != 0);
+
+    /* 0. Wake tasks suspended in OP_WAIT_STATE */
+    if (state_changed) {
+        for (size_t i = 0; i < VM_MAX_TASKS; i++) {
+            ForthTask *t = &g_vm.tasks[i];
+            if (!t->active || !t->waiting) continue;
+            if (strcmp(vm_str(t->wait_eid_str), eid) != 0) continue;
+            if (t->wait_to_str != NO_STR && strcmp(new_state, vm_str(t->wait_to_str)) != 0)
+                continue;
+            t->waiting = false;
+            t->wake_ns = 0;
+            vm_run_task(t);
+        }
+    }
 
     for (uint16_t i = 0; i < g_vm.n_triggers; i++) {
         ForthTrigger *tr = &g_vm.triggers[i];
         if (tr->auto_idx >= g_vm.n_autos) continue;
+        if (tr->kind != TRIG_STATE && tr->kind != TRIG_NUMERIC) continue;
         if (strcmp(vm_str(tr->target_str), eid) != 0) continue;
 
         bool matched = false;
         if (tr->kind == TRIG_STATE) {
-            bool state_changed = (!old_state || strcmp(old_state, new_state) != 0);
             if (!state_changed) continue;
             bool from_ok = (tr->from_str == NO_STR) ||
                            (old_state && strcmp(old_state, vm_str(tr->from_str)) == 0);
@@ -1698,10 +1836,10 @@ static void vm_dispatch_one_state_evt(const PendingStateEvt *ev) {
 
         if (tr->hold_ms > 0) {
             vm_schedule_hold(i, now_ns() + (uint64_t)tr->hold_ms * 1000000ULL, ctx_id, eid);
-        } else if (vm_eval_cond(a->cond_pc)) {
+        } else if (vm_eval_cond(a->cond_pc, tr->trig_id_str)) {
             char src[128];
             snprintf(src, sizeof(src), "state of %s", eid);
-            vm_start_auto_run(tr->auto_idx, ctx_id, "", src);
+            vm_start_auto_run(tr->auto_idx, tr->trig_id_str, ctx_id, "", src);
         }
     }
 }
@@ -1745,10 +1883,10 @@ static void vm_on_event(const char *event_type, const char *ctx_id) {
         if (!a->enabled) continue;
         if (strcmp(vm_str(tr->target_str), event_type) != 0) continue;
 
-        if (vm_eval_cond(a->cond_pc)) {
+        if (vm_eval_cond(a->cond_pc, tr->trig_id_str)) {
             char src[128];
             snprintf(src, sizeof(src), "event '%.100s'", event_type);
-            vm_start_auto_run(tr->auto_idx, ctx_id, "", src);
+            vm_start_auto_run(tr->auto_idx, tr->trig_id_str, ctx_id, "", src);
         }
     }
 }
@@ -2220,6 +2358,111 @@ static int call_service(const char *domain, const char *service,
         return 200;
     }
 
+    if (strcmp(domain, "input_boolean") == 0 ||
+        strcmp(domain, "light") == 0 ||
+        strcmp(domain, "fan") == 0 ||
+        strcmp(domain, "siren") == 0 ||
+        strcmp(domain, "cover") == 0 ||
+        strcmp(domain, "valve") == 0 ||
+        strcmp(domain, "lock") == 0) {
+        emit_call_service_event(domain, service, body, svc_ctx, parent_ctx, user_ctx);
+        char eids[16][EID_MAX];
+        int ne = extract_entity_ids(body, eids, 16);
+        for (int i = 0; i < ne; i++) {
+            Entity *cur = find_entity(eids[i]);
+            const char *nxt = NULL;
+            if (strcmp(service, "turn_on") == 0) nxt = "on";
+            else if (strcmp(service, "turn_off") == 0) nxt = "off";
+            else if (strcmp(service, "toggle") == 0)
+                nxt = (cur && strcmp(cur->state, "on") == 0) ? "off" : "on";
+            else if (strcmp(service, "open_cover") == 0 || strcmp(service, "open_valve") == 0)
+                nxt = "open";
+            else if (strcmp(service, "close_cover") == 0 || strcmp(service, "close_valve") == 0)
+                nxt = "closed";
+            else if (strcmp(service, "stop_cover") == 0 || strcmp(service, "stop_valve") == 0)
+                nxt = "stopped";
+            else if (strcmp(service, "lock") == 0) nxt = "locked";
+            else if (strcmp(service, "unlock") == 0) nxt = "unlocked";
+            if (!nxt) continue;
+            bool changed = false;
+            Entity *ent = NULL;
+            set_state_internal(eids[i], nxt, NULL, false, svc_ctx,
+                               parent_ctx ? parent_ctx : "",
+                               user_ctx ? user_ctx : "", &changed, &ent);
+            if (changed && ent && changed_arr_out) {
+                if (!first_changed) sb_append_char(changed_arr_out, ',');
+                serialize_entity(ent, changed_arr_out);
+                first_changed = false;
+            }
+        }
+        if (changed_arr_out) sb_append_char(changed_arr_out, ']');
+        return 200;
+    }
+
+    if (strcmp(domain, "input_number") == 0) {
+        emit_call_service_event(domain, service, body, svc_ctx, parent_ctx, user_ctx);
+        char eids[16][EID_MAX];
+        int ne = extract_entity_ids(body, eids, 16);
+        char vstr[64] = "";
+        const char *vv = j_obj_get(body, "value");
+        if (vv) j_scalar_to_str(j_ws(vv), vstr, sizeof(vstr), false);
+        for (int i = 0; i < ne; i++) {
+            Entity *cur = find_entity(eids[i]);
+            int32_t cur_m = 0;
+            if (cur) (void)parse_milli_i32(cur->state, &cur_m);
+            int32_t next_m = cur_m;
+            bool ok = false;
+            if (strcmp(service, "set_value") == 0 && parse_milli_i32(vstr, &next_m)) {
+                ok = true;
+            } else if (strcmp(service, "increment") == 0) {
+                next_m = cur_m + 1000;
+                ok = true;
+            } else if (strcmp(service, "decrement") == 0) {
+                next_m = cur_m - 1000;
+                ok = true;
+            }
+            if (!ok) continue;
+            char nbuf[64];
+            format_milli_i32_ex(next_m, nbuf, sizeof(nbuf), true);
+            bool changed = false;
+            Entity *ent = NULL;
+            set_state_internal(eids[i], nbuf, NULL, false, svc_ctx,
+                               parent_ctx ? parent_ctx : "",
+                               user_ctx ? user_ctx : "", &changed, &ent);
+            if (changed && ent && changed_arr_out) {
+                if (!first_changed) sb_append_char(changed_arr_out, ',');
+                serialize_entity(ent, changed_arr_out);
+                first_changed = false;
+            }
+        }
+        if (changed_arr_out) sb_append_char(changed_arr_out, ']');
+        return 200;
+    }
+
+    if (strcmp(domain, "input_select") == 0 || strcmp(domain, "input_text") == 0) {
+        emit_call_service_event(domain, service, body, svc_ctx, parent_ctx, user_ctx);
+        char eids[16][EID_MAX];
+        int ne = extract_entity_ids(body, eids, 16);
+        const char *key = (strcmp(domain, "input_select") == 0) ? "option" : "value";
+        char vstr[STATE_MAX] = "";
+        const char *vv = j_obj_get(body, key);
+        if (vv) j_scalar_to_str(j_ws(vv), vstr, sizeof(vstr), false);
+        for (int i = 0; i < ne; i++) {
+            bool changed = false;
+            Entity *ent = NULL;
+            set_state_internal(eids[i], vstr, NULL, false, svc_ctx,
+                               parent_ctx ? parent_ctx : "",
+                               user_ctx ? user_ctx : "", &changed, &ent);
+            if (changed && ent && changed_arr_out) {
+                if (!first_changed) sb_append_char(changed_arr_out, ',');
+                serialize_entity(ent, changed_arr_out);
+                first_changed = false;
+            }
+        }
+        if (changed_arr_out) sb_append_char(changed_arr_out, ']');
+        return 200;
+    }
+
     if (strcmp(domain, "automation") == 0) {
         emit_call_service_event(domain, service, body, svc_ctx, parent_ctx, user_ctx);
         char eids[16][EID_MAX];
@@ -2277,8 +2520,8 @@ static int call_service(const char *domain, const char *service,
                         first_changed = false;
                     }
                 } else if (strcmp(service, "trigger") == 0) {
-                    if (skip_cond || vm_eval_cond(a->cond_pc)) {
-                        vm_start_auto_run(aidx, svc_ctx, "", "");
+                    if (skip_cond || vm_eval_cond(a->cond_pc, NO_STR)) {
+                        vm_start_auto_run(aidx, NO_STR, svc_ctx, "", "");
                     }
                 }
             }

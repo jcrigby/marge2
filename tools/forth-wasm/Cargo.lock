@@ -166,6 +166,7 @@ dependencies = [
 name = "marge-forth-wasm"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "marge-core",
  "serde_json",
 ]

@@ -1,0 +1,170 @@
+- id: hub_mode_router
+  alias: Hub Mode Router
+  mode: single
+  triggers:
+    - trigger: state
+      id: movie_btn
+      entity_id: sensor.hub_cmd
+      to: "movie"
+    - trigger: state
+      id: clear_btn
+      entity_id: sensor.hub_cmd
+      to: "clear"
+    - trigger: state
+      id: calc_btn
+      entity_id: sensor.hub_cmd
+      to: "calc"
+    - trigger: state
+      id: unknown_btn
+      entity_id: sensor.hub_cmd
+      to: "mystery"
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: movie_btn
+          sequence:
+            - action: scene.turn_on
+              target:
+                entity_id: scene.movie_night
+        - conditions:
+            - condition: trigger
+              id: clear_btn
+          sequence:
+            - action: scene.turn_on
+              target:
+                entity_id: scene.all_clear
+        - conditions:
+            - condition: trigger
+              id: calc_btn
+          sequence:
+            - action: script.bump_setpoint
+      default:
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.status_note
+          data:
+            value: "unknown"
+
+- id: hub_while_fill
+  alias: Hub While Fill
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.hub_cmd
+      to: "fill_to_3"
+  actions:
+    - repeat:
+        while:
+          - condition: template
+            value_template: "{{ states('input_number.cycle_counter') | float(0) < 3 }}"
+        sequence:
+          - action: input_number.increment
+            target:
+              entity_id: input_number.cycle_counter
+    - if:
+        - condition: template
+          value_template: "{{ states('input_number.cycle_counter') | float(0) >= 3 }}"
+      then:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.night_lock
+      else:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.night_lock
+
+- id: hub_until_drain
+  alias: Hub Until Drain
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.hub_cmd
+      to: "drain_to_1"
+  actions:
+    - repeat:
+        until:
+          - condition: template
+            value_template: "{{ states('input_number.cycle_counter') | float(0) <= 1 }}"
+        sequence:
+          - action: input_number.decrement
+            target:
+              entity_id: input_number.cycle_counter
+
+- id: hub_wait_abort
+  alias: Hub Wait Abort On Timeout
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id: sensor.hub_cmd
+      to: "arm_door"
+  actions:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.status_note
+      data:
+        value: "waiting"
+    - wait_for_trigger:
+        - trigger: state
+          entity_id: sensor.door_state
+          to: "closed"
+      timeout:
+        seconds: 1
+      continue_on_timeout: false
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.status_note
+      data:
+        value: "secured"
+
+- id: hub_wait_continue
+  alias: Hub Wait Continue On Timeout
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id: sensor.hub_cmd
+      to: "arm_soft"
+  actions:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.status_note
+      data:
+        value: "soft_wait"
+    - wait_for_trigger:
+        - trigger: state
+          entity_id: sensor.door_state
+          to: "closed"
+      timeout:
+        seconds: 1
+      continue_on_timeout: true
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.status_note
+      data:
+        value: "soft_done"
+
+- id: hub_morning_alarm
+  alias: Hub Morning Wakeup At 07:30
+  mode: single
+  triggers:
+    - trigger: time
+      at: "07:30:00"
+  actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.kitchen
+    - action: lock.unlock
+      target:
+        entity_id: lock.patio
+
+- id: hub_quarter_hour_heartbeat
+  alias: Hub Quarter Hour Heartbeat
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: "/15"
+      seconds: 0
+  actions:
+    - action: input_number.increment
+      target:
+        entity_id: input_number.heartbeat_ticks

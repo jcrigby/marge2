@@ -1,0 +1,33 @@
+bump_setpoint:
+  alias: Bump Setpoint From Celsius
+  variables:
+    temp_f: "{{ states('sensor.room_c') | float(20) * 1.8 + 32 }}"
+  sequence:
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: "{{ temp_f > 85 }}"
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.target_temp
+              data:
+                value: 85
+        - conditions:
+            - condition: template
+              value_template: "{{ temp_f < 55 }}"
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.target_temp
+              data:
+                value: 55
+      default:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.target_temp
+          data:
+            value: "{{ temp_f }}"
+    - action: input_number.increment
+      target:
+        entity_id: input_number.cycle_counter

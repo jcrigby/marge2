@@ -1,0 +1,13 @@
+- name: Movie Night
+  entities:
+    switch.living_lamp: "off"
+    input_boolean.guest_mode: "on"
+    input_select.home_mode: movie
+    input_text.status_note: cinema
+
+- name: All Clear
+  entities:
+    switch.living_lamp: "on"
+    input_boolean.guest_mode: "off"
+    input_select.home_mode: home
+    input_text.status_note: ready
