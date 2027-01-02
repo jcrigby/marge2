@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Marge — 290 MB Python → 21 MB Rust → 1 MB Forth VM</title>
-  <meta name="description" content="Interactive animated explainer: Home Assistant (290 MB Python) vs Marge (21 MB Rust) vs Marge-Forth (1 MB RSS / 55 KB binary / 489 B compiled ROM) — verified with 0 diffs against Home Assistant 2026.12.2." />
-  <meta property="og:title" content="Marge — 290 MB Python → 21 MB Rust → 1 MB Forth VM" />
-  <meta property="og:description" content="Keep the fat Home Assistant YAML compiler on the host. Ship a 55 KB Forth VM and a 489-byte static ROM to the device — verified against Home Assistant 2026.12.2." />
+  <title>Marge — 290 MB Python → 21 MB Rust → 2 MB Forth Hub → 15 KB MCU VM</title>
+  <meta name="description" content="Interactive 4-tier explainer: Home Assistant (290 MB Python) vs Marge (21 MB Rust) vs forth-ha (2 MB Runtime-Only Forth Hub) vs Marge-Forth Bare-Metal MCU (15.5 KB Flash / 5.2–21.4 KB SRAM) — verified against Home Assistant 2026.12.2." />
+  <meta property="og:title" content="Marge — 290 MB Python → 21 MB Rust → 2 MB Forth Hub → 15 KB MCU VM" />
+  <meta property="og:description" content="Separate Config Time (Browser WASM / Rust) from Runtime Only: a 71 KB self-hosted Forth hub (2 MB RSS) and a 15.5 KB bare-metal MCU VM executing zero-copy MFB1+CFG2 bundles." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='4' y='7' width='5' height='18' rx='1' fill='%23f0883e'/><rect x='11' y='11' width='5' height='14' rx='1' fill='%233fb950'/><rect x='18' y='15' width='5' height='10' rx='1' fill='%23bc8cff'/><rect x='25' y='20' width='3' height='5' rx='1' fill='%2339c5cf'/></svg>" />
   <style>
     :root {
       --bg: #111315;
@@ -21,6 +21,7 @@
       --primary-fg: #111315;
       --ha: #f0883e;
       --rust: #3fb950;
+      --hub: #bc8cff;
       --forth: #39c5cf;
       --trig: #d29922;
       --ok: #3fb950;
@@ -39,6 +40,7 @@
         --primary-fg: #ffffff;
         --ha: #c9510c;
         --rust: #1a7f37;
+        --hub: #8250df;
         --forth: #0969da;
         --trig: #9a6700;
         --ok: #1a7f37;
@@ -69,26 +71,31 @@
 
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
     .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
     .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
     .col-7 { grid-column: span 7; }
     .col-5 { grid-column: span 5; }
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 760px) {
-      .grid-3, .grid-2, .grid-12 { grid-template-columns: 1fr; }
+      .grid-4, .grid-3, .grid-2, .grid-12 { grid-template-columns: 1fr; }
       .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .col-7, .col-5 { grid-column: span 1; }
     }
 
     .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-    .stat-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-    .stat-big { font-family: var(--mono); font-size: 24px; font-weight: 650; margin-top: 6px; display: flex; align-items: baseline; gap: 8px; }
-    .stat-big small { font-size: 12px; font-weight: 500; }
-    .stat-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .stat-top { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }
+    .stat-big { font-family: var(--mono); font-size: 22px; font-weight: 650; margin-top: 6px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+    .stat-big small { font-size: 11px; font-weight: 500; }
+    .stat-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 
     .c-ha { color: var(--ha); }
     .c-rust { color: var(--rust); }
+    .c-hub { color: var(--hub); }
     .c-forth { color: var(--forth); }
     .c-ok { color: var(--ok); }
     .c-muted { color: var(--muted); }
@@ -166,8 +173,8 @@
           <span>·</span>
           <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">github.com/jcrigby/marge2</a>
         </div>
-        <h1>290 MB Python → 21 MB Rust → 1 MB Forth VM</h1>
-        <p class="sub">Keep the Home Assistant YAML compiler on the host. Ship a 55 KB experimental C99 Forth VM executing a 489-byte static ROM (29 B of bytecode).</p>
+        <h1>290 MB Python → 21 MB Rust → 2 MB Forth Hub → 15 KB MCU VM</h1>
+        <p class="sub">Four measured tiers — separating fat Config Time (Browser WASM / Rust) from Runtime-Only Forth hubs (<code>forth-ha</code>) and bare-metal MCU rule VMs (<code>vm_core.c</code>) running zero-copy <code>MFB1+CFG2</code> bundles.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <a href="./house/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rust);border-radius:6px;font-size:12px;font-weight:600;color:var(--rust);background:var(--surface);text-decoration:none;">24-Hour 3-House Replay &rarr;</a>
@@ -179,41 +186,46 @@
     </header>
 
     <nav class="tabs" role="tablist">
-      <button data-act="1" class="tab active" type="button">1 · The Footprint Shock</button>
-      <button data-act="2" class="tab" type="button">2 · Fat Host → 489 B ROM</button>
+      <button data-act="1" class="tab active" type="button">1 · The 4-Tier Footprint</button>
+      <button data-act="2" class="tab" type="button">2 · Config Time → MFB1+CFG2</button>
       <button data-act="3" class="tab" type="button">3 · Inside One Motion Event</button>
       <button data-act="4" class="tab" type="button">4 · Verified &amp; Silicon-Ready</button>
     </nav>
 
     <!-- ACT 1 -->
     <section id="act-1" class="act-panel" style="display:flex;flex-direction:column;gap:14px;">
-      <div class="grid-3">
+      <div class="grid-4">
         <div class="stat-card">
-          <div class="stat-top"><span class="c-ha" style="font-weight:600">Home Assistant</span><span class="mono">Python 3.14</span></div>
+          <div class="stat-top"><span class="c-ha" style="font-weight:600">1 · Home Assistant</span><span class="mono">Python 3.14</span></div>
           <div class="stat-big tabular">290.1 MB <small class="c-muted">RSS</small></div>
           <div class="stat-meta tabular">806 MB venv · 3.63 s boot · oracle baseline</div>
         </div>
         <div class="stat-card">
-          <div class="stat-top"><span class="c-rust" style="font-weight:600">Marge</span><span class="mono">Rust Linux Hub</span></div>
-          <div class="stat-big tabular">21.0 MB <small class="c-ok">13.8× smaller</small></div>
+          <div class="stat-top"><span class="c-rust" style="font-weight:600">2 · Marge (Rust)</span><span class="mono">Full Linux Hub</span></div>
+          <div class="stat-big tabular">14–21 MB <small class="c-ok">14× smaller</small></div>
           <div class="stat-meta tabular">18.7 MB ELF · 14 ms boot · 100/103 suite</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-top"><span class="c-forth" style="font-weight:600">Marge-Forth</span><span class="mono">C99 Prototype VM</span></div>
-          <div class="stat-big tabular">1.00 MB <small class="c-ok">290× smaller</small></div>
-          <div class="stat-meta tabular">54.5 KB ELF · 489 B ROM · 7.2 ms boot</div>
+        <div class="stat-card" style="border-color:var(--hub);">
+          <div class="stat-top"><span class="c-hub" style="font-weight:600">3 · forth-ha</span><span class="mono">Self-Hosted Forth Hub</span></div>
+          <div class="stat-big tabular">1.8–2.1 MB <small class="c-ok">150× smaller</small></div>
+          <div class="stat-meta tabular">71 KB ELF · 24–55 ms boot · 0 YAML / 0 TZDB</div>
+        </div>
+        <div class="stat-card" style="border-color:var(--forth);">
+          <div class="stat-top"><span class="c-forth" style="font-weight:600">4 · vm_core.c</span><span class="mono">Bare-Metal MCU</span></div>
+          <div class="stat-big tabular">5.2–21.4 KB <small class="c-ok">SRAM</small></div>
+          <div class="stat-meta tabular">15.5 KB Flash · &lt;1 ms boot · 0.5–2.8 KB ROM</div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
           <div>
-            <h2>Measured Resource Comparison</h2>
-            <div class="sub">Real numbers captured from <code>automation_motion_light</code> running all 3 engines against private Mosquitto brokers.</div>
+            <h2>Measured 4-Tier Resource Comparison</h2>
+            <div class="sub">Real numbers measured on the same Linux host + bare-metal RISC-V RV32IMC / ARM Cortex-M3 toolchains against Home Assistant <code>2026.12.2</code>.</div>
           </div>
           <div class="pill-row">
             <button data-metric="ram" class="pill active" type="button">Memory (RAM)</button>
-            <button data-metric="disk" class="pill" type="button">Disk / Binary</button>
+            <button data-metric="disk" class="pill" type="button">Disk / Flash</button>
             <button data-metric="burst" class="pill" type="button">MQTT Burst</button>
             <button id="btn-scale-toggle" class="mono" type="button">Scale: Linear</button>
           </div>
@@ -232,7 +244,7 @@
         <div class="card-head">
           <div>
             <h2>Real-Time Cold Boot Race (1:1 Wall Clock)</h2>
-            <div class="sub">Watch Marge-Forth and Marge finish before you can blink — while Python imports modules for 3.6 seconds.</div>
+            <div class="sub">Watch bare-metal Forth, Marge Rust, and Runtime-Only <code>forth-ha</code> finish in milliseconds — while Python imports modules for 3.6 seconds.</div>
           </div>
           <div class="pill-row">
             <span id="boot-clock" class="mono tabular" style="font-weight:650;font-size:14px;">0 ms</span>
@@ -241,15 +253,19 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;font-family:var(--mono);font-size:12px;">
           <div>
-            <div class="bar-labels"><span class="c-forth" style="font-weight:600">Marge-Forth (C99 VM)</span><span id="boot-status-forth" class="c-muted tabular">target: 7.2 ms</span></div>
+            <div class="bar-labels"><span class="c-forth" style="font-weight:600">4 · Marge-Forth (C99 VM / MCU)</span><span id="boot-status-forth" class="c-muted tabular">target: 7.2 ms Linux (&lt;1 ms MCU)</span></div>
             <div class="track sm"><div id="boot-bar-forth" class="fill" style="width:0%;background:var(--forth);transition:none"></div></div>
           </div>
           <div>
-            <div class="bar-labels"><span class="c-rust" style="font-weight:600">Marge (Rust)</span><span id="boot-status-marge" class="c-muted tabular">target: 14.0 ms</span></div>
+            <div class="bar-labels"><span class="c-rust" style="font-weight:600">2 · Marge (Rust Linux Hub)</span><span id="boot-status-marge" class="c-muted tabular">target: 14.0 ms</span></div>
             <div class="track sm"><div id="boot-bar-marge" class="fill" style="width:0%;background:var(--rust);transition:none"></div></div>
           </div>
           <div>
-            <div class="bar-labels"><span class="c-ha" style="font-weight:600">Home Assistant (Python 3.14)</span><span id="boot-status-ha" class="c-muted tabular">target: 3,627 ms</span></div>
+            <div class="bar-labels"><span class="c-hub" style="font-weight:600">3 · forth-ha (Runtime-Only Forth Hub)</span><span id="boot-status-hub" class="c-muted tabular">target: 35.0 ms</span></div>
+            <div class="track sm"><div id="boot-bar-hub" class="fill" style="width:0%;background:var(--hub);transition:none"></div></div>
+          </div>
+          <div>
+            <div class="bar-labels"><span class="c-ha" style="font-weight:600">1 · Home Assistant (Python 3.14)</span><span id="boot-status-ha" class="c-muted tabular">target: 3,627 ms</span></div>
             <div class="track sm"><div id="boot-bar-ha" class="fill" style="width:0%;background:var(--ha);transition:none"></div></div>
           </div>
         </div>
@@ -360,20 +376,20 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h2>Not a Toy Mock — Proven Against Home Assistant <code>2026.12.2</code></h2>
-            <div class="sub">Every scenario below drove <code>forth/marge-forth</code> through the exact same differential oracle harness as Rust Marge.</div>
+            <h2>Not a Toy Mock — Proven Across All 4 Tiers vs Home Assistant <code>2026.12.2</code></h2>
+            <div class="sub">Every tier is differentially tested against pinned Home Assistant <code>2026.12.2</code> (including ASan + UBSan and bare-metal QEMU Cortex-M3).</div>
           </div>
-          <span class="badge">5 / 5 SHOWCASE · 0 DIFFS</span>
+          <span class="badge">CI GREEN · ASAN + UBSAN</span>
         </div>
         <div style="overflow-x:auto;">
           <table class="tabular">
             <thead>
               <tr>
-                <th>Oracle Scenario</th>
-                <th>Boot (Forth vs HA)</th>
-                <th>RSS (Forth vs HA)</th>
-                <th>Median Step</th>
-                <th class="right">Oracle Diff</th>
+                <th>Tier &amp; Suite</th>
+                <th>Memory</th>
+                <th>Binary / Flash</th>
+                <th>Boot</th>
+                <th class="right">Measured Proof</th>
               </tr>
             </thead>
             <tbody id="proof-tbody"></tbody>
@@ -384,28 +400,29 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h2>Same 489-Byte ROM, Same Forth VM — Swap Only the Bottom Wire</h2>
-            <div class="sub">Toggle between the Linux verification build and a bare-metal embedded panel/MCU target (ESP32, RP2040, STM32, nRF52).</div>
+            <h2>Same <code>MFB1+CFG2</code> Bundle — Three Runtime Targets</h2>
+            <div class="sub">Config Time (Browser WASM / Rust) compiles YAML, MQTT Discovery, helpers, and 10-year DST tables once. Toggle between Runtime-Only <code>forth-ha</code> and bare-metal MCU profiles.</div>
           </div>
           <div class="pill-row">
-            <button data-target="linux" class="target-btn pill active" type="button">Linux Proof (55 KB)</button>
-            <button data-target="mcu" class="target-btn pill" type="button">Bare-Metal MCU (&lt;16 KB)</button>
+            <button data-target="hub" class="target-btn pill active" type="button">forth-ha Hub (71 KB)</button>
+            <button data-target="mcu_micro" class="target-btn pill" type="button">MCU Micro (15.1 KB)</button>
+            <button data-target="mcu_hub" class="target-btn pill" type="button">MCU Hub90 (15.2 KB)</button>
           </div>
         </div>
 
         <div class="grid-12">
           <div class="col-7" style="display:flex;flex-direction:column;gap:8px;">
             <div class="layer locked-forth">
-              <div><div class="c-forth" style="font-weight:600">MFB1 Static ROM Image (489 B)</div><div class="c-muted" style="margin-top:2px">Interned strings + trigger tables + 29 B Forth bytecode — compiled on host</div></div>
-              <span class="tag c-forth" style="border:1px solid var(--forth)">UNCHANGED</span>
+              <div><div class="c-forth" style="font-weight:600">MFB1+CFG2 Binary Bundle (0.5–2.8 KB)</div><div class="c-muted" style="margin-top:2px">Compiled automations/scripts/scenes + pre-normalized MQTT devices + helpers + 10-yr DST table + CRC32</div></div>
+              <span class="tag c-forth" style="border:1px solid var(--forth)">CONFIG TIME</span>
             </div>
             <div class="layer locked-rust">
-              <div><div class="c-rust" style="font-weight:600">Marge-Forth Core VM (vm.h · ~4 KB code)</div><div class="c-muted" style="margin-top:2px">Static BSS state machine + token-threaded interpreter + timer wheel · 0 malloc</div></div>
-              <span class="tag c-rust" style="border:1px solid var(--rust)">UNCHANGED</span>
+              <div><div id="core-title" class="c-rust" style="font-weight:600">Zero-Malloc Forth Runtime Engine</div><div id="core-desc" class="c-muted" style="margin-top:2px">Static arena / zero-copy Flash ROM access · eBPF-style verifier · 0 YAML · 0 TZDB</div></div>
+              <span class="tag c-rust" style="border:1px solid var(--rust)">RUNTIME ONLY</span>
             </div>
             <div id="swap-layer" class="layer swap">
-              <div><div id="swap-title" class="c-ha" style="font-weight:600">POSIX Transport Adapter (~39 KB code)</div><div id="swap-desc" class="c-muted" style="margin-top:3px"></div></div>
-              <span id="swap-badge" class="tag" style="background:var(--ha);color:#111315">SWAPPABLE</span>
+              <div><div id="swap-title" class="c-hub" style="font-weight:600">Self-Hosted Forth Hub (src/*.fth)</div><div id="swap-desc" class="c-muted" style="margin-top:3px"></div></div>
+              <span id="swap-badge" class="tag" style="background:var(--hub);color:#111315">TARGET</span>
             </div>
           </div>
 
@@ -438,31 +455,31 @@
           <span class="mono c-rust">Open &rarr;</span>
         </div>
         <div style="font-size:14px;font-weight:600;">Watch 3 Synchronized Smart Houses Race a Full Day</div>
-        <div class="sub" style="margin:0;">Real 18-event recording of Home Assistant (291 MB), Marge Rust (21 MB), and Marge-Forth (1.07 MB / 4.4 KB VM) with adaptive fast-forward clock and reaction slow-mo.</div>
+        <div class="sub" style="margin:0;">Real 18-event recording of Home Assistant (291 MB), Marge Rust (21 MB), and Marge-Forth (1.07 MB Linux / 5.2 KB MCU SRAM) with adaptive fast-forward clock and reaction slow-mo.</div>
       </a>
       <a href="./studio/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--forth);">
         <div class="stat-top">
           <span class="c-forth" style="font-weight:600">BROWSER WASM FORTH STUDIO</span>
           <span class="mono c-forth">Open &rarr;</span>
         </div>
-        <div style="font-size:14px;font-weight:600;">Compile Home Assistant YAML to Forth Live in Your Browser</div>
-        <div class="sub" style="margin:0;">Zero-install WebAssembly compiler (real <code>marge-core</code>) + live <code>MFB1</code> Forth VM simulator with virtual sensors, time-travel clock, and <code>.mfb</code> ROM download.</div>
+        <div style="font-size:14px;font-weight:600;">Compile Config-Time MFB1+CFG2 Bundles in Your Browser</div>
+        <div class="sub" style="margin:0;">Zero-install WebAssembly compiler (real <code>marge-core</code>) for <code>automations.yaml</code>, <code>devices.json</code>, <code>helpers.yaml</code>, and Timezone — simulate live, download <code>.mfb</code>, or push via <code>POST /api/rom</code>.</div>
       </a>
       <a href="./roadmap/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--trig);">
         <div class="stat-top">
           <span style="color:var(--trig);font-weight:600">FUTURE ROADMAP &amp; PRIOR ART</span>
           <span class="mono" style="color:var(--trig);">Explore &rarr;</span>
         </div>
-        <div style="font-size:14px;font-weight:600;">Where a 4.7 KB Forth Event Engine Can Go Next</div>
-        <div class="sub" style="margin:0;">Autonomous edge devices, fleet-synced bytecode, and fail-safe fallbacks — grounded in Open Firmware <code>FCode</code>, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and <code>remote_homeassistant</code>.</div>
+        <div style="font-size:14px;font-weight:600;">Autonomous Edge MCUs, Resilience Sim &amp; Radio Roadmap</div>
+        <div class="sub" style="margin:0;">Live fault-injection simulator, Open Firmware <code>FCode</code> / eBPF / ESPHome prior art, MCU Flash/SRAM budgets, and future Z-Wave &amp; Matter notes.</div>
       </a>
-      <a href="./about/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;">
+      <a href="./about/" class="stat-card" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-color:var(--hub);">
         <div class="stat-top">
-          <span class="c-muted" style="font-weight:600">ABOUT MARGE</span>
-          <span class="mono c-forth">Read &rarr;</span>
+          <span class="c-hub" style="font-weight:600">ABOUT MARGE · 4 TIERS</span>
+          <span class="mono c-hub">Read &rarr;</span>
         </div>
-        <div style="font-size:14px;font-weight:600;">Architecture, Oracle Proof &amp; Nightly Chaos Monkey</div>
-        <div class="sub" style="margin:0;">Why Marge exists, how 100/103 oracle scenarios + ASan/UBSan 3-way fuzzing work, local CLI commands, repository layout, and honest scope.</div>
+        <div style="font-size:14px;font-weight:600;">4-Tier Comparison, Split Oracle &amp; Nightly Chaos Monkey</div>
+        <div class="sub" style="margin:0;">Full 4-tier breakdown (HA, Rust Marge, Runtime-Only <code>forth-ha</code>, bare-metal <code>vm_core.c</code>), 100-scenario Split Oracle scoreboard, local CLI commands, and honest scope.</div>
       </a>
     </section>
   </div>
@@ -504,7 +521,7 @@
           step++;
           if (step === 2) { setAct(2); animateCompile(); }
           else if (step === 3) { setAct(3); fireMotionSimulation(); }
-          else if (step === 4) { setAct(4); setTimeout(() => setTargetMode('mcu'), 1400); }
+          else if (step === 4) { setAct(4); setTimeout(() => setTargetMode('mcu_hub'), 1400); }
           else { stopAutoPlay(); }
         }, 5600);
       });
@@ -512,23 +529,25 @@
       let currentMetric = 'ram', logScale = false;
       const METRICS = {
         ram: {
-          caption: 'True proportional area: 1 pixel = 2.3 KB (projected packed MCU RAM vs HA\'s 290.1 MB RSS; Linux C prototype uses 1.00 MB RSS / 413 KB arena)',
-          ratio: '290× Linux RSS',
+          caption: 'True proportional memory scale: HA 290.1 MB RSS vs Rust 21.0 MB vs forth-ha 2.0 MB vs Bare-Metal MCU 5.2–21.4 KB SRAM',
+          ratio: '145× Hub · 55,000× MCU',
           items: [
-            { name: 'Home Assistant (Python 3.14)', val: 290100, display: '290.1 MB RSS', note: 'baseline', color: 'var(--ha)' },
-            { name: 'Marge (Rust Linux Hub)', val: 21000, display: '21.0 MB RSS', note: '13.8× smaller', color: 'var(--rust)' },
-            { name: 'Marge-Forth (Linux Process)', val: 1000, display: '1.00 MB RSS', note: '290× smaller (413 KB arena)', color: 'var(--forth)' },
-            { name: 'Marge-Forth (Projected Packed MCU)', val: 2.3, display: '~2.3 KB est.', note: 'packed-struct target', color: 'var(--forth)' }
+            { name: '1 · Home Assistant (Python 3.14)', val: 290100, display: '290.1 MB RSS', note: 'oracle baseline', color: 'var(--ha)' },
+            { name: '2 · Marge (Rust Linux Hub)', val: 21000, display: '21.0 MB RSS', note: '13.8× smaller · 100/103', color: 'var(--rust)' },
+            { name: '3 · forth-ha (Self-Hosted Forth Hub)', val: 2000, display: '1.8–2.1 MB RSS', note: '~150× smaller · 0 malloc', color: 'var(--hub)' },
+            { name: '4 · vm_core.c (Bare-Metal MCU Hub90)', val: 21.4, display: '21.4 KB SRAM', note: '13,500× smaller · 64 entities', color: 'var(--forth)' },
+            { name: '4 · vm_core.c (Bare-Metal MCU Micro)', val: 5.2, display: '5.2 KB SRAM', note: '55,000× smaller · greenhouse', color: 'var(--forth)' }
           ]
         },
         disk: {
-          caption: 'On-disk installation & runtime footprint: 806 MB Python virtualenv vs 54.5 KB ELF vs 489 B ROM',
-          ratio: '15,150 : 1',
+          caption: 'On-disk binary & Flash footprint: 806 MB Python venv vs 18.7 MB Rust ELF vs 71 KB forth-ha ELF vs 15.5 KB MCU Flash',
+          ratio: '11,350× Hub · 52,000× MCU',
           items: [
-            { name: 'Home Assistant (Python venv)', val: 806200, display: '806.2 MB venv', note: 'baseline', color: 'var(--ha)' },
-            { name: 'Marge (Rust ELF binary)', val: 18700, display: '18.7 MB ELF', note: '43× smaller', color: 'var(--rust)' },
-            { name: 'Marge-Forth (C99 ELF binary)', val: 54.5, display: '54.5 KB ELF', note: '15,150× smaller', color: 'var(--forth)' },
-            { name: 'Compiled Automation ROM', val: 0.489, display: '489 B MFB1', note: '29 B bytecode!', color: 'var(--forth)' }
+            { name: '1 · Home Assistant (Python venv)', val: 806200, display: '806.2 MB venv', note: 'oracle baseline', color: 'var(--ha)' },
+            { name: '2 · Marge (Rust ELF binary)', val: 18700, display: '18.7 MB ELF', note: '43× smaller', color: 'var(--rust)' },
+            { name: '3 · forth-ha (C99 Kernel + .fth)', val: 275, display: '71 KB ELF + 204 KB .fth', note: '2,930× smaller', color: 'var(--hub)' },
+            { name: '4 · vm_core.c (RV32IMC MCU Flash)', val: 15.5, display: '15.5 KB Flash', note: '52,000× smaller · 0 B data/bss', color: 'var(--forth)' },
+            { name: 'Compiled MFB1+CFG2 Bundle', val: 1.7, display: '0.5–2.8 KB ROM', note: 'zero-copy in Flash', color: 'var(--forth)' }
           ]
         },
         burst: {
@@ -578,39 +597,42 @@
         const w = Math.max(300, canvas.getBoundingClientRect().width || 600), h = 110;
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
         const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
-        const c1 = cssVar('--ha'), c2 = cssVar('--rust'), c3 = cssVar('--forth'), fg = cssVar('--fg'), muted = cssVar('--muted');
-        const pad = 14, boxH = h - pad * 2, totalW = w - pad * 2, haW = totalW * 0.7;
+        const c1 = cssVar('--ha'), c2 = cssVar('--rust'), cHub = cssVar('--hub'), c3 = cssVar('--forth'), fg = cssVar('--fg'), muted = cssVar('--muted');
+        const pad = 14, boxH = h - pad * 2, totalW = w - pad * 2, haW = totalW * 0.62;
         ctx.fillStyle = c1; ctx.globalAlpha = 0.2; ctx.fillRect(pad, pad, haW, boxH);
         ctx.globalAlpha = 1; ctx.strokeStyle = c1; ctx.lineWidth = 1.5; ctx.strokeRect(pad, pad, haW, boxH);
-        ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('Home Assistant · 290.1 MB RSS', pad + 10, pad + 22);
+        ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('1 · Home Assistant · 290.1 MB RSS', pad + 10, pad + 22);
         ctx.fillStyle = muted; ctx.font = '12px ui-monospace, monospace'; ctx.fillText('Python 3.14 interpreter + asyncio + integrations', pad + 10, pad + 42);
-        const mX = pad + haW + 12, mW = Math.max(46, haW * (21 / 290.1));
+        const mX = pad + haW + 10, mW = Math.max(44, haW * (21 / 290.1));
         ctx.fillStyle = c2; ctx.globalAlpha = 0.24; ctx.fillRect(mX, pad, mW, boxH);
         ctx.globalAlpha = 1; ctx.strokeStyle = c2; ctx.strokeRect(mX, pad, mW, boxH);
         ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('21M', mX + 6, pad + 22);
         ctx.fillStyle = muted; ctx.fillText('Rust', mX + 6, pad + 40);
-        const fX = mX + mW + 14;
-        ctx.fillStyle = c3; ctx.fillRect(fX, pad, 4, boxH);
-        ctx.fillStyle = fg; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('1.0 MB', fX + 10, pad + 22);
-        ctx.fillStyle = c3; ctx.fillText('Forth VM: 2.3 KB', fX + 10, pad + 42);
-        ctx.fillStyle = muted; ctx.fillText('(dot ← 1 px!)', fX + 10, pad + 62);
-        ctx.fillStyle = c3; ctx.fillRect(fX + 10, pad + 72, 3, 3);
+        const hX = mX + mW + 10;
+        ctx.fillStyle = cHub; ctx.fillRect(hX, pad, 5, boxH);
+        ctx.fillStyle = cHub; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('3 · forth-ha: 2.0 MB', hX + 11, pad + 22);
+        ctx.fillStyle = muted; ctx.font = '11px ui-monospace, monospace'; ctx.fillText('71 KB ELF · 0 YAML', hX + 11, pad + 39);
+        ctx.fillStyle = c3; ctx.fillRect(hX + 11, pad + 56, 3, 3);
+        ctx.fillStyle = c3; ctx.font = '600 12px ui-monospace, monospace'; ctx.fillText('4 · MCU: 5.2–21.4 KB', hX + 19, pad + 61);
+        ctx.fillStyle = muted; ctx.font = '11px ui-monospace, monospace'; ctx.fillText('15.5 KB Flash (← dot!)', hX + 19, pad + 77);
       }
 
       let bootRaf = null;
       function startBootRace() {
         if (bootRaf) cancelAnimationFrame(bootRaf);
-        const t0 = performance.now(), targets = { forth: 7.2, marge: 14.0, ha: 3627 };
-        const bars = { forth: document.getElementById('boot-bar-forth'), marge: document.getElementById('boot-bar-marge'), ha: document.getElementById('boot-bar-ha') };
-        const st = { forth: document.getElementById('boot-status-forth'), marge: document.getElementById('boot-status-marge'), ha: document.getElementById('boot-status-ha') };
+        const t0 = performance.now(), targets = { forth: 7.2, marge: 14.0, hub: 35.0, ha: 3627 };
+        const bars = { forth: document.getElementById('boot-bar-forth'), marge: document.getElementById('boot-bar-marge'), hub: document.getElementById('boot-bar-hub'), ha: document.getElementById('boot-bar-ha') };
+        const st = { forth: document.getElementById('boot-status-forth'), marge: document.getElementById('boot-status-marge'), hub: document.getElementById('boot-status-hub'), ha: document.getElementById('boot-status-ha') };
         const clock = document.getElementById('boot-clock');
         function tick(now) {
           const el = now - t0;
           clock.textContent = Math.min(targets.ha, Math.round(el)).toLocaleString() + ' ms';
           bars.forth.style.width = Math.min(100, (el / targets.forth) * 100) + '%';
-          st.forth.textContent = el >= targets.forth ? 'READY in 7.2 ms (503× faster!)' : 'booting… ' + el.toFixed(0) + ' ms';
+          st.forth.textContent = el >= targets.forth ? 'READY in 7.2 ms Linux (<1 ms MCU!)' : 'booting… ' + el.toFixed(0) + ' ms';
           bars.marge.style.width = Math.min(100, (el / targets.marge) * 100) + '%';
           st.marge.textContent = el >= targets.marge ? 'READY in 14.0 ms (259× faster!)' : 'booting… ' + el.toFixed(0) + ' ms';
+          bars.hub.style.width = Math.min(100, (el / targets.hub) * 100) + '%';
+          st.hub.textContent = el >= targets.hub ? 'READY in 35 ms (104× faster · 0 YAML!)' : 'booting… ' + el.toFixed(0) + ' ms';
           bars.ha.style.width = Math.min(100, (el / targets.ha) * 100) + '%';
           let phase = 'starting Python 3.14 interpreter…';
           if (el > 700) phase = 'importing asyncio, aiohttp, sqlalchemy…';
@@ -767,40 +789,63 @@
       document.getElementById('btn-sim-speed').addEventListener('click', e => { slowMo = !slowMo; e.target.textContent = slowMo ? 'Mode: Slow-Mo Microscope' : 'Mode: Snappy 5× Speed'; });
 
       const PROOF_ROWS = [
-        ['states_api', '8.5 ms vs 3,708 ms', '0.94 MB vs 307.9 MB', '0.96 ms vs 3.06 ms'],
-        ['mqtt_switch', '7.2 ms vs 2,927 ms', '0.97 MB vs 308.7 MB', '2.24 ms vs 6.05 ms'],
-        ['mqtt_sensors', '7.4 ms vs 3,129 ms', '0.97 MB vs 308.4 MB', '1.89 ms vs 6.11 ms'],
-        ['automation_motion_light', '7.2 ms vs 3,627 ms', '1.01 MB vs 308.5 MB', '2.07 ms vs 6.02 ms'],
-        ['automation_delay', '7.1 ms vs 3,324 ms', '1.05 MB vs 312.7 MB', '2.09 ms vs 8.42 ms']
+        ['2 · Marge (Rust Linux Hub)', '14–21 MB RSS', '18.7 MB ELF', '14 ms', '100/103 ORACLE · 0 DIFFS'],
+        ['3 · forth-ha (Runtime-Only MARGE_BUNDLE)', '1.8–2.1 MB RSS', '71 KB ELF', '24–55 ms', '25/100 SPLIT + 5/5 3-WAY'],
+        ['3 · forth-ha (Dynamic Self-Hosted Hub)', '1.8–2.1 MB RSS', '71 KB ELF', '24–55 ms', '29/103 ORACLE · 0 CRASH'],
+        ['4 · vm_core.c Hub90 + CFG2 (Bare-Metal)', '21.4 KB SRAM', '15.2 KB RV32', '< 1 ms', '14/14 ASAN + 11/11 3-WAY'],
+        ['4 · vm_core.c Micro + OTA (Cortex-M3 QEMU)', '5.2 KB SRAM', '15.1 KB RV32', '< 1 ms', '13/13 + 4/4 ROLLBACK']
       ];
       const tb = document.getElementById('proof-tbody');
       PROOF_ROWS.forEach(r => {
         const tr = document.createElement('tr');
-        r.forEach((txt, i) => { const td = document.createElement('td'); if (i > 0) td.className = 'c-muted'; td.textContent = txt; tr.appendChild(td); });
+        for (let i = 0; i < 4; i++) {
+          const td = document.createElement('td');
+          if (i > 0) td.className = 'c-muted';
+          td.textContent = r[i];
+          tr.appendChild(td);
+        }
         const btd = document.createElement('td'); btd.className = 'right';
-        const b = document.createElement('span'); b.className = 'badge'; b.textContent = '0 DIFFS · MATCH';
+        const b = document.createElement('span'); b.className = 'badge'; b.textContent = r[4];
         btd.appendChild(b); tr.appendChild(btd); tb.appendChild(tr);
       });
 
       const TARGETS = {
-        linux: {
-          heading: 'LINUX VERIFICATION TARGET (BUILT & MEASURED)',
-          swapTitle: 'POSIX Transport Adapter (~39 KB code)',
-          swapDesc: 'HTTP/1.1 + RFC 6455 WebSocket + SHA-1 + MQTT 3.1.1 over TCP sockets so the exact Home Assistant oracle harness can prove equivalence.',
-          flash: '54.5 KB ELF', ram: '1.00 MB RSS', boot: '7.2 ms', heap: '0 in VM',
-          note: 'Measured directly on Linux x86_64 against private Mosquitto brokers. Matches Home Assistant 2026.12.2 byte-for-byte on 5/5 showcase scenarios.'
+        hub: {
+          heading: 'TIER 3 · SELF-HOSTED RUNTIME-ONLY FORTH HUB (forth-ha)',
+          coreTitle: 'Zero-Malloc C99 Forth Kernel (kernel.c · 71 KB ELF)',
+          coreDesc: 'Cell-threaded interpreter (1,236 words, 2.01 MiB static arena) hosting ~6,000 LOC of Forth (src/*.fth)',
+          swapTitle: 'Runtime-Only MARGE_BUNDLE + POST /api/rom Hot Swap',
+          swapDesc: 'Full HTTP/1.1 REST + RFC 6455 WebSocket + MQTT 3.1.1 client in Forth. Zero YAML, zero MQTT Discovery on wire, zero TZDB — preserves live entity states across hot ROM swaps.',
+          flash: '71 KB ELF', ram: '1.8–2.1 MB RSS', boot: '24–55 ms', heap: '0 malloc',
+          color: '--hub',
+          note: 'Measured on Linux under ASan+UBSan: 25/100 on-the-fly Split Oracle (19 SPLIT_PASS + 6 CONFIG_TIME_PASS, 0 NEEDS_HINT), 5/5 3-way split parity vs live HA 2026.12.2, and 29/103 dynamic oracle.'
         },
-        mcu: {
-          heading: 'BARE-METAL MCU TARGET (ESP32 / RP2040 / STM32 / PANEL)',
-          swapTitle: 'Hardware Radio / Bus Driver (~6–10 KB)',
-          swapDesc: 'Drop HTTP/WS/TCP entirely. Wire g_vm directly to GPIO interrupts, Zigbee/Z-Wave/Thread radio frames, or panel UART — same 489 B ROM image.',
-          flash: '< 16 KB Flash', ram: '2.3 KB SRAM', boot: '< 1 ms', heap: '0 bytes',
-          note: 'No OS, no garbage collector, no YAML parser, no dynamic allocation. Flash a new 489-byte MFB1 ROM over OTA without reflashing firmware.'
+        mcu_micro: {
+          heading: 'TIER 4A · BARE-METAL MCU MICRO PROFILE (VMCORE_PROFILE_MICRO)',
+          coreTitle: 'Freestanding C99 VM Core (forth/vm_core.c · 15.1 KB RV32IMC)',
+          coreDesc: 'Tableless IEEE CRC32 + eBPF-style static verifier + MargeDualSlot A/B watchdog rollback · zero libc I/O · zero POSIX',
+          swapTitle: 'GPIO / Sensor / Dual-Slot Flash Adapter (Cortex-M3 & ESP32-C3/C6)',
+          swapDesc: 'Boots directly from Flash with zero OS. Proven in QEMU ARM Cortex-M3 (17.1 KB total ELF) and ESP32-C3/C6 hybrid greenhouse firmware (+22.5 KB Flash on top of ESP-IDF).',
+          flash: '15.1 KB RV32', ram: '5.2 KB SRAM', boot: '< 1 ms', heap: '0 bytes',
+          color: '--forth',
+          note: '13/13 4-way greenhouse parity + 4/4 dual-slot CRC32/verifier/watchdog rollback PASS in QEMU Cortex-M3, plus 7/7 ESP32 ASan host suites & 6/6 HA MQTT Discovery entities.'
+        },
+        mcu_hub: {
+          heading: 'TIER 4B · BARE-METAL MCU HUB90 PROFILE (VMCORE_PROFILE_HUB)',
+          coreTitle: 'Freestanding C99 VM Core (forth/vm_core.c · 15.2 KB RV32IMC)',
+          coreDesc: 'Zero-copy Flash CFG2 reader (devices, helpers, 10-year DST transitions) + 64 entities, 32 automations/scripts, scenes, variables, repeat loops',
+          swapTitle: 'Zero-Copy Flash CFG2 + Wall-Clock UTC→Local DST Lookup',
+          swapDesc: 'Reads 2,801-byte MFB1+CFG2 bundles straight out of Flash with 0 bytes copied to SRAM. Computes summer MDT / winter MST triggers via 15-line binary search with zero TZDB.',
+          flash: '15.2 KB RV32', ram: '21.4 KB SRAM', boot: '< 1 ms', heap: '0 bytes',
+          color: '--ok',
+          note: '14/14 Hub90+CFG2 bare-metal ASan+UBSan suites PASS + 11/11 3-way parity vs live Home Assistant 2026.12.2 & Marge Rust. Fits in <1% Flash and ~5% SRAM of an ESP32-C6.'
         }
       };
       function setTargetMode(mode) {
         const t = TARGETS[mode];
         document.getElementById('target-heading').textContent = t.heading;
+        document.getElementById('core-title').textContent = t.coreTitle;
+        document.getElementById('core-desc').textContent = t.coreDesc;
         document.getElementById('swap-title').textContent = t.swapTitle;
         document.getElementById('swap-desc').textContent = t.swapDesc;
         document.getElementById('t-flash').textContent = t.flash;
@@ -809,7 +854,7 @@
         document.getElementById('t-heap').textContent = t.heap;
         document.getElementById('t-note').textContent = t.note;
         const swap = document.getElementById('swap-layer');
-        const col = mode === 'mcu' ? cssVar('--ok') : cssVar('--ha');
+        const col = cssVar(t.color);
         swap.style.borderColor = col;
         document.getElementById('swap-title').style.color = col;
         document.getElementById('swap-badge').style.background = col;
@@ -819,7 +864,7 @@
 
       buildLaneNodes('lane-ha-nodes', HA_NODES);
       buildLaneNodes('lane-marge-nodes', MARGE_NODES);
-      renderScaleBars(); renderCompileStage(4); renderVmState(-1); setTargetMode('linux'); setAct(1);
+      renderScaleBars(); renderCompileStage(4); renderVmState(-1); setTargetMode('hub'); setAct(1);
       window.addEventListener('resize', drawAreaCanvas);
     })();
   </script>

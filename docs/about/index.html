@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>About Marge — Home Assistant Compatibility in Rust &amp; Forth</title>
-  <meta name="description" content="The architecture, motivation, verification methodology, and repository guide behind Marge — a Home Assistant compatible automation hub in Rust and a 55 KB C99 Forth VM." />
-  <meta property="og:title" content="About Marge — Home Assistant Compatibility in Rust &amp; Forth" />
-  <meta property="og:description" content="Measured compatibility against Home Assistant 2026.12.2: 290 MB Python → 21 MB Rust → 1 MB Forth VM (55 KB binary, 2.3–4.4 KB static VM RAM)." />
+  <title>About Marge — Four Tiers of Home Assistant Compatibility in Rust &amp; Forth</title>
+  <meta name="description" content="The architecture, motivation, 4-tier comparison, Config-Time vs Runtime-Only split, and verification methodology behind Marge — from Rust to Runtime-Only forth-ha to a 15.5 KB bare-metal MCU VM." />
+  <meta property="og:title" content="About Marge — Four Tiers of Home Assistant Compatibility in Rust &amp; Forth" />
+  <meta property="og:description" content="Measured compatibility against Home Assistant 2026.12.2: 290 MB Python → 21 MB Rust → 2 MB Runtime-Only Forth Hub (forth-ha) → 15.5 KB Bare-Metal MCU VM (5.2–21.4 KB SRAM)." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='4' y='7' width='5' height='18' rx='1' fill='%23f0883e'/><rect x='11' y='11' width='5' height='14' rx='1' fill='%233fb950'/><rect x='18' y='15' width='5' height='10' rx='1' fill='%23bc8cff'/><rect x='25' y='20' width='3' height='5' rx='1' fill='%2339c5cf'/></svg>" />
   <style>
     :root {
       --bg: #111315;
@@ -21,6 +21,7 @@
       --primary-fg: #111315;
       --ha: #f0883e;
       --rust: #3fb950;
+      --hub: #bc8cff;
       --forth: #39c5cf;
       --trig: #d29922;
       --ok: #3fb950;
@@ -39,6 +40,7 @@
         --primary-fg: #ffffff;
         --ha: #c9510c;
         --rust: #1a7f37;
+        --hub: #8250df;
         --forth: #0969da;
         --trig: #9a6700;
         --ok: #1a7f37;
@@ -256,8 +258,10 @@
       color: var(--fg);
     }
     .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.hub { border-color: var(--hub); color: var(--hub); }
     .badge.forth { border-color: var(--forth); color: var(--forth); }
     .badge.ha { border-color: var(--ha); color: var(--ha); }
+    .c-hub { color: var(--hub); }
 
     ul.clean {
       margin: 0;
@@ -293,7 +297,7 @@
           <span>MIT LICENSE</span>
         </div>
         <h1>About Marge</h1>
-        <p class="sub">Measured Home Assistant compatibility — from a 21 MB Rust Linux hub down to a 55 KB C99 Forth VM running static compiled ROMs.</p>
+        <p class="sub">Measured Home Assistant compatibility across four tiers — from a 21 MB Rust hub, to a 2 MB Runtime-Only Forth hub (<code>forth-ha</code>), down to a 15.5 KB bare-metal MCU VM.</p>
       </div>
       <nav class="site-nav" aria-label="Site navigation">
         <a class="nav-pill" href="../">Explainer</a>
@@ -310,12 +314,12 @@
       <div class="card-head">
         <div>
           <h2 id="why-heading">Why Marge Exists</h2>
-          <div class="sub">Keep the rich authoring experience on the host; run only the compiled state machine on the device.</div>
+          <div class="sub">Keep fat Config Time on the host or browser; run only the verified state machine on the device.</div>
         </div>
         <div class="pill-strip">
-          <span class="badge ok">100 / 103 Oracle Scenarios</span>
-          <span class="badge forth">54.5 KB Forth VM</span>
-          <span class="badge ha">Zero External Web Deps</span>
+          <span class="badge ok">100 / 103 Rust Oracle</span>
+          <span class="badge hub">71 KB forth-ha Hub</span>
+          <span class="badge forth">15.5 KB MCU VM</span>
         </div>
       </div>
 
@@ -327,25 +331,28 @@
           <strong>Marge</strong> started with a simple question: <em>what happens if you implement the exact same observable Home Assistant semantics without Python — and prove it by racing every build directly against a pinned Home Assistant oracle?</em>
         </p>
         <p>
-          That led to two tiers beyond Home Assistant:
+          That led to <strong>three tiers beyond Home Assistant</strong> (four tiers total):
         </p>
         <ul class="clean">
           <li>
-            <strong>Marge (Rust)</strong> — a drop-in Linux hub (~21 MB RSS, 14 ms boot) supporting MQTT discovery across real Zigbee2MQTT devices, Jinja templates, REST &amp; WebSocket APIs, scripts, scenes, helpers, and full automation semantics.
+            <strong>Tier 2 &middot; Marge (Rust Linux Hub)</strong> — a production-grade headless Linux hub (<code>14–21 MB</code> RSS, <code>14 ms</code> boot) passing <code>100/103</code> official HA 2026.12.2 scenarios and <code>565/584</code> real Zigbee2MQTT 2.14.4 payloads with full dynamic YAML, Jinja, REST, WebSocket, scripts, scenes, and input helpers.
           </li>
           <li>
-            <strong>Marge-Forth (Experimental C99 Token-Threaded VM)</strong> — inspired by classic Forth systems where threaded bytecode could be even more compact than hand-written assembly. Instead of shipping a YAML parser and interpreter to an embedded board, the host compiler (<code>marge-forth-cc</code>, or right in your browser via WebAssembly) parses a static subset of <code>automations.yaml</code> using <code>marge-core</code> and emits a compact <code>MFB1</code> binary ROM (hundreds of bytes total, tens of bytes of bytecode). The Linux prototype binary is <strong>54.5 KB stripped</strong> (~1.0 MB Linux RSS including glibc and TCP sockets) and matches Home Assistant on 5 showcase scenarios and the 18-event 24-hour recording.
+            <strong>Tier 3 &middot; <code>forth-ha</code> (Self-Hosted / Runtime-Only Forth Hub)</strong> — the middle tier between Rust Marge and bare-metal rule VMs. A <strong>71 KB</strong> zero-<code>malloc</code> C99 cell-threaded Forth kernel hosts ~6,000 LOC of genuine Forth (<code>1.8–2.1 MB</code> RSS, <code>24–55 ms</code> boot) implementing HTTP/1.1 REST, RFC 6455 WebSocket, MQTT 3.1.1, entity persistence, and the <code>MFB1+CFG2</code> engine. In strict Runtime-Only mode (<code>MARGE_BUNDLE=hub.mfb</code>), it boots with <strong>0 YAML files, 0 MQTT Discovery on the wire, and 0 TZDB</strong>, supports atomic <code>POST /api/rom</code> hot swaps preserving live entity states, and passes <strong>25/100</strong> on-the-fly Split Oracle scenarios under ASan+UBSan + <strong>5/5</strong> 3-way split parity vs live HA 2026.12.2 (plus <strong>29/103</strong> in dynamic mode).
+          </li>
+          <li>
+            <strong>Tier 4 &middot; <code>forth/vm_core.c</code> (Bare-Metal MCU Rule VM)</strong> — a freestanding, zero-<code>malloc</code>, zero-<code>libc</code> I/O C99 token-threaded VM compiled in two profiles: <strong>Micro</strong> (<code>15.1 KB</code> RV32IMC Flash, <code>5.2 KB</code> SRAM) and <strong>Hub90</strong> (<code>15.2 KB</code> RV32IMC Flash, <code>21.4 KB</code> SRAM). Reads <code>0.5–2.8 KB</code> <code>MFB1+CFG2</code> bundles zero-copy straight out of Flash with tableless IEEE CRC32, eBPF-style static bytecode verification, 10-year DST transition tables, and <code>MargeDualSlot</code> A/B watchdog rollback — proven in bare-metal ARM Cortex-M3 QEMU (<strong>13/13 + 4/4 rollback</strong>), Hub90+<code>CFG2</code> (<strong>14/14 ASan</strong>), and ESP32-C3/C6 hybrid firmware (<strong>7/7 ASan + 6/6 HA Discovery</strong>).
           </li>
         </ul>
       </div>
     </section>
 
-    <!-- HONEST 3-TIER COMPARISON -->
+    <!-- HONEST 4-TIER COMPARISON -->
     <section class="card" aria-labelledby="tiers-heading">
       <div class="card-head">
         <div>
-          <h2 id="tiers-heading">Three Tiers — Honest Apples-to-Apples Numbers</h2>
-          <div class="sub">Measured live against private Mosquitto brokers on the same Linux host (<code>automation_motion_light</code> &amp; 24-hour smart-home day).</div>
+          <h2 id="tiers-heading">Four Tiers — Honest Apples-to-Apples Numbers</h2>
+          <div class="sub">Measured live against private Mosquitto brokers on the same Linux host + bare-metal ARM Cortex-M3 / RISC-V RV32IMC toolchains.</div>
         </div>
       </div>
 
@@ -353,44 +360,52 @@
         <table>
           <thead>
             <tr>
-              <th>Engine</th>
+              <th>Tier &amp; Engine</th>
               <th>Status</th>
-              <th class="num">Linux RSS</th>
-              <th class="num">Disk / Binary</th>
+              <th class="num">Memory (RSS / SRAM)</th>
+              <th class="num">Disk / Flash</th>
               <th class="num">Cold Boot</th>
               <th>Measured Scope &amp; Static Detail</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong class="c-ha">Home Assistant 2026.12.2</strong></td>
+              <td><strong class="c-ha">1 &middot; Home Assistant 2026.12.2</strong></td>
               <td>Python 3.14 Oracle</td>
-              <td class="num">290.1 MB</td>
+              <td class="num">235–319 MB RSS</td>
               <td class="num">806.2 MB venv</td>
-              <td class="num">3,630 ms</td>
+              <td class="num">2,800–11,400 ms</td>
               <td>Ground-truth reference; full Python ecosystem</td>
             </tr>
             <tr>
-              <td><strong class="c-rust">Marge (Rust)</strong></td>
+              <td><strong class="c-rust">2 &middot; Marge (Rust)</strong></td>
               <td>Production-grade headless hub</td>
-              <td class="num">14–21 MB</td>
+              <td class="num">14–21 MB RSS</td>
               <td class="num">18.7 MB ELF</td>
               <td class="num">14 ms</td>
-              <td><code>100/103</code> oracle scenarios · <code>565/584</code> real Z2M payloads</td>
+              <td><code>100/103</code> official oracle scenarios · <code>565/584</code> real Z2M payloads</td>
             </tr>
             <tr>
-              <td><strong class="c-forth">Marge-Forth (C99 VM)</strong></td>
-              <td>Experimental prototype</td>
-              <td class="num">1.00 MB</td>
-              <td class="num">54.5 KB ELF</td>
-              <td class="num">7.2 ms</td>
-              <td><code>5/5</code> showcase + 24h day · <strong>489–1,006 B</strong> <code>MFB1</code> ROM · 413 KB Linux arena (40.7 KB active; ~2.3–4.4 KB projected packed MCU SRAM)</td>
+              <td><strong class="c-hub">3 &middot; forth-ha (Forth Hub)</strong></td>
+              <td>Runtime-Only <code>CFG2</code> + dynamic hub</td>
+              <td class="num">1.8–2.1 MB RSS</td>
+              <td class="num">71 KB ELF + 204 KB <code>.fth</code></td>
+              <td class="num">24–55 ms</td>
+              <td><code>25/100</code> on-the-fly Split Oracle (ASan+UBSan, 0 YAML) · <code>5/5</code> 3-way split parity + <code>POST /api/rom</code> swap · <code>29/103</code> dynamic oracle</td>
+            </tr>
+            <tr>
+              <td><strong class="c-forth">4 &middot; forth/vm_core.c (MCU)</strong></td>
+              <td>Hardened bare-metal rule VM + <code>CFG2</code></td>
+              <td class="num">5.2–21.4 KB SRAM</td>
+              <td class="num">15.1–15.6 KB RV32</td>
+              <td class="num">&lt; 1 ms MCU (7.2 ms Linux)</td>
+              <td>Zero-copy <code>0.5–2.8 KB</code> Flash ROM · <code>14/14</code> Hub90+<code>CFG2</code> ASan · <code>13/13 + 4/4</code> Cortex-M3 QEMU · <code>7/7</code> ESP32-C3/C6 ASan</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="sub" style="margin-top:-4px;">
-        <strong>Candid accounting:</strong> On Linux today, <code>forth/marge-forth</code> uses ~1.0 MB RSS (mostly glibc, socket buffers, and a generous <code>413 KB</code> static arena with <code>40.7 KB</code> active slots; its POSIX JSON/MQTT wrapper still uses heap buffers while the bytecode loop itself does not). The <code>2.3–4.4 KB</code> figure is a projected packed-struct MCU estimate once the C VM core is split away from the POSIX HTTP/WS/JSON test harness — and <code>forth/marge-forth</code> is an experimental local prototype, not yet hardened for untrusted networks.
+        <strong>Candid accounting:</strong> <code>forth/vm_core.c</code> runs with <strong>0 bytes of heap allocation</strong> (<code>5,312 B</code> SRAM in Micro profile; <code>21,904 B</code> in Hub90; <code>0 B</code> <code>.data</code>/<code>.bss</code> in RV32IMC). On Wi-Fi MCUs like an ESP32-C3/C6 (4 MB Flash, 400–512 KB SRAM), the vendor Wi-Fi/LwIP/MQTT stack sets the floor (~800 KB–1.2 MB Flash, ~120–160 KB SRAM), and our entire Forth VM + app + HA Discovery adds only <code>22.5 KB</code> Flash (&lt;1%) and <code>5.2–21.4 KB</code> SRAM (~1–5%).
       </p>
     </section>
 
@@ -418,34 +433,34 @@
 
         <div class="mini-card">
           <div class="mini-top">
-            <span class="c-forth">02 &middot; Nightly 3-Way Chaos Monkey</span>
-            <span class="c-ok">ASan + UBSan</span>
+            <span class="c-hub">02 &middot; On-the-Fly Split Oracle</span>
+            <span class="c-ok">25/100 ASan · 0 NEEDS_HINT</span>
           </div>
-          <h3>Seeded Differential Fuzzing</h3>
+          <h3>Zero-Drift Config-Time vs. Runtime-Only Proof</h3>
           <p class="sub">
-            Every night in GitHub Actions (<code>chaos.yml</code>), a seeded PRNG fuzzer hammers real Home Assistant, Marge Rust, and an AddressSanitizer + UBSan build of <code>marge-forth</code> simultaneously with sensor flap storms, threshold races, timer restarts, availability drops, and adversarial HTTP/MQTT payloads — requiring zero crashes and 3/3 state convergence.
+            <code>tools/split-oracle/split_oracle.py</code> + <code>hints.yaml</code> (strictly outside <code>oracle/</code>) projects all 100 official HA scenarios on the fly into Config-Time <code>MFB1+CFG2</code> compiles + strict Runtime-Only <code>MARGE_BUNDLE</code> runs (0 YAML, 0 MQTT Discovery on wire, 0 TZDB): <strong>19 <code>SPLIT_PASS</code></strong> + <strong>6 <code>CONFIG_TIME_PASS</code></strong> under ASan+UBSan, <strong>21 <code>CONFIG_OUT_OF_SCOPE</code></strong> rejected loudly, <strong>19 <code>DYNAMIC_OUT_OF_SCOPE</code></strong>, <strong>35</strong> tracked gaps, and <strong>0 <code>NEEDS_HINT</code></strong>.
           </p>
         </div>
 
         <div class="mini-card">
           <div class="mini-top">
-            <span class="c-trig">03 &middot; Memory &amp; UB Guards</span>
-            <span class="c-ok">Miri x86_64 + i686</span>
+            <span class="c-forth">03 &middot; Nightly 3-Way Chaos &amp; Bare-Metal CI</span>
+            <span class="c-ok">ASan + UBSan + QEMU</span>
           </div>
-          <h3>Zero-UB Unsafe Checks &amp; Scheduling</h3>
+          <h3>Seeded Fuzzing &amp; Embedded Self-Tests</h3>
           <p class="sub">
-            The only <code>unsafe</code> Rust code lives in the low-level YAML parser and is checked under Miri on both 64-bit and 32-bit targets on every push. Core state-machine invariants in <code>marge-core</code> are property-tested, and mutation tests verify automation scheduling order.
+            Every night in GitHub Actions (<code>chaos.yml</code>), a seeded PRNG fuzzer hammers live Home Assistant, Marge Rust, and ASan+UBSan <code>marge-forth</code> simultaneously, alongside bare-metal ARM Cortex-M3 QEMU dual-slot OTA rollback, RISC-V RV32IMC size/ASan checks, and 3-way Hub90 &amp; split-parity proofs.
           </p>
         </div>
 
         <div class="mini-card">
           <div class="mini-top">
-            <span class="c-ha">04 &middot; Real Device Corpus &amp; Drift</span>
-            <span class="c-ok">65 Z2M Devices</span>
+            <span class="c-trig">04 &middot; Memory Safety, Z2M Corpus &amp; Drift</span>
+            <span class="c-ok">Miri + 65 Z2M Devices</span>
           </div>
-          <h3>Zigbee2MQTT 2.14.4 + Nightly Drift</h3>
+          <h3>Zero-UB Unsafe Checks &amp; Nightly Drift</h3>
           <p class="sub">
-            Marge is tested against discovery payloads dumped directly from Zigbee2MQTT 2.14.4's own test suite, and a nightly <code>oracle-drift</code> job replays every scenario against live Home Assistant so golden traces never silently go stale.
+            The only <code>unsafe</code> Rust code lives in the low-level YAML parser and is verified under Miri on both <code>x86_64</code> and <code>i686</code> on every push. Marge is graded against 584 real Zigbee2MQTT 2.14.4 payloads (<code>565/584</code> accepted), and nightly <code>oracle-drift</code> replays scenarios against live HA.
           </p>
         </div>
       </div>
@@ -466,8 +481,8 @@
             <span class="c-muted">01 &middot; Visual Tour</span>
             <span class="c-forth">Open &rarr;</span>
           </div>
-          <h3>4-Act Architecture Explainer</h3>
-          <p class="sub">Interactive resource charts, 1:1 cold-boot race, YAML-to-ROM compiler breakdown, live Forth VM execution trace, and bare-metal target explorer.</p>
+          <h3>4-Act, 4-Tier Architecture Explainer</h3>
+          <p class="sub">Interactive 4-tier resource charts, 1:1 cold-boot race, Config-Time <code>MFB1+CFG2</code> compiler pipeline, live Forth VM execution trace, and runtime target explorer.</p>
         </a>
 
         <a href="../house/" class="mini-card link-card" style="border-color:var(--rust);">
@@ -493,8 +508,8 @@
             <span class="c-trig">04 &middot; Future Roadmap &amp; Prior Art</span>
             <span class="c-trig">Explore &rarr;</span>
           </div>
-          <h3>Where a 4.7 KB Forth Event Engine Goes Next</h3>
-          <p class="sub">Autonomous edge nodes, fleet-synced bytecode, and fail-safe fallbacks — grounded in Open Firmware <code>FCode</code>, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and <code>remote_homeassistant</code>.</p>
+          <h3>Edge Autonomy, Resilience Sim &amp; Radio Roadmap</h3>
+          <p class="sub">Interactive fault-injection simulator, Open Firmware <code>FCode</code> / spaceflight Forth / eBPF / ESPHome prior art, and future Z-Wave &amp; Matter notes.</p>
         </a>
       </div>
     </section>
@@ -504,24 +519,25 @@
       <div class="card-head">
         <div>
           <h2 id="run-heading">Run It Locally</h2>
-          <div class="sub">Clone the repository and race all three engines live on your own machine.</div>
+          <div class="sub">Clone the repository and verify all four tiers on your own machine.</div>
         </div>
       </div>
 
-      <pre class="cmd"><code><span class="cmd-comment"># 1. Clone and run the full verification suite against pinned Home Assistant goldens</span>
+      <pre class="cmd"><code><span class="cmd-comment"># 1. Clone and verify Marge (Rust) against all 100 official Home Assistant goldens</span>
 git clone https://github.com/jcrigby/marge2.git
 cd marge2
 ./scripts/verify.sh
 
-<span class="cmd-comment"># 2. Launch the live 3-Way Simulation Station in your browser (races real HA + Rust + Forth)</span>
-./scripts/sim.sh
-
-<span class="cmd-comment"># 3. Compile a supported Home Assistant automations.yaml into a Forth .mfb ROM + listing</span>
+<span class="cmd-comment"># 2. Compile a Config-Time MFB1+CFG2 bundle &amp; boot Runtime-Only forth-ha (0 YAML, 0 TZDB!)</span>
 cargo run --release --manifest-path tools/forth-cc/Cargo.toml -- \
-  automations.yaml image.mfb --fth image.fth
+  automations.yaml hub.mfb --devices devices.json --helpers ./helpers --tz America/Denver
+MARGE_TOKEN=dev MARGE_HTTP_PORT=8124 MARGE_BUNDLE=./hub.mfb ./forth-ha/forth-ha
 
-<span class="cmd-comment"># 4. Run the 3-Way Differential Chaos Monkey with AddressSanitizer + UBSan on the Forth VM</span>
-uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --asan</code></pre>
+<span class="cmd-comment"># 3. Project &amp; grade all 100 official HA scenarios on the fly in Runtime-Only mode</span>
+uv --directory oracle run python ../tools/split-oracle/split_oracle.py -j 6 --forth-bin "$PWD/forth-ha/forth-ha"
+
+<span class="cmd-comment"># 4. Boot the bare-metal ARM Cortex-M3 greenhouse + dual-slot OTA rollback in QEMU</span>
+make -C mcu/greenhouse qemu</code></pre>
     </section>
 
     <!-- REPOSITORY MAP & HONEST SCOPE -->
@@ -542,31 +558,31 @@ uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --as
               </tr>
               <tr>
                 <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/crates/marge" target="_blank" rel="noopener">crates/marge/</a></td>
-                <td>Async Rust hub binary (axum REST/WS, rumqttc MQTT client, runner).</td>
+                <td>Tier 2 async Rust hub binary (axum REST/WS, rumqttc MQTT client, runner).</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/forth-ha" target="_blank" rel="noopener">forth-ha/</a></td>
+                <td>Tier 3 self-hosted / Runtime-Only Forth hub (71 KB zero-<code>malloc</code> C99 kernel + ~6k LOC <code>.fth</code>).</td>
               </tr>
               <tr>
                 <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/forth" target="_blank" rel="noopener">forth/</a></td>
-                <td>Zero-dependency C99 token-threaded VM (<code>vm.h</code>, <code>marge_forth.c</code>) + ASan build.</td>
+                <td>Tier 4 freestanding C99 MCU core (<code>vm_core.c</code>, <code>vm.h</code>, zero-copy <code>CFG2</code>, dual-slot OTA).</td>
               </tr>
               <tr>
-                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/forth-cc" target="_blank" rel="noopener">tools/forth-cc/</a></td>
-                <td>Host compiler: Home Assistant YAML &rarr; <code>MFB1</code> binary ROM + <code>.fth</code> listing.</td>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/mcu" target="_blank" rel="noopener">mcu/</a></td>
+                <td>Bare-metal Cortex-M3 QEMU greenhouse, Hub90+<code>CFG2</code> proof, and ESP32-C3/C6 firmware.</td>
               </tr>
               <tr>
-                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/forth-wasm" target="_blank" rel="noopener">tools/forth-wasm/</a></td>
-                <td>Zero-import WebAssembly build powering the browser Forth Studio.</td>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/forth-cc" target="_blank" rel="noopener">tools/forth-cc/</a> &amp; <a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/forth-wasm" target="_blank" rel="noopener">forth-wasm/</a></td>
+                <td>Config-Time CLI &amp; browser WebAssembly compilers emitting <code>MFB1+CFG2</code> bundles.</td>
               </tr>
               <tr>
-                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/sim-station" target="_blank" rel="noopener">tools/sim-station/</a></td>
-                <td>Live 3-engine racing dashboard &amp; 24-hour smart-home day recorder.</td>
-              </tr>
-              <tr>
-                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/chaos" target="_blank" rel="noopener">tools/chaos/</a></td>
-                <td>Seeded 3-way differential Chaos Monkey &amp; nightly CI fuzzer.</td>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/split-oracle" target="_blank" rel="noopener">tools/split-oracle/</a> &amp; <a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/chaos" target="_blank" rel="noopener">chaos/</a></td>
+                <td>On-the-fly 100-scenario Split Oracle projector + 3-way ASan/UBSan Chaos Monkey.</td>
               </tr>
               <tr>
                 <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/oracle" target="_blank" rel="noopener">oracle/</a></td>
-                <td>Differential verification harness, 100 scenarios, golden traces, and budgets.</td>
+                <td>Unmodified differential verification harness, 100 scenarios, golden traces, and budgets.</td>
               </tr>
             </tbody>
           </table>
@@ -585,19 +601,19 @@ uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --as
           <ul class="clean">
             <li>Local-first MQTT devices (Zigbee2MQTT, ESPHome/Tasmota MQTT, custom sensors) with Home Assistant discovery.</li>
             <li>Deterministic automation execution, helpers, scenes, scripts, REST &amp; WebSocket APIs.</li>
-            <li>Loud load-time rejection of unsupported options — never silent approximation.</li>
+            <li>Loud load-time / compile-time rejection of unsupported options — never silent approximation.</li>
           </ul>
 
           <h3 style="margin-top:6px;">Intentionally Out of Scope</h3>
           <ul class="clean">
             <li>Cloud integrations, proprietary vendor hubs, and Home Assistant's 2,000+ Python integration ecosystem.</li>
             <li>Embedding an MQTT broker inside the hub (Marge connects to an external broker like Mosquitto, just like Home Assistant).</li>
-            <li>Arbitrary dynamic Python scripts on the Forth target — the Forth VM executes compiled static ROMs.</li>
+            <li>Arbitrary runtime Jinja2 / dynamic Python on the tiny Forth targets — configuration belongs at Config Time.</li>
           </ul>
 
           <h3 style="margin-top:6px;">Config-Time vs. Runtime-Only Architecture</h3>
           <p class="muted">
-            Like KNX/ETS, industrial PLCs, QMK/Vial, and Linux eBPF, Marge's tiny Forth targets separate fat <strong>Config Time</strong> (Browser WASM / host Rust compiling YAML, MQTT Discovery abbreviations, <code>input_*</code> helpers, and 10-year IANA DST tables into one CRC32-verified <code>MFB1+CFG2</code> bundle) from a tiny <strong>Runtime Only</strong> device (<code>forth/vm_core.c</code> in <strong>15.5 KB</strong> RV32IMC Flash / <strong>5.1–21.4 KB</strong> SRAM, or <code>forth-ha</code> in <strong>1.8–2.1 MB</strong> RSS with atomic <code>POST /api/rom</code> hot swaps and zero YAML or TZDB on the device). Read <a href="https://github.com/jcrigby/marge2/blob/main/docs/architecture-split.md" target="_blank" rel="noopener"><code>docs/architecture-split.md</code></a> or explore the <a href="../roadmap/">Future Roadmap &amp; Prior Art</a> page.
+            Like KNX/ETS, industrial PLCs, QMK/Vial, and Linux eBPF, Marge's tiny Forth targets separate fat <strong>Config Time</strong> (Browser WASM / host Rust compiling YAML, MQTT Discovery abbreviations, <code>input_*</code> helpers, and 10-year IANA DST tables into one CRC32-verified <code>MFB1+CFG2</code> bundle) from a tiny <strong>Runtime Only</strong> device (<code>forth/vm_core.c</code> in <strong>15.1–15.6 KB</strong> RV32IMC Flash / <strong>5.2–21.4 KB</strong> SRAM, or <code>forth-ha</code> in <strong>1.8–2.1 MB</strong> RSS with atomic <code>POST /api/rom</code> hot swaps and zero YAML or TZDB on the device). Read <a href="https://github.com/jcrigby/marge2/blob/main/docs/architecture-split.md" target="_blank" rel="noopener"><code>docs/architecture-split.md</code></a> or explore the <a href="../roadmap/">Future Roadmap &amp; Prior Art</a> page (including future Z-Wave &amp; Matter notes).
           </p>
         </div>
       </div>

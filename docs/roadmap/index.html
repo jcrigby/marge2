@@ -837,8 +837,8 @@
     <section class="card" aria-labelledby="today-heading">
       <div class="card-head">
         <div>
-          <h2 id="today-heading">What Exists Today vs. What Is Future Exploration</h2>
-          <div class="sub">Keeping the boundary crystal clear.</div>
+          <h2 id="today-heading">What Exists Today (All 4 Tiers) vs. Future Exploration</h2>
+          <div class="sub">Keeping the boundary between measured CI proof and future exploration crystal clear.</div>
         </div>
       </div>
       <div class="grid-2">
@@ -848,10 +848,9 @@
             <span class="c-ok">CI GREEN</span>
           </div>
           <ul class="clean">
-            <li><strong>Marge (Rust):</strong> Production-grade headless MQTT hub (<code>100/103</code> HA 2026.12.2 scenarios, <code>565/584</code> Z2M devices, Miri x86_64+i686).</li>
-            <li><strong><code>forth/vm_core.c</code> + Dual-Slot A/B OTA:</strong> Freestanding zero-<code>malloc</code> C99 core (<code>4,720 B</code> SRAM) with IEEE CRC32, static eBPF-style bytecode verifier, watchdog rollback, HA <code>scripts:</code> (<code>CALL</code>/<code>RET</code>), and fixed-point Jinja math (<strong>13/13</strong> 3-way verified vs live HA 2026.12.2).</li>
-            <li><strong><code>mcu/greenhouse/</code> (QEMU Cortex-M3):</strong> Bootable bare-metal ELF (<code>15.0 KB</code> Flash) — <strong>13/13</strong> greenhouse checkpoints + <strong>4/4</strong> dual-slot CRC32/rollback self-tests PASS.</li>
-            <li><strong><code>mcu/esp32_greenhouse/</code> (ESP32-C3/C6):</strong> ESP-IDF hybrid reference firmware (<code>17.7 KB</code> RISC-V portable stack, ~3 KB mobile phone UI, <code>POST /api/rom</code>, <code>unavailable</code>/stale-sensor safety cutoffs) — <strong>7/7</strong> ASan host suites + <strong>6/6</strong> HA MQTT Discovery entities verified in live Marge.</li>
+            <li><strong>Tier 2 &middot; Marge (Rust Linux Hub):</strong> Production-grade headless MQTT hub (<code>100/103</code> HA 2026.12.2 scenarios, <code>565/584</code> Z2M devices, <code>14–21 MB</code> RSS, Miri x86_64+i686).</li>
+            <li><strong>Tier 3 &middot; <code>forth-ha</code> (Self-Hosted / Runtime-Only Forth Hub):</strong> <code>71 KB</code> zero-<code>malloc</code> C99 Forth kernel hosting ~6,000 LOC of Forth (<code>1.8–2.1 MB</code> RSS, <code>24–55 ms</code> boot). Boots strictly from a Config-Time <code>MFB1+CFG2</code> bundle with <strong>0 YAML, 0 Discovery, 0 TZDB</strong> + live <code>POST /api/rom</code> hot swap — <strong>25/100</strong> on-the-fly Split Oracle (ASan+UBSan, <code>0 NEEDS_HINT</code>), <strong>5/5</strong> 3-way split parity, and <strong>29/103</strong> dynamic oracle.</li>
+            <li><strong>Tier 4 &middot; <code>forth/vm_core.c</code> (Bare-Metal MCU VM + Zero-Copy <code>CFG2</code>):</strong> Freestanding zero-<code>malloc</code> C99 core in two profiles — <strong>Micro</strong> (<code>15.1 KB</code> RV32IMC Flash, <code>5.2 KB</code> SRAM) &amp; <strong>Hub90</strong> (<code>15.2 KB</code> RV32IMC Flash, <code>21.4 KB</code> SRAM, <code>2,801 B</code> ROM with 10-year DST table). Includes IEEE CRC32, static eBPF-style verifier, and <code>MargeDualSlot</code> A/B watchdog rollback — <strong>14/14</strong> Hub90+<code>CFG2</code> ASan, <strong>13/13 + 4/4</strong> Cortex-M3 QEMU (<code>17.1 KB</code> ELF), and <strong>7/7</strong> ESP32-C3/C6 ASan + <strong>6/6</strong> live HA MQTT Discovery.</li>
           </ul>
         </div>
         <div class="mini-card">
@@ -864,6 +863,7 @@
             <li>Compiled raw-sensor byte codecs (I2C/BLE/Modbus) and fixed-point closed-loop PID damper/fan control words.</li>
             <li>Non-HTTP ~1 KB ROM transports (BLE GATT, LoRaWAN, Zigbee, NFC tap) straight from WASM Studio.</li>
             <li>Automatic upstream rule slicing to leaf nodes and optional ~2 KB field-service Forth REPL.</li>
+            <li><strong>Future Note &mdash; Non-MQTT Radio Stacks (Z-Wave &amp; Matter):</strong> Deferred for now while keeping <code>vm_core.c</code> strictly transport-agnostic (future <code>CFG2</code> transport tags: <code>MQTT | GPIO | MATTER_ENDPOINT | ZWAVE_ENDPOINT</code>). On Linux, reuse sidecars (<code>zwave-js-ui</code> MQTT Discovery corpus, <code>python-matter-server</code> or native Rust <code>rs-matter</code>). On bare-metal MCUs (ESP32-C6), pair <code>esp-matter</code> as a <strong>Matter End-Device</strong> with <code>vm_core.c</code> as the local fail-safe rule brain rather than stuffing heavy Z-Wave S2 / Matter Fabric Controllers onto a $2 MCU.</li>
           </ul>
         </div>
       </div>
