@@ -18,11 +18,28 @@ sent to devices.
 
 Measured live on the same Linux host against private Mosquitto brokers (`automation_motion_light` and the 24-hour smart-home recording, verified at 0 diffs against `homeassistant==2026.12.2`):
 
-| Engine | Role | Linux RSS | Disk / Binary | Cold Boot | Embedded / Static Detail |
+| Engine | Status | Linux RSS | Disk / Binary | Cold Boot | Measured Scope & Static Detail |
 | --- | --- | ---: | ---: | ---: | --- |
-| **Home Assistant `2026.12.2`** | Python 3.14 oracle | 290.1 MB | 806.2 MB venv | 3,630 ms | Ground-truth reference |
-| **Marge** | Rust Linux hub | 21.0 MB | 18.7 MB ELF | 14 ms | `100/103` oracle scenarios · 65 real Z2M devices |
-| **Marge-Forth** | C99 token-threaded VM | 1.00 MB | 54.5 KB ELF | 7.2 ms | 2.3–4.4 KB static VM RAM (zero `malloc`) · 489–1,006 B `MFB1` ROM |
+| **Home Assistant `2026.12.2`** | Oracle baseline | 290.1 MB | 806.2 MB venv | 3,630 ms | Full Python reference ecosystem |
+| **Marge (Rust)** | Production-grade headless hub | 14–21 MB | 18.7 MB ELF | 14 ms | `100/103` oracle scenarios · `565/584` real Z2M payloads |
+| **Marge-Forth (C99 VM)** | Experimental prototype | 1.00 MB | 54.5 KB ELF | 7.2 ms | `5/5` showcase + 24h day · `489–1,006 B` `MFB1` ROM · `413 KB` Linux arena (`40.7 KB` active; `2.3–4.4 KB` projected packed MCU SRAM) |
+
+## Candid Status: What Works Today vs. What Doesn't
+
+### Marge (Rust) — Ready as a headless local MQTT / Zigbee2MQTT hub
+- **What is solid today:** `100/103` pinned `homeassistant==2026.12.2` scenarios match with `0` entries in `oracle/approved-differences.yaml`; `565/584` (96.7%) real Zigbee2MQTT 2.14.4 device discovery payloads are accepted; Miri passes on `x86_64` and `i686`; nightly `oracle-drift` is green; and black-box stress/security probes (auth, body limits, Slowloris, runaway `mode: restart` automation loops, 500 entities + 1 MB MQTT payloads, clean `SIGTERM`) hold cleanly at ~14–21 MB RSS.
+- **What stops it from being a drop-in Home Assistant replacement:**
+  - **No UI / Lovelace frontend** (headless YAML + REST/WebSocket API only; HA's frontend and companion app expect additional WS commands like `lovelace/*`, `recorder/*`, and `config/entity_registry/list` that Marge does not serve).
+  - **MQTT-only device layer** — no native ESPHome API, Matter/Thread, HomeKit, ZHA, Hue, `sun`/astro triggers, webhooks, or mobile `notify.*` integrations.
+  - **No history / recorder / statistics database** (in-memory current state plus crash-safe atomic `restore_state` JSON only).
+  - **Single static bearer token & plain HTTP** — no multi-user RBAC, built-in HTTPS (put a TLS reverse proxy in front), add-ons, or blueprints.
+
+### Marge-Forth (`forth/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Experimental proof-of-concept
+- **What works today:** Compiles a static subset of Home Assistant `automations.yaml` (`state` / `numeric_state` triggers & conditions, `if`/`choose`, `delay`, `repeat`, `switch.*` / `automation.*` / `mqtt.publish`) into compact `MFB1` ROMs (`489–1,006 B`) that execute identically to Home Assistant `2026.12.2` on 5 showcase scenarios, the 18-event 24-hour recording, and the nightly 3-way differential Chaos Monkey.
+- **Important caveats — do NOT expose `forth/marge-forth` to untrusted networks yet:**
+  - **Prototype network layer:** Adversarial fuzzing under ASan/UBSan identified open C network/VM hardening items (HTTP `Content-Length` and WebSocket 64-bit frame length bounds checks, synchronous recursion on self-triggering loops, unauthenticated `/api/forth/*` endpoints, ungated test clock, 32-client Slowloris cap, 64-entity / 64 KB MQTT limits).
+  - **Compiler & runtime subset gaps:** `marge-forth-cc` currently covers a small static subset of YAML (3 MQTT domains: `sensor`, `binary_sensor`, `switch`; no Jinja engine, scripts, scenes, or helpers), has an open rollback bug if an automation fails mid-compile, and currently ignores `for:` hold durations in the C runtime.
+  - **Not yet split for bare-metal MCUs:** The `2.3–4.4 KB` bare-metal number is a projected packed-struct MCU estimate. On Linux today, `sizeof(MargeVm)` is `413 KB` (`40.7 KB` active slots, `632 KB` `.bss`), and the POSIX MQTT/JSON event wrappers still call `malloc`/`free` (even though the inner bytecode execution loop itself does not). Actually flashing onto ESP32/RP2040/Cortex-M requires splitting a packed, zero-`malloc` `vm_core.c` out from the POSIX HTTP/WS/JSON test shim.
 
 ## Status
 
@@ -270,7 +287,7 @@ To explore how small an automation runtime gets when YAML parsing and compilatio
 
 ### 1. Host Compiler (`tools/forth-cc/`) & C99 Token-Threaded VM (`forth/`)
 
-`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml` and emit a compact `MFB1` binary ROM (header + string pool + automation/trigger tables + bytecode) plus a human-readable `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside a zero-dependency, zero-`malloc` C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~54.5 KB stripped binary, ~1.0 MB Linux RSS, 2.3–4.4 KB static VM RAM):
+`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml` and emit a compact `MFB1` binary ROM (header + string pool + automation/trigger tables + bytecode) plus a human-readable `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside an experimental zero-dependency C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~54.5 KB stripped binary, ~1.0 MB Linux RSS, 413 KB static Linux arena / 40.7 KB active slots; ~2.3–4.4 KB projected packed-struct MCU SRAM):
 
 ```bash
 # Build the host compiler and stripped C99 VM (plus ASan/UBSan test build)
@@ -279,9 +296,9 @@ make -C forth && make -C forth asan
 
 # Compile automations.yaml to a static MFB1 ROM + Forth listing
 ./tools/forth-cc/target/release/marge-forth-cc \
-  --automations automations.yaml --out image.mfb --listing image.fth
+  automations.yaml image.mfb --fth image.fth
 
-# Run Marge-Forth against an MQTT broker
+# Run Marge-Forth against a local MQTT broker (prototype — local/trusted networks only)
 MARGE_TOKEN=dev MARGE_HTTP_PORT=8125 MARGE_MQTT_HOST=127.0.0.1 MARGE_MQTT_PORT=1883 \
   MARGE_FORTH_IMAGE=image.mfb ./forth/marge-forth
 ```

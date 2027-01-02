@@ -167,7 +167,7 @@
           <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">github.com/jcrigby/marge2</a>
         </div>
         <h1>290 MB Python → 21 MB Rust → 1 MB Forth VM</h1>
-        <p class="sub">Keep the Home Assistant YAML compiler on the host. Ship a 55 KB zero-malloc Forth VM executing a 489-byte static ROM (29 B of bytecode).</p>
+        <p class="sub">Keep the Home Assistant YAML compiler on the host. Ship a 55 KB experimental C99 Forth VM executing a 489-byte static ROM (29 B of bytecode).</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <a href="./house/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rust);border-radius:6px;font-size:12px;font-weight:600;color:var(--rust);background:var(--surface);text-decoration:none;">24-Hour 3-House Replay &rarr;</a>
@@ -198,9 +198,9 @@
           <div class="stat-meta tabular">18.7 MB ELF · 14 ms boot · 100/103 suite</div>
         </div>
         <div class="stat-card">
-          <div class="stat-top"><span class="c-forth" style="font-weight:600">Marge-Forth</span><span class="mono">C99 Token VM</span></div>
+          <div class="stat-top"><span class="c-forth" style="font-weight:600">Marge-Forth</span><span class="mono">C99 Prototype VM</span></div>
           <div class="stat-big tabular">1.00 MB <small class="c-ok">290× smaller</small></div>
-          <div class="stat-meta tabular">54.5 KB ELF · 2.3 KB VM RAM · 7.2 ms boot</div>
+          <div class="stat-meta tabular">54.5 KB ELF · 489 B ROM · 7.2 ms boot</div>
         </div>
       </div>
 
@@ -332,7 +332,7 @@
         </div>
 
         <div class="lane forth">
-          <div class="lane-top"><span class="c-forth" style="font-weight:600">Marge-Forth (55 KB C99 Token-Threaded VM)</span><span class="mono tabular c-ok">1.02 ms end-to-end (~2 µs VM) · 2.3 KB RAM · 0 mallocs</span></div>
+          <div class="lane-top"><span class="c-forth" style="font-weight:600">Marge-Forth (55 KB C99 Prototype VM)</span><span class="mono tabular c-ok">1.02 ms end-to-end (~2 µs VM loop) · 0 VM-loop allocs</span></div>
           <div class="grid-12">
             <div class="vm-panel col-7">
               <div class="vm-head"><span>PROGRAM COUNTER (PC) &amp; ROM OPCODES</span><span id="vm-pc-readout" class="c-forth tabular" style="font-weight:600">PC: IDLE</span></div>
@@ -345,7 +345,7 @@
               </div>
               <div class="reg-grid tabular">
                 <div class="reg"><div class="c-muted">OPS</div><div id="vm-ops-count" style="font-weight:600">0</div></div>
-                <div class="reg"><div class="c-muted">MALLOC</div><div class="c-ok" style="font-weight:600">0</div></div>
+                <div class="reg"><div class="c-muted">VM ALLOC</div><div class="c-ok" style="font-weight:600">0</div></div>
                 <div class="reg"><div class="c-muted">LAMP</div><div id="vm-lamp-state" class="c-muted" style="font-weight:600">OFF</div></div>
               </div>
             </div>
@@ -503,13 +503,13 @@
       let currentMetric = 'ram', logScale = false;
       const METRICS = {
         ram: {
-          caption: 'True proportional area: 1 pixel = 2.3 KB (Marge-Forth VM RAM is 1 single pixel vs HA\'s 131,514 pixels)',
-          ratio: '131,514 : 1',
+          caption: 'True proportional area: 1 pixel = 2.3 KB (projected packed MCU RAM vs HA\'s 290.1 MB RSS; Linux C prototype uses 1.00 MB RSS / 413 KB arena)',
+          ratio: '290× Linux RSS',
           items: [
             { name: 'Home Assistant (Python 3.14)', val: 290100, display: '290.1 MB RSS', note: 'baseline', color: 'var(--ha)' },
             { name: 'Marge (Rust Linux Hub)', val: 21000, display: '21.0 MB RSS', note: '13.8× smaller', color: 'var(--rust)' },
-            { name: 'Marge-Forth (Linux Process)', val: 1000, display: '1.00 MB RSS', note: '290× smaller', color: 'var(--forth)' },
-            { name: 'Marge-Forth (Bare-Metal VM)', val: 2.3, display: '2.3 KB RAM', note: '131,514× smaller', color: 'var(--forth)' }
+            { name: 'Marge-Forth (Linux Process)', val: 1000, display: '1.00 MB RSS', note: '290× smaller (413 KB arena)', color: 'var(--forth)' },
+            { name: 'Marge-Forth (Projected Packed MCU)', val: 2.3, display: '~2.3 KB est.', note: 'packed-struct target', color: 'var(--forth)' }
           ]
         },
         disk: {

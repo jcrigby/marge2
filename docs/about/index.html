@@ -333,7 +333,7 @@
             <strong>Marge (Rust)</strong> — a drop-in Linux hub (~21 MB RSS, 14 ms boot) supporting MQTT discovery across real Zigbee2MQTT devices, Jinja templates, REST &amp; WebSocket APIs, scripts, scenes, helpers, and full automation semantics.
           </li>
           <li>
-            <strong>Marge-Forth (C99 Token-Threaded VM)</strong> — inspired by classic Forth systems where threaded bytecode could be even more compact than hand-written assembly. Instead of shipping a YAML parser and interpreter to an embedded board, the host compiler (<code>marge-forth-cc</code>, or right in your browser via WebAssembly) parses <code>automations.yaml</code> using <code>marge-core</code> and emits a static <code>MFB1</code> binary ROM (hundreds of bytes total, tens of bytes of bytecode). The device runs only a <strong>55 KB zero-<code>malloc</code> C99 VM</strong> using <strong>2.3–4.4 KB of static VM RAM</strong> (~1.0 MB Linux process RSS including glibc and TCP sockets).
+            <strong>Marge-Forth (Experimental C99 Token-Threaded VM)</strong> — inspired by classic Forth systems where threaded bytecode could be even more compact than hand-written assembly. Instead of shipping a YAML parser and interpreter to an embedded board, the host compiler (<code>marge-forth-cc</code>, or right in your browser via WebAssembly) parses a static subset of <code>automations.yaml</code> using <code>marge-core</code> and emits a compact <code>MFB1</code> binary ROM (hundreds of bytes total, tens of bytes of bytecode). The Linux prototype binary is <strong>54.5 KB stripped</strong> (~1.0 MB Linux RSS including glibc and TCP sockets) and matches Home Assistant on 5 showcase scenarios and the 18-event 24-hour recording.
           </li>
         </ul>
       </div>
@@ -353,11 +353,11 @@
           <thead>
             <tr>
               <th>Engine</th>
-              <th>Role</th>
+              <th>Status</th>
               <th class="num">Linux RSS</th>
               <th class="num">Disk / Binary</th>
               <th class="num">Cold Boot</th>
-              <th>Static / Embedded Detail</th>
+              <th>Measured Scope &amp; Static Detail</th>
             </tr>
           </thead>
           <tbody>
@@ -371,25 +371,25 @@
             </tr>
             <tr>
               <td><strong class="c-rust">Marge (Rust)</strong></td>
-              <td>Full Linux Hub</td>
-              <td class="num">21.0 MB</td>
+              <td>Production-grade headless hub</td>
+              <td class="num">14–21 MB</td>
               <td class="num">18.7 MB ELF</td>
               <td class="num">14 ms</td>
-              <td><code>100/103</code> oracle scenarios · 65 real Z2M devices</td>
+              <td><code>100/103</code> oracle scenarios · <code>565/584</code> real Z2M payloads</td>
             </tr>
             <tr>
               <td><strong class="c-forth">Marge-Forth (C99 VM)</strong></td>
-              <td>Static ROM Runtime</td>
+              <td>Experimental prototype</td>
               <td class="num">1.00 MB</td>
               <td class="num">54.5 KB ELF</td>
               <td class="num">7.2 ms</td>
-              <td><strong>2.3–4.4 KB</strong> static VM RAM · <strong>489–1,006 B</strong> <code>MFB1</code> ROM</td>
+              <td><code>5/5</code> showcase + 24h day · <strong>489–1,006 B</strong> <code>MFB1</code> ROM · 413 KB Linux arena (40.7 KB active; ~2.3–4.4 KB projected packed MCU SRAM)</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="sub" style="margin-top:-4px;">
-        Why does a 54.5 KB binary show ~1.0 MB RSS on Linux? That 1.0 MB is almost entirely glibc, the Linux thread stack, and kernel socket buffers. The VM's own arena is statically allocated with zero <code>malloc</code> — 2.3 KB for the single-automation motion ROM and 4.4 KB for the 6-automation 24-hour smart-home ROM — which is what fits directly in MCU SRAM.
+        <strong>Candid accounting:</strong> On Linux today, <code>forth/marge-forth</code> uses ~1.0 MB RSS (mostly glibc, socket buffers, and a generous <code>413 KB</code> static arena with <code>40.7 KB</code> active slots; its POSIX JSON/MQTT wrapper still uses heap buffers while the bytecode loop itself does not). The <code>2.3–4.4 KB</code> figure is a projected packed-struct MCU estimate once the C VM core is split away from the POSIX HTTP/WS/JSON test harness — and <code>forth/marge-forth</code> is an experimental local prototype, not yet hardened for untrusted networks.
       </p>
     </section>
 
@@ -506,9 +506,9 @@ cd marge2
 <span class="cmd-comment"># 2. Launch the live 3-Way Simulation Station in your browser (races real HA + Rust + Forth)</span>
 ./scripts/sim.sh
 
-<span class="cmd-comment"># 3. Compile any Home Assistant automations.yaml into a Forth .mfb ROM + listing</span>
+<span class="cmd-comment"># 3. Compile a supported Home Assistant automations.yaml into a Forth .mfb ROM + listing</span>
 cargo run --release --manifest-path tools/forth-cc/Cargo.toml -- \
-  --automations automations.yaml --out image.mfb --listing image.fth
+  automations.yaml image.mfb --fth image.fth
 
 <span class="cmd-comment"># 4. Run the 3-Way Differential Chaos Monkey with AddressSanitizer + UBSan on the Forth VM</span>
 uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --asan</code></pre>
