@@ -40,7 +40,7 @@ jobs:
           fi
           RUNS="${{ inputs.runs || '5' }}"
           OPS="${{ inputs.ops || '100' }}"
-          uv --directory oracle run python ../tools/chaos/chaos.py \
+          MARGE_BIN="$PWD/target/release/marge" uv --directory oracle run python ../tools/chaos/chaos.py \
             --runs "$RUNS" --ops "$OPS" --asan $SEED_ARG
       - name: Upload failure reproducers
         if: failure()

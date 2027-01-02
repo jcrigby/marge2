@@ -610,6 +610,10 @@ async def main() -> int:
     ap.add_argument("--repro-dir", type=pathlib.Path, default=REPO / "tools" / "chaos" / "repro")
     args = ap.parse_args()
 
+    if not os.environ.get("MARGE_BIN"):
+        rel = REPO / "target" / "release" / "marge"
+        if rel.exists():
+            os.environ["MARGE_BIN"] = str(rel)
     await targets.ensure_ha_template()
     forth_bin = build_forth_asan() if args.asan else FORTH_BIN
     base_seed = args.seed if args.seed is not None else int(time.strftime("%Y%m%d"))

@@ -8,11 +8,21 @@ real paths (MQTT discovery, REST, WebSocket), and everything observable is
 compared: API responses, bus events, state changes, and the MQTT commands
 sent to devices.
 
-**Live interactive showcase (GitHub Pages):**
-[Architecture Explainer](https://jcrigby.github.io/marge2/) ·
-[24-Hour 3-House Replay](https://jcrigby.github.io/marge2/house/) ·
-[Browser WASM Forth Studio](https://jcrigby.github.io/marge2/studio/) ·
-[About Marge](https://jcrigby.github.io/marge2/about/)
+**Live interactive showcase (GitHub Pages — zero backend required):**
+- [Architecture Explainer](https://jcrigby.github.io/marge2/) — 4-act interactive tour of resource footprints, cold boot race, YAML-to-Forth ROM compilation, and live VM execution
+- [24-Hour 3-House Replay](https://jcrigby.github.io/marge2/house/) — real 18-event recorded smart-home day racing Home Assistant, Marge (Rust), and Marge-Forth side by side with an adaptive fast-forward clock and reaction slow-mo
+- [Browser WASM Forth Studio](https://jcrigby.github.io/marge2/studio/) — edit Home Assistant `automations.yaml` in the browser, compile with real `marge-core` in WebAssembly, simulate sensors, and download `.mfb` ROMs
+- [About Marge](https://jcrigby.github.io/marge2/about/) — motivation, verification methodology, local CLI quickstart, and repository layout
+
+### Three Tiers at a Glance
+
+Measured live on the same Linux host against private Mosquitto brokers (`automation_motion_light` and the 24-hour smart-home recording, verified at 0 diffs against `homeassistant==2026.12.2`):
+
+| Engine | Role | Linux RSS | Disk / Binary | Cold Boot | Embedded / Static Detail |
+| --- | --- | ---: | ---: | ---: | --- |
+| **Home Assistant `2026.12.2`** | Python 3.14 oracle | 290.1 MB | 806.2 MB venv | 3,630 ms | Ground-truth reference |
+| **Marge** | Rust Linux hub | 21.0 MB | 18.7 MB ELF | 14 ms | `100/103` oracle scenarios · 65 real Z2M devices |
+| **Marge-Forth** | C99 token-threaded VM | 1.00 MB | 54.5 KB ELF | 7.2 ms | 2.3–4.4 KB static VM RAM (zero `malloc`) · 489–1,006 B `MFB1` ROM |
 
 ## Status
 
@@ -254,37 +264,62 @@ when writes start failing and when they work again.
 up to five times a minute, and keeps storage in `/var/lib/marge`.
 Installation steps are in its comments.
 
-## Marge-Forth and the 3-Way Simulation Station
+## Marge-Forth, Browser Studio, Simulation Station & Chaos Monkey
 
-To explore how small an automation runtime gets when the YAML parser and
-compiler stay on the host, the repository also includes a host-compiled Forth
-target and a browser-based comparison bench:
+To explore how small an automation runtime gets when YAML parsing and compilation stay on the host (or in the browser), the repository includes a compiled Forth target, a zero-install WebAssembly studio, a live 3-engine racing station, and a nightly 3-way differential fuzzer:
 
-- `tools/forth-cc/` (`marge-forth-cc`): uses `marge-core` to parse Home
-  Assistant `automations.yaml` on the host and compile it into a compact `MFB1`
-  token-threaded binary ROM image (typically a few hundred bytes) plus a
-  readable `.fth` word listing.
-- `forth/` (`marge-forth`): a zero-dependency C99 token-threaded Forth VM and
-  Home Assistant-compatible runtime (~55 KB stripped binary, ~1 MB Linux RSS,
-  static zero-`malloc` VM arena) speaking HA REST, RFC 6455 WebSocket, and
-  MQTT 3.1.1.
-- `tools/forth-wasm/` (`docs/studio/`): compiles `marge-core` + `marge-forth-cc`
-  + the `MFB1` VM to zero-import WebAssembly so anyone can edit
-  `automations.yaml`, inspect bytecode, simulate sensors, and download `.mfb`
-  ROMs directly in the browser.
-- `tools/chaos/` (`.github/workflows/chaos.yml`): a seeded 3-way differential
-  Chaos Monkey that drives Home Assistant, Marge (Rust), and an ASan + UBSan
-  build of `marge-forth` simultaneously through sensor flap storms, threshold
-  races, timer restarts, availability drops, and adversarial HTTP/MQTT
-  payloads, asserting zero crashes/sanitizers and exact 3/3 final-state
-  convergence.
-- `scripts/sim.sh` (`tools/sim-station/`): launches a browser-based **3-Way
-  Simulation Station** (`http://127.0.0.1:8765`) that runs **Home Assistant
-  (Python)**, **Marge (Rust)**, and **Marge-Forth (C99 VM)** live side by side
-  against isolated `mosquitto` brokers — streaming real boot times, RSS and
-  bare-metal VM memory, per-step reaction latencies, Home Assistant oracle
-  `MATCH` verdicts, a YAML-to-Forth bytecode inspector, and an interactive
-  3-engine smart-home sandbox with burst and cold-reboot benchmarks.
+### 1. Host Compiler (`tools/forth-cc/`) & C99 Token-Threaded VM (`forth/`)
+
+`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml` and emit a compact `MFB1` binary ROM (header + string pool + automation/trigger tables + bytecode) plus a human-readable `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside a zero-dependency, zero-`malloc` C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~54.5 KB stripped binary, ~1.0 MB Linux RSS, 2.3–4.4 KB static VM RAM):
+
+```bash
+# Build the host compiler and stripped C99 VM (plus ASan/UBSan test build)
+cargo build --release --manifest-path tools/forth-cc/Cargo.toml
+make -C forth && make -C forth asan
+
+# Compile automations.yaml to a static MFB1 ROM + Forth listing
+./tools/forth-cc/target/release/marge-forth-cc \
+  --automations automations.yaml --out image.mfb --listing image.fth
+
+# Run Marge-Forth against an MQTT broker
+MARGE_TOKEN=dev MARGE_HTTP_PORT=8125 MARGE_MQTT_HOST=127.0.0.1 MARGE_MQTT_PORT=1883 \
+  MARGE_FORTH_IMAGE=image.mfb ./forth/marge-forth
+```
+
+### 2. Browser WASM Forth Studio (`tools/forth-wasm/` → `docs/studio/`)
+
+Compiles `marge-core`, the `MFB1` compiler, and a Rust mirror of the `MFB1` VM to a zero-import `wasm32-unknown-unknown` binary (`docs/studio/marge_forth_studio.wasm`, byte-for-byte identical ROM output to `marge-forth-cc`):
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown --manifest-path tools/forth-wasm/Cargo.toml
+cp tools/forth-wasm/target/wasm32-unknown-unknown/release/marge_forth_studio.wasm \
+   docs/studio/marge_forth_studio.wasm
+```
+
+### 3. Live 3-Way Simulation Station & 24-Hour Day Recorder (`tools/sim-station/`)
+
+- `./scripts/sim.sh` launches a local browser dashboard (`http://127.0.0.1:8765`) that boots real **Home Assistant (Python)**, **Marge (Rust)**, and **Marge-Forth (C99 VM)** side by side against isolated Mosquitto brokers — streaming boot times, RSS and bare-metal VM RAM, per-step latencies, oracle `MATCH` verdicts, YAML-to-Forth disassembly, and an interactive smart-home sandbox with burst and cold-reboot benchmarks.
+- `uv --directory oracle run python ../tools/sim-station/record_day.py` executes the 18-event 24-hour smart-home script across all three live engines and writes `docs/house/recording.json` for the static GitHub Pages 3-House Replay.
+
+### 4. 3-Way Differential Chaos Monkey (`tools/chaos/`, `.github/workflows/chaos.yml`)
+
+A seeded PRNG differential fuzzer that drives Home Assistant `2026.12.2`, Marge (Rust), and an **AddressSanitizer + UndefinedBehaviorSanitizer** build of `marge-forth` simultaneously through sensor flap storms, numeric threshold crossings, `delay` / `restart` / `queued` timer torture, availability outages, discovery churn, and adversarial HTTP/MQTT/JSON payloads — checking zero crashes, zero sanitizer errors, and exact 3/3 final-state convergence. Runs nightly in GitHub Actions (and on-demand via `workflow_dispatch`):
+
+```bash
+uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --asan
+# Replay a specific seed:
+uv --directory oracle run python ../tools/chaos/chaos.py --seed 20270101 --runs 1 --ops 100 --asan
+```
+
+### 5. GitHub Pages Showcase (`docs/`)
+
+Static, zero-external-dependency web apps published directly from `docs/`:
+
+- `docs/index.html` — 4-act interactive Architecture Explainer
+- `docs/house/` — 24-Hour 3-House Smart-Home Replay (`recording.json`)
+- `docs/studio/` — Browser WASM Forth Studio (`marge_forth_studio.wasm`)
+- `docs/about/` — About Marge (motivation, methodology, CLI quickstart, repo map)
 
 ## History
 
