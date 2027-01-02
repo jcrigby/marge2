@@ -1,4 +1,4 @@
-/* MARGE // 24-Hour 3-House Smart-Home Replay
+/* MARGE // 24-Hour 4-House Smart-Home Replay
  * Industrial precision matte console — zero external dependencies.
  */
 
@@ -17,9 +17,10 @@
   /* High-contrast engine channel colors */
   --ha: #f0883e;
   --rust: #3fb950;
+  --hub: #bc8cff;
   --forth: #39c5cf;
 
-  /* Functional telemetry tones (no purple) */
+  /* Functional telemetry tones */
   --ok: #3fb950;
   --warn: #d29922;
   --warm-lamp: #e6ab3c;
@@ -66,6 +67,7 @@
 
     --ha: #c9510c;
     --rust: #1a7f37;
+    --hub: #8250df;
     --forth: #0969da;
 
     --ok: #1a7f37;
@@ -125,6 +127,7 @@ code, pre, kbd, .mono {
 
 .c-ha { color: var(--ha); }
 .c-rust { color: var(--rust); }
+.c-hub { color: var(--hub); }
 .c-forth { color: var(--forth); }
 .c-ok { color: var(--ok); }
 .c-warn { color: var(--warn); }
@@ -781,10 +784,10 @@ button.toggle-btn.active {
   color: var(--muted);
 }
 
-/* 3 SIDE-BY-SIDE HOUSE CARDS */
+/* 4 SIDE-BY-SIDE HOUSE CARDS (2x2 GRID ON DESKTOP) */
 .houses-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -803,6 +806,7 @@ button.toggle-btn.active {
 
 .house-card.engine-ha { border-top-color: var(--ha); }
 .house-card.engine-marge { border-top-color: var(--rust); }
+.house-card.engine-forth_hub { border-top-color: var(--hub); }
 .house-card.engine-forth { border-top-color: var(--forth); }
 
 .house-card.flash-react {
@@ -838,6 +842,7 @@ button.toggle-btn.active {
 
 .chan-dot.ha { background: var(--ha); }
 .chan-dot.marge { background: var(--rust); }
+.chan-dot.forth_hub { background: var(--hub); }
 .chan-dot.forth { background: var(--forth); }
 
 .house-title-row h2 {
@@ -897,6 +902,12 @@ button.toggle-btn.active {
 }
 
 .reaction-pill[data-rank="3"] {
+  border-color: var(--hub);
+  color: var(--hub);
+  background: rgba(188, 140, 255, 0.10);
+}
+
+.reaction-pill[data-rank="4"] {
   border-color: var(--ha);
   color: var(--ha);
   background: rgba(240, 136, 62, 0.09);
@@ -997,6 +1008,7 @@ button.toggle-btn.active {
 
 .engine-ha .room-focus { stroke: var(--ha); }
 .engine-marge .room-focus { stroke: var(--rust); }
+.engine-forth_hub .room-focus { stroke: var(--hub); }
 .engine-forth .room-focus { stroke: var(--forth); }
 
 .room-focus.is-active {
@@ -1389,6 +1401,7 @@ button.toggle-btn.active {
 
 .boot-fill.ha { background: var(--ha); }
 .boot-fill.marge { background: var(--rust); }
+.boot-fill.forth_hub { background: var(--hub); }
 .boot-fill.forth { background: var(--forth); }
 
 /* TELEMETRY FOOTER INSIDE EACH HOUSE CARD */
@@ -1432,6 +1445,7 @@ button.toggle-btn.active {
 
 .rss-bar.ha { background: var(--ha); }
 .rss-bar.marge { background: var(--rust); }
+.rss-bar.forth_hub { background: var(--hub); }
 .rss-bar.forth { background: var(--forth); }
 
 .engine-stats-grid {
@@ -1744,7 +1758,7 @@ button.toggle-btn.active {
 }
 
 /* RESPONSIVE BREAKPOINTS */
-@media (max-width: 1060px) {
+@media (max-width: 900px) {
   .houses-grid {
     grid-template-columns: 1fr;
   }

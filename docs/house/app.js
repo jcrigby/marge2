@@ -4,12 +4,13 @@
   const START_MIN = 360;  // 06:00
   const END_MIN = 1439;   // 23:59 (11:59 PM)
   const SPAN_MIN = 1080;  // 06:00 -> 24:00 (18h rail)
-  const ENGINES = ["ha", "marge", "forth"];
+  const ENGINES = ["ha", "marge", "forth_hub", "forth"];
 
   const ENGINE_LABELS = {
     ha: "Home Assistant",
     marge: "Marge",
-    forth: "Marge-Forth",
+    forth_hub: "Forth Hub",
+    forth: "Forth Rules",
   };
 
   // DOM helpers
@@ -120,14 +121,14 @@
     reactionEventIdx: -1,
     reactionElapsedMs: 0,
     reactionScale: 120,
-    reactionDone: { ha: false, marge: false, forth: false },
-    reactionRanks: { ha: 3, marge: 2, forth: 1 },
+    reactionDone: { ha: false, marge: false, forth_hub: false, forth: false },
+    reactionRanks: { ha: 4, marge: 3, forth_hub: 2, forth: 1 },
     holdElapsedMs: 0,
     autoContinueAfterReaction: false,
 
     // Cold boot race tracking
     bootElapsedMs: 0,
-    bootDone: { ha: false, marge: false, forth: false },
+    bootDone: { ha: false, marge: false, forth_hub: false, forth: false },
     bootMaxMs: 2500,
 
     // Scrubber drag
@@ -221,6 +222,7 @@
         rssBarEl: $(`rss-bar-${eid}`),
         statBootEl: $(`stat-boot-${eid}`),
         statBinEl: $(`stat-bin-${eid}`),
+        statBundleEl: eid === "forth_hub" ? $("stat-bundle-forth_hub") : null,
         statMqttEl: $(`stat-mqtt-${eid}`),
         statOpsEl: eid === "forth" ? $("stat-ops-forth") : null,
         statRomEl: eid === "forth" ? $("stat-rom-forth") : null,
@@ -376,6 +378,8 @@
       if (eid === "forth") {
         const vmRam = opts.forthStats?.bare_metal_ram_bytes ?? state.data?.engines?.forth?.forth_stats?.bare_metal_ram_bytes;
         h.rssValEl.textContent = `${rssMb.toFixed(2)} MB RSS \u00B7 ${formatBytes(vmRam)} VM RAM`;
+      } else if (eid === "forth_hub") {
+        h.rssValEl.textContent = `${rssMb.toFixed(2)} MB RSS \u00B7 0 YAML (CFG2)`;
       } else {
         h.rssValEl.textContent = `${rssMb.toFixed(1)} MB RSS`;
       }
@@ -474,19 +478,21 @@
   function updateNarrationBaseline() {
     const d = state.data;
     const haRss = d?.engines?.ha?.initial_rss_mb ?? 291;
-    const forthRss = d?.engines?.forth?.initial_rss_mb ?? 1.07;
-    const memRatio = Math.round(haRss / Math.max(forthRss, 0.01));
+    const hubRss = d?.engines?.forth_hub?.initial_rss_mb ?? 1.92;
+    const forthRss = d?.engines?.forth?.initial_rss_mb ?? 1.11;
+    const hubRatio = Math.round(haRss / Math.max(hubRss, 0.01));
+    const rulesRatio = Math.round(haRss / Math.max(forthRss, 0.01));
 
     ui.narrIdx.textContent = "06:00 BASELINE";
     ui.narrRoom.textContent = "WHOLE HOUSE";
-    ui.narrTitle.textContent = "All 3 Smart Houses Synchronized at Dawn";
+    ui.narrTitle.textContent = "All 4 Smart Houses Synchronized at Dawn";
     renderRichDetail(
       ui.narrDetail,
-      "All 7 MQTT entities and 6 automations are live on private Mosquitto brokers. Press Play to cruise the 24-hour day with adaptive fast-forward and slow-motion reactions."
+      "All 7 MQTT entities and 6 automations are live on private Mosquitto brokers — with Forth Hub pre-loaded via MFB1+CFG2 (0 YAML, 0 wire Discovery). Press Play to cruise the 24-hour day."
     );
-    ui.narrMatch.textContent = "3/3 VERIFIED SYNC";
+    ui.narrMatch.textContent = "4/4 VERIFIED SYNC";
     ui.narrMatch.classList.remove("mismatch");
-    ui.narrDelta.textContent = `Forth uses ${memRatio}\u00D7 less RAM than HA`;
+    ui.narrDelta.textContent = `Forth Hub ${hubRatio}\u00D7 & Forth Rules ${rulesRatio}\u00D7 less RAM than HA`;
   }
 
   function updateNarrationForEvent(evIdx) {
@@ -500,7 +506,7 @@
     renderRichDetail(ui.narrDetail, ev.detail);
 
     if (ev.match) {
-      ui.narrMatch.textContent = "3/3 VERIFIED MATCH";
+      ui.narrMatch.textContent = "4/4 VERIFIED MATCH";
       ui.narrMatch.classList.remove("mismatch");
     } else {
       ui.narrMatch.textContent = "STATE DIFF";
@@ -508,13 +514,14 @@
     }
 
     const haLat = ev.engines.ha.latency_ms;
+    const hubLat = ev.engines.forth_hub.latency_ms;
     const forthLat = ev.engines.forth.latency_ms;
     const haRss = ev.engines.ha.rss_mb;
     const forthRss = ev.engines.forth.rss_mb;
     const memRatio = Math.round(haRss / Math.max(forthRss, 0.01));
     const speedPart = haLat >= forthLat
-      ? `Forth ${(haLat / Math.max(forthLat, 0.01)).toFixed(1)}\u00D7 faster`
-      : `Forth ${forthLat.toFixed(2)} ms vs HA ${haLat.toFixed(2)} ms`;
+      ? `Rules ${(haLat / Math.max(forthLat, 0.01)).toFixed(1)}\u00D7 · Hub ${(haLat / Math.max(hubLat, 0.01)).toFixed(1)}\u00D7 vs HA`
+      : `Rules ${forthLat.toFixed(2)} ms · Hub ${hubLat.toFixed(2)} ms vs HA ${haLat.toFixed(2)} ms`;
     ui.narrDelta.textContent = `${speedPart} \u00B7 ${memRatio}\u00D7 less RAM`;
   }
 
@@ -611,10 +618,11 @@
       return;
     }
 
-    // Slow-Mo proportional scale: 120x default, capped smoothly if a recorded event has a 20-47ms outlier
+    // Slow-Mo proportional scale: 120x default, capped smoothly if a recorded event has a 20-55ms outlier
     const maxLat = Math.max(
       ev.engines.ha.latency_ms,
       ev.engines.marge.latency_ms,
+      ev.engines.forth_hub.latency_ms,
       ev.engines.forth.latency_ms,
       1
     );
@@ -624,7 +632,7 @@
     state.reactionEventIdx = evIdx;
     state.reactionElapsedMs = 0;
     state.reactionScale = scale;
-    state.reactionDone = { ha: false, marge: false, forth: false };
+    state.reactionDone = { ha: false, marge: false, forth_hub: false, forth: false };
     state.reactionRanks = computeRanks(ev);
     state.autoContinueAfterReaction = continueAfter;
 
@@ -646,10 +654,11 @@
     state.simMin = START_MIN;
     state.activeEventIdx = -1;
     state.bootElapsedMs = 0;
-    state.bootDone = { ha: false, marge: false, forth: false };
+    state.bootDone = { ha: false, marge: false, forth_hub: false, forth: false };
     state.bootMaxMs = Math.max(
       state.data.engines.ha.boot_ms,
       state.data.engines.marge.boot_ms,
+      state.data.engines.forth_hub.boot_ms,
       state.data.engines.forth.boot_ms,
       100
     );
@@ -669,13 +678,13 @@
 
     ui.narrIdx.textContent = "COLD BOOT \u00B7 06:00";
     ui.narrRoom.textContent = "1:1 WALL CLOCK";
-    ui.narrTitle.textContent = "Real-Time Cold Boot Race Across All 3 Engines";
+    ui.narrTitle.textContent = "Real-Time Cold Boot Race Across All 4 Engines";
     renderRichDetail(
       ui.narrDetail,
-      `Measured process startup from launch to HTTP/WS/MQTT ready: Marge ${formatMs(state.data.engines.marge.boot_ms)}, Marge-Forth ${formatMs(state.data.engines.forth.boot_ms)}, Home Assistant ${formatMs(state.data.engines.ha.boot_ms)}.`
+      `Measured process startup from launch to ready: Forth Rules ${formatMs(state.data.engines.forth.boot_ms)}, Marge ${formatMs(state.data.engines.marge.boot_ms)}, Forth Hub (CFG2) ${formatMs(state.data.engines.forth_hub.boot_ms)}, Home Assistant ${formatMs(state.data.engines.ha.boot_ms)}.`
     );
     const ratio = (state.data.engines.ha.boot_ms / Math.max(state.data.engines.forth.boot_ms, 0.1)).toFixed(0);
-    ui.narrDelta.textContent = `C99 VM & Rust boot ~${ratio}\u00D7 faster than Python`;
+    ui.narrDelta.textContent = `Forth & Rust boot >${ratio}\u00D7 faster than Python`;
 
     setWarpBadge("boot", "\u26A1 COLD BOOT RACE (1:1)");
     updatePlayButton();
@@ -987,7 +996,7 @@
 
     const line2 = document.createElement("div");
     line2.className = "muted";
-    line2.textContent = `Forth ${ev.engines.forth.latency_ms.toFixed(2)}ms \u00B7 Marge ${ev.engines.marge.latency_ms.toFixed(2)}ms \u00B7 HA ${ev.engines.ha.latency_ms.toFixed(2)}ms`;
+    line2.textContent = `Rules ${ev.engines.forth.latency_ms.toFixed(2)}ms \u00B7 Hub ${ev.engines.forth_hub.latency_ms.toFixed(2)}ms \u00B7 Marge ${ev.engines.marge.latency_ms.toFixed(2)}ms \u00B7 HA ${ev.engines.ha.latency_ms.toFixed(2)}ms`;
 
     tip.appendChild(line1);
     tip.appendChild(line2);
@@ -1015,8 +1024,9 @@
       const ev = state.events[idx];
       const haLat = ev.engines.ha.latency_ms;
       const mLat = ev.engines.marge.latency_ms;
+      const hubLat = ev.engines.forth_hub.latency_ms;
       const fLat = ev.engines.forth.latency_ms;
-      const minLat = Math.min(haLat, mLat, fLat);
+      const minLat = Math.min(haLat, mLat, hubLat, fLat);
 
       const tr = document.createElement("tr");
       if (idx === state.activeEventIdx) tr.classList.add("active");
@@ -1047,6 +1057,10 @@
       tdMarge.className = `right c-rust${mLat === minLat ? " win-lat" : ""}`;
       tdMarge.textContent = mLat.toFixed(2);
 
+      const tdHub = document.createElement("td");
+      tdHub.className = `right c-hub${hubLat === minLat ? " win-lat" : ""}`;
+      tdHub.textContent = hubLat.toFixed(2);
+
       const tdForth = document.createElement("td");
       tdForth.className = `right c-forth${fLat === minLat ? " win-lat" : ""}`;
       tdForth.textContent = fLat.toFixed(2);
@@ -1063,7 +1077,7 @@
       badge.textContent = ev.match ? "MATCH" : "DIFF";
       tdMatch.appendChild(badge);
 
-      tr.append(tdNum, tdTime, tdTitle, tdRoom, tdHa, tdMarge, tdForth, tdOps, tdMatch);
+      tr.append(tdNum, tdTime, tdTitle, tdRoom, tdHa, tdMarge, tdHub, tdForth, tdOps, tdMatch);
       ui.eventTbody.appendChild(tr);
       rowElsByIdx.set(idx, tr);
     }
@@ -1080,7 +1094,7 @@
     const haPeak = data.engines?.ha?.peak_rss_mb ?? data.engines?.ha?.initial_rss_mb ?? 300;
     state.maxRssMb = Math.max(haPeak, 1);
 
-    ui.provenance.textContent = `Recorded live \u00B7 HA ${data.ha_version || "--"} \u00B7 ${data.git_sha || "--"} \u00B7 ${matched}/${total} MATCH`;
+    ui.provenance.textContent = `Recorded live \u00B7 HA ${data.ha_version || "--"} \u00B7 ${data.git_sha || "--"} \u00B7 4 engines \u00B7 ${matched}/${total} MATCH`;
     ui.verifyPill.textContent = `${matched}/${total} VERIFIED MATCH`;
     ui.verifyPill.classList.toggle("ok", matched === total && total > 0);
     ui.verifyPill.classList.toggle("err", matched !== total);
@@ -1088,6 +1102,7 @@
     // Per-engine card header subtitles & static stats
     const haMeta = data.engines.ha;
     const mMeta = data.engines.marge;
+    const hubMeta = data.engines.forth_hub;
     const fMeta = data.engines.forth;
 
     houses.ha.metaEl.textContent = `Oracle baseline \u00B7 ${formatBytes(haMeta.binary_bytes)} venv`;
@@ -1098,8 +1113,15 @@
     houses.marge.statBootEl.textContent = formatMs(mMeta.boot_ms);
     houses.marge.statBinEl.textContent = formatBytes(mMeta.binary_bytes);
 
+    const hubCompile = data.forth_hub_compile || {};
+    houses.forth_hub.metaEl.textContent = `Runtime-Only CFG2 \u00B7 ${formatBytes(hubMeta.binary_bytes)} ELF \u00B7 ${hubCompile.devices ?? 7} pre-baked devs`;
+    houses.forth_hub.statBootEl.textContent = formatMs(hubMeta.boot_ms);
+    if (houses.forth_hub.statBundleEl) {
+      houses.forth_hub.statBundleEl.textContent = `${hubCompile.rom_total_bytes ?? "--"} B`;
+    }
+
     const fCompile = data.forth_compile || {};
-    houses.forth.metaEl.textContent = `${formatBytes(fMeta.binary_bytes)} ELF \u00B7 ${fCompile.rom_total_bytes ?? "--"} B ROM`;
+    houses.forth.metaEl.textContent = `Rules-Only MFB1 \u00B7 ${formatBytes(fMeta.binary_bytes)} ELF \u00B7 ${fCompile.rom_total_bytes ?? "--"} B ROM`;
 
     // Log summary averages
     if (total > 0) {
@@ -1107,10 +1129,14 @@
         state.events.reduce((acc, ev) => acc + (ev.engines[eid]?.latency_ms || 0), 0) / total;
       const forthWins = state.events.filter((ev) => {
         const f = ev.engines.forth.latency_ms;
-        return f <= ev.engines.ha.latency_ms && f <= ev.engines.marge.latency_ms;
+        return (
+          f <= ev.engines.ha.latency_ms &&
+          f <= ev.engines.marge.latency_ms &&
+          f <= ev.engines.forth_hub.latency_ms
+        );
       }).length;
       ui.logSummary.textContent =
-        `Avg: Forth ${avg("forth").toFixed(2)} ms \u00B7 Marge ${avg("marge").toFixed(2)} ms \u00B7 HA ${avg("ha").toFixed(2)} ms \u00B7 Forth 1st: ${forthWins}/${total}`;
+        `Avg: Rules ${avg("forth").toFixed(2)} ms \u00B7 Hub ${avg("forth_hub").toFixed(2)} ms \u00B7 Marge ${avg("marge").toFixed(2)} ms \u00B7 HA ${avg("ha").toFixed(2)} ms \u00B7 Rules 1st: ${forthWins}/${total}`;
     }
 
     // Inspector YAML + Compiled Forth ROM
@@ -1118,11 +1144,13 @@
     const codeB = fCompile.code_bytes || 0;
     const strB = fCompile.string_pool_bytes || 0;
     const hdrB = Math.max(0, romTotal - codeB - strB);
+    const hubBundle = hubCompile.rom_total_bytes || 0;
+    const hubCfg2 = hubCompile.cfg2_bytes || 0;
 
     ui.inspectorSummary.textContent =
-      `${fCompile.automations ?? "--"} automations \u00B7 ${fCompile.triggers ?? "--"} triggers \u00B7 ${romTotal} B MFB1 ROM (${codeB} B bytecode + ${strB} B strings + ${hdrB} B header/tables)`;
+      `${fCompile.automations ?? "--"} automations \u00B7 ${fCompile.triggers ?? "--"} triggers \u00B7 Forth Rules: ${romTotal} B MFB1 \u00B7 Forth Hub: ${hubBundle} B MFB1+CFG2 (${hubCompile.devices ?? 0} devs, ${hubCompile.dst_entries ?? 0} DST, 0 YAML)`;
 
-    ui.romBreakdownText.textContent = `Total ${romTotal} bytes (0 heap allocations)`;
+    ui.romBreakdownText.textContent = `Forth Rules: ${romTotal} B MFB1 \u00B7 Forth Hub: ${hubBundle} B MFB1+CFG2 (+${hubCfg2} B CFG2)`;
     if (romTotal > 0) {
       const hdrPct = (hdrB / romTotal) * 100;
       const codePct = (codeB / romTotal) * 100;

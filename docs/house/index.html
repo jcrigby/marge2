@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MARGE // 24-Hour 3-House Smart-Home Replay</title>
-  <meta name="description" content="Watch Home Assistant (Python), Marge (Rust), and Marge-Forth (C99 VM) run the exact same 24-hour smart-home day side-by-side from live recorded traces — 18/18 verified state matches." />
-  <meta property="og:title" content="MARGE // 24-Hour 3-House Smart-Home Replay" />
-  <meta property="og:description" content="Live-recorded 24-hour differential replay comparing Home Assistant (291 MB Python), Marge (21 MB Rust), and Marge-Forth (1.07 MB C99 VM, 1006 B ROM)." />
+  <title>MARGE // 24-Hour 4-House Smart-Home Replay</title>
+  <meta name="description" content="Watch Home Assistant (Python), Marge (Rust), Forth Hub (MFB1+CFG2 runtime), and Forth Rules (C99 VM) run the exact same 24-hour smart-home day side-by-side from live recorded traces — 18/18 verified state matches." />
+  <meta property="og:title" content="MARGE // 24-Hour 4-House Smart-Home Replay" />
+  <meta property="og:description" content="Live-recorded 24-hour differential replay comparing Home Assistant (291 MB Python), Marge (22 MB Rust), Forth Hub (1.9 MB MFB1+CFG2 runtime), and Forth Rules (1.1 MB C99 VM, 1006 B ROM)." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='4' y='7' width='5' height='18' rx='1' fill='%23f0883e'/><rect x='11' y='12' width='5' height='13' rx='1' fill='%233fb950'/><rect x='18' y='16' width='5' height='9' rx='1' fill='%23bc8cff'/><rect x='25' y='20' width='3' height='5' rx='1' fill='%2339c5cf'/></svg>" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -25,7 +25,7 @@
           <span class="nav-sep" aria-hidden="true">/</span>
           <a class="nav-link" href="../about/">About</a>
         </div>
-        <h1>MARGE // 24-HOUR 3-HOUSE REPLAY</h1>
+        <h1>MARGE // 24-HOUR 4-HOUSE REPLAY</h1>
         <p id="provenance-line" class="provenance mono tabular">
           Loading live recording&hellip;
         </p>
@@ -100,10 +100,10 @@
               Next Event &rarr;
             </button>
           </div>
-          <button id="btn-slowmo" class="toggle-btn active" type="button" aria-pressed="true" title="Scale recorded latency so you see Forth finish before Marge and Home Assistant (S)">
+          <button id="btn-slowmo" class="toggle-btn active" type="button" aria-pressed="true" title="Scale recorded latency so you see Forth Rules and Forth Hub finish alongside Marge and Home Assistant (S)">
             Reaction Slow-Mo: ON
           </button>
-          <button id="btn-boot" type="button" title="Replay real 1:1 wall-clock cold boot across all 3 engines (B)">
+          <button id="btn-boot" type="button" title="Replay real 1:1 wall-clock cold boot across all 4 engines (B)">
             &#8635; Replay Cold Boot
           </button>
         </div>
@@ -141,20 +141,20 @@
         <div class="narration-kicker mono tabular">
           <span id="narr-idx" class="narr-idx">BOOT / 06:00</span>
           <span id="narr-room" class="room-tag">WHOLE HOUSE</span>
-          <span id="narr-title" class="narr-title">Initial 06:00 Baseline &mdash; All 3 Houses Synchronized</span>
+          <span id="narr-title" class="narr-title">Initial 06:00 Baseline &mdash; All 4 Houses Synchronized</span>
         </div>
         <p id="narr-detail" class="narration-detail">
-          Press Play to watch the adaptive 24-hour day, or Replay Cold Boot to see Forth &amp; Marge come online in milliseconds while Python imports for 2.5 seconds.
+          Press Play to watch the adaptive 24-hour day, or Replay Cold Boot to see Forth Rules, Forth Hub (0 YAML / CFG2), and Marge Rust come online in milliseconds while Python imports Home Assistant.
         </p>
       </div>
       <div class="narration-right">
-        <span id="narr-match" class="match-chip mono tabular">3/3 VERIFIED MATCH</span>
+        <span id="narr-match" class="match-chip mono tabular">4/4 VERIFIED MATCH</span>
         <span id="narr-delta" class="delta-chip mono tabular">--</span>
       </div>
     </section>
 
-    <!-- 3 SIDE-BY-SIDE INTERACTIVE SVG ARCHITECTURAL HOUSES -->
-    <section class="houses-grid" aria-label="Three Smart-Home Engines Side by Side">
+    <!-- 4 SIDE-BY-SIDE INTERACTIVE SVG ARCHITECTURAL HOUSES (2x2 GRID) -->
+    <section class="houses-grid" aria-label="Four Smart-Home Engines Side by Side">
       <!-- HOUSE 1: HOME ASSISTANT (PYTHON) -->
       <article id="house-ha" class="house-card engine-ha" data-engine="ha">
         <div class="house-head">
@@ -267,16 +267,72 @@
         </div>
       </article>
 
-      <!-- HOUSE 3: MARGE-FORTH (C99 VM) -->
+      <!-- HOUSE 3: FORTH HUB (ALTERNATIVE HA RUNTIME, MFB1+CFG2) -->
+      <article id="house-forth_hub" class="house-card engine-forth_hub" data-engine="forth_hub">
+        <div class="house-head">
+          <div class="house-title-col">
+            <div class="house-title-row">
+              <span class="chan-dot forth_hub" aria-hidden="true"></span>
+              <h2>Forth Hub</h2>
+              <span class="engine-lang mono">Forth &middot; CFG2</span>
+            </div>
+            <div id="meta-forth_hub" class="house-sub mono tabular">Runtime-Only MFB1+CFG2 &middot; --</div>
+          </div>
+          <div class="reaction-box">
+            <div id="react-forth_hub" class="reaction-pill mono tabular" data-rank="idle">STANDBY</div>
+            <div id="watch-forth_hub" class="stopwatch mono tabular">-- ms</div>
+          </div>
+        </div>
+
+        <div class="floorplan-frame">
+          <div class="floorplan-mount" data-mount="forth_hub"></div>
+          <div id="boot-overlay-forth_hub" class="boot-overlay hidden">
+            <div class="boot-overlay-inner">
+              <div class="boot-label mono">COLD BOOTING FORTH HUB (CFG2)&hellip;</div>
+              <div id="boot-ms-forth_hub" class="boot-timer mono tabular">0 ms</div>
+              <div class="boot-track"><div id="boot-fill-forth_hub" class="boot-fill forth_hub"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="house-telemetry">
+          <div class="rss-row">
+            <div class="rss-labels mono tabular">
+              <span class="muted">LIVE MEMORY</span>
+              <span id="rss-val-forth_hub" class="rss-val c-hub">-- MB RSS &middot; 0 YAML</span>
+            </div>
+            <div class="rss-track">
+              <div id="rss-bar-forth_hub" class="rss-bar forth_hub" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="engine-stats-grid mono tabular">
+            <div class="stat-cell">
+              <span class="stat-k">BOOT</span>
+              <span id="stat-boot-forth_hub" class="stat-v">--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">BUNDLE</span>
+              <span id="stat-bundle-forth_hub" class="stat-v c-hub">--</span>
+            </div>
+            <div class="stat-cell span-2">
+              <span class="stat-k">LAST MQTT OUT</span>
+              <span id="stat-mqtt-forth_hub" class="stat-v truncate">idle</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- HOUSE 4: FORTH RULES (RULES-ONLY C99 VM) -->
       <article id="house-forth" class="house-card engine-forth" data-engine="forth">
         <div class="house-head">
           <div class="house-title-col">
             <div class="house-title-row">
               <span class="chan-dot forth" aria-hidden="true"></span>
-              <h2>Marge-Forth</h2>
+              <h2>Forth Rules</h2>
               <span class="engine-lang mono">C99 VM</span>
             </div>
-            <div id="meta-forth" class="house-sub mono tabular">Token-threaded VM &middot; --</div>
+            <div id="meta-forth" class="house-sub mono tabular">Rules-Only MFB1 &middot; --</div>
           </div>
           <div class="reaction-box">
             <div id="react-forth" class="reaction-pill mono tabular" data-rank="idle">STANDBY</div>
@@ -288,7 +344,7 @@
           <div class="floorplan-mount" data-mount="forth"></div>
           <div id="boot-overlay-forth" class="boot-overlay hidden">
             <div class="boot-overlay-inner">
-              <div class="boot-label mono">COLD BOOTING C99 VM&hellip;</div>
+              <div class="boot-label mono">COLD BOOTING FORTH RULES VM&hellip;</div>
               <div id="boot-ms-forth" class="boot-timer mono tabular">0 ms</div>
               <div class="boot-track"><div id="boot-fill-forth" class="boot-fill forth"></div></div>
             </div>
@@ -333,7 +389,7 @@
       <div class="panel-head">
         <div>
           <h2>24-Hour Differential Event Log</h2>
-          <p class="panel-sub">Click any row to jump directly to that moment and watch all 3 engines react with their recorded latencies.</p>
+          <p class="panel-sub">Click any row to jump directly to that moment and watch all 4 engines react with their recorded latencies.</p>
         </div>
         <div class="panel-controls">
           <span id="log-summary" class="mono muted tabular">--</span>
@@ -353,8 +409,9 @@
               <th class="col-room">Room</th>
               <th class="right col-lat c-ha">HA (ms)</th>
               <th class="right col-lat c-rust">Marge (ms)</th>
-              <th class="right col-lat c-forth">Forth (ms)</th>
-              <th class="right col-ops">Forth Ops</th>
+              <th class="right col-lat c-hub">Forth Hub (ms)</th>
+              <th class="right col-lat c-forth">Forth Rules (ms)</th>
+              <th class="right col-ops">Rules Ops</th>
               <th class="right col-match">State</th>
             </tr>
           </thead>
@@ -369,7 +426,7 @@
         <div class="inspector-head-left">
           <span id="inspector-chevron" class="chevron" aria-hidden="true">&#9656;</span>
           <div>
-            <h2>Automations YAML &amp; Compiled Forth ROM Inspector</h2>
+            <h2>Automations YAML &amp; Compiled Forth ROM / CFG2 Bundle Inspector</h2>
             <p id="inspector-summary" class="panel-sub mono tabular">
               Loading compiled ROM metrics&hellip;
             </p>
@@ -381,7 +438,7 @@
       <div id="inspector-body" class="inspector-body hidden">
         <div class="rom-breakdown">
           <div class="rom-breakdown-head mono tabular">
-            <span>MFB1 STATIC ROM BREAKDOWN</span>
+            <span>MFB1 STATIC ROM BREAKDOWN (SHARED BY FORTH RULES &amp; FORTH HUB)</span>
             <span id="rom-breakdown-text" class="muted">--</span>
           </div>
           <div id="rom-bar" class="rom-bar" aria-label="Forth ROM byte distribution">
@@ -395,7 +452,7 @@
           <div class="code-pane">
             <div class="code-pane-head mono">
               <span>automations.yaml</span>
-              <span class="muted">Input to HA, Marge &amp; Forth compiler</span>
+              <span class="muted">Input to HA, Marge &amp; Forth compiler (Forth Hub boots with 0 YAML)</span>
             </div>
             <pre id="code-yaml" class="code-pre mono"></pre>
           </div>
@@ -416,7 +473,7 @@
     </footer>
   </div>
 
-  <!-- SHARED ARCHITECTURAL 5-ZONE FLOORPLAN SVG TEMPLATE (cloned identically into all 3 houses) -->
+  <!-- SHARED ARCHITECTURAL 5-ZONE FLOORPLAN SVG TEMPLATE (cloned identically into all 4 houses) -->
   <template id="tpl-floorplan">
     <svg class="floorplan-svg" viewBox="0 0 360 250" role="img" aria-label="5-Zone Smart-Home Architectural Floorplan">
       <!-- Ambient Outdoor Sky Strip behind Porch -->

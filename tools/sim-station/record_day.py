@@ -1,6 +1,7 @@
-"""Record a real 24-hour smart-house scenario concurrently across all 3 engines
-(Home Assistant Python, Marge Rust, and Marge-Forth C99 VM) into a static JSON
-file (`docs/house/recording.json`) for interactive GitHub Pages playback.
+"""Record a real 24-hour smart-house scenario concurrently across all 4 engines
+(Home Assistant Python, Marge Rust, Forth Hub Runtime-Only MFB1+CFG2, and
+Forth Rules C99 VM) into a static JSON file (`docs/house/recording.json`)
+for interactive GitHub Pages playback.
 
 Every boot time, RSS sample, reaction latency, state snapshot, and Forth VM
 counter is measured live from the actual running processes.
@@ -10,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -30,6 +32,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from oracle import normalize, procs, targets  # noqa: E402
 from server import (  # noqa: E402
     FORTH_BIN,
+    FORTH_CC,
     MARGE_BIN,
     compile_forth_yaml,
     compute_ha_venv_bytes,
@@ -38,6 +41,7 @@ from server import (  # noqa: E402
     start_forth_target,
 )
 
+FORTH_HUB_BIN = REPO / "forth-ha" / "forth-ha"
 OUT_PATH = REPO / "docs" / "house" / "recording.json"
 
 DAY_AUTOMATIONS = [
@@ -338,10 +342,88 @@ DAY_EVENTS = [
 ]
 
 
+def compile_forth_hub_bundle(workdir: pathlib.Path) -> tuple[pathlib.Path, dict]:
+    """Compile automations + 7 MQTT Discovery devices + DST table into MFB1+CFG2."""
+    auto_p = workdir / "automations.yaml"
+    dev_p = workdir / "devices.json"
+    rom_p = workdir / "day_hub.mfb"
+    auto_p.write_text(yaml.safe_dump(DAY_AUTOMATIONS, sort_keys=False))
+    devs = [{"topic": topic, "payload": payload} for topic, payload in DISCOVERY]
+    dev_p.write_text(json.dumps(devs, indent=2))
+    res = subprocess.run(
+        [
+            str(FORTH_CC),
+            str(auto_p),
+            str(rom_p),
+            "--devices",
+            str(dev_p),
+            "--tz",
+            "America/Denver",
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return rom_p, json.loads(res.stdout)
+
+
+async def _wait_http_ready(base_url: str, token: str, proc: subprocess.Popen, log: pathlib.Path, timeout: float = 15.0) -> None:
+    deadline = time.monotonic() + timeout
+    headers = {"Authorization": f"Bearer {token}"}
+    async with aiohttp.ClientSession(headers=headers) as sess:
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                raise RuntimeError(f"forth-ha exited early ({proc.returncode}):\n{procs.log_tail(log)}")
+            try:
+                async with sess.get(f"{base_url}/api/", timeout=aiohttp.ClientTimeout(total=1.0)) as r:
+                    if r.status == 200:
+                        return
+            except Exception:
+                pass
+            await asyncio.sleep(0.02)
+    raise RuntimeError(f"forth-ha not ready after {timeout}s:\n{procs.log_tail(log)}")
+
+
+async def start_forth_hub_target(workdir: pathlib.Path, mqtt_port: int, rom_path: pathlib.Path) -> targets.Target:
+    """Boot forth-ha in strict Runtime-Only MARGE_BUNDLE mode (0 YAML, 0 TZDB)."""
+    http_port = procs.free_port()
+    token = "dev"
+    cfg_dir = workdir / "empty_cfg"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    log_path = workdir / "forth_hub.log"
+    env = dict(os.environ)
+    env.update(
+        {
+            "MARGE_TOKEN": token,
+            "MARGE_HTTP_PORT": str(http_port),
+            "MARGE_MQTT_HOST": "127.0.0.1",
+            "MARGE_MQTT_PORT": str(mqtt_port),
+            "MARGE_CONFIG_DIR": str(cfg_dir),
+            "MARGE_BUNDLE": str(rom_path),
+            "MARGE_TEST_CLOCK": "advanceable",
+        }
+    )
+    proc = procs.spawn([str(FORTH_HUB_BIN)], log_path, env=env)
+    base_url = f"http://127.0.0.1:{http_port}"
+    await _wait_http_ready(base_url, token, proc, log_path)
+    return targets.Target(
+        "forth_hub",
+        base_url,
+        token,
+        proc,
+        log_path,
+        cmd=[str(FORTH_HUB_BIN)],
+        env=env,
+    )
+
+
 class DayRunner:
-    def __init__(self, engine_id: str) -> None:
+    def __init__(self, engine_id: str, hub_bundle: pathlib.Path | None = None) -> None:
         self.engine_id = engine_id
+        self.hub_bundle = hub_bundle
         self.workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"oracle-day-rec-{engine_id}-"))
+        self.workdir.chmod(0o755)
         self.broker = None
         self.target = None
         self.http: aiohttp.ClientSession | None = None
@@ -365,6 +447,9 @@ class DayRunner:
         t0 = time.perf_counter()
         if self.engine_id == "forth":
             self.target = await start_forth_target(self.workdir, mqtt_port, cfg, clock=True)
+        elif self.engine_id == "forth_hub":
+            assert self.hub_bundle is not None
+            self.target = await start_forth_hub_target(self.workdir, mqtt_port, self.hub_bundle)
         elif self.engine_id == "marge":
             self.target = await targets.start_marge(self.workdir, mqtt_port, cfg, clock=True)
         else:
@@ -385,9 +470,6 @@ class DayRunner:
             15.0,
         )
 
-        # Discover all 7 entities
-        for topic, payload in DISCOVERY:
-            await self.publish(topic, payload)
         expected = {
             "binary_sensor.hall_motion",
             "binary_sensor.front_door",
@@ -397,7 +479,16 @@ class DayRunner:
             "switch.coffee_maker",
             "switch.living_lamp",
         }
-        await self.wait_until(lambda: expected.issubset(self.states.keys()), 10.0)
+        if self.engine_id == "forth_hub":
+            # Runtime-Only Forth Hub ALREADY loaded all 7 devices from CFG2 (0 MQTT Discovery on wire!)
+            await self.refresh_states()
+            if not expected.issubset(self.states.keys()):
+                raise RuntimeError(f"forth_hub missing CFG2 entities: {expected - set(self.states.keys())}")
+        else:
+            # Discover all 7 entities over MQTT
+            for topic, payload in DISCOVERY:
+                await self.publish(topic, payload)
+            await self.wait_until(lambda: expected.issubset(self.states.keys()), 10.0)
 
         # Seed initial 06:00 states (retained so debounced subscribers always catch up)
         await self.publish("house/hall/motion", "OFF", retain=True)
@@ -526,7 +617,7 @@ class DayRunner:
         lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         rss = read_rss_mb(self.target.proc.pid)
         self.peak_rss_mb = max(self.peak_rss_mb, rss)
-        fstats = await fetch_forth_stats(self.target.base_url) if self.engine_id == "forth" else None
+        fstats = await fetch_forth_stats(self.target.base_url) if self.engine_id in ("forth", "forth_hub") else None
         return {
             "ok": ok,
             "latency_ms": lat_ms,
@@ -562,46 +653,67 @@ class DayRunner:
 async def main() -> None:
     await targets.ensure_ha_template()
     _, forth_listing, forth_compile = compile_forth_yaml(DAY_AUTOMATIONS)
+    bundle_dir = pathlib.Path(tempfile.mkdtemp(prefix="oracle-day-bundle-"))
+    hub_bundle_path, forth_hub_compile = compile_forth_hub_bundle(bundle_dir)
     sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, text=True).strip()
 
-    runners = {eid: DayRunner(eid) for eid in ("forth", "marge", "ha")}
+    runners = {
+        "forth": DayRunner("forth"),
+        "forth_hub": DayRunner("forth_hub", hub_bundle=hub_bundle_path),
+        "marge": DayRunner("marge"),
+        "ha": DayRunner("ha"),
+    }
     try:
-        print("Booting all 3 real engines concurrently...", flush=True)
+        print("Booting all 4 real engines concurrently (HA, Marge Rust, Forth Hub CFG2, Forth Rules)...", flush=True)
         await asyncio.gather(*(r.boot() for r in runners.values()))
 
         initial_states = {}
         engine_meta = {}
         for eid, r in runners.items():
-            fstats = await fetch_forth_stats(r.target.base_url) if eid == "forth" else None
+            fstats = await fetch_forth_stats(r.target.base_url) if eid in ("forth", "forth_hub") else None
             rss = read_rss_mb(r.target.proc.pid)
             initial_states[eid] = dict(r.states)
-            bin_bytes = (
-                FORTH_BIN.stat().st_size if eid == "forth"
-                else (MARGE_BIN.stat().st_size if eid == "marge" else compute_ha_venv_bytes())
-            )
+            if eid == "forth":
+                bin_bytes = FORTH_BIN.stat().st_size
+            elif eid == "forth_hub":
+                bin_bytes = FORTH_HUB_BIN.stat().st_size
+            elif eid == "marge":
+                bin_bytes = MARGE_BIN.stat().st_size
+            else:
+                bin_bytes = compute_ha_venv_bytes()
             engine_meta[eid] = {
                 "boot_ms": r.boot_ms,
                 "initial_rss_mb": rss,
                 "binary_bytes": bin_bytes,
                 "forth_stats": fstats,
             }
-            print(f"  {eid:6s}: boot={r.boot_ms:7.1f} ms  rss={rss:6.2f} MB", flush=True)
+            print(f"  {eid:10s}: boot={r.boot_ms:7.1f} ms  rss={rss:6.2f} MB", flush=True)
 
         recorded_events = []
         for ev in DAY_EVENTS:
-            f_res, m_res, h_res = await asyncio.gather(
+            f_res, fh_res, m_res, h_res = await asyncio.gather(
                 runners["forth"].run_event(ev),
+                runners["forth_hub"].run_event(ev),
                 runners["marge"].run_event(ev),
                 runners["ha"].run_event(ev),
             )
-            match = (f_res["states"] == h_res["states"]) and (m_res["states"] == h_res["states"])
+            match = (
+                (f_res["states"] == h_res["states"])
+                and (fh_res["states"] == h_res["states"])
+                and (m_res["states"] == h_res["states"])
+            )
             hh, mm = divmod(ev["sim_min"], 60)
             print(
                 f"  {hh:02d}:{mm:02d} {ev['id']:28s} "
                 f"HA={h_res['latency_ms']:5.2f}ms  Marge={m_res['latency_ms']:5.2f}ms  "
-                f"Forth={f_res['latency_ms']:5.2f}ms  match={'YES' if match else 'NO'}",
+                f"Hub={fh_res['latency_ms']:5.2f}ms  Rules={f_res['latency_ms']:5.2f}ms  "
+                f"match={'YES' if match else 'NO'}",
                 flush=True,
             )
+            if not match:
+                print(f"    MISMATCH ha={h_res['states']}", flush=True)
+                print(f"    MISMATCH fh={fh_res['states']}", flush=True)
+                print(f"    MISMATCH f ={f_res['states']}", flush=True)
             recorded_events.append({
                 "id": ev["id"],
                 "sim_min": ev["sim_min"],
@@ -613,13 +725,14 @@ async def main() -> None:
                 "engines": {
                     "ha": h_res,
                     "marge": m_res,
+                    "forth_hub": fh_res,
                     "forth": f_res,
                 },
             })
 
         for eid, r in runners.items():
             engine_meta[eid]["peak_rss_mb"] = r.peak_rss_mb
-            if eid == "forth":
+            if eid in ("forth", "forth_hub"):
                 engine_meta[eid]["final_forth_stats"] = await fetch_forth_stats(r.target.base_url)
 
         payload = {
@@ -629,6 +742,7 @@ async def main() -> None:
             "yaml": yaml.safe_dump({"automations": DAY_AUTOMATIONS}, sort_keys=False),
             "forth_listing": forth_listing,
             "forth_compile": forth_compile,
+            "forth_hub_compile": forth_hub_compile,
             "engines": engine_meta,
             "initial_states": initial_states,
             "events": recorded_events,
@@ -638,6 +752,7 @@ async def main() -> None:
         print(f"Wrote {OUT_PATH} ({OUT_PATH.stat().st_size:,} bytes)", flush=True)
     finally:
         await asyncio.gather(*(r.close() for r in runners.values()), return_exceptions=True)
+        shutil.rmtree(bundle_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

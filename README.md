@@ -10,7 +10,7 @@ sent to devices.
 
 **Live interactive showcase (GitHub Pages — zero backend required):**
 - [Architecture Explainer](https://jcrigby.github.io/marge2/) — 4-act interactive tour of resource footprints, cold boot race, YAML-to-Forth ROM compilation, and live VM execution
-- [24-Hour 3-House Replay](https://jcrigby.github.io/marge2/house/) — real 18-event recorded smart-home day racing Home Assistant, Marge (Rust), and Marge-Forth side by side with an adaptive fast-forward clock and reaction slow-mo
+- [24-Hour 4-House Replay](https://jcrigby.github.io/marge2/house/) — real 18-event recorded smart-home day racing Home Assistant, Marge (Rust), Forth Hub (`MFB1+CFG2` runtime-only), and Forth Rules (`MFB1` C99 VM) side by side with an adaptive fast-forward clock and reaction slow-mo
 - [Browser WASM Forth Studio](https://jcrigby.github.io/marge2/studio/) — edit Home Assistant `automations.yaml`, `devices.json`, `helpers.yaml`, and Timezone in the browser, compile with real `marge-core` in WebAssembly into a unified `MFB1+CFG2` runtime bundle, simulate live, download `.mfb`, or push directly via `POST /api/rom`
 - [Config-Time vs. Runtime-Only Split](docs/architecture-split.md) — why configuration (YAML, Jinja, MQTT Discovery normalization, 10-year IANA DST tables) lives in Browser WASM / host Rust while the tiny Forth runtime executes a verified binary bundle (`MFB1+CFG2`) with zero YAML/TZDB on device (following KNX/ETS, PLCs, QMK/Vial, eBPF/P4, and Open Firmware `FCode`)
 - [Future Roadmap & Prior Art](https://jcrigby.github.io/marge2/roadmap/) ([`docs/roadmap.md`](docs/roadmap.md)) — exploratory roadmap for the Forth event engine (autonomous edge devices, fleet-synced bytecode, fail-safe fallbacks) grounded in Open Firmware `FCode`, spaceflight Forth, eBPF, ESPHome, Tasmota, Shelly, and `remote_homeassistant`
@@ -350,7 +350,7 @@ cp tools/forth-wasm/target/wasm32-unknown-unknown/release/marge_forth_wasm.wasm 
 ### 4. Live 3-Way Simulation Station & 24-Hour Day Recorder (`tools/sim-station/`)
 
 - `./scripts/sim.sh` launches a local browser dashboard (`http://127.0.0.1:8765`) that boots real **Home Assistant (Python)**, **Marge (Rust)**, and **Marge-Forth (C99 VM)** side by side against isolated Mosquitto brokers — streaming boot times, RSS and bare-metal VM RAM, per-step latencies, oracle `MATCH` verdicts, YAML-to-Forth disassembly, and an interactive smart-home sandbox with burst and cold-reboot benchmarks.
-- `uv --directory oracle run python ../tools/sim-station/record_day.py` executes the 18-event 24-hour smart-home script across all three live engines and writes `docs/house/recording.json` for the static GitHub Pages 3-House Replay.
+- `uv --directory oracle run python ../tools/sim-station/record_day.py` executes the 18-event 24-hour smart-home script across all four live engines (`Home Assistant`, `Marge`, `Forth Hub` in runtime-only `MFB1+CFG2` mode, and `Forth Rules`) and writes `docs/house/recording.json` for the static GitHub Pages 4-House Replay.
 
 ### 5. 3-Way Differential Chaos Monkey (`tools/chaos/`, `.github/workflows/chaos.yml`)
 
@@ -367,7 +367,7 @@ uv --directory oracle run python ../tools/chaos/chaos.py --seed 20270101 --runs 
 Static, zero-external-dependency web apps published directly from `docs/`:
 
 - `docs/index.html` — 4-act interactive Architecture Explainer
-- `docs/house/` — 24-Hour 3-House Smart-Home Replay (`recording.json`)
+- `docs/house/` — 24-Hour 4-House Smart-Home Replay (`recording.json`)
 - `docs/studio/` — Browser WASM Forth Studio (`marge_forth_studio.wasm`)
 - `docs/roadmap/` & [`docs/roadmap.md`](docs/roadmap.md) — Future Roadmap & Prior Art for the Forth event engine
 - `docs/about/` — About Marge (motivation, methodology, CLI quickstart, repo map)
