@@ -341,7 +341,7 @@ DAY_EVENTS = [
 class DayRunner:
     def __init__(self, engine_id: str) -> None:
         self.engine_id = engine_id
-        self.workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"day-rec-{engine_id}-"))
+        self.workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"oracle-day-rec-{engine_id}-"))
         self.broker = None
         self.target = None
         self.http: aiohttp.ClientSession | None = None

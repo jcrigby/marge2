@@ -8,6 +8,12 @@ real paths (MQTT discovery, REST, WebSocket), and everything observable is
 compared: API responses, bus events, state changes, and the MQTT commands
 sent to devices.
 
+**Live interactive showcase (GitHub Pages):**
+[Architecture Explainer](https://jcrigby.github.io/marge2/) ·
+[24-Hour 3-House Replay](https://jcrigby.github.io/marge2/house/) ·
+[Browser WASM Forth Studio](https://jcrigby.github.io/marge2/studio/) ·
+[About Marge](https://jcrigby.github.io/marge2/about/)
+
 ## Status
 
 `scripts/verify.sh` prints the current score. Scenarios that fail are
@@ -262,6 +268,16 @@ target and a browser-based comparison bench:
   Home Assistant-compatible runtime (~55 KB stripped binary, ~1 MB Linux RSS,
   static zero-`malloc` VM arena) speaking HA REST, RFC 6455 WebSocket, and
   MQTT 3.1.1.
+- `tools/forth-wasm/` (`docs/studio/`): compiles `marge-core` + `marge-forth-cc`
+  + the `MFB1` VM to zero-import WebAssembly so anyone can edit
+  `automations.yaml`, inspect bytecode, simulate sensors, and download `.mfb`
+  ROMs directly in the browser.
+- `tools/chaos/` (`.github/workflows/chaos.yml`): a seeded 3-way differential
+  Chaos Monkey that drives Home Assistant, Marge (Rust), and an ASan + UBSan
+  build of `marge-forth` simultaneously through sensor flap storms, threshold
+  races, timer restarts, availability drops, and adversarial HTTP/MQTT
+  payloads, asserting zero crashes/sanitizers and exact 3/3 final-state
+  convergence.
 - `scripts/sim.sh` (`tools/sim-station/`): launches a browser-based **3-Way
   Simulation Station** (`http://127.0.0.1:8765`) that runs **Home Assistant
   (Python)**, **Marge (Rust)**, and **Marge-Forth (C99 VM)** live side by side

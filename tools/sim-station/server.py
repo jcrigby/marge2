@@ -508,7 +508,7 @@ class SandboxManager:
         _, self.forth_listing, self.forth_compile = compile_forth_yaml(SANDBOX_AUTOMATIONS)
 
     async def _boot_one(self, engine_id: str) -> SandboxEngine:
-        workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"sim-sandbox-{engine_id}-"))
+        workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"oracle-sim-sandbox-{engine_id}-"))
         broker, mqtt_port = await procs.start_broker(workdir)
         mq = aiomqtt.Client("127.0.0.1", mqtt_port, identifier=f"sim-sb-{engine_id}")
         await mq.__aenter__()
@@ -963,7 +963,7 @@ class SimStationApp:
         step_timings: dict[str, list[dict]] = {}
 
         async def run_engine(engine_id: str) -> None:
-            workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"sim-race-{sid}-{engine_id}-"))
+            workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"oracle-sim-race-{sid}-{engine_id}-"))
             broker = None
             session = None
             try:

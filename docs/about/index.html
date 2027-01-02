@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Marge — Home Assistant Compatibility in Rust &amp; Forth</title>
+  <meta name="description" content="The architecture, motivation, verification methodology, and repository guide behind Marge — a Home Assistant compatible automation hub in Rust and a 55 KB C99 Forth VM." />
+  <meta property="og:title" content="About Marge — Home Assistant Compatibility in Rust &amp; Forth" />
+  <meta property="og:description" content="Measured compatibility against Home Assistant 2026.12.2: 290 MB Python → 21 MB Rust → 1 MB Forth VM (55 KB binary, 2.3–4.4 KB static VM RAM)." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111315'/><rect x='6' y='8' width='6' height='16' rx='1' fill='%23f0883e'/><rect x='14' y='13' width='6' height='11' rx='1' fill='%233fb950'/><rect x='22' y='19' width='4' height='5' rx='1' fill='%2339c5cf'/></svg>" />
+  <style>
+    :root {
+      --bg: #111315;
+      --card: #181b1f;
+      --surface: #0e1013;
+      --border: #2a2f36;
+      --fg: #eef1f4;
+      --muted: #8b949e;
+      --primary: #eef1f4;
+      --primary-fg: #111315;
+      --ha: #f0883e;
+      --rust: #3fb950;
+      --forth: #39c5cf;
+      --trig: #d29922;
+      --ok: #3fb950;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8fa;
+        --card: #ffffff;
+        --surface: #f0f3f6;
+        --border: #d0d7de;
+        --fg: #1f2328;
+        --muted: #59636e;
+        --primary: #1f2328;
+        --primary-fg: #ffffff;
+        --ha: #c9510c;
+        --rust: #1a7f37;
+        --forth: #0969da;
+        --trig: #9a6700;
+        --ok: #1a7f37;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono { font-family: var(--mono); }
+    code {
+      font-size: 0.9em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    pre code {
+      padding: 0;
+      border: none;
+      background: none;
+    }
+    a { color: var(--forth); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 24px 18px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .kicker .ok { color: var(--ok); }
+    h1 { margin: 4px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; }
+    h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+    h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    p { margin: 0; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg);
+      background: var(--card);
+      text-decoration: none;
+      transition: background 150ms, border-color 150ms;
+    }
+    .nav-pill:hover { background: var(--surface); text-decoration: none; border-color: var(--muted); }
+    .nav-pill.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .nav-pill.rust { border-color: var(--rust); color: var(--rust); }
+    .nav-pill.forth { border-color: var(--forth); color: var(--forth); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 760px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mini-card.link-card {
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 150ms, transform 150ms;
+    }
+    .mini-card.link-card:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+    .mini-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .c-ha { color: var(--ha); }
+    .c-rust { color: var(--rust); }
+    .c-forth { color: var(--forth); }
+    .c-ok { color: var(--ok); }
+    .c-trig { color: var(--trig); }
+    .c-muted { color: var(--muted); }
+
+    .prose {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--fg);
+    }
+    .prose p { color: var(--fg); }
+    .prose .muted { color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    pre.cmd {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      color: var(--fg);
+    }
+    .cmd-comment { color: var(--muted); }
+
+    .pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+    }
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.forth { border-color: var(--forth); color: var(--forth); }
+    .badge.ha { border-color: var(--ha); color: var(--ha); }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    ul.clean li { color: var(--fg); }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="kicker">
+          <span>MARGE PROJECT</span>
+          <span>&middot;</span>
+          <span class="ok">ORACLE: HOME ASSISTANT 2026.12.2</span>
+          <span>&middot;</span>
+          <span>MIT LICENSE</span>
+        </div>
+        <h1>About Marge</h1>
+        <p class="sub">Measured Home Assistant compatibility — from a 21 MB Rust Linux hub down to a 55 KB C99 Forth VM running static compiled ROMs.</p>
+      </div>
+      <nav class="site-nav" aria-label="Site navigation">
+        <a class="nav-pill" href="../">Explainer</a>
+        <a class="nav-pill rust" href="../house/">3-House Replay</a>
+        <a class="nav-pill forth" href="../studio/">WASM Studio</a>
+        <a class="nav-pill active" href="./" aria-current="page">About</a>
+        <a class="nav-pill" href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">GitHub &nearr;</a>
+      </nav>
+    </header>
+
+    <!-- WHY MARGE EXISTS -->
+    <section class="card" aria-labelledby="why-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="why-heading">Why Marge Exists</h2>
+          <div class="sub">Keep the rich authoring experience on the host; run only the compiled state machine on the device.</div>
+        </div>
+        <div class="pill-strip">
+          <span class="badge ok">100 / 103 Oracle Scenarios</span>
+          <span class="badge forth">54.5 KB Forth VM</span>
+          <span class="badge ha">Zero External Web Deps</span>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          <strong>Home Assistant</strong> is the gold standard for local home automation, with an expressive YAML automation language, MQTT discovery, and a rich REST/WebSocket API. The trade-off is the Python runtime underneath: a clean Home Assistant 2026.12.2 instance uses roughly <strong>290 MB of RSS</strong>, an <strong>806 MB virtual environment</strong> on disk, and takes <strong>3.6 seconds</strong> just to import modules on cold boot.
+        </p>
+        <p>
+          <strong>Marge</strong> started with a simple question: <em>what happens if you implement the exact same observable Home Assistant semantics without Python — and prove it by racing every build directly against a pinned Home Assistant oracle?</em>
+        </p>
+        <p>
+          That led to two tiers beyond Home Assistant:
+        </p>
+        <ul class="clean">
+          <li>
+            <strong>Marge (Rust)</strong> — a drop-in Linux hub (~21 MB RSS, 14 ms boot) supporting MQTT discovery across real Zigbee2MQTT devices, Jinja templates, REST &amp; WebSocket APIs, scripts, scenes, helpers, and full automation semantics.
+          </li>
+          <li>
+            <strong>Marge-Forth (C99 Token-Threaded VM)</strong> — inspired by classic Forth systems where threaded bytecode could be even more compact than hand-written assembly. Instead of shipping a YAML parser and interpreter to an embedded board, the host compiler (<code>marge-forth-cc</code>, or right in your browser via WebAssembly) parses <code>automations.yaml</code> using <code>marge-core</code> and emits a static <code>MFB1</code> binary ROM (hundreds of bytes total, tens of bytes of bytecode). The device runs only a <strong>55 KB zero-<code>malloc</code> C99 VM</strong> using <strong>2.3–4.4 KB of static VM RAM</strong> (~1.0 MB Linux process RSS including glibc and TCP sockets).
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- HONEST 3-TIER COMPARISON -->
+    <section class="card" aria-labelledby="tiers-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="tiers-heading">Three Tiers — Honest Apples-to-Apples Numbers</h2>
+          <div class="sub">Measured live against private Mosquitto brokers on the same Linux host (<code>automation_motion_light</code> &amp; 24-hour smart-home day).</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Engine</th>
+              <th>Role</th>
+              <th class="num">Linux RSS</th>
+              <th class="num">Disk / Binary</th>
+              <th class="num">Cold Boot</th>
+              <th>Static / Embedded Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong class="c-ha">Home Assistant 2026.12.2</strong></td>
+              <td>Python 3.14 Oracle</td>
+              <td class="num">290.1 MB</td>
+              <td class="num">806.2 MB venv</td>
+              <td class="num">3,630 ms</td>
+              <td>Ground-truth reference; full Python ecosystem</td>
+            </tr>
+            <tr>
+              <td><strong class="c-rust">Marge (Rust)</strong></td>
+              <td>Full Linux Hub</td>
+              <td class="num">21.0 MB</td>
+              <td class="num">18.7 MB ELF</td>
+              <td class="num">14 ms</td>
+              <td><code>100/103</code> oracle scenarios · 65 real Z2M devices</td>
+            </tr>
+            <tr>
+              <td><strong class="c-forth">Marge-Forth (C99 VM)</strong></td>
+              <td>Static ROM Runtime</td>
+              <td class="num">1.00 MB</td>
+              <td class="num">54.5 KB ELF</td>
+              <td class="num">7.2 ms</td>
+              <td><strong>2.3–4.4 KB</strong> static VM RAM · <strong>489–1,006 B</strong> <code>MFB1</code> ROM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin-top:-4px;">
+        Why does a 54.5 KB binary show ~1.0 MB RSS on Linux? That 1.0 MB is almost entirely glibc, the Linux thread stack, and kernel socket buffers. The VM's own arena is statically allocated with zero <code>malloc</code> — 2.3 KB for the single-automation motion ROM and 4.4 KB for the 6-automation 24-hour smart-home ROM — which is what fits directly in MCU SRAM.
+      </p>
+    </section>
+
+    <!-- VERIFICATION PHILOSOPHY -->
+    <section class="card" aria-labelledby="verify-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="verify-heading">Compatibility Is Measured, Never Claimed</h2>
+          <div class="sub">Every claim is backed by automated differential runs against live Home Assistant 2026.12.2.</div>
+        </div>
+        <a class="nav-pill" href="https://github.com/jcrigby/marge2/actions" target="_blank" rel="noopener">View CI Runs &nearr;</a>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <div class="mini-top">
+            <span class="c-rust">01 &middot; Differential Oracle</span>
+            <span class="c-ok">100 / 103 PASS</span>
+          </div>
+          <h3>Pinned Home Assistant Traces</h3>
+          <p class="sub">
+            <code>oracle/</code> drives both Home Assistant and Marge with identical MQTT, REST, WebSocket, and simulated-clock scripts, diffing every API response, bus event, state change, and outbound MQTT command. Golden traces come exclusively from <code>oracle record</code>; gaps live explicitly in <code>oracle/gaps/</code>.
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-top">
+            <span class="c-forth">02 &middot; Nightly 3-Way Chaos Monkey</span>
+            <span class="c-ok">ASan + UBSan</span>
+          </div>
+          <h3>Seeded Differential Fuzzing</h3>
+          <p class="sub">
+            Every night in GitHub Actions (<code>chaos.yml</code>), a seeded PRNG fuzzer hammers real Home Assistant, Marge Rust, and an AddressSanitizer + UBSan build of <code>marge-forth</code> simultaneously with sensor flap storms, threshold races, timer restarts, availability drops, and adversarial HTTP/MQTT payloads — requiring zero crashes and 3/3 state convergence.
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-top">
+            <span class="c-trig">03 &middot; Memory &amp; UB Guards</span>
+            <span class="c-ok">Miri x86_64 + i686</span>
+          </div>
+          <h3>Zero-UB Unsafe Checks &amp; Scheduling</h3>
+          <p class="sub">
+            The only <code>unsafe</code> Rust code lives in the low-level YAML parser and is checked under Miri on both 64-bit and 32-bit targets on every push. Core state-machine invariants in <code>marge-core</code> are property-tested, and mutation tests verify automation scheduling order.
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-top">
+            <span class="c-ha">04 &middot; Real Device Corpus &amp; Drift</span>
+            <span class="c-ok">65 Z2M Devices</span>
+          </div>
+          <h3>Zigbee2MQTT 2.14.4 + Nightly Drift</h3>
+          <p class="sub">
+            Marge is tested against discovery payloads dumped directly from Zigbee2MQTT 2.14.4's own test suite, and a nightly <code>oracle-drift</code> job replays every scenario against live Home Assistant so golden traces never silently go stale.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE SITE MAP -->
+    <section class="card" aria-labelledby="demos-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="demos-heading">Explore the Interactive Showcase</h2>
+          <div class="sub">Everything hosted here runs purely client-side on GitHub Pages — zero backend required.</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <a href="../" class="mini-card link-card" style="border-color:var(--border);">
+          <div class="mini-top">
+            <span class="c-muted">01 &middot; Visual Tour</span>
+            <span class="c-forth">Open &rarr;</span>
+          </div>
+          <h3>4-Act Architecture Explainer</h3>
+          <p class="sub">Interactive resource charts, 1:1 cold-boot race, YAML-to-ROM compiler breakdown, live Forth VM execution trace, and bare-metal target explorer.</p>
+        </a>
+
+        <a href="../house/" class="mini-card link-card" style="border-color:var(--rust);">
+          <div class="mini-top">
+            <span class="c-rust">02 &middot; Recorded 24h Day</span>
+            <span class="c-rust">Open &rarr;</span>
+          </div>
+          <h3>24-Hour 3-House Replay</h3>
+          <p class="sub">Watch three synchronized smart-home floorplans replay a real 18-event recording of HA, Marge Rust, and Marge-Forth with adaptive warp clock and latency slow-mo.</p>
+        </a>
+
+        <a href="../studio/" class="mini-card link-card" style="border-color:var(--forth);">
+          <div class="mini-top">
+            <span class="c-forth">03 &middot; Live Compiler + VM</span>
+            <span class="c-forth">Open &rarr;</span>
+          </div>
+          <h3>Browser WASM Forth Studio</h3>
+          <p class="sub">Edit Home Assistant <code>automations.yaml</code> in the browser, compile via real <code>marge-core</code> in WebAssembly, inspect the <code>MFB1</code> ROM, simulate sensors, and download <code>.mfb</code> binaries.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- RUN IT YOURSELF -->
+    <section class="card" aria-labelledby="run-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="run-heading">Run It Locally</h2>
+          <div class="sub">Clone the repository and race all three engines live on your own machine.</div>
+        </div>
+      </div>
+
+      <pre class="cmd"><code><span class="cmd-comment"># 1. Clone and run the full verification suite against pinned Home Assistant goldens</span>
+git clone https://github.com/jcrigby/marge2.git
+cd marge2
+./scripts/verify.sh
+
+<span class="cmd-comment"># 2. Launch the live 3-Way Simulation Station in your browser (races real HA + Rust + Forth)</span>
+./scripts/sim.sh
+
+<span class="cmd-comment"># 3. Compile any Home Assistant automations.yaml into a Forth .mfb ROM + listing</span>
+cargo run --release --manifest-path tools/forth-cc/Cargo.toml -- \
+  --automations automations.yaml --out image.mfb --listing image.fth
+
+<span class="cmd-comment"># 4. Run the 3-Way Differential Chaos Monkey with AddressSanitizer + UBSan on the Forth VM</span>
+uv --directory oracle run python ../tools/chaos/chaos.py --runs 5 --ops 100 --asan</code></pre>
+    </section>
+
+    <!-- REPOSITORY MAP & HONEST SCOPE -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Repository Layout</h2>
+            <div class="sub">Where each piece lives on GitHub.</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/crates/marge-core" target="_blank" rel="noopener">crates/marge-core/</a></td>
+                <td>Pure state machine, YAML, Jinja templates, MQTT entity logic (no I/O, no clock).</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/crates/marge" target="_blank" rel="noopener">crates/marge/</a></td>
+                <td>Async Rust hub binary (axum REST/WS, rumqttc MQTT client, runner).</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/forth" target="_blank" rel="noopener">forth/</a></td>
+                <td>Zero-dependency C99 token-threaded VM (<code>vm.h</code>, <code>marge_forth.c</code>) + ASan build.</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/forth-cc" target="_blank" rel="noopener">tools/forth-cc/</a></td>
+                <td>Host compiler: Home Assistant YAML &rarr; <code>MFB1</code> binary ROM + <code>.fth</code> listing.</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/forth-wasm" target="_blank" rel="noopener">tools/forth-wasm/</a></td>
+                <td>Zero-import WebAssembly build powering the browser Forth Studio.</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/sim-station" target="_blank" rel="noopener">tools/sim-station/</a></td>
+                <td>Live 3-engine racing dashboard &amp; 24-hour smart-home day recorder.</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/tools/chaos" target="_blank" rel="noopener">tools/chaos/</a></td>
+                <td>Seeded 3-way differential Chaos Monkey &amp; nightly CI fuzzer.</td>
+              </tr>
+              <tr>
+                <td><a class="mono" href="https://github.com/jcrigby/marge2/tree/main/oracle" target="_blank" rel="noopener">oracle/</a></td>
+                <td>Differential verification harness, 100 scenarios, golden traces, and budgets.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Scope, Trade-Offs &amp; What's Next</h2>
+            <div class="sub">Being explicit about what Marge is — and isn't.</div>
+          </div>
+        </div>
+        <div class="prose">
+          <h3>What Marge Focuses On</h3>
+          <ul class="clean">
+            <li>Local-first MQTT devices (Zigbee2MQTT, ESPHome/Tasmota MQTT, custom sensors) with Home Assistant discovery.</li>
+            <li>Deterministic automation execution, helpers, scenes, scripts, REST &amp; WebSocket APIs.</li>
+            <li>Loud load-time rejection of unsupported options — never silent approximation.</li>
+          </ul>
+
+          <h3 style="margin-top:6px;">Intentionally Out of Scope</h3>
+          <ul class="clean">
+            <li>Cloud integrations, proprietary vendor hubs, and Home Assistant's 2,000+ Python integration ecosystem.</li>
+            <li>Embedding an MQTT broker inside the hub (Marge connects to an external broker like Mosquitto, just like Home Assistant).</li>
+            <li>Arbitrary dynamic Python scripts on the Forth target — the Forth VM executes compiled static ROMs.</li>
+          </ul>
+
+          <h3 style="margin-top:6px;">Next Frontier: Bare-Metal Silicon</h3>
+          <p class="muted">
+            Because <code>forth/vm.h</code> uses a fixed static arena with zero dynamic allocation and zero OS assumptions, swapping the Linux POSIX socket loop for a lightweight MCU network/MQTT shim lets the exact same <code>MFB1</code> ROM run directly on ESP32, RP2040/RP2350, STM32 Cortex-M, or RISC-V boards.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Marge &middot; MIT License &middot; Copyright &copy; 2026 John Rigby</span>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="../">Explainer</a>
+        <a href="../house/">3-House Replay</a>
+        <a href="../studio/">WASM Studio</a>
+        <a href="https://github.com/jcrigby/marge2" target="_blank" rel="noopener">Source on GitHub</a>
+        <a href="https://github.com/jcrigby/marge2/actions" target="_blank" rel="noopener">CI &amp; Nightly Chaos</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

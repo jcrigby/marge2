@@ -295,7 +295,8 @@ class ChaosEngine:
     def __init__(self, engine_id: str, forth_bin: pathlib.Path) -> None:
         self.engine_id = engine_id
         self.forth_bin = forth_bin
-        self.workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"chaos-{engine_id}-"))
+        # Prefix with oracle- so CI's mosquitto AppArmor rule allows access (scripts/ci-allow-mosquitto.sh).
+        self.workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"oracle-chaos-{engine_id}-"))
         self.broker = None
         self.target: targets.Target | None = None
         self.http: aiohttp.ClientSession | None = None
