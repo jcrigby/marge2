@@ -86,9 +86,11 @@ static void board_on_auto(void *ctx, uint16_t aidx, const char *eid, const char 
     uart_puts("\n");
 }
 
-/* Single static VM instance in SRAM — zero malloc! */
+/* Single static VM instance + Dual-Slot Flash store in SRAM — zero malloc! */
 static MargeCore g_core;
+static MargeDualSlot g_slots;
 static GreenhouseBoard g_board;
+static uint8_t g_scratch_rom[sizeof(GREENHOUSE_ROM)];
 
 typedef struct {
     const char *clock_label;
@@ -145,6 +147,68 @@ static void print_step_summary(const DayStep *st, uint8_t gpio) {
     uart_puts("\n");
 }
 
+static int test_dual_slot_resilience(const MargeCoreHooks *hooks) {
+    uart_puts("\n[PHASE 2] Dual-Slot A/B CRC32 & Watchdog Rollback Self-Test:\n");
+    uint32_t rom_len = (uint32_t)sizeof(GREENHOUSE_ROM);
+    uint32_t good_crc = vmcore_crc32(GREENHOUSE_ROM, rom_len);
+
+    /* 1. Reject bit-flipped OTA via CRC32 mismatch */
+    for (uint32_t i = 0; i < rom_len; i++) g_scratch_rom[i] = GREENHOUSE_ROM[i];
+    g_scratch_rom[rom_len - 1u] ^= 0x5Au;
+    if (vmcore_slots_stage(&g_slots, g_scratch_rom, rom_len, good_crc)) {
+        uart_puts("  FAIL: corrupt CRC ROM was accepted!\n");
+        return 1;
+    }
+    uart_puts("  [PASS] 1/4 Corrupt CRC32 OTA rejected (Slot A untouched)\n");
+
+    /* 2. Reject invalid opcode even with matching CRC (static verifier) */
+    for (uint32_t i = 0; i < rom_len; i++) g_scratch_rom[i] = GREENHOUSE_ROM[i];
+    g_scratch_rom[rom_len - 1u] = 0xFEu; /* invalid opcode in bytecode tail */
+    uint32_t bad_op_crc = vmcore_crc32(g_scratch_rom, rom_len);
+    if (vmcore_slots_stage(&g_slots, g_scratch_rom, rom_len, bad_op_crc)) {
+        uart_puts("  FAIL: invalid opcode ROM passed static verifier!\n");
+        return 1;
+    }
+    uart_puts("  [PASS] 2/4 Invalid bytecode opcode rejected by static verifier\n");
+
+    /* 3. Stage valid candidate into Slot B, activate preserving states, then trip watchdog */
+    if (!vmcore_slots_stage(&g_slots, GREENHOUSE_ROM, rom_len, good_crc) ||
+        !vmcore_slots_activate_candidate(&g_slots, &g_core, hooks, &g_board)) {
+        uart_puts("  FAIL: valid candidate activation failed!\n");
+        return 1;
+    }
+    if (g_slots.active_idx != 1u ||
+        !vmcore_get_state(&g_core, "sensor.greenhouse_temp")) {
+        uart_puts("  FAIL: Slot B not active or entity state lost on hot swap!\n");
+        return 1;
+    }
+    if (!vmcore_slots_watchdog_rollback(&g_slots, &g_core, hooks, &g_board)) {
+        uart_puts("  FAIL: watchdog rollback failed!\n");
+        return 1;
+    }
+    if (g_slots.active_idx != 0u || g_slots.rollbacks != 1u ||
+        g_slots.slots[1].state != VMCORE_SLOT_REJECTED) {
+        uart_puts("  FAIL: post-rollback slot state incorrect!\n");
+        return 1;
+    }
+    uart_puts("  [PASS] 3/4 Watchdog tripped -> atomic rollback to Slot A (states preserved)\n");
+
+    /* 4. Stage valid candidate again, activate, and confirm promotion */
+    if (!vmcore_slots_stage(&g_slots, GREENHOUSE_ROM, rom_len, good_crc) ||
+        !vmcore_slots_activate_candidate(&g_slots, &g_core, hooks, &g_board) ||
+        !vmcore_slots_confirm(&g_slots)) {
+        uart_puts("  FAIL: candidate promotion failed!\n");
+        return 1;
+    }
+    if (g_slots.active_idx != 1u || g_slots.last_confirmed_idx != 1u ||
+        g_slots.slots[1].state != VMCORE_SLOT_CONFIRMED) {
+        uart_puts("  FAIL: Slot B not promoted to CONFIRMED!\n");
+        return 1;
+    }
+    uart_puts("  [PASS] 4/4 Candidate promoted cleanly to CONFIRMED (Slot B active)\n");
+    return 0;
+}
+
 int main(void) {
     uart_puts("\n============================================================\n");
     uart_puts("MARGE-FORTH BARE-METAL ARM CORTEX-M3 — LEAN-TO GREENHOUSE\n");
@@ -158,8 +222,9 @@ int main(void) {
         .on_auto_triggered = board_on_auto,
     };
 
-    if (!vmcore_init(&g_core, GREENHOUSE_ROM, (uint32_t)sizeof(GREENHOUSE_ROM), &hooks, &g_board)) {
-        uart_puts("FATAL: vmcore_init failed!\n");
+    if (!vmcore_slots_init(&g_slots, GREENHOUSE_ROM, (uint32_t)sizeof(GREENHOUSE_ROM)) ||
+        !vmcore_slots_boot(&g_slots, &g_core, &hooks, &g_board)) {
+        uart_puts("FATAL: dual-slot boot failed!\n");
         return 1;
     }
 
@@ -194,12 +259,15 @@ int main(void) {
         }
     }
 
+    failures += test_dual_slot_resilience(&hooks);
+
     uart_puts("\n------------------------------------------------------------\n");
     uart_puts("  VM ops executed : "); uart_put_u32(g_core.vm_ops_executed); uart_puts("\n");
     uart_puts("  Auto runs fired : "); uart_put_u32(g_core.runs_started); uart_puts("\n");
     uart_puts("  GPIO transitions: "); uart_put_u32(g_board.relay_toggles); uart_puts("\n");
+    uart_puts("  OTA rejects/rb  : "); uart_put_u32(g_slots.rejects); uart_puts(" / "); uart_put_u32(g_slots.rollbacks); uart_puts("\n");
     if (failures == 0) {
-        uart_puts("  RESULT          : PASS (13/13 greenhouse checkpoints MATCH)\n");
+        uart_puts("  RESULT          : PASS (13/13 greenhouse + 4/4 dual-slot OTA)\n");
     } else {
         uart_puts("  RESULT          : FAIL\n");
     }

@@ -40,6 +40,9 @@
 #ifndef VMCORE_DSTACK_DEPTH
 #define VMCORE_DSTACK_DEPTH   16u
 #endif
+#ifndef VMCORE_RSTACK_DEPTH
+#define VMCORE_RSTACK_DEPTH   8u
+#endif
 #ifndef VMCORE_EID_MAX
 #define VMCORE_EID_MAX        40u
 #endif
@@ -51,6 +54,9 @@
 #endif
 #ifndef VMCORE_MAX_DISPATCH
 #define VMCORE_MAX_DISPATCH   64u
+#endif
+#ifndef VMCORE_SLOT_MAX
+#define VMCORE_SLOT_MAX       2048u
 #endif
 
 typedef struct {
@@ -108,9 +114,10 @@ typedef struct {
     uint16_t auto_idx;
     uint16_t pc;
     uint8_t  sp;
-    uint8_t  _pad;
+    uint8_t  rsp;
     uint64_t wake_ms;
     int32_t  dstack[VMCORE_DSTACK_DEPTH];
+    uint16_t rstack[VMCORE_RSTACK_DEPTH];
 } VmCoreTask;
 
 typedef struct {
@@ -158,12 +165,68 @@ typedef struct {
     uint32_t       runs_started;
 } MargeCore;
 
+/* ---- Dual-Slot A/B Failsafe ROM Manager (Phase 2) ---- */
+
+#define VMCORE_SLOT_MAGIC 0x5342464Du /* "MFBS" */
+
+enum {
+    VMCORE_SLOT_EMPTY     = 0,
+    VMCORE_SLOT_CONFIRMED = 1,
+    VMCORE_SLOT_CANDIDATE = 2,
+    VMCORE_SLOT_REJECTED  = 3,
+};
+
+typedef struct {
+    uint32_t magic;
+    uint32_t seq;
+    uint32_t rom_len;
+    uint32_t crc32;
+    uint8_t  state;
+    uint8_t  boot_attempts;
+    uint16_t _pad;
+    uint8_t  data[VMCORE_SLOT_MAX];
+} VmCoreRomSlot;
+
+typedef struct {
+    VmCoreRomSlot slots[2];
+    uint8_t       active_idx;         /* 0 or 1 */
+    uint8_t       last_confirmed_idx; /* 0, 1, or 0xFF if none */
+    uint16_t      _pad;
+    uint32_t      rollbacks;
+    uint32_t      rejects;
+} MargeDualSlot;
+
+/* Standard IEEE 802.3 CRC32 (tableless, ~55 B Flash, zero RAM). */
+uint32_t vmcore_crc32(const uint8_t *data, uint32_t len);
+
+/* Static eBPF-style verifier: checks MFB1 header, NUL strings, tables, and bytecode bounds. */
+bool vmcore_validate_rom(const uint8_t *rom, uint32_t rom_len);
+
 /* Validate and bind a Flash-resident MFB1 ROM image. Returns false on any error. */
 bool vmcore_init(MargeCore *vm,
                  const uint8_t *rom,
                  uint32_t rom_len,
                  const MargeCoreHooks *hooks,
                  void *user_ctx);
+
+/* Hot-reload a validated ROM while preserving live entity states (zero sensor loss). */
+bool vmcore_reload_preserve_states(MargeCore *vm,
+                                   const uint8_t *rom,
+                                   uint32_t rom_len,
+                                   const MargeCoreHooks *hooks,
+                                   void *user_ctx);
+
+/* Dual-slot A/B OTA manager API */
+bool vmcore_slots_init(MargeDualSlot *ds, const uint8_t *factory_rom, uint32_t factory_len);
+bool vmcore_slots_boot(MargeDualSlot *ds, MargeCore *vm,
+                       const MargeCoreHooks *hooks, void *user_ctx);
+bool vmcore_slots_stage(MargeDualSlot *ds, const uint8_t *new_rom,
+                        uint32_t new_len, uint32_t expected_crc32);
+bool vmcore_slots_activate_candidate(MargeDualSlot *ds, MargeCore *vm,
+                                     const MargeCoreHooks *hooks, void *user_ctx);
+bool vmcore_slots_confirm(MargeDualSlot *ds);
+bool vmcore_slots_watchdog_rollback(MargeDualSlot *ds, MargeCore *vm,
+                                    const MargeCoreHooks *hooks, void *user_ctx);
 
 /* Read current entity state (returns NULL if unknown). */
 const char *vmcore_get_state(const MargeCore *vm, const char *eid);

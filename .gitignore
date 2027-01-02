@@ -11,4 +11,6 @@ mcu/greenhouse/greenhouse.fth
 mcu/greenhouse/greenhouse_rom.h
 mcu/greenhouse/greenhouse_cm3.elf
 tools/chaos/repro/
-
+mcu/esp32_greenhouse/host_test/test_esp32_app
+mcu/esp32_greenhouse/build/
+mcu/esp32_greenhouse/*.o

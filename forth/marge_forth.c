@@ -1038,6 +1038,109 @@ static bool parse_strict_double(const char *s, double *out) {
     return true;
 }
 
+static bool parse_milli_i32(const char *s, int32_t *out) {
+    double v = 0.0;
+    if (!parse_strict_double(s, &v)) return false;
+    double scaled = v * 1000.0;
+    if (scaled >= 2147483000.0) { *out = 2147483000; return true; }
+    if (scaled <= -2147483000.0) { *out = -2147483000; return true; }
+    *out = (int32_t)(scaled >= 0.0 ? (scaled + 0.5) : (scaled - 0.5));
+    return true;
+}
+
+static void format_milli_i32(int32_t milli, char *out, size_t cap) {
+    if (cap == 0) return;
+    int64_t mag = milli < 0 ? -(int64_t)milli : (int64_t)milli;
+    uint32_t whole = (uint32_t)(mag / 1000);
+    uint32_t frac = (uint32_t)(mag % 1000);
+    if (frac == 0) {
+        snprintf(out, cap, "%s%u", milli < 0 ? "-" : "", whole);
+    } else {
+        char f[4];
+        snprintf(f, sizeof(f), "%03u", frac);
+        size_t flen = 3;
+        while (flen > 1 && f[flen - 1] == '0') flen--;
+        f[flen] = '\0';
+        snprintf(out, cap, "%s%u.%s", milli < 0 ? "-" : "", whole, f);
+    }
+}
+
+static int vm_exec_math_op(ForthTask *t, uint8_t op) {
+    switch (op) {
+        case OP_ADD: {
+            uint32_t b = (uint32_t)vm_pop(t), a = (uint32_t)vm_pop(t);
+            vm_push(t, (int32_t)(a + b));
+            return 1;
+        }
+        case OP_SUB: {
+            uint32_t b = (uint32_t)vm_pop(t), a = (uint32_t)vm_pop(t);
+            vm_push(t, (int32_t)(a - b));
+            return 1;
+        }
+        case OP_MUL_FP: {
+            int64_t b = (int64_t)vm_pop(t), a = (int64_t)vm_pop(t);
+            int64_t prod = a * b;
+            int64_t res = (prod >= 0) ? ((prod + 500) / 1000) : ((prod - 500) / 1000);
+            vm_push(t, (int32_t)res);
+            return 1;
+        }
+        case OP_DIV_FP: {
+            int64_t b = (int64_t)vm_pop(t), a = (int64_t)vm_pop(t);
+            if (b == 0) return -1;
+            vm_push(t, (int32_t)((a * 1000) / b));
+            return 1;
+        }
+        case OP_MIN: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a < b ? a : b);
+            return 1;
+        }
+        case OP_MAX: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a > b ? a : b);
+            return 1;
+        }
+        case OP_CMP_GT: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a > b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_LT: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a < b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_GE: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a >= b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_LE: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a <= b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_EQ: {
+            int32_t b = vm_pop(t), a = vm_pop(t);
+            vm_push(t, a == b ? 1 : 0);
+            return 1;
+        }
+        case OP_GET_NUM_DEF: {
+            if (t->pc + 6 > g_vm.code_len) return -1;
+            uint16_t es = rd_u16(g_vm.code + t->pc);
+            int32_t def_m = rd_i32(g_vm.code + t->pc + 2);
+            t->pc += 6;
+            Entity *e = find_entity(vm_str(es));
+            int32_t val = def_m;
+            if (e) (void)parse_milli_i32(e->state, &val);
+            vm_push(t, val);
+            return 1;
+        }
+        default:
+            return 0;
+    }
+}
+
 /* Evaluate a Forth condition word at cond_pc synchronously. Returns true if TOS != 0. */
 static bool vm_eval_cond(uint16_t pc) {
     if (pc == NO_PC || pc >= g_vm.code_len) return true;
@@ -1051,6 +1154,21 @@ static bool vm_eval_cond(uint16_t pc) {
         g_vm.ops_executed++;
         switch (op) {
             case OP_EXIT:
+                return vm_pop(&tmp) != 0;
+            case OP_CALL_SUB: {
+                if (tmp.pc + 2 > g_vm.code_len || tmp.rsp >= VM_RSTACK_SIZE) return false;
+                uint16_t target = rd_u16(g_vm.code + tmp.pc);
+                tmp.pc += 2;
+                if (target >= g_vm.code_len) return false;
+                tmp.rstack[tmp.rsp++] = tmp.pc;
+                tmp.pc = target;
+                break;
+            }
+            case OP_RET:
+                if (tmp.rsp > 0) {
+                    tmp.pc = tmp.rstack[--tmp.rsp];
+                    break;
+                }
                 return vm_pop(&tmp) != 0;
             case OP_LIT_I32: {
                 if (tmp.pc + 4 > g_vm.code_len) return false;
@@ -1119,8 +1237,11 @@ static bool vm_eval_cond(uint16_t pc) {
                 vm_push(&tmp, ok ? 1 : 0);
                 break;
             }
-            default:
-                return false;
+            default: {
+                int mr = vm_exec_math_op(&tmp, op);
+                if (mr <= 0) return false;
+                break;
+            }
         }
     }
     return false;
@@ -1164,6 +1285,28 @@ static void vm_run_task(ForthTask *t) {
         g_vm.ops_executed++;
         switch (op) {
             case OP_EXIT:
+                vm_finish_task(t);
+                return;
+            case OP_CALL_SUB: {
+                if (t->pc + 2 > g_vm.code_len || t->rsp >= VM_RSTACK_SIZE) {
+                    vm_finish_task(t);
+                    return;
+                }
+                uint16_t target = rd_u16(g_vm.code + t->pc);
+                t->pc += 2;
+                if (target >= g_vm.code_len) {
+                    vm_finish_task(t);
+                    return;
+                }
+                t->rstack[t->rsp++] = t->pc;
+                t->pc = target;
+                break;
+            }
+            case OP_RET:
+                if (t->rsp > 0) {
+                    t->pc = t->rstack[--t->rsp];
+                    break;
+                }
                 vm_finish_task(t);
                 return;
             case OP_LIT_I32: {
@@ -1307,9 +1450,28 @@ static void vm_run_task(ForthTask *t) {
                 }
                 break;
             }
-            default:
-                vm_finish_task(t);
-                return;
+            case OP_SET_NUM: {
+                if (t->pc + 2 > g_vm.code_len) { vm_finish_task(t); return; }
+                uint16_t es = rd_u16(g_vm.code + t->pc);
+                t->pc += 2;
+                int32_t val = vm_pop(t);
+                const char *eid = vm_str(es);
+                if (eid && eid[0]) {
+                    char buf[64];
+                    format_milli_i32(val, buf, sizeof(buf));
+                    set_state_internal(eid, buf, NULL, false, t->run_ctx_id,
+                                       t->run_parent_id, t->run_user_id, NULL, NULL);
+                }
+                break;
+            }
+            default: {
+                int mr = vm_exec_math_op(t, op);
+                if (mr <= 0) {
+                    vm_finish_task(t);
+                    return;
+                }
+                break;
+            }
         }
     }
     if (t->active && !t->sleeping) vm_finish_task(t);
@@ -3321,7 +3483,7 @@ static int start_http_listener(void) {
         close(fd);
         return -1;
     }
-    if (listen(fd, 32) < 0) {
+    if (listen(fd, 128) < 0) {
         perror("listen");
         close(fd);
         return -1;

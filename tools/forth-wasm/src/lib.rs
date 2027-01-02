@@ -42,6 +42,22 @@ const OP_DELAY_MS: u8 = 0x14;
 const OP_ASSERT_COND: u8 = 0x15;
 const OP_DEC_JNZ: u8 = 0x16;
 const OP_SVC_CALL_ONE: u8 = 0x17;
+const OP_CALL_SUB: u8 = 0x18;
+const OP_RET: u8 = 0x19;
+const OP_ADD: u8 = 0x20;
+const OP_SUB: u8 = 0x21;
+const OP_MUL_FP: u8 = 0x22;
+const OP_DIV_FP: u8 = 0x23;
+const OP_MIN: u8 = 0x24;
+const OP_MAX: u8 = 0x25;
+const OP_CMP_GT: u8 = 0x26;
+const OP_CMP_LT: u8 = 0x27;
+const OP_CMP_GE: u8 = 0x28;
+const OP_CMP_LE: u8 = 0x29;
+const OP_CMP_EQ: u8 = 0x2A;
+const OP_GET_NUM_DEF: u8 = 0x2B;
+#[allow(dead_code)]
+const OP_SET_NUM: u8 = 0x2C;
 
 const MODE_SINGLE: u8 = 0;
 const MODE_RESTART: u8 = 1;
@@ -56,6 +72,7 @@ const NO_STR: u16 = 0xFFFF;
 const NO_PC: u16 = 0xFFFF;
 
 const VM_DSTACK_SIZE: usize = 32;
+const VM_RSTACK_SIZE: usize = 16;
 const VM_MAX_TASKS: usize = 32;
 const VM_MAX_QUEUED: usize = 16;
 const MAX_TRACE_ENTRIES: usize = 250;
@@ -620,7 +637,7 @@ impl Compiler {
                 return Ok(());
             }
         }
-        if let Some((lhs, rhs)) = expr.split_once("==") {
+        if let Some((lhs, rhs)) = split_top_level(expr, "==") {
             let lhs = lhs.trim();
             let rhs = rhs.trim();
             if let Some(inner) = lhs.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
@@ -636,7 +653,116 @@ impl Compiler {
                 return Ok(());
             }
         }
+        for (op_str, op_code, forth_sym, negate) in [
+            (">=", OP_CMP_GE, ">=", false),
+            ("<=", OP_CMP_LE, "<=", false),
+            ("!=", OP_CMP_EQ, "=", true),
+            ("==", OP_CMP_EQ, "=", false),
+            (">", OP_CMP_GT, ">", false),
+            ("<", OP_CMP_LT, "<", false),
+        ] {
+            if let Some((lhs, rhs)) = split_top_level_cmp(expr, op_str) {
+                let code_mark = self.code.len();
+                let list_mark = self.listing.len();
+                if self.compile_num_expr(lhs, indent).is_ok()
+                    && self.compile_num_expr(rhs, indent).is_ok()
+                {
+                    self.emit_u8(op_code);
+                    if negate {
+                        self.emit_u8(OP_NOT);
+                        let _ = writeln!(self.listing, "{indent}{forth_sym} 0=");
+                    } else {
+                        let _ = writeln!(self.listing, "{indent}{forth_sym}");
+                    }
+                    return Ok(());
+                }
+                self.code.truncate(code_mark);
+                self.listing.truncate(list_mark);
+            }
+        }
         Err(format!("template expression `{expr}` is not statically compilable to Forth"))
+    }
+
+    fn compile_num_expr(&mut self, expr: &str, indent: &str) -> Result<(), String> {
+        let mut expr = expr.trim();
+        while expr.starts_with('(') && expr.ends_with(')') && parens_wrap_whole(expr) {
+            expr = expr[1..expr.len() - 1].trim();
+        }
+        if expr.is_empty() {
+            return Err("empty numeric expression".into());
+        }
+        if let Some((lhs, op, rhs)) = rsplit_top_level_add_sub(expr) {
+            self.compile_num_expr(lhs, indent)?;
+            self.compile_num_expr(rhs, indent)?;
+            if op == '+' {
+                self.emit_u8(OP_ADD);
+                let _ = writeln!(self.listing, "{indent}+");
+            } else {
+                self.emit_u8(OP_SUB);
+                let _ = writeln!(self.listing, "{indent}-");
+            }
+            return Ok(());
+        }
+        if let Some((lhs, op, rhs)) = rsplit_top_level_mul_div(expr) {
+            self.compile_num_expr(lhs, indent)?;
+            self.compile_num_expr(rhs, indent)?;
+            if op == '*' {
+                self.emit_u8(OP_MUL_FP);
+                let _ = writeln!(self.listing, "{indent}*FP");
+            } else {
+                self.emit_u8(OP_DIV_FP);
+                let _ = writeln!(self.listing, "{indent}/FP");
+            }
+            return Ok(());
+        }
+        if let Some(rest) = expr.strip_prefix('-') {
+            let rest = rest.trim();
+            if let Ok(v) = rest.parse::<f64>()
+                && v.is_finite()
+            {
+                let milli = f64_to_milli(-v)?;
+                self.emit_u8(OP_LIT_I32);
+                self.emit_i32(milli);
+                let _ = writeln!(self.listing, "{indent}{milli}  \\ -{rest}");
+                return Ok(());
+            }
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(0);
+            self.compile_num_expr(rest, indent)?;
+            self.emit_u8(OP_SUB);
+            let _ = writeln!(self.listing, "{indent}NEGATE");
+            return Ok(());
+        }
+        for (fname, op_code, forth_name) in [("min(", OP_MIN, "MIN"), ("max(", OP_MAX, "MAX")] {
+            if let Some(args) = expr.strip_prefix(fname).and_then(|s| s.strip_suffix(')'))
+                && let Some((a, b)) = split_top_level(args, ",")
+            {
+                self.compile_num_expr(a, indent)?;
+                self.compile_num_expr(b, indent)?;
+                self.emit_u8(op_code);
+                let _ = writeln!(self.listing, "{indent}{forth_name}");
+                return Ok(());
+            }
+        }
+        if let Some((eid, def_milli)) = parse_states_num_expr(expr)? {
+            let eid_s = self.strings.intern(eid)?;
+            self.note_entity(eid, "condition").is_numeric = true;
+            self.emit_u8(OP_GET_NUM_DEF);
+            self.emit_u16(eid_s);
+            self.emit_i32(def_milli);
+            let _ = writeln!(self.listing, "{indent}S\" {eid}\" {def_milli} GET-NUM");
+            return Ok(());
+        }
+        if let Ok(v) = expr.parse::<f64>()
+            && v.is_finite()
+        {
+            let milli = f64_to_milli(v)?;
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(milli);
+            let _ = writeln!(self.listing, "{indent}{milli}  \\ {expr}");
+            return Ok(());
+        }
+        Err(format!("unsupported numeric expression `{expr}` in Forth target"))
     }
 
     fn compile_steps(&mut self, steps: &[Step], indent: &str) -> Result<(), String> {
@@ -990,6 +1116,198 @@ fn unquote(s: &str) -> Option<&str> {
     }
 }
 
+fn f64_to_milli(v: f64) -> Result<i32, String> {
+    if !v.is_finite() {
+        return Err("non-finite numeric literal".into());
+    }
+    let scaled = (v * 1000.0).round();
+    if !(-2_147_483_000.0..=2_147_483_000.0).contains(&scaled) {
+        return Err(format!("numeric literal `{v}` exceeds fixed-point milli-unit range"));
+    }
+    Ok(scaled as i32)
+}
+
+fn parse_milli_str(s: &str) -> Option<i32> {
+    let v = s.trim().parse::<f64>().ok()?;
+    if !v.is_finite() {
+        return None;
+    }
+    let scaled = (v * 1000.0).round().clamp(-2_147_483_000.0, 2_147_483_000.0);
+    Some(scaled as i32)
+}
+
+fn parens_wrap_whole(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if bytes.len() < 2 || bytes[0] != b'(' || bytes[bytes.len() - 1] != b')' {
+        return false;
+    }
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => {
+                depth -= 1;
+                if depth == 0 && i + 1 < bytes.len() {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    depth == 0
+}
+
+fn split_top_level_cmp<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let bytes = s.as_bytes();
+    let sep_b = sep.as_bytes();
+    let mut i = 0;
+    while i + sep_b.len() <= bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            _ if depth == 0 && &bytes[i..i + sep_b.len()] == sep_b => {
+                if sep_b.len() == 1 && i + 1 < bytes.len() && bytes[i + 1] == b'=' {
+                    i += 2;
+                    continue;
+                }
+                return Some((&s[..i], &s[i + sep_b.len()..]));
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+fn rsplit_top_level_add_sub(s: &str) -> Option<(&str, char, &str)> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut last: Option<(usize, char)> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b'+' | b'-' if depth == 0 => {
+                let prev = s[..i].trim_end().as_bytes().last().copied();
+                let is_unary = match prev {
+                    None => true,
+                    Some(c) => matches!(c, b'+' | b'-' | b'*' | b'/' | b'(' | b',' | b'|'),
+                };
+                if !is_unary {
+                    last = Some((i, b as char));
+                }
+            }
+            _ => {}
+        }
+    }
+    last.map(|(idx, op)| (&s[..idx], op, &s[idx + 1..]))
+}
+
+fn rsplit_top_level_mul_div(s: &str) -> Option<(&str, char, &str)> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut last: Option<(usize, char)> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b'*' | b'/' if depth == 0 => {
+                last = Some((i, b as char));
+            }
+            _ => {}
+        }
+    }
+    last.map(|(idx, op)| (&s[..idx], op, &s[idx + 1..]))
+}
+
+fn parse_states_num_expr(expr: &str) -> Result<Option<(&str, i32)>, String> {
+    let expr = expr.trim();
+    if let Some((lhs, rhs)) = split_top_level(expr, "|") {
+        let lhs = lhs.trim();
+        let rhs = rhs.trim();
+        if let Some(inner) = lhs.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
+            && let Some(eid) = unquote(inner.trim())
+        {
+            let def = if rhs == "float" || rhs == "int" {
+                0
+            } else if let Some(arg) = rhs
+                .strip_prefix("float(")
+                .or_else(|| rhs.strip_prefix("int("))
+                .and_then(|s| s.strip_suffix(')'))
+            {
+                let arg = arg.trim();
+                if arg.is_empty() {
+                    0
+                } else {
+                    let v: f64 = arg
+                        .parse()
+                        .map_err(|_| format!("non-numeric default `{arg}` in `{expr}`"))?;
+                    f64_to_milli(v)?
+                }
+            } else {
+                return Ok(None);
+            };
+            return Ok(Some((eid, def)));
+        }
+    }
+    if let Some(args) = expr
+        .strip_prefix("float(")
+        .or_else(|| expr.strip_prefix("int("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let (first, def) = if let Some((a, b)) = split_top_level(args, ",") {
+            let v: f64 = b
+                .trim()
+                .parse()
+                .map_err(|_| format!("non-numeric default `{}` in `{expr}`", b.trim()))?;
+            (a.trim(), f64_to_milli(v)?)
+        } else {
+            (args.trim(), 0)
+        };
+        if let Some(inner) = first.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
+            && let Some(eid) = unquote(inner.trim())
+        {
+            return Ok(Some((eid, def)));
+        }
+    }
+    Ok(None)
+}
+
 fn split_top_level<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
     let mut depth = 0i32;
     let mut quote: Option<u8> = None;
@@ -1062,6 +1380,8 @@ struct VmTask {
     pc: u16,
     dstack: [i32; VM_DSTACK_SIZE],
     sp: usize,
+    rstack: [u16; VM_RSTACK_SIZE],
+    rsp: usize,
     wake_ms: u64,
     delay_total_ms: u32,
 }
@@ -1076,6 +1396,8 @@ impl Default for VmTask {
             pc: 0,
             dstack: [0; VM_DSTACK_SIZE],
             sp: 0,
+            rstack: [0; VM_RSTACK_SIZE],
+            rsp: 0,
             wake_ms: 0,
             delay_total_ms: 0,
         }
@@ -1680,6 +2002,66 @@ impl ForthVm {
                         &dstack[..sp],
                     );
                 }
+                OP_ADD | OP_SUB | OP_MUL_FP | OP_DIV_FP | OP_MIN | OP_MAX | OP_CMP_GT
+                | OP_CMP_LT | OP_CMP_GE | OP_CMP_LE | OP_CMP_EQ => {
+                    let b = pop_stack(&mut dstack, &mut sp);
+                    let a = pop_stack(&mut dstack, &mut sp);
+                    let (name, res) = match op {
+                        OP_ADD => ("+", a.wrapping_add(b)),
+                        OP_SUB => ("-", a.wrapping_sub(b)),
+                        OP_MUL_FP => {
+                            let prod = i64::from(a) * i64::from(b);
+                            let r = if prod >= 0 { (prod + 500) / 1000 } else { (prod - 500) / 1000 };
+                            ("*FP", r as i32)
+                        }
+                        OP_DIV_FP => {
+                            if b == 0 {
+                                return false;
+                            }
+                            ("/FP", ((i64::from(a) * 1000) / i64::from(b)) as i32)
+                        }
+                        OP_MIN => ("MIN", a.min(b)),
+                        OP_MAX => ("MAX", a.max(b)),
+                        OP_CMP_GT => (">", i32::from(a > b)),
+                        OP_CMP_LT => ("<", i32::from(a < b)),
+                        OP_CMP_GE => (">=", i32::from(a >= b)),
+                        OP_CMP_LE => ("<=", i32::from(a <= b)),
+                        OP_CMP_EQ => ("=", i32::from(a == b)),
+                        _ => unreachable!(),
+                    };
+                    push_stack(&mut dstack, &mut sp, res, &mut self.stack_high_water);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        name,
+                        format!("{a} {name} {b} -> {res}"),
+                        &dstack[..sp],
+                    );
+                }
+                OP_GET_NUM_DEF => {
+                    if pc + 6 > self.code.len() {
+                        return false;
+                    }
+                    let es = rd_u16(&self.code, pc);
+                    let def_m = rd_i32(&self.code, pc + 2);
+                    pc += 6;
+                    let eid = self.vm_str(es).to_string();
+                    let val = self
+                        .entities
+                        .get(&eid)
+                        .and_then(|s| parse_milli_str(s))
+                        .unwrap_or(def_m);
+                    push_stack(&mut dstack, &mut sp, val, &mut self.stack_high_water);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "GET-NUM",
+                        format!("{eid} -> {val} (milli)"),
+                        &dstack[..sp],
+                    );
+                }
                 _ => return false,
             }
         }
@@ -1773,6 +2155,8 @@ impl ForthVm {
             pc: act_pc,
             dstack: [0; VM_DSTACK_SIZE],
             sp: 0,
+            rstack: [0; VM_RSTACK_SIZE],
+            rsp: 0,
             wake_ms: 0,
             delay_total_ms: 0,
         };
@@ -2094,6 +2478,115 @@ impl ForthVm {
                         } else {
                             "remaining=0 -> exit loop".into()
                         },
+                        &st,
+                    );
+                }
+                OP_CALL_SUB => {
+                    if pc + 2 > self.code.len() || self.tasks[slot_idx].rsp >= VM_RSTACK_SIZE {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let target = rd_u16(&self.code, pc);
+                    let ret_pc = (pc + 2) as u16;
+                    if (target as usize) >= self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let rsp = self.tasks[slot_idx].rsp;
+                    self.tasks[slot_idx].rstack[rsp] = ret_pc;
+                    self.tasks[slot_idx].rsp = rsp + 1;
+                    self.tasks[slot_idx].pc = target;
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "CALL",
+                        format!("-> 0x{target:04x} (ret 0x{ret_pc:04x})"),
+                        &st,
+                    );
+                }
+                OP_RET => {
+                    if self.tasks[slot_idx].rsp > 0 {
+                        let rsp = self.tasks[slot_idx].rsp - 1;
+                        self.tasks[slot_idx].rsp = rsp;
+                        let ret_pc = self.tasks[slot_idx].rstack[rsp];
+                        self.tasks[slot_idx].pc = ret_pc;
+                        let st = self.task_stack_vec(slot_idx);
+                        self.push_trace(
+                            "op",
+                            Some(auto_idx),
+                            Some(op_pc),
+                            "RET",
+                            format!("-> 0x{ret_pc:04x}"),
+                            &st,
+                        );
+                    } else {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                }
+                OP_ADD | OP_SUB | OP_MUL_FP | OP_DIV_FP | OP_MIN | OP_MAX | OP_CMP_GT
+                | OP_CMP_LT | OP_CMP_GE | OP_CMP_LE | OP_CMP_EQ => {
+                    let b = self.task_pop(slot_idx);
+                    let a = self.task_pop(slot_idx);
+                    let (name, res) = match op {
+                        OP_ADD => ("+", a.wrapping_add(b)),
+                        OP_SUB => ("-", a.wrapping_sub(b)),
+                        OP_MUL_FP => {
+                            let prod = i64::from(a) * i64::from(b);
+                            let r = if prod >= 0 { (prod + 500) / 1000 } else { (prod - 500) / 1000 };
+                            ("*FP", r as i32)
+                        }
+                        OP_DIV_FP => {
+                            if b == 0 {
+                                self.finish_task(slot_idx);
+                                return;
+                            }
+                            ("/FP", ((i64::from(a) * 1000) / i64::from(b)) as i32)
+                        }
+                        OP_MIN => ("MIN", a.min(b)),
+                        OP_MAX => ("MAX", a.max(b)),
+                        OP_CMP_GT => (">", i32::from(a > b)),
+                        OP_CMP_LT => ("<", i32::from(a < b)),
+                        OP_CMP_GE => (">=", i32::from(a >= b)),
+                        OP_CMP_LE => ("<=", i32::from(a <= b)),
+                        OP_CMP_EQ => ("=", i32::from(a == b)),
+                        _ => unreachable!(),
+                    };
+                    self.task_push(slot_idx, res);
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        name,
+                        format!("{a} {name} {b} -> {res}"),
+                        &st,
+                    );
+                }
+                OP_GET_NUM_DEF => {
+                    if pc + 6 > self.code.len() {
+                        self.finish_task(slot_idx);
+                        return;
+                    }
+                    let es = rd_u16(&self.code, pc);
+                    let def_m = rd_i32(&self.code, pc + 2);
+                    self.tasks[slot_idx].pc = (pc + 6) as u16;
+                    let eid = self.vm_str(es).to_string();
+                    let val = self
+                        .entities
+                        .get(&eid)
+                        .and_then(|s| parse_milli_str(s))
+                        .unwrap_or(def_m);
+                    self.task_push(slot_idx, val);
+                    let st = self.task_stack_vec(slot_idx);
+                    self.push_trace(
+                        "op",
+                        Some(auto_idx),
+                        Some(op_pc),
+                        "GET-NUM",
+                        format!("{eid} -> {val} (milli)"),
                         &st,
                     );
                 }

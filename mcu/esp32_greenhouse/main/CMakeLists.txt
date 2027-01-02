@@ -1,0 +1,20 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "greenhouse_app.c"
+        "discovery_json.c"
+        "http_ui.c"
+        "../../../forth/vm_core.c"
+    INCLUDE_DIRS
+        "."
+        "../../../forth"
+        "../../greenhouse"
+    REQUIRES
+        driver
+        esp_http_server
+        esp_netif
+        esp_wifi
+        mqtt
+        nvs_flash
+)
+target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror)

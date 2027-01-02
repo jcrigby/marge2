@@ -1,6 +1,10 @@
 # Marge-Forth: Possible Future Roadmap & Prior Art
 
-> **Status:** Exploratory roadmap grounded in what already works today — a freestanding, zero-`malloc` C99 Forth core (`forth/vm_core.c`: **4,592 B SRAM**, **4.7 KB** ARM Cortex-M3 Flash / **6.5 KB** RISC-V RV32IMC Flash) executing standard Home Assistant `automations.yaml` compiled to a **~500–1,200 B `MFB1` ROM**, differentially verified 4 ways against Home Assistant `2026.12.2`, Marge (Rust), ASan+UBSan Marge-Forth, and bare-metal ARM Cortex-M3 in QEMU (`mcu/greenhouse/`).
+> **Status:** Grounded in what is already built and verified today:
+> - **Freestanding Forth core (`forth/vm_core.c`)**: **4,720 B SRAM** (`sizeof(MargeCore)`), zero `malloc`, zero `libc` I/O — includes IEEE CRC32, eBPF-style static bytecode verifier, `MargeDualSlot` A/B watchdog rollback, HA `scripts:` (`OP_CALL_SUB`/`OP_RET`), and fixed-point milli-unit math (`OP_ADD`..`OP_SET_NUM`).
+> - **Bare-metal ARM Cortex-M3 QEMU proof (`mcu/greenhouse/`)**: **15.0 KB** full Flash binary booting in QEMU — **13/13 greenhouse checkpoints + 4/4 dual-slot CRC32/verifier/watchdog rollback tests PASS**.
+> - **Phase 1 live 3-way HA oracle (`tools/chaos/verify_phase1_oracle.py`)**: **13/13 PASS** across Home Assistant `2026.12.2`, Marge (Rust), and ASan+UBSan Marge-Forth (nested HA `scripts.yaml`, `°C → °F` Jinja math, two-sensor differentials, `unavailable` fallback defaults, and `binary_sensor.upstream_connected` offline fallback).
+> - **ESP32-C3 / ESP32-C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)**: ESP-IDF reference project linking `forth/vm_core.c` directly (**17.7 KB** total RISC-V RV32IMC Flash for VM + dual-slot OTA + sensor safety watchdog + HA MQTT Discovery), **7/7** ASan+UBSan host suites PASS, and **6/6** emitted HA MQTT Discovery entities verified against live Marge (Rust).
 
 ---
 
@@ -8,7 +12,7 @@
 
 In Marge-Forth, Forth is **not** trying to be an OS, a web server, or a radio driver stack. It is strictly the **event and rule engine**:
 
-- A fat host compiler (`marge-forth-cc`, or the browser via WebAssembly) parses standard Home Assistant `automations.yaml` and compiles triggers, conditions, delays, and actions into compact token-threaded bytecode (`MFB1`).
+- A fat host compiler (`marge-forth-cc`, or the browser via WebAssembly) parses standard Home Assistant `automations.yaml` (and `scripts.yaml`) and compiles triggers, conditions, delays, scripts, fixed-point math, and actions into compact token-threaded bytecode (`MFB1`).
 - At runtime, the tiny C99 VM sits right alongside whatever I/O the chip already has (local GPIOs, I2C sensors, a Zigbee/Thread/BLE/Wi-Fi stack, or an MQTT link), taking state changes in and firing relay/service commands out.
 - The compiled rules can be differentially proven against a real pinned Home Assistant oracle *before* flashing a ~1 KB ROM onto a \$4 microcontroller.
 
@@ -22,7 +26,7 @@ When safety- or comfort-critical loops (like a greenhouse heater, vent fan, or f
 | --- | --- | --- |
 | **Wi-Fi / Router Outage** | Sensor readings never reach the hub; heater or vent stays stuck in its last state (freeze or overheat). | Upstream telemetry goes `OFFLINE` cleanly while the local MCU loop keeps executing in `<0.1 ms`. |
 | **Central Hub Crash / SD Card Failure** | Automations halt completely until the server is repaired or rebooted. | Zero hub dependency: the local `MFB1` ROM keeps running; upstream resyncs automatically when the hub returns. |
-| **Corrupt Rule / OTA Update** | A broken ~1 MB monolithic firmware flash or YAML typo can boot-loop or halt the node. | Dual-slot flash (`Slot A` / `Slot B`) validates the ~1 KB `MFB1` ROM CRC/watchdog and rolls back in `1 ms` without touching the radio stack *(Phase 2)*. |
+| **Corrupt Rule / OTA Update** | A broken ~1 MB monolithic firmware flash or YAML typo can boot-loop or halt the node. | `MargeDualSlot` (`Slot A` / `Slot B`) validates CRC32 + static bytecode verifier and rolls back atomically on watchdog trip without touching the radio stack *(proven in QEMU + ASan)*. |
 | **Power Blink / Brownout** | Router + Linux + Python take ~45–90 seconds to cold-boot and rejoin Wi-Fi while the node is blind. | `vm_core.c` boots straight from Flash in `<1 ms` (no OS, no Wi-Fi wait) and regulates on the first sensor read. |
 
 ---
@@ -37,7 +41,7 @@ Compiling high-level rules into a tiny stack-based bytecode ROM — and running 
 | --- | --- | --- |
 | **Open Firmware / IEEE 1275 (`FCode`)** (Sun, Apple PowerPC, IBM POWER, OLPC) | Shipped tokenized Forth bytecode (`FCode`) inside tiny PCI/SBus option ROMs for decades so one compact, architecture-independent ROM could drive hardware across CPUs. | Exact historical ancestor of `MFB1`: host-compiled tokenized Forth stored in Flash and executed by a small platform VM. |
 | **Spaceflight Forth (NASA / ESA)** (Philae comet lander, NEAR Shoemaker, Clementine, Galileo) | Deterministic, zero-GC, tiny-SRAM Forth control loops ran real spacecraft where heap fragmentation is fatal and bandwidth is too tight for megabyte firmware uploads. | Same operational constraints as remote/solar/outbuilding controllers: deterministic memory, instant boot, tiny rule patches. |
-| **Linux eBPF** | Modern proof of the *"fat host compiler + static verifier → tiny bounded sandboxed VM"* architecture for safe, hot-swappable user logic inside a trusted runtime. | Marge-Forth applies the eBPF contract to microcontrollers: bounded instruction budgets, static memory, zero dynamic allocation. |
+| **Linux eBPF** | Modern proof of the *"fat host compiler + static verifier → tiny bounded sandboxed VM"* architecture for safe, hot-swappable user logic inside a trusted runtime. | Marge-Forth applies the eBPF contract to microcontrollers: static bytecode verification, bounded instruction budgets, static memory, zero dynamic allocation. |
 
 ### 2. Autonomous Hybrid Smart-Home Edge Devices
 
@@ -49,25 +53,23 @@ Compiling high-level rules into a tiny stack-based bytecode ROM — and running 
 | **`remote_homeassistant`** (HACS) | Yes (independent HA node) | Yes (mirrors entities into a master HA) | Proves strong demand for autonomous outbuilding/greenhouse/cabin HA nodes linked upstream — but requires a full Linux + 290 MB Python Raspberry Pi at every outbuilding. |
 | **Zigbee / Matter Direct Binding & Industrial PLCs (IEC 61131)** | Yes (local switch-to-light or PLC loops) | Yes (status visible upstream) | Proves safety-critical local control loops belong on the edge, never behind a Wi-Fi hop to a Python server. |
 
-**The unoccupied niche:** Standard Home Assistant `automations.yaml`, differentially verified against live Home Assistant `2026.12.2`, hot-swappable as a ~1 KB binary ROM from a phone browser via WebAssembly, executing in 4.5 KB SRAM alongside any radio or GPIO stack.
+**The unoccupied niche:** Standard Home Assistant `automations.yaml` + `scripts.yaml`, differentially verified against live Home Assistant `2026.12.2`, hot-swappable as a ~1 KB binary ROM from a phone browser via WebAssembly, executing in 4.7 KB SRAM alongside any radio or GPIO stack.
 
 ---
 
-## Possible Future Roadmap
+## Roadmap Progress & Next Horizons
 
 ### Phase 1 — Push More of Home Assistant Into the Same Tiny VM
-- **Compiled sensor codecs & math (replacing simple Jinja `value_template`s):** Compile unit conversions (`°C ↔ °F`), ADC/I2C/BLE/Modbus byte unpacking, linear calibration, and moving averages into 10–30 byte Forth words. One generic firmware can decode new sensors without reflashing C.
-- **Home Assistant `scripts:` as Forth colon definitions:** Reusable HA scripts map 1:1 to Forth words (`: bedtime-routine ... ;`), needing only a single `CALL` opcode and a tiny return stack.
-- **Fixed-point closed-loop control:** Add compact fixed-point arithmetic words for proportional vent dampers, PWM fan curves, and PID climate control (beyond bang-bang on/off hysteresis).
+- **DONE (3-way HA oracle verified 13/13):** Home Assistant `scripts.yaml` compiled as Forth colon words (`OP_CALL_SUB` / `OP_RET` with bounded return stack, including nested script calls & `script.turn_on`), plus fixed-point milli-unit Jinja math (`°C ↔ °F`, two-sensor differentials, `min`/`max`, and `unavailable` safe fallback defaults).
+- **Next:** Compiled raw-sensor byte decoders (I2C/BLE/Modbus bit unpacking) and closed-loop fixed-point PID / proportional damper words.
 
 ### Phase 2 — "Rules as a Packet" & Failsafe OTA
-- **Rule updates over constrained links:** Because an entire rule set is ~500–1,200 bytes (not a ~1 MB C++ binary), push updated ROMs over **BLE GATT, LoRaWAN, Zigbee, NFC tap, RS-485, or a tiny HTTP `POST /rom`** directly from a phone browser running [WASM Forth Studio](https://jcrigby.github.io/marge2/studio/).
-- **Dual-slot A/B atomic rollback:** Keep two 2 KB ROM slots (`Slot A` / `Slot B`) in MCU flash with CRC verification and watchdog-guarded promotion — if a new rule ROM trips a safety check, revert in 1 millisecond.
+- **DONE (proven in bare-metal QEMU + ASan):** `MargeDualSlot` dual-slot A/B flash manager (`Slot A` / `Slot B`) with tableless IEEE CRC32, eBPF-style static bytecode verifier (`vmcore_validate_rom`), state-preserving hot reload, and atomic watchdog rollback.
+- **Next:** Non-HTTP transports for ~1 KB `.mfb` rule packets (**BLE GATT, LoRaWAN, Zigbee, NFC tap, RS-485**) directly from a phone browser running [WASM Forth Studio](https://jcrigby.github.io/marge2/studio/).
 
 ### Phase 3 — Real Hybrid Hardware Reference (Lean-To Greenhouse on ESP32-C3/C6)
-- **Standalone + upstream dual-mode firmware:** Port `forth/vm_core.c` onto a \$4–\$6 **ESP32-C3 / ESP32-C6** wired to a temp/humidity probe, door reed switch, and heater/vent relays (building directly on `mcu/greenhouse/`):
-  - **Standalone mode:** Runs compiled Forth rules autonomously with zero Pi, zero SD card, zero cloud; serves a tiny built-in mobile web page (with Wi-Fi AP fallback) for phone monitoring, manual overrides, and 1 KB `.mfb` ROM uploads.
-  - **Upstream device mode:** When home Wi-Fi + an MQTT broker / Marge / Home Assistant hub are reachable, automatically publishes Home Assistant MQTT Discovery and live state telemetry so the greenhouse also appears natively in the main house dashboard — while keeping full local autonomy if Wi-Fi or the upstream hub goes down.
+- **DONE (ESP-IDF firmware + ASan host & live Marge Discovery verified):** [`mcu/esp32_greenhouse/`](../mcu/esp32_greenhouse/) links `forth/vm_core.c` directly (**17.7 KB** RISC-V RV32IMC Flash), adds `unavailable`/silent-freeze sensor safety cutoffs, a ~3 KB embedded mobile web UI + `POST /api/rom` with SoftAP fallback (`Marge-Greenhouse`), and optional Home Assistant MQTT Discovery + reconnect resync (6/6 entities verified live in Marge).
+- **Next:** Physical bench testing on ESP32-C3/C6 hardware with a real DS18B20/SHT31 probe and relay board + NVS boot-restore persistence.
 
 ### Phase 4 — Distributed Edge Autonomy & Beyond Smart Homes
 - **Automatic rule slicing ("push local rules down to the leaf"):** An upstream Marge or Home Assistant hub analyzes your whole-home `automations.yaml`, extracts room-local or outbuilding-local rules, compiles each slice into a ~200 B ROM, and pushes it down to the local switch/MCU for zero single point of failure.

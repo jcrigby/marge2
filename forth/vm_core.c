@@ -114,6 +114,58 @@ static bool mc_parse_double(const char *s, double *out) {
     return true;
 }
 
+static void mc_memcpy(void *dst, const void *src, size_t n) {
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    while (n--) *d++ = *s++;
+}
+
+static bool mc_parse_milli(const char *s, int32_t *out) {
+    double v = 0.0;
+    if (!mc_parse_double(s, &v)) return false;
+    double scaled = v * 1000.0;
+    if (scaled >= 2147483000.0) { *out = 2147483000; return true; }
+    if (scaled <= -2147483000.0) { *out = -2147483000; return true; }
+    *out = (int32_t)(scaled >= 0.0 ? (scaled + 0.5) : (scaled - 0.5));
+    return true;
+}
+
+static void mc_format_milli(int32_t milli, char *out, size_t cap) {
+    if (cap == 0) return;
+    size_t pos = 0;
+    uint32_t mag;
+    if (milli < 0) {
+        if (pos + 1 < cap) out[pos++] = '-';
+        mag = (uint32_t)(-(int64_t)milli);
+    } else {
+        mag = (uint32_t)milli;
+    }
+    uint32_t whole = mag / 1000u;
+    uint32_t frac  = mag % 1000u;
+    char digits[12];
+    int n = 0;
+    if (whole == 0) {
+        digits[n++] = '0';
+    } else {
+        while (whole > 0 && n < 11) {
+            digits[n++] = (char)('0' + (whole % 10u));
+            whole /= 10u;
+        }
+    }
+    while (n > 0 && pos + 1 < cap) out[pos++] = digits[--n];
+    if (frac != 0 && pos + 1 < cap) {
+        out[pos++] = '.';
+        char f[3];
+        f[0] = (char)('0' + (frac / 100u));
+        f[1] = (char)('0' + ((frac / 10u) % 10u));
+        f[2] = (char)('0' + (frac % 10u));
+        int flen = 3;
+        while (flen > 1 && f[flen - 1] == '0') flen--;
+        for (int i = 0; i < flen && pos + 1 < cap; i++) out[pos++] = f[i];
+    }
+    out[pos] = '\0';
+}
+
 /* ---- Entity table ---- */
 
 static VmCoreEntity *mc_find_entity(MargeCore *vm, const char *eid) {
@@ -177,6 +229,85 @@ static bool mc_numeric_matches(const char *state_s, uint8_t flags, double above,
     return true;
 }
 
+static int mc_exec_math_op(MargeCore *vm, VmCoreTask *t, uint8_t op) {
+    switch (op) {
+        case OP_ADD: {
+            uint32_t b = (uint32_t)mc_pop(t), a = (uint32_t)mc_pop(t);
+            mc_push(t, (int32_t)(a + b));
+            return 1;
+        }
+        case OP_SUB: {
+            uint32_t b = (uint32_t)mc_pop(t), a = (uint32_t)mc_pop(t);
+            mc_push(t, (int32_t)(a - b));
+            return 1;
+        }
+        case OP_MUL_FP: {
+            int64_t b = (int64_t)mc_pop(t), a = (int64_t)mc_pop(t);
+            int64_t prod = a * b;
+            /* Round-to-nearest milli-unit */
+            int64_t res = (prod >= 0) ? ((prod + 500) / 1000) : ((prod - 500) / 1000);
+            mc_push(t, (int32_t)res);
+            return 1;
+        }
+        case OP_DIV_FP: {
+            int64_t b = (int64_t)mc_pop(t), a = (int64_t)mc_pop(t);
+            if (b == 0) return -1;
+            int64_t num = a * 1000;
+            int64_t res = num / b;
+            mc_push(t, (int32_t)res);
+            return 1;
+        }
+        case OP_MIN: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a < b ? a : b);
+            return 1;
+        }
+        case OP_MAX: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a > b ? a : b);
+            return 1;
+        }
+        case OP_CMP_GT: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a > b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_LT: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a < b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_GE: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a >= b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_LE: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a <= b ? 1 : 0);
+            return 1;
+        }
+        case OP_CMP_EQ: {
+            int32_t b = mc_pop(t), a = mc_pop(t);
+            mc_push(t, a == b ? 1 : 0);
+            return 1;
+        }
+        case OP_GET_NUM_DEF: {
+            if (t->pc + 6 > vm->code_len) return -1;
+            uint16_t eid_s = mc_rd_u16(vm->code + t->pc);
+            int32_t  def_m = mc_rd_i32(vm->code + t->pc + 2);
+            t->pc += 6;
+            const char *cur = vmcore_get_state(vm, vmcore_str(vm, eid_s));
+            int32_t val = def_m;
+            if (cur) (void)mc_parse_milli(cur, &val);
+            mc_push(t, val);
+            return 1;
+        }
+        default:
+            return 0;
+    }
+}
+
 static bool mc_eval_cond(MargeCore *vm, uint16_t cond_pc) {
     if (cond_pc == NO_PC) return true;
     VmCoreTask t;
@@ -188,6 +319,21 @@ static bool mc_eval_cond(MargeCore *vm, uint16_t cond_pc) {
         vm->vm_ops_executed++;
         switch (op) {
             case OP_EXIT:
+                return mc_pop(&t) != 0;
+            case OP_CALL_SUB: {
+                if (t.pc + 2 > vm->code_len || t.rsp >= VMCORE_RSTACK_DEPTH) return false;
+                uint16_t target = mc_rd_u16(vm->code + t.pc);
+                t.pc += 2;
+                if (target >= vm->code_len) return false;
+                t.rstack[t.rsp++] = t.pc;
+                t.pc = target;
+                break;
+            }
+            case OP_RET:
+                if (t.rsp > 0) {
+                    t.pc = t.rstack[--t.rsp];
+                    break;
+                }
                 return mc_pop(&t) != 0;
             case OP_LIT_I32:
                 if (t.pc + 4 > vm->code_len) return false;
@@ -257,8 +403,11 @@ static bool mc_eval_cond(MargeCore *vm, uint16_t cond_pc) {
                 mc_push(&t, (cur && mc_numeric_matches(cur, mask, above, below)) ? 1 : 0);
                 break;
             }
-            default:
-                return false;
+            default: {
+                int mr = mc_exec_math_op(vm, &t, op);
+                if (mr <= 0) return false;
+                break;
+            }
         }
     }
     return false;
@@ -336,6 +485,28 @@ static void mc_run_task(MargeCore *vm, VmCoreTask *t, uint64_t now_ms) {
         vm->vm_ops_executed++;
         switch (op) {
             case OP_EXIT:
+                mc_finish_task(vm, t, now_ms);
+                return;
+            case OP_CALL_SUB: {
+                if (t->pc + 2 > vm->code_len || t->rsp >= VMCORE_RSTACK_DEPTH) {
+                    mc_finish_task(vm, t, now_ms);
+                    return;
+                }
+                uint16_t target = mc_rd_u16(vm->code + t->pc);
+                t->pc += 2;
+                if (target >= vm->code_len) {
+                    mc_finish_task(vm, t, now_ms);
+                    return;
+                }
+                t->rstack[t->rsp++] = t->pc;
+                t->pc = target;
+                break;
+            }
+            case OP_RET:
+                if (t->rsp > 0) {
+                    t->pc = t->rstack[--t->rsp];
+                    break;
+                }
                 mc_finish_task(vm, t, now_ms);
                 return;
             case OP_LIT_I32:
@@ -466,9 +637,36 @@ static void mc_run_task(MargeCore *vm, VmCoreTask *t, uint64_t now_ms) {
                 }
                 break;
             }
-            default:
-                mc_finish_task(vm, t, now_ms);
-                return;
+            case OP_SET_NUM: {
+                if (t->pc + 2 > vm->code_len) { mc_finish_task(vm, t, now_ms); return; }
+                uint16_t eid_s = mc_rd_u16(vm->code + t->pc);
+                t->pc += 2;
+                int32_t val = mc_pop(t);
+                const char *eid = vmcore_str(vm, eid_s);
+                if (eid && eid[0]) {
+                    char buf[VMCORE_STATE_MAX];
+                    mc_format_milli(val, buf, sizeof(buf));
+                    VmCoreEntity *e = mc_upsert_entity(vm, eid);
+                    if (e) {
+                        char prev[VMCORE_STATE_MAX];
+                        bool had = (e->state[0] != '\0');
+                        mc_strcopy(prev, sizeof(prev), e->state);
+                        if (!had || mc_strcmp(prev, buf) != 0) {
+                            mc_strcopy(e->state, VMCORE_STATE_MAX, buf);
+                            mc_enqueue_state_evt(vm, eid, had ? prev : NULL, e->state);
+                        }
+                    }
+                }
+                break;
+            }
+            default: {
+                int mr = mc_exec_math_op(vm, t, op);
+                if (mr <= 0) {
+                    mc_finish_task(vm, t, now_ms);
+                    return;
+                }
+                break;
+            }
         }
     }
     if (t->active && !t->sleeping) mc_finish_task(vm, t, now_ms);
@@ -616,18 +814,125 @@ static void mc_drain_events(MargeCore *vm, uint64_t now_ms) {
     vm->dispatching = 0;
 }
 
-/* ---- Public API ---- */
+/* ---- CRC32 & Static eBPF-Style ROM Verifier ---- */
 
-bool vmcore_init(MargeCore *vm,
-                 const uint8_t *rom,
-                 uint32_t rom_len,
-                 const MargeCoreHooks *hooks,
-                 void *user_ctx) {
-    if (!vm || !rom || rom_len < MFB_HEADER_LEN) return false;
-    mc_memzero(vm, sizeof(*vm));
-    if (hooks) vm->hooks = *hooks;
-    vm->user_ctx = user_ctx;
+uint32_t vmcore_crc32(const uint8_t *data, uint32_t len) {
+    uint32_t crc = 0xFFFFFFFFu;
+    if (!data) return 0;
+    for (uint32_t i = 0; i < len; i++) {
+        crc ^= (uint32_t)data[i];
+        for (int b = 0; b < 8; b++) {
+            uint32_t mask = (uint32_t)(-(int32_t)(crc & 1u));
+            crc = (crc >> 1) ^ (0xEDB88320u & mask);
+        }
+    }
+    return ~crc;
+}
 
+static bool mc_verify_bytecode(const uint8_t *code, uint16_t code_len, uint16_t n_strings) {
+    uint32_t pc = 0;
+    while (pc < (uint32_t)code_len) {
+        uint8_t op = code[pc++];
+        switch (op) {
+            case OP_EXIT:
+            case OP_RET:
+            case OP_DUP:
+            case OP_DROP:
+            case OP_AND:
+            case OP_OR:
+            case OP_NOT:
+            case OP_ASSERT_COND:
+            case OP_ADD:
+            case OP_SUB:
+            case OP_MUL_FP:
+            case OP_DIV_FP:
+            case OP_MIN:
+            case OP_MAX:
+            case OP_CMP_GT:
+            case OP_CMP_LT:
+            case OP_CMP_GE:
+            case OP_CMP_LE:
+            case OP_CMP_EQ:
+                break;
+            case OP_LIT_I32:
+            case OP_DELAY_MS:
+                if (pc + 4u > (uint32_t)code_len) return false;
+                pc += 4u;
+                break;
+            case OP_BRANCH:
+            case OP_0BRANCH:
+            case OP_DEC_JNZ: {
+                if (pc + 2u > (uint32_t)code_len) return false;
+                int16_t rel = mc_rd_i16(code + pc);
+                pc += 2u;
+                int32_t target = (int32_t)pc + (int32_t)rel;
+                if (target < 0 || target > (int32_t)code_len) return false;
+                break;
+            }
+            case OP_CALL_SUB: {
+                if (pc + 2u > (uint32_t)code_len) return false;
+                uint16_t target = mc_rd_u16(code + pc);
+                pc += 2u;
+                if (target >= code_len) return false;
+                break;
+            }
+            case OP_STATE_EQ: {
+                if (pc + 4u > (uint32_t)code_len) return false;
+                uint16_t s1 = mc_rd_u16(code + pc);
+                uint16_t s2 = mc_rd_u16(code + pc + 2);
+                if (s1 >= n_strings || s2 >= n_strings) return false;
+                pc += 4u;
+                break;
+            }
+            case OP_STATE_NUM_CMP: {
+                if (pc + 19u > (uint32_t)code_len) return false;
+                uint16_t s1 = mc_rd_u16(code + pc);
+                if (s1 >= n_strings) return false;
+                pc += 19u;
+                break;
+            }
+            case OP_SVC_CALL:
+            case OP_SVC_CALL_ONE: {
+                if (pc + 6u > (uint32_t)code_len) return false;
+                uint16_t dom = mc_rd_u16(code + pc);
+                uint16_t svc = mc_rd_u16(code + pc + 2);
+                uint16_t eid = mc_rd_u16(code + pc + 4);
+                if (dom >= n_strings || svc >= n_strings) return false;
+                if (eid != NO_STR && eid >= n_strings) return false;
+                pc += 6u;
+                break;
+            }
+            case OP_MQTT_PUB: {
+                if (pc + 6u > (uint32_t)code_len) return false;
+                uint16_t top = mc_rd_u16(code + pc);
+                uint16_t pay = mc_rd_u16(code + pc + 2);
+                if (top >= n_strings || pay >= n_strings) return false;
+                pc += 6u;
+                break;
+            }
+            case OP_GET_NUM_DEF: {
+                if (pc + 6u > (uint32_t)code_len) return false;
+                uint16_t eid = mc_rd_u16(code + pc);
+                if (eid >= n_strings) return false;
+                pc += 6u;
+                break;
+            }
+            case OP_SET_NUM: {
+                if (pc + 2u > (uint32_t)code_len) return false;
+                uint16_t eid = mc_rd_u16(code + pc);
+                if (eid >= n_strings) return false;
+                pc += 2u;
+                break;
+            }
+            default:
+                return false; /* Reject unknown/corrupt opcodes before loading */
+        }
+    }
+    return true;
+}
+
+bool vmcore_validate_rom(const uint8_t *rom, uint32_t rom_len) {
+    if (!rom || rom_len < MFB_HEADER_LEN) return false;
     if (rom[0] != 'M' || rom[1] != 'F' || rom[2] != 'B' || rom[3] != '1') return false;
 
     uint16_t n_strings  = mc_rd_u16(rom + 4);
@@ -648,16 +953,58 @@ bool vmcore_init(MargeCore *vm,
         uint16_t slen = mc_rd_u16(rom + off);
         off += 2u;
         if (off + (uint32_t)slen + 1u > rom_len) return false;
-        /* Strictly verify NUL terminator so string pool cannot OOB-read */
         if (rom[off + slen] != 0) return false;
-        vm->str_off[i] = (uint16_t)off;
-        vm->str_len[i] = slen;
         off += (uint32_t)slen + 1u;
     }
     if (off != MFB_HEADER_LEN + str_bytes) return false;
 
     for (uint16_t i = 0; i < n_autos; i++) {
         if (off + MFB_AUTO_LEN > rom_len) return false;
+        uint16_t cond_pc = mc_rd_u16(rom + off + 10);
+        uint16_t act_pc  = mc_rd_u16(rom + off + 12);
+        if (cond_pc != NO_PC && cond_pc >= code_len) return false;
+        if (act_pc >= code_len && code_len > 0) return false;
+        off += MFB_AUTO_LEN;
+    }
+
+    for (uint16_t i = 0; i < n_triggers; i++) {
+        if (off + MFB_TRIG_LEN > rom_len) return false;
+        uint16_t aidx = mc_rd_u16(rom + off + 0);
+        if (aidx >= n_autos) return false;
+        off += MFB_TRIG_LEN;
+    }
+
+    if (off + (uint32_t)code_len > rom_len) return false;
+    return mc_verify_bytecode(rom + off, code_len, n_strings);
+}
+
+/* ---- Public API ---- */
+
+bool vmcore_init(MargeCore *vm,
+                 const uint8_t *rom,
+                 uint32_t rom_len,
+                 const MargeCoreHooks *hooks,
+                 void *user_ctx) {
+    if (!vm || !vmcore_validate_rom(rom, rom_len)) return false;
+    mc_memzero(vm, sizeof(*vm));
+    if (hooks) vm->hooks = *hooks;
+    vm->user_ctx = user_ctx;
+
+    uint16_t n_strings  = mc_rd_u16(rom + 4);
+    uint16_t n_autos    = mc_rd_u16(rom + 6);
+    uint16_t n_triggers = mc_rd_u16(rom + 8);
+    uint16_t code_len   = mc_rd_u16(rom + 10);
+
+    uint32_t off = MFB_HEADER_LEN;
+    for (uint16_t i = 0; i < n_strings; i++) {
+        uint16_t slen = mc_rd_u16(rom + off);
+        off += 2u;
+        vm->str_off[i] = (uint16_t)off;
+        vm->str_len[i] = slen;
+        off += (uint32_t)slen + 1u;
+    }
+
+    for (uint16_t i = 0; i < n_autos; i++) {
         VmCoreAuto *a = &vm->autos[i];
         a->id_str        = mc_rd_u16(rom + off + 0);
         a->alias_str     = mc_rd_u16(rom + off + 2);
@@ -668,13 +1015,10 @@ bool vmcore_init(MargeCore *vm,
         a->cond_pc       = mc_rd_u16(rom + off + 10);
         a->act_pc        = mc_rd_u16(rom + off + 12);
         a->enabled       = (a->initial_state != 0) ? 1 : 0;
-        if (a->cond_pc != NO_PC && a->cond_pc >= code_len) return false;
-        if (a->act_pc >= code_len && code_len > 0) return false;
         off += MFB_AUTO_LEN;
     }
 
     for (uint16_t i = 0; i < n_triggers; i++) {
-        if (off + MFB_TRIG_LEN > rom_len) return false;
         VmCoreTrigger *t = &vm->triggers[i];
         t->auto_idx   = mc_rd_u16(rom + off + 0);
         t->kind       = rom[off + 2];
@@ -685,11 +1029,8 @@ bool vmcore_init(MargeCore *vm,
         t->hold_ms    = mc_rd_u32(rom + off + 10);
         t->above      = mc_rd_f64(rom + off + 14);
         t->below      = mc_rd_f64(rom + off + 22);
-        if (t->auto_idx >= n_autos) return false;
         off += MFB_TRIG_LEN;
     }
-
-    if (off + (uint32_t)code_len > rom_len) return false;
 
     vm->rom        = rom;
     vm->rom_len    = rom_len;
@@ -699,6 +1040,153 @@ bool vmcore_init(MargeCore *vm,
     vm->code       = rom + off;
     vm->code_len   = code_len;
     return true;
+}
+
+bool vmcore_reload_preserve_states(MargeCore *vm,
+                                   const uint8_t *rom,
+                                   uint32_t rom_len,
+                                   const MargeCoreHooks *hooks,
+                                   void *user_ctx) {
+    if (!vm || !vmcore_validate_rom(rom, rom_len)) return false;
+    VmCoreEntity saved[VMCORE_MAX_ENTITIES];
+    uint32_t prev_ops = vm->vm_ops_executed;
+    uint32_t prev_runs = vm->runs_started;
+    mc_memcpy(saved, vm->entities, sizeof(saved));
+    if (!vmcore_init(vm, rom, rom_len, hooks, user_ctx)) return false;
+    mc_memcpy(vm->entities, saved, sizeof(saved));
+    vm->vm_ops_executed = prev_ops;
+    vm->runs_started = prev_runs;
+    return true;
+}
+
+/* ---- Dual-Slot A/B Failsafe ROM Manager ---- */
+
+static bool mc_slot_healthy(const VmCoreRomSlot *s) {
+    if (!s || s->magic != VMCORE_SLOT_MAGIC) return false;
+    if (s->rom_len == 0 || s->rom_len > VMCORE_SLOT_MAX) return false;
+    if (s->state != VMCORE_SLOT_CONFIRMED && s->state != VMCORE_SLOT_CANDIDATE) return false;
+    if (vmcore_crc32(s->data, s->rom_len) != s->crc32) return false;
+    return vmcore_validate_rom(s->data, s->rom_len);
+}
+
+bool vmcore_slots_init(MargeDualSlot *ds, const uint8_t *factory_rom, uint32_t factory_len) {
+    if (!ds || !factory_rom || factory_len == 0 || factory_len > VMCORE_SLOT_MAX) return false;
+    if (!vmcore_validate_rom(factory_rom, factory_len)) return false;
+    mc_memzero(ds, sizeof(*ds));
+    VmCoreRomSlot *s0 = &ds->slots[0];
+    s0->magic = VMCORE_SLOT_MAGIC;
+    s0->seq = 1;
+    s0->rom_len = factory_len;
+    s0->crc32 = vmcore_crc32(factory_rom, factory_len);
+    s0->state = VMCORE_SLOT_CONFIRMED;
+    s0->boot_attempts = 0;
+    mc_memcpy(s0->data, factory_rom, factory_len);
+    ds->active_idx = 0;
+    ds->last_confirmed_idx = 0;
+    return true;
+}
+
+bool vmcore_slots_boot(MargeDualSlot *ds, MargeCore *vm,
+                       const MargeCoreHooks *hooks, void *user_ctx) {
+    if (!ds || !vm) return false;
+    uint8_t idx = ds->active_idx & 1u;
+    VmCoreRomSlot *act = &ds->slots[idx];
+
+    /* If an unconfirmed candidate already tried to boot once, watchdog tripped -> rollback! */
+    bool need_fallback = false;
+    if (!mc_slot_healthy(act)) {
+        need_fallback = true;
+    } else if (act->state == VMCORE_SLOT_CANDIDATE && act->boot_attempts >= 1u) {
+        act->state = VMCORE_SLOT_REJECTED;
+        need_fallback = true;
+    }
+
+    if (need_fallback) {
+        if (ds->last_confirmed_idx > 1u) return false;
+        VmCoreRomSlot *fb = &ds->slots[ds->last_confirmed_idx];
+        if (!mc_slot_healthy(fb)) return false;
+        ds->active_idx = ds->last_confirmed_idx;
+        ds->rollbacks++;
+        return vmcore_init(vm, fb->data, fb->rom_len, hooks, user_ctx);
+    }
+
+    if (act->state == VMCORE_SLOT_CANDIDATE) act->boot_attempts++;
+    return vmcore_init(vm, act->data, act->rom_len, hooks, user_ctx);
+}
+
+bool vmcore_slots_stage(MargeDualSlot *ds, const uint8_t *new_rom,
+                        uint32_t new_len, uint32_t expected_crc32) {
+    if (!ds || !new_rom || new_len == 0 || new_len > VMCORE_SLOT_MAX) {
+        if (ds) ds->rejects++;
+        return false;
+    }
+    uint32_t actual_crc = vmcore_crc32(new_rom, new_len);
+    if (expected_crc32 != 0 && actual_crc != expected_crc32) {
+        ds->rejects++;
+        return false;
+    }
+    if (!vmcore_validate_rom(new_rom, new_len)) {
+        ds->rejects++;
+        return false;
+    }
+
+    uint8_t target_idx = (uint8_t)(1u - (ds->active_idx & 1u));
+    uint32_t next_seq = ds->slots[ds->active_idx & 1u].seq + 1u;
+    VmCoreRomSlot *dst = &ds->slots[target_idx];
+    dst->magic = VMCORE_SLOT_MAGIC;
+    dst->seq = next_seq;
+    dst->rom_len = new_len;
+    dst->crc32 = actual_crc;
+    dst->state = VMCORE_SLOT_CANDIDATE;
+    dst->boot_attempts = 0;
+    mc_memcpy(dst->data, new_rom, new_len);
+    return true;
+}
+
+bool vmcore_slots_activate_candidate(MargeDualSlot *ds, MargeCore *vm,
+                                     const MargeCoreHooks *hooks, void *user_ctx) {
+    if (!ds || !vm) return false;
+    uint8_t cand_idx = (uint8_t)(1u - (ds->active_idx & 1u));
+    VmCoreRomSlot *cand = &ds->slots[cand_idx];
+    if (cand->state != VMCORE_SLOT_CANDIDATE || !mc_slot_healthy(cand)) {
+        ds->rejects++;
+        return false;
+    }
+    cand->boot_attempts = 1u;
+    if (!vmcore_reload_preserve_states(vm, cand->data, cand->rom_len, hooks, user_ctx)) {
+        cand->state = VMCORE_SLOT_REJECTED;
+        ds->rejects++;
+        return false;
+    }
+    ds->active_idx = cand_idx;
+    return true;
+}
+
+bool vmcore_slots_confirm(MargeDualSlot *ds) {
+    if (!ds) return false;
+    uint8_t idx = ds->active_idx & 1u;
+    VmCoreRomSlot *act = &ds->slots[idx];
+    if (!mc_slot_healthy(act)) return false;
+    act->state = VMCORE_SLOT_CONFIRMED;
+    act->boot_attempts = 0;
+    ds->last_confirmed_idx = idx;
+    return true;
+}
+
+bool vmcore_slots_watchdog_rollback(MargeDualSlot *ds, MargeCore *vm,
+                                    const MargeCoreHooks *hooks, void *user_ctx) {
+    if (!ds || !vm) return false;
+    uint8_t idx = ds->active_idx & 1u;
+    VmCoreRomSlot *act = &ds->slots[idx];
+    if (act->state != VMCORE_SLOT_CANDIDATE) return false;
+    if (ds->last_confirmed_idx > 1u || ds->last_confirmed_idx == idx) return false;
+    VmCoreRomSlot *fb = &ds->slots[ds->last_confirmed_idx];
+    if (!mc_slot_healthy(fb)) return false;
+
+    act->state = VMCORE_SLOT_REJECTED;
+    ds->active_idx = ds->last_confirmed_idx;
+    ds->rollbacks++;
+    return vmcore_reload_preserve_states(vm, fb->data, fb->rom_len, hooks, user_ctx);
 }
 
 bool vmcore_set_state(MargeCore *vm, const char *eid, const char *new_state, uint64_t now_ms) {

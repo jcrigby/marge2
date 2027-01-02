@@ -13,7 +13,8 @@ use marge_core::automation::{
     Trigger,
 };
 use marge_core::mqtt::slugify;
-use marge_core::yaml::{self, Document};
+use marge_core::script::Script;
+use marge_core::yaml::{self, Document, MappingDocument};
 use serde_json::{Value, json};
 
 // Token-threaded Forth VM opcodes (1 byte each, matching forth/vm.h).
@@ -35,6 +36,22 @@ const OP_DUP: u8 = 0x03;
 const OP_DROP: u8 = 0x04;
 const OP_DEC_JNZ: u8 = 0x16; // + i16 LE relative jump: TOS = TOS - 1; if TOS > 0 jump
 const OP_SVC_CALL_ONE: u8 = 0x17; // + u16 domain_str, u16 service_str, u16 eid_str (scalar data.entity_id)
+const OP_CALL_SUB: u8 = 0x18; // + u16 target_pc LE
+const OP_RET: u8 = 0x19;
+const OP_ADD: u8 = 0x20;
+const OP_SUB: u8 = 0x21;
+const OP_MUL_FP: u8 = 0x22;
+const OP_DIV_FP: u8 = 0x23;
+const OP_MIN: u8 = 0x24;
+const OP_MAX: u8 = 0x25;
+const OP_CMP_GT: u8 = 0x26;
+const OP_CMP_LT: u8 = 0x27;
+const OP_CMP_GE: u8 = 0x28;
+const OP_CMP_LE: u8 = 0x29;
+const OP_CMP_EQ: u8 = 0x2A;
+const OP_GET_NUM_DEF: u8 = 0x2B; // + u16 eid_str, i32 default_milli
+#[allow(dead_code)]
+const OP_SET_NUM: u8 = 0x2C; // + u16 eid_str
 
 const NO_STR: u16 = 0xFFFF;
 const NO_PC: u16 = 0xFFFF;
@@ -100,6 +117,8 @@ struct Compiler {
     code: Vec<u8>,
     autos: Vec<CompiledAuto>,
     triggers: Vec<CompiledTrigger>,
+    script_pcs: HashMap<String, u16>,
+    script_patches: Vec<(usize, String)>,
     listing: String,
     warnings: Vec<String>,
 }
@@ -111,6 +130,8 @@ impl Compiler {
             code: Vec::new(),
             autos: Vec::new(),
             triggers: Vec::new(),
+            script_pcs: HashMap::new(),
+            script_patches: Vec::new(),
             listing: String::new(),
             warnings: Vec::new(),
         }
@@ -160,15 +181,61 @@ impl Compiler {
         self.code[patch_at + 1] = bytes[1];
     }
 
+    fn compile_script(&mut self, script: &Script) -> Result<(), String> {
+        if !script.variables.is_empty() {
+            return Err(format!("script `{}`: variables are not compiled to Forth", script.object_id));
+        }
+        let code_mark = self.code.len();
+        let listing_mark = self.listing.len();
+        let patch_mark = self.script_patches.len();
+        let start_pc = self.pc();
+
+        let _ = writeln!(
+            self.listing,
+            "\\ ------------------------------------------------------------"
+        );
+        let _ = writeln!(
+            self.listing,
+            "\\ Script word: script.{} (alias: {:?})",
+            script.object_id, script.alias
+        );
+        let _ = writeln!(self.listing, ": script.{}  \\ @pc={start_pc}", script.object_id);
+        let res = self.compile_steps(&script.sequence, "  ");
+        if res.is_err() {
+            self.code.truncate(code_mark);
+            self.listing.truncate(listing_mark);
+            self.script_patches.truncate(patch_mark);
+            return res;
+        }
+        self.emit_u8(OP_RET);
+        let _ = writeln!(self.listing, ";  \\ RET\n");
+        self.script_pcs.insert(script.object_id.clone(), start_pc);
+        Ok(())
+    }
+
+    fn resolve_script_calls(&mut self) -> Result<(), String> {
+        for (patch_at, name) in &self.script_patches {
+            let Some(&pc) = self.script_pcs.get(name) else {
+                return Err(format!("undefined script `script.{name}` (pass --scripts <scripts.yaml>)"));
+            };
+            let bytes = pc.to_le_bytes();
+            self.code[*patch_at] = bytes[0];
+            self.code[*patch_at + 1] = bytes[1];
+        }
+        Ok(())
+    }
+
     fn compile_automation(&mut self, auto: &Automation, entity_id: &str) -> Result<(), String> {
         let trig_mark = self.triggers.len();
         let code_mark = self.code.len();
         let listing_mark = self.listing.len();
+        let patch_mark = self.script_patches.len();
         let res = self.compile_automation_inner(auto, entity_id);
         if res.is_err() {
             self.triggers.truncate(trig_mark);
             self.code.truncate(code_mark);
             self.listing.truncate(listing_mark);
+            self.script_patches.truncate(patch_mark);
         }
         res
     }
@@ -488,7 +555,7 @@ impl Compiler {
                 return Ok(());
             }
         }
-        if let Some((lhs, rhs)) = expr.split_once("==") {
+        if let Some((lhs, rhs)) = split_top_level(expr, "==") {
             let lhs = lhs.trim();
             let rhs = rhs.trim();
             if let Some(inner) = lhs.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
@@ -503,7 +570,122 @@ impl Compiler {
                 return Ok(());
             }
         }
+        // Numeric fixed-point comparisons: >=, <=, !=, ==, >, <
+        for (op_str, op_code, forth_sym, negate) in [
+            (">=", OP_CMP_GE, ">=", false),
+            ("<=", OP_CMP_LE, "<=", false),
+            ("!=", OP_CMP_EQ, "=", true),
+            ("==", OP_CMP_EQ, "=", false),
+            (">", OP_CMP_GT, ">", false),
+            ("<", OP_CMP_LT, "<", false),
+        ] {
+            if let Some((lhs, rhs)) = split_top_level_cmp(expr, op_str) {
+                let code_mark = self.code.len();
+                let list_mark = self.listing.len();
+                if self.compile_num_expr(lhs, indent).is_ok()
+                    && self.compile_num_expr(rhs, indent).is_ok()
+                {
+                    self.emit_u8(op_code);
+                    if negate {
+                        self.emit_u8(OP_NOT);
+                        let _ = writeln!(self.listing, "{indent}{forth_sym} 0=");
+                    } else {
+                        let _ = writeln!(self.listing, "{indent}{forth_sym}");
+                    }
+                    return Ok(());
+                }
+                self.code.truncate(code_mark);
+                self.listing.truncate(list_mark);
+            }
+        }
         Err(format!("template expression `{expr}` is not statically compilable to Forth"))
+    }
+
+    fn compile_num_expr(&mut self, expr: &str, indent: &str) -> Result<(), String> {
+        let mut expr = expr.trim();
+        while expr.starts_with('(') && expr.ends_with(')') && parens_wrap_whole(expr) {
+            expr = expr[1..expr.len() - 1].trim();
+        }
+        if expr.is_empty() {
+            return Err("empty numeric expression".into());
+        }
+        // Lowest precedence: binary + / - (right-to-left scan for left-associativity)
+        if let Some((lhs, op, rhs)) = rsplit_top_level_add_sub(expr) {
+            self.compile_num_expr(lhs, indent)?;
+            self.compile_num_expr(rhs, indent)?;
+            if op == '+' {
+                self.emit_u8(OP_ADD);
+                let _ = writeln!(self.listing, "{indent}+");
+            } else {
+                self.emit_u8(OP_SUB);
+                let _ = writeln!(self.listing, "{indent}-");
+            }
+            return Ok(());
+        }
+        // Next precedence: binary * / / (right-to-left scan for left-associativity)
+        if let Some((lhs, op, rhs)) = rsplit_top_level_mul_div(expr) {
+            self.compile_num_expr(lhs, indent)?;
+            self.compile_num_expr(rhs, indent)?;
+            if op == '*' {
+                self.emit_u8(OP_MUL_FP);
+                let _ = writeln!(self.listing, "{indent}*FP");
+            } else {
+                self.emit_u8(OP_DIV_FP);
+                let _ = writeln!(self.listing, "{indent}/FP");
+            }
+            return Ok(());
+        }
+        // Unary minus
+        if let Some(rest) = expr.strip_prefix('-') {
+            let rest = rest.trim();
+            if let Ok(v) = rest.parse::<f64>()
+                && v.is_finite()
+            {
+                let milli = f64_to_milli(-v)?;
+                self.emit_u8(OP_LIT_I32);
+                self.emit_i32(milli);
+                let _ = writeln!(self.listing, "{indent}{milli}  \\ -{}", rest);
+                return Ok(());
+            }
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(0);
+            self.compile_num_expr(rest, indent)?;
+            self.emit_u8(OP_SUB);
+            let _ = writeln!(self.listing, "{indent}NEGATE");
+            return Ok(());
+        }
+        // min(a, b) / max(a, b)
+        for (fname, op_code, forth_name) in [("min(", OP_MIN, "MIN"), ("max(", OP_MAX, "MAX")] {
+            if let Some(args) = expr.strip_prefix(fname).and_then(|s| s.strip_suffix(')'))
+                && let Some((a, b)) = split_top_level(args, ",")
+            {
+                self.compile_num_expr(a, indent)?;
+                self.compile_num_expr(b, indent)?;
+                self.emit_u8(op_code);
+                let _ = writeln!(self.listing, "{indent}{forth_name}");
+                return Ok(());
+            }
+        }
+        // Entity numeric lookup: states('sensor.x') | float(default) or float(states('sensor.x'), default)
+        if let Some((eid, def_milli)) = parse_states_num_expr(expr)? {
+            let eid_s = self.strings.intern(eid);
+            self.emit_u8(OP_GET_NUM_DEF);
+            self.emit_u16(eid_s);
+            self.emit_i32(def_milli);
+            let _ = writeln!(self.listing, "{indent}S\" {eid}\" {def_milli} GET-NUM");
+            return Ok(());
+        }
+        // Plain numeric literal -> fixed-point milli-units (x1000)
+        if let Ok(v) = expr.parse::<f64>()
+            && v.is_finite()
+        {
+            let milli = f64_to_milli(v)?;
+            self.emit_u8(OP_LIT_I32);
+            self.emit_i32(milli);
+            let _ = writeln!(self.listing, "{indent}{milli}  \\ {expr}");
+            return Ok(());
+        }
+        Err(format!("unsupported numeric expression `{expr}` in Forth target"))
     }
 
     fn compile_steps(&mut self, steps: &[Step], indent: &str) -> Result<(), String> {
@@ -635,6 +817,51 @@ impl Compiler {
             return Ok(());
         }
 
+        // Compile Home Assistant script calls into Forth OP_CALL_SUB words!
+        if call.domain == "script" {
+            if call.service == "turn_on" {
+                for k in call.data.keys() {
+                    if k != "entity_id" {
+                        return Err(format!("unsupported script.turn_on key `{k}` in Forth target"));
+                    }
+                }
+                let eids: Vec<String> = match call.data.get("entity_id") {
+                    Some(Value::String(s)) => s.split(',').map(|x| x.trim().to_lowercase()).collect(),
+                    Some(Value::Array(arr)) => arr
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(|s| s.to_lowercase())
+                        .collect(),
+                    _ => return Err("script.turn_on missing entity_id in Forth target".into()),
+                };
+                for eid in eids {
+                    let slug = eid
+                        .strip_prefix("script.")
+                        .ok_or_else(|| format!("script.turn_on target `{eid}` must start with `script.`"))?;
+                    self.emit_u8(OP_CALL_SUB);
+                    let patch_at = self.code.len();
+                    self.emit_u16(0);
+                    self.script_patches.push((patch_at, slug.to_string()));
+                    let _ = writeln!(self.listing, "{indent}script.{slug}  \\ CALL");
+                }
+                return Ok(());
+            }
+            if !matches!(call.service.as_str(), "turn_off" | "toggle" | "reload") {
+                if !call.data.is_empty() {
+                    return Err(format!(
+                        "script `{}` arguments/variables are not supported in Forth target",
+                        call.service
+                    ));
+                }
+                self.emit_u8(OP_CALL_SUB);
+                let patch_at = self.code.len();
+                self.emit_u16(0);
+                self.script_patches.push((patch_at, call.service.clone()));
+                let _ = writeln!(self.listing, "{indent}script.{}  \\ CALL", call.service);
+                return Ok(());
+            }
+        }
+
         let supported = matches!(
             (call.domain.as_str(), call.service.as_str()),
             ("switch", "turn_on" | "turn_off" | "toggle")
@@ -764,6 +991,193 @@ fn unquote(s: &str) -> Option<&str> {
     }
 }
 
+fn f64_to_milli(v: f64) -> Result<i32, String> {
+    if !v.is_finite() {
+        return Err("non-finite numeric literal".into());
+    }
+    let scaled = (v * 1000.0).round();
+    if scaled > 2_147_483_000.0 || scaled < -2_147_483_000.0 {
+        return Err(format!("numeric literal `{v}` exceeds fixed-point milli-unit range"));
+    }
+    Ok(scaled as i32)
+}
+
+fn parens_wrap_whole(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if bytes.len() < 2 || bytes[0] != b'(' || bytes[bytes.len() - 1] != b')' {
+        return false;
+    }
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => {
+                depth -= 1;
+                if depth == 0 && i + 1 < bytes.len() {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    depth == 0
+}
+
+fn split_top_level_cmp<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let bytes = s.as_bytes();
+    let sep_b = sep.as_bytes();
+    let mut i = 0;
+    while i + sep_b.len() <= bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            _ if depth == 0 && &bytes[i..i + sep_b.len()] == sep_b => {
+                // Avoid matching single '>' or '<' inside '>=' / '<='
+                if sep_b.len() == 1 && i + 1 < bytes.len() && bytes[i + 1] == b'=' {
+                    i += 2;
+                    continue;
+                }
+                return Some((&s[..i], &s[i + sep_b.len()..]));
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+fn rsplit_top_level_add_sub(s: &str) -> Option<(&str, char, &str)> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut last: Option<(usize, char)> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b'+' | b'-' if depth == 0 => {
+                // Binary only if preceded by a non-operator token (not unary +/-)
+                let prev = s[..i].trim_end().as_bytes().last().copied();
+                let is_unary = match prev {
+                    None => true,
+                    Some(c) => matches!(c, b'+' | b'-' | b'*' | b'/' | b'(' | b',' | b'|'),
+                };
+                if !is_unary {
+                    last = Some((i, b as char));
+                }
+            }
+            _ => {}
+        }
+    }
+    last.map(|(idx, op)| (&s[..idx], op, &s[idx + 1..]))
+}
+
+fn rsplit_top_level_mul_div(s: &str) -> Option<(&str, char, &str)> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut last: Option<(usize, char)> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b'*' | b'/' if depth == 0 => {
+                last = Some((i, b as char));
+            }
+            _ => {}
+        }
+    }
+    last.map(|(idx, op)| (&s[..idx], op, &s[idx + 1..]))
+}
+
+fn parse_states_num_expr(expr: &str) -> Result<Option<(&str, i32)>, String> {
+    let expr = expr.trim();
+    // Form 1: states('sensor.foo') | float(0)  or  states('sensor.foo') | float  or | int(0)
+    if let Some((lhs, rhs)) = split_top_level(expr, "|") {
+        let lhs = lhs.trim();
+        let rhs = rhs.trim();
+        if let Some(inner) = lhs.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
+            && let Some(eid) = unquote(inner.trim())
+        {
+            let def = if rhs == "float" || rhs == "int" {
+                0
+            } else if let Some(arg) = rhs
+                .strip_prefix("float(")
+                .or_else(|| rhs.strip_prefix("int("))
+                .and_then(|s| s.strip_suffix(')'))
+            {
+                let arg = arg.trim();
+                if arg.is_empty() {
+                    0
+                } else {
+                    let v: f64 = arg
+                        .parse()
+                        .map_err(|_| format!("non-numeric default `{arg}` in `{expr}`"))?;
+                    f64_to_milli(v)?
+                }
+            } else {
+                return Ok(None);
+            };
+            return Ok(Some((eid, def)));
+        }
+    }
+    // Form 2: float(states('sensor.foo'), 0) or float(states('sensor.foo'))
+    if let Some(args) = expr
+        .strip_prefix("float(")
+        .or_else(|| expr.strip_prefix("int("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let (first, def) = if let Some((a, b)) = split_top_level(args, ",") {
+            let v: f64 = b
+                .trim()
+                .parse()
+                .map_err(|_| format!("non-numeric default `{}` in `{expr}`", b.trim()))?;
+            (a.trim(), f64_to_milli(v)?)
+        } else {
+            (args.trim(), 0)
+        };
+        if let Some(inner) = first.strip_prefix("states(").and_then(|s| s.strip_suffix(')'))
+            && let Some(eid) = unquote(inner.trim())
+        {
+            return Ok(Some((eid, def)));
+        }
+    }
+    Ok(None)
+}
+
 fn split_top_level<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
     let mut depth = 0i32;
     let mut quote: Option<u8> = None;
@@ -796,17 +1210,22 @@ fn split_top_level<'a>(s: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--fth <out.fth>] [--json] [--allow-skip]");
+        eprintln!("usage: marge-forth-cc <automations.yaml> <out.bin> [--scripts <scripts.yaml>] [--fth <out.fth>] [--json] [--allow-skip]");
         std::process::exit(2);
     }
     let input = PathBuf::from(&args[1]);
     let out_bin = PathBuf::from(&args[2]);
+    let mut scripts_path: Option<PathBuf> = None;
     let mut out_fth: Option<PathBuf> = None;
     let mut as_json = false;
     let mut allow_skip = false;
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
+            "--scripts" if i + 1 < args.len() => {
+                scripts_path = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
             "--fth" if i + 1 < args.len() => {
                 out_fth = Some(PathBuf::from(&args[i + 1]));
                 i += 2;
@@ -855,6 +1274,38 @@ fn main() {
     );
     let _ = writeln!(compiler.listing, "\\ Source: {}\n", input.display());
 
+    // Compile optional scripts.yaml into Forth colon words (: script.<name> ... ;)
+    if let Some(sp) = &scripts_path {
+        let stext = fs::read_to_string(sp).unwrap_or_else(|e| {
+            eprintln!("cannot read {}: {e}", sp.display());
+            std::process::exit(1);
+        });
+        let sentries = match yaml::read_mapping(&stext) {
+            Ok(MappingDocument::Mapping(m)) => m,
+            Ok(MappingDocument::Empty) => Vec::new(),
+            Ok(MappingDocument::Other) => {
+                eprintln!("{}: expected a YAML mapping of scripts", sp.display());
+                std::process::exit(1);
+            }
+            Err(e) => {
+                eprintln!("{}: YAML parse error: {e}", sp.display());
+                std::process::exit(1);
+            }
+        };
+        for (key, val) in sentries {
+            match val.and_then(|v| Script::parse(&key, &v)) {
+                Ok(script) => {
+                    if let Err(e) = compiler.compile_script(&script) {
+                        compiler.warnings.push(format!("script.{key}: compile skipped: {e}"));
+                    }
+                }
+                Err(e) => {
+                    compiler.warnings.push(format!("script.{key}: parse skipped: {e}"));
+                }
+            }
+        }
+    }
+
     let mut used_ids: HashSet<String> = HashSet::new();
     for (idx, entry) in entries.iter().enumerate() {
         let auto = match entry.as_ref().map_err(String::clone).and_then(Automation::parse) {
@@ -884,6 +1335,10 @@ fn main() {
         }
     }
 
+    if let Err(e) = compiler.resolve_script_calls() {
+        compiler.warnings.push(e);
+    }
+
     if !allow_skip && !compiler.warnings.is_empty() {
         for w in &compiler.warnings {
             eprintln!("error: {w}");
@@ -900,7 +1355,8 @@ fn main() {
     let str_pool_bytes = compiler.strings.encode().len();
     let _ = writeln!(
         compiler.listing,
-        "\\ === Summary: {} automations, {} triggers, {} bytecode bytes, {} string pool bytes, {} total ROM bytes ===",
+        "\\ === Summary: {} scripts, {} automations, {} triggers, {} bytecode bytes, {} string pool bytes, {} total ROM bytes ===",
+        compiler.script_pcs.len(),
         compiler.autos.len(),
         compiler.triggers.len(),
         compiler.code.len(),
@@ -918,6 +1374,7 @@ fn main() {
         println!(
             "{}",
             json!({
+                "scripts": compiler.script_pcs.len(),
                 "automations": compiler.autos.len(),
                 "triggers": compiler.triggers.len(),
                 "strings": compiler.strings.items.len(),
@@ -929,7 +1386,8 @@ fn main() {
         );
     } else {
         println!(
-            "compiled {} automations ({} triggers) -> {} bytes bytecode, {} bytes strings, {} bytes total ROM",
+            "compiled {} scripts, {} automations ({} triggers) -> {} bytes bytecode, {} bytes strings, {} bytes total ROM",
+            compiler.script_pcs.len(),
             compiler.autos.len(),
             compiler.triggers.len(),
             compiler.code.len(),

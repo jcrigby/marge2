@@ -41,6 +41,22 @@ enum {
     OP_ASSERT_COND   = 0x15, /* pops flag; if 0 -> abort task */
     OP_DEC_JNZ       = 0x16, /* + i16 LE relative jump */
     OP_SVC_CALL_ONE  = 0x17, /* + u16 domain_str, u16 service_str, u16 eid_str (scalar) */
+    OP_CALL_SUB      = 0x18, /* + u16 target_pc LE: push return pc, jump to Forth word / HA script */
+    OP_RET           = 0x19, /* pop return pc from return stack (or exit task if rstack empty) */
+    /* Fixed-point milli-unit (x1000) stack math & sensor transform opcodes */
+    OP_ADD           = 0x20, /* a b -- a+b */
+    OP_SUB           = 0x21, /* a b -- a-b */
+    OP_MUL_FP        = 0x22, /* a b -- (a*b)/1000 (int64 intermediate) */
+    OP_DIV_FP        = 0x23, /* a b -- (a*1000)/b (div-by-0 aborts cleanly) */
+    OP_MIN           = 0x24, /* a b -- min(a,b) */
+    OP_MAX           = 0x25, /* a b -- max(a,b) */
+    OP_CMP_GT        = 0x26, /* a b -- (a > b) */
+    OP_CMP_LT        = 0x27, /* a b -- (a < b) */
+    OP_CMP_GE        = 0x28, /* a b -- (a >= b) */
+    OP_CMP_LE        = 0x29, /* a b -- (a <= b) */
+    OP_CMP_EQ        = 0x2A, /* a b -- (a == b) */
+    OP_GET_NUM_DEF   = 0x2B, /* + u16 eid_str, i32 default_milli: push entity numeric * 1000 */
+    OP_SET_NUM       = 0x2C, /* + u16 eid_str: pop milli value, format decimal, update entity */
 };
 
 /* Automation run modes */
@@ -172,6 +188,8 @@ typedef struct {
     uint16_t pc;
     int32_t  dstack[VM_DSTACK_SIZE];
     int32_t  sp;
+    uint16_t rstack[VM_RSTACK_SIZE];
+    uint8_t  rsp;
     uint64_t wake_ns;
     char     run_ctx_id[CTX_ID_MAX];
     char     run_parent_id[CTX_ID_MAX];

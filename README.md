@@ -35,15 +35,17 @@ Measured live on the same Linux host against private Mosquitto brokers (`automat
   - **No history / recorder / statistics database** (in-memory current state plus crash-safe atomic `restore_state` JSON only).
   - **Single static bearer token & plain HTTP** — no multi-user RBAC, built-in HTTPS (put a TLS reverse proxy in front), add-ons, or blueprints.
 
-### Marge-Forth (`forth/`, `mcu/greenhouse/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Hardened prototype + Bare-Metal QEMU MCU proof
+### Marge-Forth (`forth/`, `mcu/greenhouse/`, `mcu/esp32_greenhouse/`, `tools/forth-cc/`, `tools/forth-wasm/`) — Hardened VM + Dual-Slot OTA + Bare-Metal QEMU & ESP32-C3/C6 Hybrid Proof
 - **What works & is proven today:**
-  - Compiles a strict static subset of Home Assistant `automations.yaml` (`state` / `numeric_state` triggers with `for:` holds, conditions, `if`/`choose`, `delay`, `repeat`, `switch.*` / `automation.*` / `mqtt.publish`) into compact `MFB1` ROMs (`489–1,138 B`) — loudly rejecting unsupported domains, extra service `data` keys, and automation-level `variables` (exit `1`).
-  - **Real freestanding bare-metal core (`forth/vm_core.c`)**: zero `malloc`, zero `libc` I/O, zero POSIX; compiles with `-ffreestanding -nostdlib` to **4,778 B Flash** on ARM Cortex-M3 (**6,691 B** on RISC-V RV32IMC for ESP32-C3/C6) with **4,592 B real SRAM (`sizeof(MargeCore)`)**.
-  - **Bootable QEMU Cortex-M3 Lean-To Greenhouse (`mcu/greenhouse/`)**: full bare-metal firmware (`10,316 B` Flash, `4,600 B` SRAM, `1,138 B` ROM / `76 B` bytecode) executing a 24-hour heater/vent/freeze/door-cutoff trace with **4-way 13/13 checkpoint parity** against Home Assistant `2026.12.2`, Marge (Rust), and ASan+UBSan Marge-Forth.
-  - **Adversarial hardening (`tools/chaos/test_forth_hardening.py`)**: strict HTTP `Content-Length` & 64-bit WebSocket length bounds, iterative state-change queue (survives mutual `mode: restart` loops), ROM NUL/size validation, `OP_DEC_JNZ` overflow fix, Bearer auth on `/api/forth/*`, gated test clock, JSON-escaped events, depth-capped JSON parser, Slowloris eviction, and `>64 KB` MQTT frame draining — all passing under ASan + UBSan.
-- **What is still prototype / out of scope for Forth:**
-  - Narrow static YAML subset (3 MQTT domains on the Linux shim: `sensor`, `binary_sensor`, `switch`; no Jinja engine, scripts, scenes, or input helpers; 64-entity static table on Linux shim).
-  - The Linux C HTTP/WS/MQTT shim (`forth/marge_forth.c`) is for trusted local networks and oracle testing — for real hardware deployment, link `forth/vm_core.c` directly to your MCU's GPIO/radio/Wi-Fi stack (e.g. ESP-IDF on ESP32-C3/C6).
+  - Compiles Home Assistant `automations.yaml` + optional `--scripts scripts.yaml` (`state`/`numeric_state` triggers with `for:` holds, conditions, fixed-point Jinja math like `°C → °F` and two-sensor differentials with `unavailable` fallback defaults, nested HA `scripts:` via `OP_CALL_SUB`/`OP_RET`, `if`/`choose`, `delay`, `repeat`, `switch.*`/`automation.*`/`mqtt.publish`) into compact `MFB1` ROMs (`489–1,138 B`) — loudly rejecting unsupported domains, extra service `data` keys, and variables (exit `1`).
+  - **Real freestanding bare-metal core (`forth/vm_core.c`)**: zero `malloc`, zero `libc` I/O, zero POSIX (**4,720 B real SRAM**, **10.3 KB** RISC-V RV32IMC Flash) — includes tableless IEEE CRC32, eBPF-style static bytecode verifier (`vmcore_validate_rom`), and `MargeDualSlot` A/B watchdog rollback preserving live entity states.
+  - **Bootable QEMU Cortex-M3 Lean-To Greenhouse (`mcu/greenhouse/`)**: **15.0 KB** full Flash binary executing the 24-hour greenhouse trace (**4-way 13/13 parity** vs HA `2026.12.2`, Marge Rust, and ASan Forth) plus **4/4** bare-metal dual-slot CRC32/verifier/watchdog rollback self-tests.
+  - **Phase 1 live 3-way HA oracle (`tools/chaos/verify_phase1_oracle.py`)**: **13/13 PASS** across HA `2026.12.2`, Marge Rust, and ASan+UBSan Marge-Forth for nested `scripts.yaml`, `°C → °F` math, two-sensor differentials, `unavailable` defaults, and `binary_sensor.upstream_connected` offline fallback.
+  - **ESP32-C3/C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)**: ESP-IDF project linking `forth/vm_core.c` directly (**17.7 KB** RISC-V portable core), built-in ~3 KB mobile phone UI + `POST /api/rom`, `unavailable` & stale-sensor heater safety cutoffs, and optional HA MQTT Discovery resync (**7/7** ASan host suites + **6/6** HA discovery entities verified live in Marge).
+  - **Adversarial hardening (`tools/chaos/test_forth_hardening.py`)**: strict HTTP/WebSocket bounds, iterative event queue, ROM NUL/size validation, `OP_DEC_JNZ` overflow fix, Bearer auth, gated test clock, JSON-escaped events, depth-capped JSON parser, Slowloris eviction, and `>64 KB` MQTT draining — all passing under ASan + UBSan.
+- **What is still prototype / next:**
+  - Narrow static YAML subset compared to Rust Marge (3 MQTT domains on the Linux shim; no full arbitrary Jinja runtime, scenes, or input helpers).
+  - Physical ESP32-C3/C6 bench bring-up with DS18B20/SHT31 hardware (host ASan, RISC-V cross-compile, and live Marge Discovery are verified in CI; physical Wi-Fi/NVS soak testing requires a board on the desk).
 
 ## Status
 
@@ -291,30 +293,35 @@ To explore how small an automation runtime gets when YAML parsing and compilatio
 
 ### 1. Host Compiler (`tools/forth-cc/`) & C99 Token-Threaded VM (`forth/`)
 
-`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml` and emit a compact `MFB1` binary ROM (header + string pool + automation/trigger tables + bytecode) plus a human-readable `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside an experimental zero-dependency C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~54.5 KB stripped binary, ~1.0 MB Linux RSS, 413 KB static Linux arena / 40.7 KB active slots; ~2.3–4.4 KB projected packed-struct MCU SRAM):
+`marge-forth-cc` imports `marge-core` directly to parse Home Assistant `automations.yaml` (and optional `--scripts scripts.yaml` compiled as Forth colon definitions with `CALL`/`RET`, plus fixed-point milli-unit Jinja math/comparisons) and emit a compact `MFB1` binary ROM (header + string pool + automation/trigger tables + bytecode) plus a human-readable `.fth` listing. `forth/marge_forth.c` + `forth/vm.h` execute that ROM inside an experimental zero-dependency C99 VM speaking Home Assistant REST, RFC 6455 WebSocket, and MQTT 3.1.1 (~60 KB stripped binary, ~1.0 MB Linux RSS, 413 KB static Linux arena / 40.7 KB active slots):
 
 ```bash
 # Build the host compiler and stripped C99 VM (plus ASan/UBSan test build)
 cargo build --release --manifest-path tools/forth-cc/Cargo.toml
 make -C forth && make -C forth asan
 
-# Compile automations.yaml to a static MFB1 ROM + Forth listing
+# Compile automations.yaml (+ optional scripts.yaml) to a static MFB1 ROM + Forth listing
 ./tools/forth-cc/target/release/marge-forth-cc \
-  automations.yaml image.mfb --fth image.fth
+  automations.yaml image.mfb --scripts scripts.yaml --fth image.fth
 
 # Run Marge-Forth against a local MQTT broker (prototype — local/trusted networks only)
 MARGE_TOKEN=dev MARGE_HTTP_PORT=8125 MARGE_MQTT_HOST=127.0.0.1 MARGE_MQTT_PORT=1883 \
   MARGE_FORTH_IMAGE=image.mfb ./forth/marge-forth
+
+# 3-way differential verification of HA scripts + fixed-point math (HA 2026.12.2 / Rust / Forth ASan)
+uv --directory oracle run python ../tools/chaos/verify_phase1_oracle.py
 ```
 
-### 2. Bare-Metal MCU Core (`forth/vm_core.c`) & QEMU Lean-To Greenhouse (`mcu/greenhouse/`)
+### 2. Bare-Metal MCU Core (`forth/vm_core.c`), Dual-Slot OTA (`mcu/greenhouse/`) & ESP32-C3/C6 Hybrid Firmware (`mcu/esp32_greenhouse/`)
 
-`forth/vm_core.c` + `forth/vm_core.h` is a standalone, `-ffreestanding`, zero-`malloc` C99 engine (**4,592 B SRAM**, **4.7 KB** ARM Cortex-M3 Flash / **6.5 KB** RISC-V RV32IMC Flash). `mcu/greenhouse/` compiles a real 7-automation lean-to greenhouse controller (`greenhouse.yaml`) into a `1,138 B` Flash ROM and boots it on an emulated ARM Cortex-M3 (`10.1 KB` total Flash, `4.5 KB` total SRAM):
+`forth/vm_core.c` + `forth/vm_core.h` is a standalone, `-ffreestanding`, zero-`malloc` C99 engine (**4,720 B** `MargeCore` SRAM on ARM Cortex-M3, **10.5 KB** RISC-V RV32IMC Flash) with tableless IEEE CRC32, eBPF-style static bytecode verification, and `MargeDualSlot` A/B atomic watchdog rollback. `mcu/greenhouse/` boots a 7-automation lean-to greenhouse controller (`1,138 B` ROM) + 4 dual-slot OTA/rollback tests on an emulated ARM Cortex-M3 (**15.0 KB** total Flash ELF). `mcu/esp32_greenhouse/` wraps the exact same `vm_core.c` in an ESP-IDF hybrid controller (SoftAP/STA Wi-Fi, 3 KB phone UI + `POST /api/rom` dual-slot OTA, sensor `unavailable`/5-minute silent-freeze cutoffs, `binary_sensor.upstream_connected`, and optional HA MQTT Discovery + reconnect resync; **17.7 KB** portable RV32IMC Flash):
 
 ```bash
-make -C mcu/greenhouse qemu                                      # Boot bare-metal Cortex-M3 in QEMU
+make -C mcu/greenhouse qemu                                      # Boot bare-metal Cortex-M3 + dual-slot OTA in QEMU
 make -C mcu/greenhouse size-report                               # ARM Cortex-M3 + ESP32-C3/C6 RISC-V sizes
 uv --directory oracle run python ../mcu/greenhouse/verify_4way.py # 4-way HA / Rust / Forth / QEMU parity
+make -C mcu/esp32_greenhouse                                     # ASan+UBSan ESP32-C3/C6 hybrid host suite + RV32IMC size
+uv --directory oracle run python ../mcu/esp32_greenhouse/host_test/verify_discovery_marge.py # Live Marge HA Discovery
 python3 tools/chaos/test_forth_hardening.py                      # ASan + UBSan adversarial exploit suite
 ```
 

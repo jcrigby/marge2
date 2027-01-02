@@ -419,7 +419,7 @@
         <div class="kicker">
           <span class="forth">EXPLORATORY ROADMAP &amp; PRIOR ART</span>
           <span>&middot;</span>
-          <span class="ok">PROVEN BASELINE: 4.5 KB SRAM / 4.7 KB FLASH</span>
+          <span class="ok">PROVEN BASELINE: 4.6 KB SRAM / 10.5 KB RISC-V VM</span>
         </div>
         <h1>Where Marge-Forth Could Go Next</h1>
         <p class="sub">Forth is strictly the event &amp; rule engine — Home Assistant YAML compiled to ~1 KB ROMs. Real-world precedent shows why this architecture isn't as wild as it sounds.</p>
@@ -439,20 +439,20 @@
       <div class="card-head">
         <div>
           <h2 id="thesis-heading">First, What Forth Actually Is Here</h2>
-          <div class="sub">Not an OS, not a web stack, not a radio driver — just a 4.5 KB event &amp; rule engine.</div>
+          <div class="sub">Not an OS, not a web stack, not a radio driver — just a 4.6 KB event &amp; rule engine.</div>
         </div>
         <div class="pill-strip">
-          <span class="badge ok">4,592 B Real SRAM</span>
-          <span class="badge forth">4.7 KB CM3 / 6.5 KB RISC-V Flash</span>
-          <span class="badge trig">Zero malloc · Zero libc I/O</span>
+          <span class="badge ok">4,720 B Real SRAM</span>
+          <span class="badge forth">10.5 KB RISC-V VM / 15.0 KB CM3 ELF</span>
+          <span class="badge trig">Zero malloc · CRC32 + Static Verifier</span>
         </div>
       </div>
 
       <p>
-        In <strong>Marge-Forth</strong>, the host compiler (<code>marge-forth-cc</code>, or right in your browser via WebAssembly) parses standard Home Assistant <code>automations.yaml</code> and compiles <em>only</em> the triggers, conditions, delays, and actions into a few hundred bytes of token-threaded bytecode (<code>MFB1</code>). At runtime, the tiny C99 VM (<code>forth/vm_core.c</code>) sits right beside whatever I/O the chip already has — local GPIOs, I2C sensors, a Zigbee/Thread/BLE/Wi-Fi stack, or an MQTT client — taking state changes in and firing relay or service commands back out.
+        In <strong>Marge-Forth</strong>, the host compiler (<code>marge-forth-cc</code>, or right in your browser via WebAssembly) parses standard Home Assistant <code>automations.yaml</code> and <code>scripts.yaml</code> and compiles <em>only</em> the triggers, conditions, math expressions, delays, and actions into a few hundred bytes of token-threaded bytecode (<code>MFB1</code>). At runtime, the tiny C99 VM (<code>forth/vm_core.c</code>) sits right beside whatever I/O the chip already has — local GPIOs, I2C sensors, a Zigbee/Thread/BLE/Wi-Fi stack, or an MQTT client — taking state changes in and firing relay or service commands back out.
       </p>
       <p class="sub">
-        <strong>Already proven today:</strong> A 7-automation Lean-To Greenhouse controller (<code>mcu/greenhouse/greenhouse.yaml</code> — heater &amp; vent hysteresis, mutual interlocks, freeze alarm, and a 2-minute door-open safety cutoff) compiles to a <strong>1,138 B Flash ROM</strong> (<strong>76 B</strong> of bytecode) and boots on bare-metal ARM Cortex-M3 inside QEMU (<strong>10.1 KB</strong> total Flash, <strong>4.5 KB</strong> total SRAM), matching Home Assistant <code>2026.12.2</code>, Marge (Rust), and ASan+UBSan Marge-Forth on <strong>13/13 checkpoints</strong>.
+        <strong>Already proven today:</strong> A 7-automation Lean-To Greenhouse controller (<code>mcu/greenhouse/greenhouse.yaml</code> — heater &amp; vent hysteresis, mutual interlocks, freeze alarm, and a 2-minute door-open safety cutoff) compiles to a <strong>1,138 B Flash ROM</strong> (<strong>76 B</strong> of bytecode) and boots via <code>MargeDualSlot</code> A/B CRC32 + static verifier + watchdog rollback on bare-metal ARM Cortex-M3 inside QEMU (<strong>15.0 KB</strong> total Flash ELF, <strong>4,720 B</strong> VM SRAM), matching Home Assistant <code>2026.12.2</code>, Marge (Rust), and ASan+UBSan Marge-Forth on <strong>13/13 checkpoints</strong> (plus <strong>4/4</strong> dual-slot OTA/rollback tests, <strong>13/13</strong> 3-way <code>scripts.yaml</code> + fixed-point math checks, and <strong>7/7</strong> ESP32-C3/C6 hybrid host + <strong>6/6</strong> live Marge HA Discovery checks).
         <a href="../studio/">Try the Greenhouse preset in WASM Studio &rarr;</a>
       </p>
     </section>
@@ -664,7 +664,7 @@
       </div>
 
       <p class="sub" style="margin-top:-2px;">
-        <strong>Grounded in reality:</strong> The autonomous <code>vm_core.c</code> greenhouse ruleset (<code>1,138 B</code> ROM, <code>4,592 B</code> SRAM, <code>&lt;1 ms</code> cold boot) is already verified in bare-metal QEMU (<code>mcu/greenhouse/</code>). Dual-slot A/B OTA rollback and physical ESP32-C3/C6 Wi-Fi uplink are Phases 2–3 of the roadmap below.
+        <strong>Grounded in reality:</strong> The autonomous <code>vm_core.c</code> greenhouse ruleset (<code>1,138 B</code> ROM, <code>4,720 B</code> SRAM, <code>&lt;1 ms</code> cold boot) and <code>MargeDualSlot</code> A/B CRC32 + static verifier + watchdog rollback are verified in bare-metal Cortex-M3 QEMU (<code>mcu/greenhouse/</code>). The ESP32-C3/C6 hybrid firmware (<code>mcu/esp32_greenhouse/</code>) is built and verified via RISC-V RV32IMC cross-compile (<code>17.7 KB</code> portable Flash), ASan+UBSan host integration, and live Marge HA MQTT Discovery (physical hardware bench flashing is the next step).
       </p>
     </section>
 
@@ -849,21 +849,21 @@
           </div>
           <ul class="clean">
             <li><strong>Marge (Rust):</strong> Production-grade headless MQTT hub (<code>100/103</code> HA 2026.12.2 scenarios, <code>565/584</code> Z2M devices, Miri x86_64+i686).</li>
-            <li><strong><code>forth/vm_core.c</code>:</strong> Freestanding zero-<code>malloc</code> C99 core (<code>4,592 B</code> SRAM, <code>4.7 KB</code> CM3 / <code>6.5 KB</code> RISC-V Flash).</li>
-            <li><strong><code>mcu/greenhouse/</code>:</strong> Bootable Cortex-M3 QEMU firmware (<code>10.1 KB</code> Flash, <code>4.5 KB</code> SRAM) with <strong>4-way 13/13 parity</strong> against HA, Rust Marge, and ASan+UBSan Forth.</li>
-            <li><strong>Browser WASM Studio:</strong> Live YAML &rarr; <code>MFB1</code> compiler + simulator in <a href="../studio/"><code>/studio/</code></a>.</li>
+            <li><strong><code>forth/vm_core.c</code> + Dual-Slot A/B OTA:</strong> Freestanding zero-<code>malloc</code> C99 core (<code>4,720 B</code> SRAM) with IEEE CRC32, static eBPF-style bytecode verifier, watchdog rollback, HA <code>scripts:</code> (<code>CALL</code>/<code>RET</code>), and fixed-point Jinja math (<strong>13/13</strong> 3-way verified vs live HA 2026.12.2).</li>
+            <li><strong><code>mcu/greenhouse/</code> (QEMU Cortex-M3):</strong> Bootable bare-metal ELF (<code>15.0 KB</code> Flash) — <strong>13/13</strong> greenhouse checkpoints + <strong>4/4</strong> dual-slot CRC32/rollback self-tests PASS.</li>
+            <li><strong><code>mcu/esp32_greenhouse/</code> (ESP32-C3/C6):</strong> ESP-IDF hybrid reference firmware (<code>17.7 KB</code> RISC-V portable stack, ~3 KB mobile phone UI, <code>POST /api/rom</code>, <code>unavailable</code>/stale-sensor safety cutoffs) — <strong>7/7</strong> ASan host suites + <strong>6/6</strong> HA MQTT Discovery entities verified in live Marge.</li>
           </ul>
         </div>
         <div class="mini-card">
           <div class="mini-top">
-            <span class="c-trig">Future / Not Yet Built</span>
+            <span class="c-trig">Future / Next Horizons</span>
             <span class="c-muted">Roadmap</span>
           </div>
           <ul class="clean">
-            <li>ESP-IDF / Zephyr physical ESP32-C3/C6 firmware with Wi-Fi AP phone UI and <code>POST /rom</code> flash slots.</li>
-            <li>Compiled Jinja/sensor math opcodes, HA <code>scripts:</code> <code>CALL</code> opcode, and fixed-point PID words.</li>
-            <li>Dual-slot A/B watchdog ROM rollback and BLE/LoRa/Zigbee ROM transport.</li>
-            <li>Automatic upstream rule slicing and optional field-service Forth REPL.</li>
+            <li>Physical ESP32-C3/C6 bench bring-up with DS18B20/SHT31 probe, relay board, and NVS boot-restore soak testing.</li>
+            <li>Compiled raw-sensor byte codecs (I2C/BLE/Modbus) and fixed-point closed-loop PID damper/fan control words.</li>
+            <li>Non-HTTP ~1 KB ROM transports (BLE GATT, LoRaWAN, Zigbee, NFC tap) straight from WASM Studio.</li>
+            <li>Automatic upstream rule slicing to leaf nodes and optional ~2 KB field-service Forth REPL.</li>
           </ul>
         </div>
       </div>
