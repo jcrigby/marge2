@@ -1613,6 +1613,7 @@ button.toggle-btn.active {
   justify-content: space-between;
   gap: 10px;
   text-align: left;
+  white-space: normal;
 }
 
 .inspector-toggle:hover {
@@ -1621,8 +1622,14 @@ button.toggle-btn.active {
 
 .inspector-head-left {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.inspector-head-left > div {
+  min-width: 0;
 }
 
 .chevron {
